@@ -1595,3 +1595,12 @@ the registry-key fields and the `UtilBukkit` facade.
     `reflectionProxy<T>()` or injection (section 20).
 22. Run `./gradlew check` and replace every internal API use that `checkInternalApiUsage` reports;
     pass your own internal markers to `withApiValidation(...)` (section 15).
+23. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
+    event or packet handler that asks Redis, a database or another server whether a key exists.
+    Measure the lookup first. Often a short-lived exact negative cache is the simpler fix: a lookup
+    whose "not found" is not cached repeats the remote call every time. A Bloom filter pays off
+    only when most answers are "no", the set is large and a false "maybe" costs nothing but the
+    lookup it would have made anyway. It cannot remove entries, so it fits sets that only grow or
+    can be rebuilt. Guava's `BloomFilter` is on the classpath on every platform but lives in one
+    JVM; for a set that several servers share, use Redisson's `RBloomFilter` through
+    `RedisApi.redisson`.
