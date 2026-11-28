@@ -83,6 +83,21 @@ class Probe(private val server: PaperServer) {
     }
 
     /**
+     * Puts one [material] into [slot] of the player's inventory whose persistent data container
+     * holds [pdcKey], such as `surfscenarioprobe:marked`.
+     */
+    fun giveMarked(player: String, slot: Int, material: String, pdcKey: String) {
+        request("give", player, slot, material, 1, pdcKey)
+    }
+
+    /**
+     * Teleports the player to the centre of the block at [position].
+     */
+    fun teleport(player: String, position: BlockPosition) {
+        request("teleport", player, position.x, position.y, position.z)
+    }
+
+    /**
      * The block position of the player's feet.
      */
     fun position(player: String): BlockPosition = blockPosition(request("position", player))
@@ -113,6 +128,73 @@ class Probe(private val server: PaperServer) {
         val reply = request("items", world, position.x, position.y, position.z, radius)
 
         return if (reply == NONE) emptyList() else reply.split(',')
+    }
+
+    /**
+     * Sets the block at [position] to [material], loading its chunk if needed.
+     */
+    fun setBlock(world: String, position: BlockPosition, material: String) {
+        request("set-block", world, position.x, position.y, position.z, material)
+    }
+
+    /**
+     * Stores [value], one word, in the persistent data container of the block at [position]
+     * through surf-api's block PDC.
+     */
+    fun storeBlockData(world: String, position: BlockPosition, value: String) {
+        request("store-block-data", world, position.x, position.y, position.z, value)
+    }
+
+    /**
+     * The value [storeBlockData] stored for the block at [position], or `null`.
+     */
+    fun blockData(world: String, position: BlockPosition): String? {
+        val reply = request("block-data", world, position.x, position.y, position.z)
+
+        return reply.takeUnless { it == NONE }
+    }
+
+    /**
+     * The keys in the persistent data container of the chunk holding [position], as
+     * `namespace:key`, sorted.
+     */
+    fun chunkDataKeys(world: String, position: BlockPosition): List<String> {
+        val reply = request("chunk-data-keys", world, position.x, position.y, position.z)
+
+        return if (reply == NONE) emptyList() else reply.split(',')
+    }
+
+    /**
+     * Creates an explosion of [power] without a source entity at the centre of the block at
+     * [position]; it breaks blocks but sets no fire.
+     */
+    fun explode(world: String, position: BlockPosition, power: Float) {
+        request("explode", world, position.x, position.y, position.z, power)
+    }
+
+    /**
+     * Registers a packet lore handler that shows [line], one word, below the lore of every item
+     * whose persistent data container holds [pdcKey].
+     */
+    fun registerLoreHandler(pdcKey: String, line: String) {
+        request("lore-handler", pdcKey, line)
+    }
+
+    /**
+     * Shows the player a started multi-location visualizer with a point at each of [points], and
+     * returns the visualizer's id.
+     */
+    fun visualize(player: String, points: List<BlockPosition>): String {
+        val coordinates = points.flatMap { point -> listOf(point.x, point.y, point.z) }
+
+        return request("visualize", player, *coordinates.toTypedArray())
+    }
+
+    /**
+     * Removes the point at [point] from the visualizer [visualizerId] that [visualize] created.
+     */
+    fun removeVisualPoint(visualizerId: String, point: BlockPosition) {
+        request("remove-visual-point", visualizerId, point.x, point.y, point.z)
     }
 
     /**

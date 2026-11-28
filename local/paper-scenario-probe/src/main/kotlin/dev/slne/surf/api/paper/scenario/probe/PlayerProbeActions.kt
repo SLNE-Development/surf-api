@@ -1,12 +1,12 @@
 package dev.slne.surf.api.paper.scenario.probe
 
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
-import org.bukkit.GameMode
-import org.bukkit.Material
-import org.bukkit.Server
+import org.bukkit.*
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 import org.springframework.stereotype.Component
 
 /**
@@ -48,7 +48,11 @@ class InventoryProbe(
 }
 
 /**
- * `give <player> <slot> <material> <amount>`: puts an item into a slot of the player's inventory.
+ * `give <player> <slot> <material> <amount> [<pdc key>]`: puts an item into a slot of the player's
+ * inventory.
+ *
+ * With a key such as `surfscenarioprobe:marked`, the item's persistent data container holds that
+ * key with a byte value.
  */
 @Component
 class GiveProbe(
@@ -62,12 +66,23 @@ class GiveProbe(
         val (playerName, slot, material, amount) = arguments
         val player = server.onlinePlayer(playerName)
         val item = ItemStack(material(material), amount.toInt())
+        val pdcKey = arguments.getOrNull(PDC_KEY_ARGUMENT)
+
+        if (pdcKey != null) {
+            item.editPersistentDataContainer { pdc ->
+                pdc.set(parseKey(pdcKey), PersistentDataType.BYTE, 1)
+            }
+        }
 
         withContext(dispatchers.entity(player)) {
             player.inventory.setItem(slot.toInt(), item)
         }
 
         return "ok"
+    }
+
+    private companion object {
+        const val PDC_KEY_ARGUMENT = 4
     }
 }
 
@@ -118,6 +133,43 @@ class PlaceProbe(
 
     private companion object {
         const val EAST_OFFSET = 2.0
+    }
+}
+
+/**
+ * `teleport <player> <x> <y> <z>`: teleports the player to the centre of the block at the position
+ * in the player's world.
+ */
+@Component
+class TeleportProbe(
+    private val server: Server,
+    private val dispatchers: PaperDispatchers,
+) : ProbeAction {
+
+    override val name = "teleport"
+
+    override suspend fun run(arguments: List<String>): String {
+        val (playerName, x, y, z) = arguments
+        val player = server.onlinePlayer(playerName)
+
+        val teleport = withContext(dispatchers.entity(player)) {
+            val destination = Location(
+                player.world,
+                x.toInt() + BLOCK_CENTRE,
+                y.toDouble(),
+                z.toInt() + BLOCK_CENTRE,
+            )
+
+            player.teleportAsync(destination)
+        }
+
+        check(teleport.await()) { "The teleport of $playerName was cancelled." }
+
+        return "ok"
+    }
+
+    private companion object {
+        const val BLOCK_CENTRE = 0.5
     }
 }
 
@@ -202,6 +254,10 @@ internal fun Server.onlinePlayer(name: String): Player {
 
 internal fun material(name: String): Material {
     return Material.matchMaterial(name) ?: throw IllegalArgumentException("no material $name")
+}
+
+internal fun parseKey(key: String): NamespacedKey {
+    return NamespacedKey.fromString(key) ?: throw IllegalArgumentException("no key $key")
 }
 
 /**

@@ -24,7 +24,7 @@ package dev.slne.surf.api.paper.server.impl.pdc.block
 
 import dev.slne.surf.api.paper.pdc.block.CustomBlockPersistentDataContainer
 import dev.slne.surf.api.paper.pdc.block.pdc
-import dev.slne.surf.api.paper.util.namespacedKey
+import dev.slne.surf.api.paper.server.plugin
 import net.kyori.adventure.key.Key
 import org.bukkit.Chunk
 import org.bukkit.NamespacedKey
@@ -148,7 +148,7 @@ class CustomBlockData(val block: Block) : CustomBlockPersistentDataContainer {
         }
 
         fun getKey(blockX: Int, blockY: Int, blockZ: Int): NamespacedKey {
-            return namespacedKey("x${blockX and 15}y${blockY}z${blockZ and 15}")
+            return NamespacedKey(plugin, "x${blockX and 15}y${blockY}z${blockZ and 15}")
         }
     }
 }

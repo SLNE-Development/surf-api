@@ -1,5 +1,6 @@
 package dev.slne.surf.api.paper.scenario.test
 
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.cloudburstmc.math.vector.Vector3i
 import org.geysermc.mcprotocollib.network.Session
 import org.geysermc.mcprotocollib.network.event.session.DisconnectedEvent
@@ -10,12 +11,17 @@ import org.geysermc.mcprotocollib.protocol.MinecraftProtocol
 import org.geysermc.mcprotocollib.protocol.data.game.ClientCommand
 import org.geysermc.mcprotocollib.protocol.data.game.entity.`object`.Direction
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.Hand
+import org.geysermc.mcprotocollib.protocol.data.game.entity.type.EntityType
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.ClickItemAction
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.ContainerActionType
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.ContainerType
 import org.geysermc.mcprotocollib.protocol.data.game.item.HashedStack
+import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack
+import org.geysermc.mcprotocollib.protocol.data.game.item.component.DataComponentTypes
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundRespawnPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundAddEntityPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundRemoveEntitiesPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerCombatKillPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundContainerClosePacket
@@ -34,17 +40,22 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.Serv
 import org.junit.jupiter.api.Assertions
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.floor
 
 /**
  * A player connection that a scenario test drives, built on MCProtocolLib.
  *
  * The bot joins an offline-mode server under [name], answers what the server requires of a client
  * (keep-alives, teleport confirmations, chunk batch acknowledgements, the loaded signal after
- * spawning and respawning) and sends the actions a test asks for. It tracks only what it needs to
- * build its packets: the open container and the state id of each container.
+ * spawning and respawning) and sends the actions a test asks for. It tracks what it needs to build
+ * its packets: the open container and the state id of each container. It also records what the
+ * server shows the client and the server cannot report itself: the lore of the items in its own
+ * inventory menu, and the entities spawned and removed for it.
  *
- * What the bot believes is no evidence: tests read the server's state through the probe.
+ * What the bot believes about the server's state is no evidence: tests read that state through
+ * the probe. The recordings are evidence only of the packets the server sent.
  *
  * Packets arrive on MCProtocolLib's threads; the tracked state is safe to read from the test
  * thread.
@@ -58,6 +69,14 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
 
     private val stateIds = ConcurrentHashMap<Int, Int>()
     private val sequence = AtomicInteger()
+
+    /**
+     * The lore lines as plain text of each non-empty slot of the inventory menu.
+     */
+    private val inventoryLore = ConcurrentHashMap<Int, List<String>>()
+
+    private val entitySpawns = CopyOnWriteArrayList<EntitySpawn>()
+    private val removedEntityIds = ConcurrentHashMap.newKeySet<Int>()
 
     @Volatile
     private var openContainer: OpenContainer? = null
@@ -153,6 +172,49 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
     }
 
     /**
+     * Waits until the server sent an item for [slot] of the bot's inventory menu, and returns the
+     * lore the client is shown for it, one plain-text entry per line.
+     *
+     * @param slot a slot of the inventory menu, where the hotbar is 36 to 44
+     */
+    fun awaitInventoryLore(slot: Int): List<String> {
+        awaitCondition("an item in inventory menu slot $slot") { inventoryLore.containsKey(slot) }
+
+        return inventoryLore.getValue(slot)
+    }
+
+    /**
+     * The entities of [type] the server spawned for the bot so far, in the order of their spawn
+     * packets, including those it removed again.
+     */
+    fun entitySpawns(type: EntityType): List<EntitySpawn> {
+        return entitySpawns.filter { spawn -> spawn.type == type }
+    }
+
+    /**
+     * Waits until the server spawned an entity of [type] that matches [predicate] for the bot, and
+     * returns its first spawn.
+     */
+    fun awaitEntitySpawn(
+        type: EntityType,
+        description: String,
+        predicate: (EntitySpawn) -> Boolean,
+    ): EntitySpawn {
+        awaitCondition("the spawn of $description") {
+            entitySpawns(type).any(predicate)
+        }
+
+        return entitySpawns(type).first(predicate)
+    }
+
+    /**
+     * Waits until the server removed the entity with [entityId] for the bot.
+     */
+    fun awaitEntityRemoved(entityId: Int) {
+        awaitCondition("the removal of entity $entityId") { entityId in removedEntityIds }
+    }
+
+    /**
      * Waits until the server told the bot that it died.
      */
     fun awaitDeath() {
@@ -236,15 +298,56 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
 
                 is ClientboundContainerSetContentPacket -> {
                     stateIds[packet.containerId] = packet.stateId
+                    recordContents(packet)
                 }
 
                 is ClientboundContainerSetSlotPacket -> {
                     stateIds[packet.containerId] = packet.stateId
+
+                    if (packet.containerId == PLAYER_INVENTORY) {
+                        recordLore(packet.slot, packet.item)
+                    }
                 }
 
                 is ClientboundContainerClosePacket -> openContainer = null
                 is ClientboundPlayerCombatKillPacket -> isDead = true
+                is ClientboundAddEntityPacket -> {
+                    entitySpawns += EntitySpawn(
+                        packet.entityId,
+                        packet.type,
+                        packet.x,
+                        packet.y,
+                        packet.z,
+                    )
+                }
+
+                is ClientboundRemoveEntitiesPacket -> {
+                    for (entityId in packet.entityIds) {
+                        removedEntityIds += entityId
+                    }
+                }
             }
+        }
+
+        private fun recordContents(packet: ClientboundContainerSetContentPacket) {
+            if (packet.containerId != PLAYER_INVENTORY) return
+
+            for ((slot, item) in packet.items.withIndex()) {
+                recordLore(slot, item)
+            }
+        }
+
+        private fun recordLore(slot: Int, item: ItemStack?) {
+            if (item == null || item.amount <= 0) {
+                inventoryLore.remove(slot)
+                return
+            }
+
+            val lore = item.dataComponentsPatch
+                ?.get(DataComponentTypes.LORE)
+                .orEmpty()
+
+            inventoryLore[slot] = lore.map(PlainTextComponentSerializer.plainText()::serialize)
         }
 
         override fun disconnected(event: DisconnectedEvent) {
@@ -322,4 +425,28 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
 /**
  * A block position in the world.
  */
-data class BlockPosition(val x: Int, val y: Int, val z: Int)
+data class BlockPosition(val x: Int, val y: Int, val z: Int) {
+
+    val chunkX: Int get() = x shr CHUNK_SHIFT
+
+    val chunkZ: Int get() = z shr CHUNK_SHIFT
+
+    private companion object {
+        const val CHUNK_SHIFT = 4
+    }
+}
+
+/**
+ * An entity the server spawned for a bot, at the position of its spawn packet.
+ */
+data class EntitySpawn(
+    val entityId: Int,
+    val type: EntityType,
+    val x: Double,
+    val y: Double,
+    val z: Double,
+) {
+
+    val blockPosition: BlockPosition
+        get() = BlockPosition(floor(x).toInt(), floor(y).toInt(), floor(z).toInt())
+}

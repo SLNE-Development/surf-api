@@ -328,7 +328,7 @@ class V26_3PacketLoreListener : PacketListener {
          * are keyed handlers to consider. The original mirror is used to cheaply
          * determine whether any keyed handlers actually match.
          */
-        val matchingKeyedHandlers = if (keyedSnapshot.isNotEmpty()) {
+        val matchingKeyedHandlers = if (keyedSnapshot.isNotEmpty() && original.hasBukkitPdc()) {
             val originalBukkitStack = CraftItemStack.asBukkitMirror(original)
             val originalPdc = originalBukkitStack.persistentDataContainer
             resolveMatchingKeyedHandlers(
@@ -426,6 +426,12 @@ class V26_3PacketLoreListener : PacketListener {
         }
 
         return stack
+    }
+
+    private fun ItemStack.hasBukkitPdc(): Boolean {
+        val customData = get(DataComponents.CUSTOM_DATA) ?: return false
+
+        return customData.contains(CraftItemStack.PDC_CUSTOM_DATA_KEY)
     }
 
     private fun resolveMatchingKeyedHandlers(

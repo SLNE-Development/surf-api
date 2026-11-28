@@ -17,6 +17,7 @@ repositories {
 
 dependencies {
     paperTestImplementation(libs.mcprotocollib)
+    paperTestImplementation(libs.adventure.serializer.plain)
 
     paperTestCompileOnly(projects.surfApiPaperScenarioProbe)
 

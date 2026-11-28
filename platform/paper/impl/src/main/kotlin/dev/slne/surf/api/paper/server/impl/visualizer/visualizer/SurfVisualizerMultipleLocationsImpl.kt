@@ -17,6 +17,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
@@ -42,6 +43,12 @@ class SurfVisualizerMultipleLocationsImpl(
     private val point2Id = Object2IntOpenHashMap<VisualPoint>().apply {
         defaultReturnValue(NO_ID)
     }
+
+    /**
+     * The point ids per chunk key, kept in step with [id2point] under [lock], so a chunk the
+     * player receives looks up its own points instead of scanning every point.
+     */
+    private val idsByChunk = Long2ObjectOpenHashMap<IntOpenHashSet>()
 
     private val sentToPlayers = HashMap<UUID, IntOpenHashSet>()
 
@@ -92,6 +99,7 @@ class SurfVisualizerMultipleLocationsImpl(
         writeLocked {
             id2point.clear()
             point2Id.clear()
+            idsByChunk.clear()
             sentToPlayers.clear()
         }
     }
@@ -366,8 +374,14 @@ class SurfVisualizerMultipleLocationsImpl(
 
     private fun put(id: Int, point: VisualPoint) {
         writeLocked {
-            id2point.put(id, point)
+            val previous = id2point.put(id, point)
+
+            if (previous != null) {
+                unindex(id, previous)
+            }
+
             point2Id.put(point, id)
+            idsByChunk.computeIfAbsent(point.chunkKey) { IntOpenHashSet() }.add(id)
         }
     }
 
@@ -378,8 +392,20 @@ class SurfVisualizerMultipleLocationsImpl(
             if (id == NO_ID) return null
 
             id2point.remove(id)
+            unindex(id, point)
 
             return id to point
+        }
+    }
+
+    private fun unindex(id: Int, point: VisualPoint) {
+        val chunkKey = point.chunkKey
+        val ids = idsByChunk.get(chunkKey) ?: return
+
+        ids.remove(id)
+
+        if (ids.isEmpty()) {
+            idsByChunk.remove(chunkKey)
         }
     }
 
@@ -387,6 +413,7 @@ class SurfVisualizerMultipleLocationsImpl(
         writeLocked {
             id2point.clear()
             point2Id.clear()
+            idsByChunk.clear()
             sentToPlayers.clear()
         }
     }
@@ -406,14 +433,6 @@ class SurfVisualizerMultipleLocationsImpl(
     private fun getOrCreateSentToPlayer(uuid: UUID): IntOpenHashSet {
         return writeLocked {
             sentToPlayers.computeIfAbsent(uuid) { IntOpenHashSet() }
-        }
-    }
-
-    private fun getSentToPlayerSnapshot(uuid: UUID): IntOpenHashSet {
-        return readLocked {
-            val sent = sentToPlayers[uuid] ?: return@readLocked IntOpenHashSet()
-
-            IntOpenHashSet(sent)
         }
     }
 
@@ -478,30 +497,47 @@ class SurfVisualizerMultipleLocationsImpl(
             "Cannot receive async chunk load for visualizer",
         )
 
-        val entries = snapshotPoints()
+        if (chunk.world != getWorldIfPresent()) return
+
+        val unsent = unsentPointsInChunk(player.uniqueId, Chunk.getChunkKey(chunk.x, chunk.z))
+        if (unsent.isEmpty()) return
 
         val spawnOperation = PacketOperation.start()
-        val idsToAdd = IntOpenHashSet()
-        val sent = getSentToPlayerSnapshot(player.uniqueId)
 
-        for (entry in Int2ObjectMaps.fastIterable(entries)) {
-            val id = entry.intKey
-            val point = entry.value
-
-            if (world != chunk.world || point.chunkX != chunk.x || point.chunkZ != chunk.z) continue
-            if (sent.contains(id)) continue
-
-            spawnOperation + spawnPacket(id, point)
-            idsToAdd.add(id)
+        for (entry in Int2ObjectMaps.fastIterable(unsent)) {
+            spawnOperation + spawnPacket(entry.intKey, entry.value)
         }
 
-        if (idsToAdd.isNotEmpty()) {
-            writeLocked {
-                getOrCreateSentToPlayer(player.uniqueId).addAll(idsToAdd)
-            }
+        writeLocked {
+            getOrCreateSentToPlayer(player.uniqueId).addAll(unsent.keys)
         }
 
         spawnOperation.execute(player)
+    }
+
+    /**
+     * The points in the chunk with [chunkKey] that were not sent to the player with [uuid] yet.
+     */
+    private fun unsentPointsInChunk(
+        uuid: UUID,
+        chunkKey: Long,
+    ): Int2ObjectMap<VisualPoint> {
+        return readLocked {
+            val ids = idsByChunk.get(chunkKey) ?: return@readLocked Int2ObjectMaps.emptyMap()
+            val unsent = Int2ObjectOpenHashMap<VisualPoint>()
+            val sent = sentToPlayers[uuid]
+            val iterator = ids.iterator()
+
+            while (iterator.hasNext()) {
+                val id = iterator.nextInt()
+                if (sent != null && sent.contains(id)) continue
+
+                val point = id2point.get(id) ?: continue
+                unsent.put(id, point)
+            }
+
+            unsent
+        }
     }
 
     override fun onPlayerUnloadChunk(player: Player, chunk: Chunk) {
@@ -513,22 +549,7 @@ class SurfVisualizerMultipleLocationsImpl(
             "Cannot receive async chunk unload for visualizer",
         )
 
-        val sentIds = copySentIds(player.uniqueId)
-        val pointsSnapshot = snapshotPoints()
-        val despawn = IntOpenHashSet()
-
-        for (id in sentIds) {
-            val point = pointsSnapshot.get(id)
-
-            if (point != null &&
-                (world != chunk.world || point.chunkX != chunk.x || point.chunkZ != chunk.z)
-            ) {
-                continue
-            }
-
-            despawn.add(id)
-        }
-
+        val despawn = sentPointsToDespawn(player.uniqueId, chunk)
         if (despawn.isEmpty()) return
 
         writeLocked {
@@ -536,6 +557,31 @@ class SurfVisualizerMultipleLocationsImpl(
         }
 
         despawnPacket(despawn).execute(player)
+    }
+
+    /**
+     * The ids sent to the player with [uuid] whose point lies in [chunk] or no longer exists.
+     */
+    private fun sentPointsToDespawn(uuid: UUID, chunk: Chunk): IntOpenHashSet {
+        return readLocked {
+            val despawn = IntOpenHashSet()
+            val sent = sentToPlayers[uuid] ?: return@readLocked despawn
+            val isOwnWorld = chunk.world == getWorldIfPresent()
+            val iterator = sent.iterator()
+
+            while (iterator.hasNext()) {
+                val id = iterator.nextInt()
+                val point = id2point.get(id)
+                val isInChunk = isOwnWorld && point != null &&
+                    point.chunkX == chunk.x && point.chunkZ == chunk.z
+
+                if (point == null || isInChunk) {
+                    despawn.add(id)
+                }
+            }
+
+            despawn
+        }
     }
 
     override fun onViewerRemoved(player: Player) {
