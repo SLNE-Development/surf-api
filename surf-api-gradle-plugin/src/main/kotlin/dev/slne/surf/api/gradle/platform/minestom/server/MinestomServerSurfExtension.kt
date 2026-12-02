@@ -46,7 +46,7 @@ enum class MinestomServerFeature(
  *     withPlugins()
  *
  *     pluginDependencies {
- *         register("surf-core-minestom")
+ *         register("example-plugin")
  *     }
  * }
  * ```

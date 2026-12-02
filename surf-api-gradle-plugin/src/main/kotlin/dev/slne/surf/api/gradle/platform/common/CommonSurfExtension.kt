@@ -1,6 +1,5 @@
 package dev.slne.surf.api.gradle.platform.common
 
-import dev.slne.surf.api.gradle.SurfCoreModules
 import dev.slne.surf.api.gradle.platform.common.testing.SurfTestingExtension
 import org.gradle.api.Action
 import org.gradle.api.model.ObjectFactory
@@ -15,7 +14,6 @@ abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
         objects.property<String>().convention("https://reposilite.slne.dev/releases")
     internal val publishingRepoName =
         objects.property<String>().convention("slne-repository-releases")
-    internal val coreModule = objects.property<SurfCoreModules>()
     internal val withSurfRedis = objects.property<Boolean>().convention(false)
     internal val surfRedisVersion = objects.property<String>()
     internal val surfRedisRelocation = objects.property<String>()

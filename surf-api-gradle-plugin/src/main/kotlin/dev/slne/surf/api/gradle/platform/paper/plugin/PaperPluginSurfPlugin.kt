@@ -65,9 +65,6 @@ internal class PaperPluginSurfPlugin :
 
             serverDependencies {
                 registerRequired("surf-paper-api")
-                if (extension.coreModule.isPresent) {
-                    registerRequired("surf-core-paper")
-                }
 
                 if (extension.withSurfRedis.get() && !extension.surfRedisRelocation.isPresent) {
                     registerRequired("surf-redis-paper")
