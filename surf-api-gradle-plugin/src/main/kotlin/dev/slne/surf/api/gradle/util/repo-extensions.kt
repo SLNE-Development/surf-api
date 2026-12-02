@@ -30,6 +30,13 @@ inline fun RepositoryHandler.minestomSnapshots(crossinline block: MavenArtifactR
             includeGroup("net.minestom")
         }
         block()
+    }.also { snapshots ->
+        exclusiveContent {
+            forRepositories(snapshots)
+            filter {
+                includeVersionByRegex("net\\.minestom", ".*", ".*-SNAPSHOT")
+            }
+        }
     }
 
 inline fun RepositoryHandler.slneReleases(crossinline block: MavenArtifactRepository.() -> Unit = {}) =

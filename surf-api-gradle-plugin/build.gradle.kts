@@ -20,7 +20,7 @@ plugins {
 
 group = groupId
 version = buildString {
-    append("2.5.2")
+    append("2.5.3")
     if (snapshot) append("-SNAPSHOT")
 }
 
