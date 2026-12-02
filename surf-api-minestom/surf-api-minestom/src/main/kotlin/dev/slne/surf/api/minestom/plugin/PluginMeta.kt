@@ -13,8 +13,8 @@ import kotlinx.serialization.Serializable
  *     authors = listOf("red")
  *
  *     pluginDependencies {
- *         register("surf-core-minestom")
- *         register("surf-chat-minestom") { optional = true }
+ *         register("example-plugin")
+ *         register("example-optional-plugin") { optional = true }
  *     }
  * }
  * ```
