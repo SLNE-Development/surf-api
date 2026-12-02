@@ -58,15 +58,6 @@ internal class MinestomSurfPlugin :
 
             val ext = project.extensions.getByType(MinestomSurfExtension::class.java)
             authors.convention(ext.authors)
-
-            val coreEnabled = ext.coreModule.map { true }.orElse(false)
-
-            pluginDependencies {
-                register("surf-core-minestom") {
-                    optional.convention(false)
-                    enabled.convention(coreEnabled)
-                }
-            }
         }
 
     override fun createPluginFileDto(pluginFile: MinestomPluginFile) =

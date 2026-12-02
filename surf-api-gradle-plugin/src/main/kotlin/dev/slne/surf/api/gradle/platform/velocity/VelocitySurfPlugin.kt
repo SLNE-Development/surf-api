@@ -42,7 +42,6 @@ internal class VelocitySurfPlugin :
         url.convention(project.providers.gradleProperty("url"))
 
         val ext = project.extensions.getByType(VelocitySurfExtension::class.java)
-        val coreEnabled = ext.coreModule.map { true }.orElse(false)
         val surfRedisRelocationPresent = ext.surfRedisRelocation.map { true }.orElse(false)
         val redisEnabled =
             ext.withSurfRedis.zip(surfRedisRelocationPresent) { withRedis, relocPresent ->
@@ -53,11 +52,6 @@ internal class VelocitySurfPlugin :
             register("surf-api-velocity") {
                 optional.convention(false)
                 enabled.convention(true)
-            }
-
-            register("surf-core-velocity") {
-                optional.convention(false)
-                enabled.convention(coreEnabled)
             }
 
             register("surf-redis-velocity") {

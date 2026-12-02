@@ -259,16 +259,6 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
             }
         }
 
-        extension.coreModule.orNull?.let {
-            dependencies {
-                val notation = "dev.slne.surf.core:${it.module}:+"
-                add(COMPILE_ONLY, notation)
-                if (testingEnabled) {
-                    add(SurfTestingConfigurer.TEST_IMPLEMENTATION, notation)
-                }
-            }
-        }
-
         if (extension.withSurfRedis.get()) {
             if (extension.surfRedisRelocation.isPresent) {
                 dependencies {

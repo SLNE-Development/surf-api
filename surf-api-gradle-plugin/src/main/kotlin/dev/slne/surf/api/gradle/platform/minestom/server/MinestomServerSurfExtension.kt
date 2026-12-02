@@ -51,6 +51,10 @@ enum class MinestomServerFeature(
  * }
  * ```
  *
+ * surf-core is not added automatically: pin it in the version catalog
+ * (`surf-core = "3.0.0"`), add `compileOnly(libs.surf.core.api.minestom)` and register the
+ * `surf-core-minestom` plugin dependency as shown above.
+ *
  * Calling `withXxx()` only puts the feature's module on the class path; the server still installs
  * it in `surfMinestomServer { }`.
  *
