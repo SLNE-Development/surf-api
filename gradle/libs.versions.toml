@@ -86,7 +86,7 @@ gremlin = "0.0.9"
 # Testing
 junit = "6.1.3"
 junit-platform-launcher = "6.1.3"
-mockk = "1.14.12"
+mockk = "1.14.13"
 lincheck = "4.0"
 mockbukkit = "4.124.0"
 minestom-testing = "26_3-SNAPSHOT"
