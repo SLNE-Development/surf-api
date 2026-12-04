@@ -95,7 +95,7 @@ minestom-testing = "26_3-SNAPSHOT"
 maven-repo-auth = "3.0.4"
 shadow-gradle-plugin = "9.6.1"
 run-paper-gradle-plugin = "3.1.0"
-dokka = "2.2.0"
+dokka = "2.3.0"
 
 [libraries]
 # Paper
