@@ -33,9 +33,37 @@ interface SurfPaperNmsPlayerBridge {
 
     fun getRemoteChatSessionData(player: Player): RemoteChatSessionData?
 
+    /**
+     * Copies the chat state of the player's connection, or returns `null` when the player has no
+     * connection or no chat session.
+     *
+     * Takes both chat locks of the player itself, in the order described at
+     * [withMessageSignatureCacheLock]; callers need no lock of their own.
+     */
     fun createChatSessionSnapshot(player: Player): PlayerChatSessionSnapshot?
+
+    /**
+     * Writes [snapshot] into the chat state of the player's connection.
+     *
+     * Does nothing when the player has no connection, the snapshot has no chat session or the
+     * server cannot validate profile keys. Takes both chat locks of the player itself, in the order
+     * described at [withMessageSignatureCacheLock]; callers need no lock of their own.
+     */
     fun applyChatSessionSnapshot(player: Player, snapshot: PlayerChatSessionSnapshot)
 
+    /**
+     * Runs [block] holding the monitor of the player's message signature cache, the outer chat
+     * lock, and returns its result, or `null` without running [block] when the player has no
+     * connection.
+     *
+     * The chat locks are ordered as in the server's
+     * `ServerGamePacketListenerImpl.sendPlayerChatMessage`: message signature cache first, then the
+     * last-seen message validator. The lock is reentrant, so [block] may call
+     * [createChatSessionSnapshot], [applyChatSessionSnapshot] and [sendPlayerChatMessage] for the
+     * same player. Signed chat delivery to the player waits while [block] runs; [block] must not
+     * wait for work on another thread, such as a tick-thread task or a future, and must not take
+     * the lock of a second player.
+     */
     fun <T> withMessageSignatureCacheLock(player: Player, block: () -> T): T?
 
     fun resetPlayerChatState(player: Player, chatSession: RemoteChatSessionData)

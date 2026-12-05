@@ -9,6 +9,7 @@ import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsPlayerBridge.PlayerInvent
 import dev.slne.surf.api.paper.nms.bridges.data.chat.*
 import dev.slne.surf.api.paper.nms.common.NmsComponent
 import dev.slne.surf.api.paper.nms.common.dummy.DummyEntityEquipment
+import dev.slne.surf.api.paper.server.nms.v26_1.chat.withChatStateLocks
 import dev.slne.surf.api.paper.server.nms.v26_1.extensions.toNms
 import dev.slne.surf.api.paper.server.nms.v26_1.reflection.V26_1NmsReflections
 import dev.slne.surf.api.paper.util.idOrThrow
@@ -240,66 +241,64 @@ class V26_1SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
         val lastSeenMessages = V26_1NmsReflections.getLastSeenMessages(connection)
         val messageSignatureCache = V26_1NmsReflections.getMessageSignatureCache(connection)
 
-        return synchronized(lastSeenMessages) {
-            synchronized(messageSignatureCache) {
-                val nextChatIndex = V26_1NmsReflections.nextChatIndex.get(connection)
-                val chatSession = V26_1NmsReflections.getRemoteChatSession(connection)
-                    ?: return null
+        return withChatStateLocks(messageSignatureCache, lastSeenMessages) {
+            val nextChatIndex = V26_1NmsReflections.nextChatIndex.get(connection)
+            val chatSession = V26_1NmsReflections.getRemoteChatSession(connection)
+                ?: return null
 
-                val lastSeenMessagesMirror = LastSeenMessagesValidatorMirror(
-                    lastSeenCount = V26_1NmsReflections.getLastSeenCountFromMessageValidator(
-                        lastSeenMessages,
-                    ),
-                    trackedMessages = V26_1NmsReflections.getTrackedMessagesFromMessageValidator(
-                        lastSeenMessages,
-                    )
-                        .map { entry ->
-                            entry?.let {
-                                LastSeenMessagesValidatorMirror.LastSeenTrackedEntry(
-                                    it.signature().bytes(),
-                                    it.pending(),
-                                )
-                            }
-                        },
-                    lastPendingMessage = V26_1NmsReflections
-                        .getLastPendingMessageFromMessageValidator(lastSeenMessages)
-                        ?.bytes(),
+            val lastSeenMessagesMirror = LastSeenMessagesValidatorMirror(
+                lastSeenCount = V26_1NmsReflections.getLastSeenCountFromMessageValidator(
+                    lastSeenMessages,
+                ),
+                trackedMessages = V26_1NmsReflections.getTrackedMessagesFromMessageValidator(
+                    lastSeenMessages,
                 )
+                    .map { entry ->
+                        entry?.let {
+                            LastSeenMessagesValidatorMirror.LastSeenTrackedEntry(
+                                it.signature().bytes(),
+                                it.pending(),
+                            )
+                        }
+                    },
+                lastPendingMessage = V26_1NmsReflections
+                    .getLastPendingMessageFromMessageValidator(lastSeenMessages)
+                    ?.bytes(),
+            )
 
-                val messageSignatureCacheEntries = V26_1NmsReflections
-                    .getEntriesFromMessageSignatureCache(messageSignatureCache)
-                val messageSignatureCacheMirror = Array(messageSignatureCacheEntries.size) { i ->
-                    messageSignatureCacheEntries[i]?.bytes()
-                }
-
-                val chatSessionData = chatSession.asData()
-                val chatSessionMirror = RemoteChatSessionData(
-                    chatSessionData.sessionId,
-                    chatSessionData.profilePublicKey.expiresAt,
-                    chatSessionData.profilePublicKey.key,
-                    chatSessionData.profilePublicKey.keySignature,
-                )
-
-                val messageDecoder = V26_1NmsReflections.getSignedMessageDecoder(connection)
-                val signedMessageChain = messageDecoder.signedMessageChain()
-
-                val chatChainMirror = IncomingChatChainMirror(
-                    nextLinkIndex = V26_1NmsReflections.getNextLinkFromSignedMessageChain(
-                        signedMessageChain,
-                    )?.index,
-                    lastTimeStamp = V26_1NmsReflections.getLastTimeStampFromSignedMessageChain(
-                        signedMessageChain,
-                    ),
-                )
-
-                PlayerChatSessionSnapshot(
-                    nextChatIndex = nextChatIndex,
-                    chatSession = chatSessionMirror,
-                    lastSeenMessages = lastSeenMessagesMirror,
-                    messageSignatureCache = messageSignatureCacheMirror,
-                    incomingChatChain = chatChainMirror,
-                )
+            val messageSignatureCacheEntries = V26_1NmsReflections
+                .getEntriesFromMessageSignatureCache(messageSignatureCache)
+            val messageSignatureCacheMirror = Array(messageSignatureCacheEntries.size) { i ->
+                messageSignatureCacheEntries[i]?.bytes()
             }
+
+            val chatSessionData = chatSession.asData()
+            val chatSessionMirror = RemoteChatSessionData(
+                chatSessionData.sessionId,
+                chatSessionData.profilePublicKey.expiresAt,
+                chatSessionData.profilePublicKey.key,
+                chatSessionData.profilePublicKey.keySignature,
+            )
+
+            val messageDecoder = V26_1NmsReflections.getSignedMessageDecoder(connection)
+            val signedMessageChain = messageDecoder.signedMessageChain()
+
+            val chatChainMirror = IncomingChatChainMirror(
+                nextLinkIndex = V26_1NmsReflections.getNextLinkFromSignedMessageChain(
+                    signedMessageChain,
+                )?.index,
+                lastTimeStamp = V26_1NmsReflections.getLastTimeStampFromSignedMessageChain(
+                    signedMessageChain,
+                ),
+            )
+
+            PlayerChatSessionSnapshot(
+                nextChatIndex = nextChatIndex,
+                chatSession = chatSessionMirror,
+                lastSeenMessages = lastSeenMessagesMirror,
+                messageSignatureCache = messageSignatureCacheMirror,
+                incomingChatChain = chatChainMirror,
+            )
         }
     }
 
@@ -338,69 +337,67 @@ class V26_1SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
         val lastSeenMessages = V26_1NmsReflections.getLastSeenMessages(connection)
         val messageSignatureCache = V26_1NmsReflections.getMessageSignatureCache(connection)
 
-        synchronized(lastSeenMessages) {
-            synchronized(messageSignatureCache) {
-                V26_1NmsReflections.nextChatIndex.set(connection, snapshot.nextChatIndex)
+        withChatStateLocks(messageSignatureCache, lastSeenMessages) {
+            V26_1NmsReflections.nextChatIndex.set(connection, snapshot.nextChatIndex)
 
-                val lastSeenCount = V26_1NmsReflections.getLastSeenCountFromMessageValidator(
-                    lastSeenMessages,
+            val lastSeenCount = V26_1NmsReflections.getLastSeenCountFromMessageValidator(
+                lastSeenMessages,
+            )
+            val trackedMessages = V26_1NmsReflections.getTrackedMessagesFromMessageValidator(
+                lastSeenMessages,
+            )
+
+            val lastSeenMessagesMirror = snapshot.lastSeenMessages
+            val lastSeenCountMirror = lastSeenMessagesMirror.lastSeenCount
+            val trackedMessagesMirror = lastSeenMessagesMirror.trackedMessages
+            val lastPendingMessageMirror = lastSeenMessagesMirror.lastPendingMessage
+
+            if (lastSeenCount != lastSeenCountMirror) {
+                CHAT_LOGGER.warn(
+                    "Chat session from {} has lastSeenCount mismatch: expected={}, actual={}",
+                    nmsPlayer.gameProfile.name, lastSeenCountMirror, lastSeenCount,
                 )
-                val trackedMessages = V26_1NmsReflections.getTrackedMessagesFromMessageValidator(
-                    lastSeenMessages,
-                )
+            }
 
-                val lastSeenMessagesMirror = snapshot.lastSeenMessages
-                val lastSeenCountMirror = lastSeenMessagesMirror.lastSeenCount
-                val trackedMessagesMirror = lastSeenMessagesMirror.trackedMessages
-                val lastPendingMessageMirror = lastSeenMessagesMirror.lastPendingMessage
+            trackedMessages.clear()
 
-                if (lastSeenCount != lastSeenCountMirror) {
-                    CHAT_LOGGER.warn(
-                        "Chat session from {} has lastSeenCount mismatch: expected={}, actual={}",
-                        nmsPlayer.gameProfile.name, lastSeenCountMirror, lastSeenCount,
+            for (entry in trackedMessagesMirror) {
+                if (entry == null) {
+                    trackedMessages.add(null)
+                } else {
+                    trackedMessages.add(
+                        LastSeenTrackedEntry(
+                            MessageSignature(entry.signature),
+                            entry.isPending,
+                        ),
                     )
                 }
+            }
 
-                trackedMessages.clear()
+            val lastPendingMessage = lastPendingMessageMirror?.let { MessageSignature(it) }
+            V26_1NmsReflections.setLastPendingMessageFromMessageValidator(
+                lastSeenMessages,
+                lastPendingMessage,
+            )
 
-                for (entry in trackedMessagesMirror) {
-                    if (entry == null) {
-                        trackedMessages.add(null)
-                    } else {
-                        trackedMessages.add(
-                            LastSeenTrackedEntry(
-                                MessageSignature(entry.signature),
-                                entry.isPending,
-                            ),
-                        )
-                    }
-                }
+            val messageSignatureCacheEntries = V26_1NmsReflections
+                .getEntriesFromMessageSignatureCache(messageSignatureCache)
+            val messageSignatureCacheMirror = snapshot.messageSignatureCache
 
-                val lastPendingMessage = lastPendingMessageMirror?.let { MessageSignature(it) }
-                V26_1NmsReflections.setLastPendingMessageFromMessageValidator(
-                    lastSeenMessages,
-                    lastPendingMessage,
+            if (messageSignatureCacheEntries.size != messageSignatureCacheMirror.size) {
+                CHAT_LOGGER.warn(
+                    "Chat session from {} has messageSignatureCache size mismatch: expected={}, actual={}",
+                    nmsPlayer.gameProfile.name,
+                    messageSignatureCacheMirror.size,
+                    messageSignatureCacheEntries.size,
                 )
+            }
 
-                val messageSignatureCacheEntries = V26_1NmsReflections
-                    .getEntriesFromMessageSignatureCache(messageSignatureCache)
-                val messageSignatureCacheMirror = snapshot.messageSignatureCache
-
-                if (messageSignatureCacheEntries.size != messageSignatureCacheMirror.size) {
-                    CHAT_LOGGER.warn(
-                        "Chat session from {} has messageSignatureCache size mismatch: expected={}, actual={}",
-                        nmsPlayer.gameProfile.name,
-                        messageSignatureCacheMirror.size,
-                        messageSignatureCacheEntries.size,
-                    )
-                }
-
-                for (i in messageSignatureCacheEntries.indices) {
-                    messageSignatureCacheEntries[i] = if (i >= messageSignatureCacheMirror.size) {
-                        null
-                    } else {
-                        messageSignatureCacheMirror[i]?.let { MessageSignature(it) }
-                    }
+            for (i in messageSignatureCacheEntries.indices) {
+                messageSignatureCacheEntries[i] = if (i >= messageSignatureCacheMirror.size) {
+                    null
+                } else {
+                    messageSignatureCacheMirror[i]?.let { MessageSignature(it) }
                 }
             }
         }
