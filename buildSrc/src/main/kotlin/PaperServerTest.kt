@@ -1,6 +1,8 @@
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.tasks.ClasspathNormalizer
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.testing.Test
@@ -114,8 +116,10 @@ private fun modrinthRelease(version: String): String {
  * Registers a [Test] task that runs the `paperTest` source set against a real Paper server.
  *
  * The project must apply the `paper-server-test` convention. The task hands the test the input
- * file, the work and download directories and the java launcher as system properties, and it is
- * never up to date. Two Gradle properties reach it:
+ * file, the work and download directories and the java launcher as system properties. It is never
+ * up to date and never cached, so a run whose tests were aborted for a failed download is not
+ * reused. Its declared inputs are the input file with the pinned downloads, the contents of the
+ * plugin jars it lists and the server jar override. Two Gradle properties reach it:
  *
  * - `surf.bootTest.jvmArgs`: whitespace-separated JVM arguments for the test JVM, which downloads,
  *   and for the server process, for example `-Djavax.net.ssl.trustStoreType=Windows-ROOT` behind
@@ -130,7 +134,7 @@ fun Project.registerPaperServerTest(name: String, description: String): TaskProv
         .map { it.trim().split(Regex("\\s+")).filter(String::isNotEmpty) }
         .orElse(emptyList())
     val serverJar = providers.gradleProperty("surf.paperServerTest.serverJar")
-        .map { file(it).absolutePath }
+        .map { file(it) }
     val javaLauncher = the<JavaToolchainService>()
         .launcherFor(the<JavaPluginExtension>().toolchain)
     val workDir = paperServerTestWorkDir()
@@ -144,7 +148,16 @@ fun Project.registerPaperServerTest(name: String, description: String): TaskProv
         classpath = sourceSet.runtimeClasspath
         useJUnitPlatform()
 
-        dependsOn(writeInputs)
+        inputs.files(writeInputs)
+            .withPropertyName("serverTestInputs")
+            .withPathSensitivity(PathSensitivity.NONE)
+        inputs.files(writeInputs.map { it.inputs.files })
+            .withPropertyName("pluginJars")
+            .withNormalizer(ClasspathNormalizer::class.java)
+        inputs.files(serverJar)
+            .withPropertyName("serverJarOverride")
+            .withPathSensitivity(PathSensitivity.NONE)
+            .optional()
 
         jvmArgs(jvmArguments.get())
         systemProperty("surf.paperServerTest.jvmArgs", jvmArguments.get().joinToString(" "))
@@ -160,11 +173,11 @@ fun Project.registerPaperServerTest(name: String, description: String): TaskProv
         )
 
         if (serverJar.isPresent) {
-            systemProperty("surf.paperServerTest.serverJar", serverJar.get())
+            systemProperty("surf.paperServerTest.serverJar", serverJar.get().absolutePath)
         }
 
-        // Booting a server is never up to date in any sense a person asking for this task means.
         outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Booting a Paper server is never cacheable") { true }
 
         testLogging {
             showStandardStreams = true
