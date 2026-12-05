@@ -1,41 +1,23 @@
 package dev.slne.surf.api.paper.time
 
 /**
- * Represents the result of a time skip operation.
+ * The result of a smooth time skip.
  */
-enum class TimeSkipResult(
+enum class TimeSkipResult {
     /**
-     * Represents the success status of a time skip operation.
+     * The skip ran to its last step.
      *
-     *
-     * This variable is a boolean value indicating whether the time skip operation was successful or
-     * not.
+     * The world does not necessarily hold the target time: a `ClockTimeSkipEvent` listener can
+     * cancel or change any step, and other code can set the time during the skip.
      */
-    private val success: Boolean,
-) {
-    /**
-     * Represents the result of a time skip operation, indicating a successful operation.
-     */
-    SUCCESS(true),
+    SUCCESS,
 
     /**
-     * Represents the result of a time skip operation, indicating a failed operation for any reason.
+     * Another skip of the world was running, so the time was not changed.
      */
-    FAILED(false),
+    ALREADY_SKIPPING,
+    ;
 
-    /**
-     * Represents the result of a time skip operation, indicating that the time skip operation was
-     * already in progress.
-     */
-    ALREADY_SKIPPING(false);
-
-    /**
-     * Converts the TimeSkipResult to a boolean value.
-     *
-     * @return true if the TimeSkipResult represents a successful time skip operation, false
-     * otherwise.
-     */
-    fun toBoolean(): Boolean {
-        return success
-    }
+    val isSuccess: Boolean
+        get() = this == SUCCESS
 }

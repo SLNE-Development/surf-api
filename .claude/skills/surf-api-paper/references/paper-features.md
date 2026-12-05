@@ -513,12 +513,31 @@ The registration happens when the object is initialised, so touch it during enab
 
 ## `time/` - smooth time skipping
 
-`SurfApiPaper.skipTimeSmoothly(...)`, on the injected `SurfApiPaper`, has six suspending overloads: world + ticks, world + ticks +
-duration, world + `SkipOperation`, and the same three for every world, which return
-`Map<World, TimeSkipResult>`. `SkipOperations` holds the ready-made operations - `NEXT_SUNRISE`,
+`SurfApiPaper.skipTimeSmoothly(...)`, on the injected `SurfApiPaper`, has two suspending overloads
+for one world: world + ticks of world time, and world + `SkipOperation`. Both take an optional
+`duration: Duration?`: the skip takes about that long, at about one step per server tick (the
+steps are 50 ms of wall-clock time apart); `null` adds at most 100 world ticks per step. The time is
+written on surf-api's main dispatcher, the global region on Folia, and the call works from any
+coroutine context. `SkipOperations` holds the ready-made operations - `NEXT_SUNRISE`,
 `NEXT_SUNSET`, `NEXT_DAY`, `NEXT_NOON`, `NEXT_NIGHT`, `NEXT_MIDNIGHT` - and
-`SkipOperations.SkipOperation` is the functional interface for your own.
+`SkipOperations.SkipOperation` is the functional interface for your own; it runs on that dispatcher
+when the skip starts.
+
+A world runs one skip at a time: a second call returns `TimeSkipResult.ALREADY_SKIPPING` until the
+first one ends, fails or is cancelled. `SUCCESS` (`isSuccess`) means the skip ran to its last step,
+not that the world holds the target time: other code can set the time, and on server builds with
+world clocks a `ClockTimeSkipEvent` listener can cancel or change any step. A negative time to add
+and a negative or infinite duration throw `IllegalArgumentException`; on builds with world clocks,
+so does a world without one, such as the nether. The `defaultClock` filter below needs such a
+build too.
 
 ```kotlin
-val result = api.skipTimeSmoothly(world, SkipOperations.NEXT_SUNRISE)
+val result = api.skipTimeSmoothly(world, SkipOperations.NEXT_SUNRISE, duration = 5.seconds)
+
+coroutineScope {
+    server.worlds
+        .filter { world -> world.defaultClock != null }
+        .map { world -> async { api.skipTimeSmoothly(world, SkipOperations.NEXT_DAY) } }
+        .awaitAll()
+}
 ```

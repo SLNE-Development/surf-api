@@ -8,8 +8,6 @@ import dev.slne.surf.api.paper.server.time.TimeHandler
 import dev.slne.surf.api.paper.time.SkipOperations
 import dev.slne.surf.api.paper.time.TimeSkipResult
 import io.papermc.paper.ServerBuildInfo
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.key.Key
 import org.bukkit.Bukkit
@@ -17,6 +15,7 @@ import org.bukkit.World
 import org.bukkit.entity.Player
 import org.springframework.stereotype.Service
 import java.util.*
+import kotlin.time.Duration
 
 @Service
 class SurfApiPaperImpl : SurfApiCoreImpl(), SurfApiPaper {
@@ -44,60 +43,19 @@ class SurfApiPaperImpl : SurfApiCoreImpl(), SurfApiPaper {
 
     val dataFolder get() = plugin.dataPath
 
-    override suspend fun skipTimeSmoothly(world: World, timeToAdd: Long): TimeSkipResult {
-        return skipTimeSmoothly(world, timeToAdd, timeToAdd / TimeHandler.DEFAULT_SKIP_AMOUNT)
-    }
-
     override suspend fun skipTimeSmoothly(
         world: World,
         timeToAdd: Long,
-        duration: Long,
-    ): TimeSkipResult = TimeHandler.skipTimeSmoothly(world, timeToAdd, duration)
-
-    override suspend fun skipTimeSmoothly(
-        world: World,
-        skipOperation: SkipOperations.SkipOperation,
+        duration: Duration?,
     ): TimeSkipResult {
-        val timeToAdd = skipOperation.timeToAdd(world)
-
-        return skipTimeSmoothly(world, timeToAdd, timeToAdd / TimeHandler.DEFAULT_SKIP_AMOUNT)
-    }
-
-    override suspend fun skipTimeSmoothly(timeToAdd: Long): Map<World, TimeSkipResult> {
-        return coroutineScope {
-            val worlds = Bukkit.getWorlds()
-            worlds.associateWith {
-                async {
-                    skipTimeSmoothly(it, timeToAdd)
-                }
-            }.mapValues { (_, def) -> def.await() }
-        }
+        return TimeHandler.skipTimeSmoothly(world, duration, timeToAdd = { timeToAdd })
     }
 
     override suspend fun skipTimeSmoothly(
-        timeToAdd: Long,
-        duration: Long,
-    ): Map<World, TimeSkipResult> {
-        return coroutineScope {
-            val worlds = Bukkit.getWorlds()
-            worlds.associateWith {
-                async {
-                    skipTimeSmoothly(it, timeToAdd, duration)
-                }
-            }.mapValues { (_, def) -> def.await() }
-        }
-    }
-
-    override suspend fun skipTimeSmoothly(
+        world: World,
         skipOperation: SkipOperations.SkipOperation,
-    ): Map<World, TimeSkipResult> {
-        return coroutineScope {
-            val worlds = Bukkit.getWorlds()
-            worlds.associateWith {
-                async {
-                    skipTimeSmoothly(it, skipOperation)
-                }
-            }.mapValues { (_, def) -> def.await() }
-        }
+        duration: Duration?,
+    ): TimeSkipResult {
+        return TimeHandler.skipTimeSmoothly(world, duration, skipOperation::timeToAdd)
     }
 }

@@ -9,6 +9,7 @@ import dev.slne.surf.api.spring.surfBean
 import org.bukkit.World
 import org.bukkit.entity.Player
 import org.jetbrains.annotations.ApiStatus
+import kotlin.time.Duration
 
 /**
  * Represents the API for SurfBukkit.
@@ -30,74 +31,56 @@ interface SurfApiPaper : SurfApiCore {
     }
 
     /**
-     * Skips time smoothly in a given world by adding the specified amount of time.
-     * Suspends the coroutine until the time skip operation is complete.
+     * Advances the time of [world] by [timeToAdd] world ticks in equal steps, about one step per
+     * server tick, and suspends until the last step.
      *
-     * @param world     the world in which to skip time
-     * @param timeToAdd the amount of time to add (in ticks)
-     * @return the TimeSkipResult
+     * The skip takes about [duration]: the steps are 50 ms of wall-clock time apart, not exact
+     * server ticks, and each step adds at least one world tick, so a skip of fewer world ticks than
+     * steps ends earlier. Each step writes an absolute time through [World.setFullTime]; on server
+     * builds with world clocks, a `ClockTimeSkipEvent` listener can cancel or change a step, and
+     * the skip still ends after its last step. One skip runs per world at a time, and the world is
+     * released when the skip ends, fails or is cancelled.
+     *
+     * Callable from any coroutine context; the time is written on surf-api's main dispatcher, the
+     * global region on Folia.
+     *
+     * @param timeToAdd the world time to add, in ticks
+     * @param duration how long the skip takes, rounded up to whole 50 ms steps; `null` adds at most
+     * 100 world ticks per step
+     * @return [TimeSkipResult.ALREADY_SKIPPING] without changing the time while another skip of
+     * [world] runs
+     * @throws IllegalArgumentException if [timeToAdd] is negative or moves the world time past
+     * [Long.MAX_VALUE], if [duration] is negative or infinite, or, on server builds with world
+     * clocks, if [world] has none; the world time is unchanged then
      */
-    suspend fun skipTimeSmoothly(world: World, timeToAdd: Long): TimeSkipResult
+    suspend fun skipTimeSmoothly(
+        world: World,
+        timeToAdd: Long,
+        duration: Duration? = null,
+    ): TimeSkipResult
 
     /**
-     * Smoothly skips time in the specified world by adding the given time for the specified
-     * duration.
+     * Advances the time of [world] by the time [skipOperation] computes for it, like the overload
+     * that takes the time to add.
      *
-     * @param world     the world in which to skip time
-     * @param timeToAdd the amount of time to add
-     * @param duration  the duration of the time skip operation
-     * @return a Result object representing the result of the time skip operation
-     */
-    suspend fun skipTimeSmoothly(world: World, timeToAdd: Long, duration: Long): TimeSkipResult
-
-    /**
-     * Smoothly skips time in the specified Minecraft world based on the given skip operation.
+     * [skipOperation] runs once the world is marked as skipping, on the dispatcher that writes the
+     * time, so it reads the time the skip starts from. Callable from any coroutine context; the time
+     * is written on surf-api's main dispatcher, the global region on Folia.
      *
-     * @param world         The Minecraft world in which to skip time.
-     * @param skipOperation The type of time skip operation to perform. Use one of the skip
-     * operation constants defined in the SkipOperations class.
-     * @return A Result object that contains the result of the time skip operation.
+     * @param duration how long the skip takes, rounded up to whole 50 ms steps; `null` adds at most
+     * 100 world ticks per step
+     * @return [TimeSkipResult.ALREADY_SKIPPING] without changing the time while another skip of
+     * [world] runs
+     * @throws IllegalArgumentException if [duration] is negative or infinite, if [skipOperation]
+     * returns a negative time or one that moves the world time past [Long.MAX_VALUE], or, on server
+     * builds with world clocks, if [world] has none; the world time is unchanged then
      * @see SkipOperations
      */
     suspend fun skipTimeSmoothly(
         world: World,
         skipOperation: SkipOperations.SkipOperation,
+        duration: Duration? = null,
     ): TimeSkipResult
-
-    /**
-     * Skips time smoothly in the specified worlds.
-     *
-     * @param timeToAdd the amount of time to add to each world
-     * @return a map containing the result of the time skip operation for each world, with the world
-     * as the key and the result as the value
-     */
-    suspend fun skipTimeSmoothly(timeToAdd: Long): Map<World, TimeSkipResult>
-
-    /**
-     * Skip time smoothly by adding a specified amount of time to each world for a given duration.
-     *
-     * @param timeToAdd the amount of time to add to each world
-     * @param duration  the duration of the time skip operation
-     * @return a map containing the results of the time skip operation for each world, where the key
-     * is the world and the value is the result of the operation
-     */
-    suspend fun skipTimeSmoothly(
-        timeToAdd: Long,
-        duration: Long,
-    ): Map<World, TimeSkipResult>
-
-    /**
-     * Skips time smoothly in a Minecraft world based on the specified skip operation.
-     *
-     * @param skipOperation The skip operation to calculate the time interval to skip. It should
-     * implement the [SkipOperations.SkipOperation] functional interface.
-     * @return A map associating each affected world with the result of the time skip operation. The
-     * result is represented by the [<] class.
-     * @see SkipOperations
-     */
-    suspend fun skipTimeSmoothly(
-        skipOperation: SkipOperations.SkipOperation,
-    ): Map<World, TimeSkipResult>
 
     companion object {
         @InternalSurfApi

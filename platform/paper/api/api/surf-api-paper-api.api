@@ -3,12 +3,10 @@ public abstract interface class dev/slne/surf/api/paper/SurfApiPaper : dev/slne/
 	public abstract fun isCanvasMc ()Z
 	public abstract fun isFolia ()Z
 	public fun sendPlayerToServer (Lorg/bukkit/entity/Player;Ljava/lang/String;)V
-	public abstract fun skipTimeSmoothly (JJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun skipTimeSmoothly (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun skipTimeSmoothly (Ldev/slne/surf/api/paper/time/SkipOperations$SkipOperation;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun skipTimeSmoothly (Lorg/bukkit/World;JJLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun skipTimeSmoothly (Lorg/bukkit/World;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun skipTimeSmoothly (Lorg/bukkit/World;Ldev/slne/surf/api/paper/time/SkipOperations$SkipOperation;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun skipTimeSmoothly-5_5nbZA (Lorg/bukkit/World;JLkotlin/time/Duration;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun skipTimeSmoothly-5_5nbZA (Lorg/bukkit/World;Ldev/slne/surf/api/paper/time/SkipOperations$SkipOperation;Lkotlin/time/Duration;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun skipTimeSmoothly-5_5nbZA$default (Ldev/slne/surf/api/paper/SurfApiPaper;Lorg/bukkit/World;JLkotlin/time/Duration;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun skipTimeSmoothly-5_5nbZA$default (Ldev/slne/surf/api/paper/SurfApiPaper;Lorg/bukkit/World;Ldev/slne/surf/api/paper/time/SkipOperations$SkipOperation;Lkotlin/time/Duration;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class dev/slne/surf/api/paper/SurfApiPaper$Companion {
@@ -2793,10 +2791,9 @@ public abstract interface class dev/slne/surf/api/paper/time/SkipOperations$Skip
 
 public final class dev/slne/surf/api/paper/time/TimeSkipResult : java/lang/Enum {
 	public static final field ALREADY_SKIPPING Ldev/slne/surf/api/paper/time/TimeSkipResult;
-	public static final field FAILED Ldev/slne/surf/api/paper/time/TimeSkipResult;
 	public static final field SUCCESS Ldev/slne/surf/api/paper/time/TimeSkipResult;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public final fun toBoolean ()Z
+	public final fun isSuccess ()Z
 	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/paper/time/TimeSkipResult;
 	public static fun values ()[Ldev/slne/surf/api/paper/time/TimeSkipResult;
 }

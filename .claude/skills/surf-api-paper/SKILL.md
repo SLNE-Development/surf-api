@@ -181,7 +181,7 @@ class LobbyTransfer(private val api: SurfApiPaper) {
 }
 ```
 
-`isFolia` and `isCanvasMc` are the platform probes; `skipTimeSmoothly` in its six overloads is the
+`isFolia` and `isCanvasMc` are the platform probes; `skipTimeSmoothly` in its two overloads is the
 `time/` feature.
 
 ## What only exists on Paper

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.MethodOrderer
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
@@ -310,7 +309,6 @@ class FeatureTourScenarioTest {
     }
 
     @Test
-    @Disabled("Red until FX-009 (GitHub issue #511) fixes skipTimeSmoothly for a skip of 50 ticks")
     @Order(11)
     fun `a smooth time skip of 50 ticks advances the world's time`() = log.step {
         val bot = scenario.connect("Skip50Tour")
