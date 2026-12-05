@@ -10,6 +10,9 @@ import org.spongepowered.math.vector.Vector3d
  * management capabilities. This visualizer allows precise visualization control
  * by defining specific corner locations for rendering or delimiting areas.
  *
+ * The X and Z of every corner snap to block coordinates when the outline is traced. A corner with
+ * a NaN or infinite coordinate is rejected with an [IllegalArgumentException].
+ *
  * This API is experimental and subject to change. Use with caution as
  * it may contain bugs or undergo significant modifications in future updates.
  */

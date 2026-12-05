@@ -2,36 +2,38 @@ package dev.slne.surf.api.common.math
 
 import org.spongepowered.math.vector.Vector3d
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.sign
 
 /**
- * Utility for tracing lines through a voxel grid using a 3D Bresenham-like algorithm.
- *
- * This tracer determines all voxel coordinates that a line intersects between two 3D points,
- * returning them in traversal order from the start point to the end point.
+ * Traces Bresenham-style lines between two 3D points.
  */
 object VoxelLineTracer {
 
     /**
-     * Traces a line between two 3D points and returns all voxel coordinates along the path.
+     * Traces a Bresenham-style line from [p0] to [p1].
      *
-     * Uses a 3D integer-based line algorithm to efficiently determine which discrete voxel
-     * positions a continuous line passes through. The sequence includes both endpoints and
-     * all intermediate voxels in traversal order.
-     *
-     * @param p0 The starting point of the line.
-     * @param p1 The ending point of the line.
-     * @return A lazy sequence of voxel coordinates from [p0] to [p1].
+     * Starts at [p0], advances one unit per element along the axis with the longest delta, and
+     * ends with [p1]: `ceil(longest delta) + 1` elements. With whole coordinates every element is
+     * a voxel and consecutive elements are adjacent; with fractional coordinates the elements are
+     * off-grid and the final step can exceed one unit.
      *
      * Example:
      * ```kotlin
      * val start = Vector3d(0.0, 0.0, 0.0)
      * val end = Vector3d(3.0, 2.0, 1.0)
      * val voxels = VoxelLineTracer.trace(start, end).toList()
-     * // Returns: [(0,0,0), (1,0,0), (1,1,0), (2,1,1), (3,2,1)]
+     * // Returns: [(0,0,0), (1,1,0), (2,1,1), (3,2,1)]
      * ```
+     *
+     * @param p0 The starting point of the line.
+     * @param p1 The ending point of the line.
+     * @return A lazy sequence from [p0] to [p1].
+     * @throws IllegalArgumentException if a coordinate of [p0] or [p1] is not finite.
      */
     fun trace(p0: Vector3d, p1: Vector3d): Sequence<Vector3d> {
+        require(p0.hasFiniteCoordinates() && p1.hasFiniteCoordinates()) { "Both end points need finite coordinates." }
+
         return sequence {
             var x = p0.x();
             var y = p0.y();
@@ -47,7 +49,7 @@ object VoxelLineTracer {
                 var errY = 2 * dy - dx
                 var errZ = 2 * dz - dx
 
-                while (x != p1.x()) {
+                repeat(ceil(dx).toInt()) {
                     yield(Vector3d(x, y, z))
 
                     if (errY >= 0) {
@@ -64,7 +66,7 @@ object VoxelLineTracer {
                 var errX = 2 * dx - dy
                 var errZ = 2 * dz - dy
 
-                while (y != p1.y()) {
+                repeat(ceil(dy).toInt()) {
                     yield(Vector3d(x, y, z))
 
                     if (errX >= 0) {
@@ -81,7 +83,7 @@ object VoxelLineTracer {
                 var errX = 2 * dx - dz
                 var errY = 2 * dy - dz
 
-                while (z != p1.z()) {
+                repeat(ceil(dz).toInt()) {
                     yield(Vector3d(x, y, z))
 
                     if (errX >= 0) {
@@ -98,5 +100,9 @@ object VoxelLineTracer {
 
             yield(p1)
         }
+    }
+
+    private fun Vector3d.hasFiniteCoordinates(): Boolean {
+        return x().isFinite() && y().isFinite() && z().isFinite()
     }
 }

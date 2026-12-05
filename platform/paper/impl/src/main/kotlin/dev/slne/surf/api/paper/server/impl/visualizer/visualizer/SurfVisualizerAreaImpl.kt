@@ -83,6 +83,7 @@ class SurfVisualizerAreaImpl(
     private var pendingSettings: BlockDisplaySettings? = null
 
     init {
+        initialEdges.requireFiniteCorners()
         corners.addAll(initialEdges)
 
         if (corners.isNotEmpty()) {
@@ -96,6 +97,8 @@ class SurfVisualizerAreaImpl(
     }
 
     override fun addCornerLocation(location: Vector3d) {
+        location.requireFiniteCorner()
+
         if (corners.add(location)) {
             launchRecompute()
         }
@@ -115,6 +118,8 @@ class SurfVisualizerAreaImpl(
     }
 
     override fun setCornerLocations(locations: Collection<Vector3d>) {
+        locations.requireFiniteCorners()
+
         if (corners != locations) {
             corners.clear()
             corners.addAll(locations)
@@ -156,8 +161,8 @@ class SurfVisualizerAreaImpl(
 
         for (i in hull.indices) {
             edgePoints += VoxelLineTracer.trace(
-                hull[i],
-                hull[(i + 1) % hull.size],
+                p0 = hull[i].floorToBlockColumn(),
+                p1 = hull[(i + 1) % hull.size].floorToBlockColumn(),
             )
         }
 
