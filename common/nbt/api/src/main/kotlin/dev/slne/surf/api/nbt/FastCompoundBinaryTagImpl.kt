@@ -132,7 +132,7 @@ internal class FastCompoundBinaryTagImpl(concurrent: Boolean) : FastCompoundBina
     ): ListBinaryTag? {
         val tag = tags[key] as? ListBinaryTag ?: return defaultValue
 
-        return if (expectedType.test(tag.type())) tag else defaultValue
+        return if (expectedType.test(tag.elementType())) tag else defaultValue
     }
 
     override fun getCompound(key: String, defaultValue: CompoundBinaryTag?): CompoundBinaryTag? {
