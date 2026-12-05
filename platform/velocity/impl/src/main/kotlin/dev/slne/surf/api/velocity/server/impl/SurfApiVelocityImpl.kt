@@ -16,7 +16,9 @@ class SurfApiVelocityImpl : SurfApiCoreImpl(), SurfApiVelocity {
     override fun sendPlayerToServer(playerUuid: UUID, server: String) {
         val proxy = plugin.server
         proxy.getPlayer(playerUuid).ifPresent { player ->
-            proxy.getServer(server).ifPresent { server -> player.createConnectionRequest(server) }
+            proxy.getServer(server).ifPresent { target ->
+                player.createConnectionRequest(target).fireAndForget()
+            }
         }
     }
 
