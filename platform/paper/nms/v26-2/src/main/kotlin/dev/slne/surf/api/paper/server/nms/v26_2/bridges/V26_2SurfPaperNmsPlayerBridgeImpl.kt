@@ -14,10 +14,7 @@ import dev.slne.surf.api.paper.server.nms.v26_2.extensions.toNms
 import dev.slne.surf.api.paper.server.nms.v26_2.reflection.V26_2NmsReflections
 import dev.slne.surf.api.paper.util.idOrThrow
 import io.papermc.paper.adventure.PaperAdventure
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import net.kyori.adventure.chat.ChatType
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.text.Component
@@ -490,17 +487,24 @@ class V26_2SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
 
         synchronized(chatMessageChain) {
             chatMessageChain.append {
-                scope.launch {
-                    try {
-                        block()
-                        done.complete(Unit)
-                    } catch (e: Throwable) {
-                        done.completeExceptionally(e)
-                    }
+                val blockJob = scope.launch(start = CoroutineStart.LAZY) {
+                    runChatChainBlock(block)
                 }
+                blockJob.invokeOnCompletion { done.complete(Unit) }
+                runCatching { blockJob.start() }
             }
 
             chatMessageChain.append(done) { /* no-op */ }
+        }
+    }
+
+    private suspend fun runChatChainBlock(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CHAT_LOGGER.error("A block on the chat message chain failed", e)
         }
     }
 

@@ -68,6 +68,15 @@ interface SurfPaperNmsPlayerBridge {
 
     fun resetPlayerChatState(player: Player, chatSession: RemoteChatSessionData)
 
+    /**
+     * Runs [block] in [scope] as a link of the player's chat message chain.
+     *
+     * Chat links appended after this call wait until the job running [block] completes, in every
+     * outcome: success, failure, cancellation before or during [block], or a dispatcher that
+     * refuses it. An exception from [block] is logged and does not reach [scope]; a
+     * `CancellationException` ends the job as cancelled. Ordering is guaranteed only against
+     * other callers of this function, not against links the server appends itself.
+     */
     fun runOnChatMessageChain(player: Player, scope: CoroutineScope, block: suspend () -> Unit)
 
     fun sendSignedMessageWithChangedContent(
