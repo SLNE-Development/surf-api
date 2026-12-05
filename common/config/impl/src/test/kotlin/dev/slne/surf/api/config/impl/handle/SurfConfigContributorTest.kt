@@ -10,6 +10,7 @@ import dev.slne.surf.api.config.impl.handle.fixture.SettingsConfig
 import dev.slne.surf.api.config.impl.handle.fixture.ShopConfig
 import dev.slne.surf.api.config.impl.handle.fixture.ShopService
 import dev.slne.surf.api.config.impl.handle.lazy.LazyConfig
+import dev.slne.surf.api.config.impl.handle.mapentries.RosterConfig
 import dev.slne.surf.api.config.impl.handle.migrationbean.VersionedConfig
 import dev.slne.surf.api.config.impl.handle.serializers.baseclass.BaseClassConfig
 import dev.slne.surf.api.config.impl.handle.serializers.duplicate.FirstCentsSerializer
@@ -201,6 +202,25 @@ class SurfConfigContributorTest {
         }
 
         assertContains(failure.stackTraceToString(), "ConfigMigrations bean")
+    }
+
+    @Test
+    fun `a saved map drops a removed entry and keeps the invalid one unchanged`() {
+        val file = dataDirectory.resolve("roster.yml")
+        file.writeText("entries:\n  a: 1\n  b: 2\n  broken: not-a-number\n")
+        val roster = start(basePackage = RosterConfig::class.java.packageName)
+            .context
+            .getBean<ConfigHandle<RosterConfig>>()
+
+        roster.update { config -> config.copy(entries = config.entries - "a") }
+        val reloaded = roster.reload()
+
+        val text = file.readText()
+        assertEquals(mapOf("b" to 2), roster.value.entries)
+        assertEquals(mapOf("b" to 2), reloaded.entries)
+        assertFalse(text.contains("a: 1"))
+        assertContains(text, "b: 2")
+        assertContains(text, "broken: not-a-number")
     }
 
     @Test

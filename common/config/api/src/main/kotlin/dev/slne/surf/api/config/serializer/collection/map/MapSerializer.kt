@@ -133,6 +133,10 @@ internal class MapSerializer : TypeSerializer.Annotated<Map<*, *>> {
 
     /**
      * Serializes a map into [node].
+     *
+     * Removes every child of [node] that was not written from [obj], except children whose key or
+     * value does not deserialize, which [deserialize] skips, and children of keys in [obj] that
+     * failed to serialize.
      */
     override fun serialize(type: AnnotatedType, obj: Map<*, *>?, node: ConfigurationNode) {
         if (type.isAnnotationPresent(ThrowExceptions::class.java)) {
@@ -168,20 +172,18 @@ internal class MapSerializer : TypeSerializer.Annotated<Map<*, *>> {
                 "No type serializer available for value type $valueType",
             )
 
-        if (obj.isNullOrEmpty()) {
-            node.set(emptyMap<Any, Any>())
-
-            return
-        }
-
-        if (node.empty()) {
+        if (!node.isMap) {
             node.raw(emptyMap<Any, Any>())
         }
 
         val keyNode = BasicConfigurationNode.root(node.options())
+        val writtenKeys = mutableSetOf<Any>()
+        val unwritableKeys = mutableSetOf<Any?>()
 
-        for ((key, value) in obj) {
+        for ((key, value) in obj.orEmpty()) {
             if (!serializePart(keyType, keySerializer, key, "key", keyNode, node.path())) {
+                unwritableKeys += key
+
                 continue
             }
 
@@ -189,6 +191,28 @@ internal class MapSerializer : TypeSerializer.Annotated<Map<*, *>> {
             val child = node.node(keyObj)
 
             serializePart(valueType, valueSerializer, value, "value", child, child.path())
+            writtenKeys += keyObj
+        }
+
+        val staleKeys = mutableListOf<Any>()
+
+        for ((rawKey, valueNode) in node.childrenMap()) {
+            if (rawKey in writtenKeys) {
+                continue
+            }
+
+            val key = deserializeOrNull(keyType, keySerializer, keyNode.set(rawKey))
+            val value = deserializeOrNull(valueType, valueSerializer, valueNode)
+
+            if (key == null || value == null || key in unwritableKeys) {
+                continue
+            }
+
+            staleKeys += rawKey
+        }
+
+        for (staleKey in staleKeys) {
+            node.removeChild(staleKey)
         }
     }
 
@@ -222,6 +246,18 @@ internal class MapSerializer : TypeSerializer.Annotated<Map<*, *>> {
                 path,
                 e.rawMessage(),
             )
+            null
+        }
+    }
+
+    private fun deserializeOrNull(
+        type: AnnotatedType,
+        serializer: TypeSerializer<*>,
+        node: ConfigurationNode,
+    ): Any? {
+        return try {
+            serializer.deserialize(type, node)
+        } catch (_: SerializationException) {
             null
         }
     }
