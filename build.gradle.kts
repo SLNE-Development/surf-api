@@ -1,9 +1,12 @@
 import dev.slne.surf.api.shared.internal.nms.NmsVersion
+import org.jetbrains.gradle.ext.settings
+import org.jetbrains.gradle.ext.taskTriggers
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 
 plugins {
     base
+    alias(libs.plugins.idea.ext)
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.24" apply false
     id("dev.slne.surf.api.generator.nms-module-generator")
 }
@@ -13,6 +16,21 @@ nmsGenerator {
     targetVersion = NmsVersion.V26_3
 }
 
+gradle.projectsEvaluated {
+    val copyNmsTemplates = subprojects
+        .filter { module -> "copyNmsTemplate" in module.tasks.names }
+        .map { module -> module.tasks.named("copyNmsTemplate") }
+
+    idea {
+        project {
+            settings {
+                taskTriggers {
+                    afterSync(*copyNmsTemplates.toTypedArray())
+                }
+            }
+        }
+    }
+}
 
 allprojects {
     repositories {

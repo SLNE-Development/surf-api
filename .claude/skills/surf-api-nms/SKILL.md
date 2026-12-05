@@ -109,7 +109,9 @@ files there. Every older module registers `copyNmsTemplate`, a `Sync` to
 `build/generated/nms-template/kotlin` that replaces `v26_3`/`V26_3` in paths and content with the
 module's own (derived from the project name). A file in an older module's own `src/main/kotlin`
 with the same path replaces the shared one, so a module holds only its deltas; the template module
-cannot override a shared file. `shared-26` is a plain directory, not a Gradle module.
+cannot override a shared file. `shared-26` is a plain directory, not a Gradle module. An IntelliJ
+Gradle sync runs every `copyNmsTemplate` (the root build's `idea-ext` `afterSync` trigger finds the
+modules itself), so a new or changed shared file resolves in the older modules without a build.
 
 `paperweight.userdev` is declared `apply false` in the root `build.gradle.kts` at version
 `2.0.0-beta.24` and applied per version module. `paperDevBundle(…)` pulls the Mojang-mapped Paper

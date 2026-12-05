@@ -90,6 +90,7 @@ mcprotocollib = "26.3-4"
 maven-repo-auth = "3.0.4"
 shadow-gradle-plugin = "9.6.1"
 dokka = "2.2.0"
+idea-ext = "1.4.1"
 
 # Infra: surf-nats
 jnats = "2.26.4"
@@ -309,6 +310,7 @@ bmuschko-docker-remote-api = { module = "com.bmuschko.docker-remote-api:com.bmus
 plugin-yml-paper = { id = "de.eldoria.plugin-yml.paper", version.ref = "plugin-yml-paper" }
 maven-repo-auth = { id = "org.hibernate.build.maven-repo-auth", version.ref = "maven-repo-auth" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+idea-ext = { id = "org.jetbrains.gradle.plugin.idea-ext", version.ref = "idea-ext" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinVersion" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp-version" }
 

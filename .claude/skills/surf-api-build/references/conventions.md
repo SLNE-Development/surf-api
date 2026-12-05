@@ -61,7 +61,9 @@ one. Every other module registers `copyNmsTemplate`, a `Sync` to
 prefix in paths and content with the module's own, derived from the project name
 (`surf-api-paper-nms-v26-1` gives `v26_1` and `V26_1`), and adds that directory instead. A file in
 such a module's own `src/main/kotlin` with the same path replaces the shared file. The nms-module-generator template applies it to every 26.x
-module it creates.
+module it creates. The root build applies the `idea-ext` plugin and, once all projects are evaluated,
+registers every project's `copyNmsTemplate` as an `afterSync` task trigger, so an IntelliJ Gradle
+sync copies the shared sources without a hand-kept module list; plain Gradle builds are unaffected.
 
 The infra modules and local test plugins that apply the surf Gradle plugin get the KSP Gradle
 plugin from that plugin.
