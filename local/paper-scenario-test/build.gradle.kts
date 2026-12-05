@@ -15,6 +15,14 @@ repositories {
     }
 }
 
+/**
+ * The plugin jars only the shutdown tour installs, next to the ones of [serverPlugins].
+ */
+val tourPlugins = configurations.create("tourPlugins") {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
 dependencies {
     paperTestImplementation(libs.mcprotocollib)
     paperTestImplementation(libs.adventure.serializer.plain)
@@ -22,10 +30,17 @@ dependencies {
     paperTestCompileOnly(projects.surfApiPaperScenarioProbe)
 
     serverPlugins(
-        project(path = ":surf-api-paper-scenario-probe", configuration = "runtimeElements"),
+        project(path = ":surf-api-paper-scenario-probe", configuration = "shadowRuntimeElements"),
     )
     serverPlugins(
         project(path = ":surf-api-paper-scenario-owner", configuration = "runtimeElements"),
+    )
+
+    tourPlugins(
+        project(
+            path = ":surf-api-nats:surf-api-nats-test:surf-api-nats-test-paper",
+            configuration = "shadowRuntimeElements",
+        ),
     )
 }
 
@@ -38,3 +53,20 @@ registerPaperServerTest(
     name = "paperScenarioTest",
     description = "Drives bots against a real Paper server and checks what the probe reports.",
 )
+
+/**
+ * Adds the `tourPlugins` jars to the input file the convention writes, escaped the same way.
+ */
+tasks.named(WRITE_PAPER_SERVER_TEST_INPUTS) {
+    val tourJars = tourPlugins.incoming.files
+
+    inputs.files(tourJars).withPropertyName("tourPluginJars")
+
+    doLast {
+        val jars = tourJars.joinToString(File.pathSeparator) { jar ->
+            jar.absolutePath.replace("\\", "\\\\")
+        }
+
+        outputs.files.singleFile.appendText("tourPlugins=$jars\n")
+    }
+}

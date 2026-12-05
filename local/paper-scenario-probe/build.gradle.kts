@@ -2,12 +2,16 @@ plugins {
     `core-convention`
 
     id("dev.slne.surf.api.gradle.paper-plugin")
+    id("io.papermc.paperweight.userdev")
 }
 
 description = "surf-api-paper-scenario-probe"
 
 dependencies {
     compileOnlyApi(projects.surfApiPaperApi)
+
+    compileOnly(shadowed(projects.surfApiRedis.surfApiRedisApi))
+    paperweight.paperDevBundle(libs.paper.api.get().version)
 }
 
 surfPaperPluginApi {

@@ -19,6 +19,8 @@ dependencies {
     implementation(libs.glm)
     implementation(libs.caffeine.courotines)
 
+    testImplementation(libs.adventure.api)
+    testImplementation(libs.adventure.serializer.plain)
     testImplementation(libs.luckperms)
     testRuntimeOnly(libs.flogger)
     testRuntimeOnly(libs.flogger.slf4j.backend)

@@ -53,19 +53,20 @@ class PaperServerInputs(
     fun thirdPartyPlugins(): List<Path> = THIRD_PARTY_PLUGINS.map(::download)
 
     /**
-     * The plugin jars built from this repository, as the build resolved them.
+     * The plugin jars built from this repository, as the build resolved them under [key] of its
+     * input file.
      *
      * A missing one aborts: the build did not produce what the test was to run, and the build has
      * already said why.
      */
-    fun pluginJars(): List<Path> {
-        val declared = (values.getProperty("pluginJars") ?: "")
+    fun pluginJars(key: String = "pluginJars"): List<Path> {
+        val declared = (values.getProperty(key) ?: "")
             .split(File.pathSeparatorChar)
             .filter { it.isNotBlank() }
             .map { Path(it) }
 
         if (declared.isEmpty()) {
-            abort<Nothing>("The build resolved no plugin jars for the test to install.")
+            abort<Nothing>("The build resolved no '$key' jars for the test to install.")
         }
 
         val missing = declared.filterNot { it.isRegularFile() }

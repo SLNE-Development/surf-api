@@ -19,6 +19,10 @@ dependencies {
     compileOnly(libs.fastutil)
 
     compileOnly(libs.placeholder.api)
+
+    testImplementation(projects.surfApiPaperApi)
+    testRuntimeOnly(libs.flogger)
+    testRuntimeOnly(libs.flogger.slf4j.backend)
 }
 
 configurations.all {

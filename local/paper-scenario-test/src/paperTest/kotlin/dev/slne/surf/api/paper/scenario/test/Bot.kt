@@ -20,8 +20,11 @@ import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack
 import org.geysermc.mcprotocollib.protocol.data.game.item.component.DataComponentTypes
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundRespawnPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundShowDialogGamePacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSystemChatPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundAddEntityPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundRemoveEntitiesPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundSetEntityDataPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerCombatKillPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundContainerClosePacket
@@ -29,6 +32,8 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.C
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundContainerSetSlotPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundOpenScreenPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundChunkBatchFinishedPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundSetTimePacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard.*
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundClientCommandPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundPlayerLoadedPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.ServerboundContainerClickPacket
@@ -77,6 +82,12 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
 
     private val entitySpawns = CopyOnWriteArrayList<EntitySpawn>()
     private val removedEntityIds = ConcurrentHashMap.newKeySet<Int>()
+
+    /**
+     * What the feature tour reads, in the order it arrived: scoreboard and sidebar packets, entity
+     * metadata, dialogs, the world clock and system messages. Empty until [packetMark] was called.
+     */
+    private val recording = PacketRecording()
 
     @Volatile
     private var openContainer: OpenContainer? = null
@@ -215,6 +226,53 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
     }
 
     /**
+     * The position after the latest recorded packet, for waits that must only see what follows.
+     *
+     * The first call starts the recording: the bot keeps no packet that arrived before it.
+     */
+    fun packetMark(): Int {
+        recording.start()
+
+        return recording.mark()
+    }
+
+    /**
+     * The recorded packets of [type] that arrived at or after position [from] of the recording.
+     */
+    fun <P : Packet> packets(type: Class<P>, from: Int = 0): List<P> {
+        return recording.since(from).filterIsInstance(type)
+    }
+
+    /**
+     * Waits until a recorded packet of [type] at or after position [from] matches [predicate], and
+     * returns the first one.
+     *
+     * @param description what the packet says, completing "the server to send ..."
+     */
+    fun <P : Packet> awaitPacket(
+        type: Class<P>,
+        description: String,
+        from: Int = 0,
+        predicate: (P) -> Boolean = { true },
+    ): P {
+        var match: P? = null
+
+        awaitCondition("the server to send $description") {
+            match = packets(type, from).firstOrNull(predicate)
+            match != null
+        }
+
+        return checkNotNull(match)
+    }
+
+    /**
+     * Sends [packet] to the server as it is.
+     */
+    fun send(packet: Packet) {
+        session.send(packet)
+    }
+
+    /**
      * Waits until the server told the bot that it died.
      */
     fun awaitDeath() {
@@ -326,6 +384,17 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
                         removedEntityIds += entityId
                     }
                 }
+
+                is ClientboundResetScorePacket,
+                is ClientboundSetDisplayObjectivePacket,
+                is ClientboundSetEntityDataPacket,
+                is ClientboundSetObjectivePacket,
+                is ClientboundSetPlayerTeamPacket,
+                is ClientboundSetScorePacket,
+                is ClientboundSetTimePacket,
+                is ClientboundShowDialogGamePacket,
+                is ClientboundSystemChatPacket,
+                -> recording.add(packet)
             }
         }
 

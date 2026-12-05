@@ -48,6 +48,8 @@ dependencies {
 
     testImplementation(kotlin("test-junit5"))
     testImplementation(libs.lincheck)
+    testImplementation(libs.mockk)
+    testImplementation(libs.testcontainers.junit)
 }
 
 tasks.test {
