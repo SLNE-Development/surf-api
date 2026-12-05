@@ -8,6 +8,7 @@ import org.redisson.client.RedisNoScriptException
 import org.redisson.client.codec.StringCodec
 import reactor.core.publisher.Mono
 import reactor.util.retry.Retry
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
 class LuaScriptExecutor private constructor(
@@ -20,7 +21,11 @@ class LuaScriptExecutor private constructor(
 
     private fun getSha(id: String): Mono<String> {
         return scriptShas.computeIfAbsent(id) {
-            script.scriptLoad(registry.get(id)).cache()
+            Mono.defer { script.scriptLoad(registry.get(id)) }.cache(
+                { Duration.ofMillis(Long.MAX_VALUE) },
+                { Duration.ZERO },
+                { Duration.ZERO },
+            )
         }
     }
 
