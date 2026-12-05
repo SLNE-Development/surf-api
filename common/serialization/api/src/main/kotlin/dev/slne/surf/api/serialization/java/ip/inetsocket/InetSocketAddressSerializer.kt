@@ -2,9 +2,8 @@
 
 package dev.slne.surf.api.serialization.java.ip.inetsocket
 
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
+import dev.slne.surf.api.serialization.java.ip.parseIpLiteralOrNull
+import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
@@ -14,7 +13,21 @@ typealias SerializableInetSocketAddress = @Serializable(
     with = InetSocketAddressSerializer::class,
 ) InetSocketAddress
 
+/**
+ * Serializes an [InetSocketAddress] as its host string and port.
+ *
+ * Neither direction performs a DNS lookup. Encoding writes [InetSocketAddress.getHostString]: the
+ * host name the address was created with or that a reverse lookup cached, otherwise its address
+ * literal. Decoding returns a resolved address for an IP literal, an IPv6 scope included, and an
+ * unresolved one, see [InetSocketAddress.isUnresolved], for a host name; the caller resolves the
+ * name itself.
+ *
+ * Decoding throws [MissingFieldException] when `hostname` or `port` is absent, and a
+ * [SerializationException] when `hostname` is blank or `port` is outside 0 to 65535.
+ */
 object InetSocketAddressSerializer : KSerializer<InetSocketAddress> {
+    private const val MAX_PORT = 65535
+
     override val descriptor = buildClassSerialDescriptor("surf.api.java.ip.InetSocketAddress") {
         element<String>("hostname")
         element<Int>("port")
@@ -25,7 +38,7 @@ object InetSocketAddressSerializer : KSerializer<InetSocketAddress> {
         value: InetSocketAddress,
     ) {
         encoder.encodeStructure(descriptor) {
-            encodeStringElement(descriptor, 0, value.hostName)
+            encodeStringElement(descriptor, 0, value.hostString)
             encodeIntElement(descriptor, 1, value.port)
         }
     }
@@ -47,10 +60,22 @@ object InetSocketAddressSerializer : KSerializer<InetSocketAddress> {
                 }
             }
 
-            require(hostname != null) { "Hostname must not be null" }
-            require(port != null) { "Port must not be null" }
+            if (hostname == null) throw MissingFieldException("hostname", descriptor.serialName)
+            if (port == null) throw MissingFieldException("port", descriptor.serialName)
 
-            InetSocketAddress(hostname, port)
+            socketAddressOf(hostname, port)
         }
+    }
+
+    private fun socketAddressOf(hostname: String, port: Int): InetSocketAddress {
+        if (hostname.isBlank()) throw SerializationException("The hostname must not be blank")
+        if (port !in 0..MAX_PORT) {
+            throw SerializationException("The port must be in 0..$MAX_PORT, was $port")
+        }
+
+        val address = parseIpLiteralOrNull(hostname)
+            ?: return InetSocketAddress.createUnresolved(hostname, port)
+
+        return InetSocketAddress(address, port)
     }
 }

@@ -1443,6 +1443,21 @@ Further serializer changes:
   `SurfSerializerModule.all`.
 - `AdventureTextColorSerializer` rejects a value outside `0` to `0xFFFFFF` with a
   `SerializationException`; it used to truncate it.
+- `InetSocketAddressSerializer` performs no DNS lookup. The encoded shape (`hostname` and `port`)
+  is unchanged, so 3.x values still decode. It writes the host string, which is the host name the
+  address was created with or that a reverse lookup cached, otherwise the address literal; it used
+  to run a reverse lookup on every write. A host name, a reverse-lookup name written by 3.x
+  included, decodes to an unresolved `InetSocketAddress` (`isUnresolved` is true, `address` is
+  `null`); resolve the name yourself where you need an address. An IP literal, an IPv6 scope
+  included, still decodes to a resolved address. A blank `hostname`, a missing field and a port
+  outside 0 to 65535 throw a `SerializationException`.
+- `InetAddressSerializer` performs no DNS lookup. The encoded shape (the address string) is
+  unchanged, so 3.x values still decode; 3.x wrote only address literals. Decoding accepts only an
+  IPv4 or IPv6 literal, with a numeric IPv6 scope or the name of an existing local interface, and
+  throws a `SerializationException` for a host name, which it used to resolve.
+  `Inet4AddressSerializer` and `Inet6AddressSerializer` inherit this through their fallback when
+  the format has no `InetAddress` serializer of its own. Keep a host name in an `InetSocketAddress`
+  or a `String` and resolve it where you connect.
 - New: `BigDecimalStringSerializer` (`BigDecimal.toString()`) and `InetAddressBytesSerializer` (the
   raw 4 or 16 address bytes).
 - The `surf-api-nats-types` serializers for single-field messages (`UuidSerializer`,
