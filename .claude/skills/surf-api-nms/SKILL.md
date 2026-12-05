@@ -11,7 +11,7 @@ Three layers, and the whole design rests on keeping them apart.
 | --- | --- | --- |
 | Bridge contracts | `platform/paper/api/src/main/kotlin/dev/slne/surf/api/paper/nms/` | `SurfPaperNmsCommonBridge`, `SurfPaperNmsItemBridge`, the packet bridges, the `NmsPacket` wrappers. Bukkit + Adventure types only. |
 | Version-independent plumbing | `platform/paper/nms/api/` | `ConditionalOnMinecraftVersion`, `NmsComponent`, `NmsVersionResolver`, `AbstractChannelInjector`, `NmsPacketBridgeHandler`, `NmsPacketListeners`, `PacketLoreRegistry`, `GlowingLifecycleHandler`, `PlayerNmsScoreboardFactory` |
-| Version implementations | `platform/paper/nms/v1-21-11`, `v26-1`, `v26-2`, `v26-3`, with the shared 26.x sources in `shared-26` | one `V26_3…Impl` per bridge, plus extensions, packet registry, glowing, reflection |
+| Version implementations | `platform/paper/nms/v26-1`, `v26-2`, `v26-3`, with the shared 26.x sources in `shared-26` | one `V26_3…Impl` per bridge, plus extensions, packet registry, glowing, reflection |
 
 `platform/paper/nms/api/build.gradle.kts` depends on `projects.surfApiPaperApi`,
 `projects.surfApiInternal`, `libs.paper.api` and, for `AbstractChannelInjector`, `netty-transport`
@@ -93,14 +93,13 @@ deliberately **not** annotated, and
    and builds the creative-tab order in `onEnable`.
 
 Adding a bridge means an `@NmsComponent` implementation in `shared-26` (or in a 26.x module that
-differs) and in `v1-21-11`; nothing else registers it.
+differs); nothing else registers it.
 
 ## Build side
 
 The 26.x modules' `build.gradle.kts` apply `id("surf.module-impl")`, `id("surf.nms-shared-26")` and
 `id("io.papermc.paperweight.userdev") apply true`, and declare `api(projects.surfApiPaperNmsApi)`,
-`api(projects.surfApiCoreImpl)` and `paperweight.paperDevBundle("26.3.build.+")`. `v1-21-11` is a
-complete standalone module without `surf.nms-shared-26`.
+`api(projects.surfApiCoreImpl)` and `paperweight.paperDevBundle("26.3.build.+")`.
 
 `surf.nms-shared-26` (`buildSrc/src/main/kotlin/surf.nms-shared-26.gradle.kts`) compiles the
 shared sources of `platform/paper/nms/shared-26/src/main/kotlin` into every 26.x module. They are
@@ -116,7 +115,7 @@ cannot override a shared file. `shared-26` is a plain directory, not a Gradle mo
 `2.0.0-beta.24` and applied per version module. `paperDevBundle(…)` pulls the Mojang-mapped Paper
 server for that version — that is what puts `net.minecraft.*` and `org.bukkit.craftbukkit.*` on the
 module's compile classpath. The bundle strings differ in shape per version
-(`"1.21.11-R0.1-SNAPSHOT"`, `"26.1+"`, `"26.2.build.+"`, `"26.3.build.+"`);
+(`"26.1+"`, `"26.2.build.+"`, `"26.3.build.+"`);
 `NmsVersion.paperDevBundle` records the string a newly generated module gets.
 
 `platform/paper/impl/build.gradle.kts` pulls the version modules in with `runtimeOnly`, never
@@ -187,9 +186,7 @@ module is selected.
   configuration names another `NmsVersion`.
 - **Final fields cannot be written through a proxy.** A `@ReflectedField(access = SET)` or any
   field handle property on a `final` field fails when the proxy is created, and with it the whole
-  facade object; read a `final` field with a `GET` function. The one
-  final write in the tree, `Item.components` in `v1-21-11`'s item bridge, goes through
-  `unsafe.putObject` with a cached field offset.
+  facade object; read a `final` field with a `GET` function.
 - **Mixins are not part of this layer.** `sponge-mixin` and `mixinextras` appear only in the
   Minestom modules (`platform/minestom/impl` and `platform/minestom/npc-impl`); the Paper NMS layer
   uses the channel injector and reflection proxies instead.
@@ -251,7 +248,7 @@ Read on demand:
 - `references/bridge-interfaces.md` — every interface in `platform/paper/nms/api/`, the beans of a
   version configuration, the channel-injector packet path, and how to add a bridge.
 - `references/version-modules.md` — the layout inside a version module, what each file does, the
-  version-drift examples between `v1-21-11`, `v26-1` and `v26-3`, and the build-file anatomy.
+  version-drift examples between `v26-1`, `v26-2` and `v26-3`, and the build-file anatomy.
 - `references/new-minecraft-version.md` — the generator in full: the `nmsGenerator` DSL, every
   transformation type, exactly what gets written, and the post-generation checklist.
 - `references/reflection-proxies.md` — `@ReflectionProxy` and its member annotations, how

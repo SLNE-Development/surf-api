@@ -17,14 +17,13 @@ import org.gradle.kotlin.dsl.register
  * }
  *
  * nmsGenerator {
- *     referenceVersion = NmsVersion.V26_1
- *     targetVersion    = NmsVersion.V1_21_11
+ *     referenceVersion = NmsVersion.V26_2
+ *     targetVersion    = NmsVersion.V26_3
  *
  *     transformations {
- *         renameClass("net.minecraft.resources.Identifier",
- *                     "net.minecraft.resources.ResourceLocation")
- *         removeImport("net.minecraft.world.item.component.TypedEntityData")
- *         replaceCode("TypedEntityData.decodeEntity(nbt)", "CustomData.of(nbt)")
+ *         renameClass("net.minecraft.old.Name", "net.minecraft.new.Name")
+ *         removeImport("net.minecraft.removed.Type")
+ *         replaceCode("Type.oldCall(nbt)", "Type.newCall(nbt)")
  *     }
  * }
  * ```

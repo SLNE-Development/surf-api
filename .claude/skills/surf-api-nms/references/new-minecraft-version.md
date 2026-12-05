@@ -67,13 +67,13 @@ The plugin's own KDoc gives the canonical example:
 
 ```kotlin
 nmsGenerator {
-    referenceVersion = NmsVersion.V26_1
-    targetVersion = NmsVersion.V1_21_11
+    referenceVersion = NmsVersion.V26_2
+    targetVersion = NmsVersion.V26_3
 
     transformations {
-        renameClass("net.minecraft.resources.Identifier", "net.minecraft.resources.ResourceLocation")
-        removeImport("net.minecraft.world.item.component.TypedEntityData")
-        replaceCode("TypedEntityData.decodeEntity(nbt)", "CustomData.of(nbt)")
+        renameClass("net.minecraft.old.Name", "net.minecraft.new.Name")
+        removeImport("net.minecraft.removed.Type")
+        replaceCode("Type.oldCall(nbt)", "Type.newCall(nbt)")
     }
 }
 ```
@@ -143,7 +143,7 @@ Its lifecycle log prints three next steps:
   `NoSuchBeanDefinitionException` for the first bridge.
 - **`paper { apiVersion = "…" }`** in that same file is the Paper plugin descriptor's target version.
   Bump it when the new version becomes the version the plugin is published against.
-- **The literal list in `settings.gradle.kts`** is a `listOf("v1-21-11", "v26-1", "v26-2", "v26-3")`
+- **The literal list in `settings.gradle.kts`** is a `listOf("v26-1", "v26-2", "v26-3")`
   — add the slug there, not a new `includeModule` line.
 - **Nothing updates `tooling/bom`.** `surf-api-bom` builds its constraints from
   `rootProject.subprojects`, so a newly included module is covered automatically.

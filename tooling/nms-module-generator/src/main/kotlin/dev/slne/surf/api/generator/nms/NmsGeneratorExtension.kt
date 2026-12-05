@@ -7,12 +7,11 @@ import dev.slne.surf.api.shared.internal.nms.NmsVersion
  *
  * ```kotlin
  * nmsGenerator {
- *     referenceVersion = NmsVersion.V26_1
- *     targetVersion    = NmsVersion.V1_21_11
+ *     referenceVersion = NmsVersion.V26_2
+ *     targetVersion    = NmsVersion.V26_3
  *
  *     transformations {
- *         renameClass("net.minecraft.resources.Identifier",
- *                     "net.minecraft.resources.ResourceLocation")
+ *         renameClass("net.minecraft.old.Name", "net.minecraft.new.Name")
  *     }
  * }
  * ```

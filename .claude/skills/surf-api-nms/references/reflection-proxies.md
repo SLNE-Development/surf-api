@@ -96,8 +96,7 @@ whole field instead of one read or write:
   its module does not open, such as `java.lang`, surf-api's own lookup is used and only public
   members are reachable.
 - Writing a `final` field, by a `SET` function or a field handle, is unsupported and fails at
-  creation. Use `unsafe` at the call site for
-  the rare case, as `v1-21-11`'s item bridge does for `Item.components`.
+  creation. Use `unsafe` at the call site for the rare case.
 
 ## Lifecycle and failure
 

@@ -96,9 +96,9 @@ Adventure types in the parameter list, with
 
 ### The beans of a version module
 
-`V<prefix>NmsConfiguration` (in `shared-26` for 26.x, in `v1-21-11` for 1.21.11) is
-`@Configuration(proxyBeanMethods = false)`, `@ConditionalOnMinecraftVersion(NmsVersion.V<prefix>)`
-and `@ComponentScan(useDefaultFilters = false, includeFilters = [Filter(NmsComponent::class)])`.
+`V<prefix>NmsConfiguration` (in `shared-26`) is `@Configuration(proxyBeanMethods = false)`,
+`@ConditionalOnMinecraftVersion(NmsVersion.V<prefix>)` and
+`@ComponentScan(useDefaultFilters = false, includeFilters = [Filter(NmsComponent::class)])`.
 
 Scanned `@NmsComponent` classes: `V<prefix>SurfPaperNmsBridgeImpl` (`InternalNmsBridge`), the
 common, entity, portal, player, item, NBT, stats, loot table and command argument type bridges,
@@ -152,8 +152,7 @@ handler `isPacket`, `getPlayerFromConnection`, `getBukkitPlayer`.
    only when surf-api's own static code reads the bridge; otherwise injecting the interface is
    enough.
 2. Implement `V<prefix>SurfPaperNmsXBridgeImpl` as an `@NmsComponent` class with a constructor
-   Spring can call: once in `shared-26` (plus an override in any 26.x module that differs) and once
-   in `v1-21-11`.
+   Spring can call, in `shared-26` (plus an override in any 26.x module that differs).
 3. A Kotlin `object` implementation is published through a `@Bean` method of
    `V<prefix>NmsConfiguration` instead.
 4. If it needs reflective access, add the member to the `@ReflectionProxy` interface of its

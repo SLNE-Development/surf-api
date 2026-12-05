@@ -61,7 +61,6 @@ The `name` argument is passed once: `infra/database-r2dbc` becomes `surf-api-dat
 | `platform/paper/api` | `surf-api-paper-api` |
 | `platform/paper/impl` | `surf-api-paper-impl` |
 | `platform/paper/nms/api` | `surf-api-paper-nms-api` |
-| `platform/paper/nms/v1-21-11` | `surf-api-paper-nms-v1-21-11` |
 | `platform/paper/nms/v26-1` | `surf-api-paper-nms-v26-1` |
 | `platform/paper/nms/v26-2` | `surf-api-paper-nms-v26-2` |
 | `platform/paper/nms/v26-3` | `surf-api-paper-nms-v26-3` |
@@ -103,7 +102,7 @@ The `name` argument is passed once: `infra/database-r2dbc` becomes `surf-api-dat
 | `tooling/registry-key-generator` | `surf-api-registry-key-generator` (non-CI only) |
 
 The README of each common api-only domain says where its implementation lives. The NMS versions
-are listed literally (`"v1-21-11", "v26-1", "v26-2", "v26-3"`), because `NmsVersion` is compiled
+are listed literally (`"v26-1", "v26-2", "v26-3"`), because `NmsVersion` is compiled
 by `surf-api-internal` and the included build `tooling/nms-module-generator`, neither of
 which is on the settings classpath.
 

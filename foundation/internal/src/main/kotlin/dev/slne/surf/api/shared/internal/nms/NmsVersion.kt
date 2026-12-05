@@ -13,7 +13,6 @@ package dev.slne.surf.api.shared.internal.nms
  * into a new module's build file
  */
 enum class NmsVersion(val versionPrefix: String, val paperDevBundle: String) {
-    V1_21_11("1.21.11", "1.21.11-R0.1-SNAPSHOT"),
     V26_1("26.1", "26.1+"),
     V26_2("26.2", "26.2.build.+"),
     V26_3("26.3", "26.3.build.+");
@@ -106,7 +105,7 @@ private val LEADING_VERSION = Regex("""^\d+(?:\.\d+)*""")
  *
  * Declared beside the enum rather than inside it because a companion's initialiser cannot read it
  * while the companion is still being built, and `internal` rather than private so a test can feed
- * it versions the enum does not list. That matters: with the four entries that exist today a plain
+ * it versions the enum does not list. That matters: with the three entries that exist today a plain
  * text sort produces the same order, so nothing asserted about this enum can tell the two apart.
  * The case that does is `26.10` against `26.3`.
  */

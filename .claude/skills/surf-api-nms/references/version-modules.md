@@ -1,16 +1,15 @@
 # Inside a version module
 
-Four exist: `platform/paper/nms/v1-21-11`, `v26-1`, `v26-2`, `v26-3`. Each compiles ~50 Kotlin
+Three exist: `platform/paper/nms/v26-1`, `v26-2`, `v26-3`. Each compiles ~50 Kotlin
 files in the package `dev.slne.surf.api.paper.server.nms.<versionId>`, where `versionId` is
-`v1_21_11`, `v26_1`, `v26_2`, `v26_3`. `v1-21-11` holds all of them itself. The 26.x modules compile
-the shared sources of `platform/paper/nms/shared-26` through the `surf.nms-shared-26`
-convention. The shared sources are written as `v26-3` (package segment `v26_3`, class prefix
-`V26_3`, set in `shared-26/template.properties`), which compiles them as they are; `v26-1` and
-`v26-2` compile copies with their own names. Each module keeps only the files that differ: about
-ten each in `v26-2` and `v26-3`, about twenty in `v26-1`. In `v26-1` and `v26-2`, a module file
-with the same path as a shared file replaces it; `v26-3` cannot override a shared file. Every class name is prefixed with the matching `classPrefix`
-(`V1_21_11`, `V26_1`, …) and carries `@Suppress("ClassName")`, because the prefix breaks Kotlin's
-naming convention.
+`v26_1`, `v26_2`, `v26_3`. The modules compile the shared sources of `platform/paper/nms/shared-26`
+through the `surf.nms-shared-26` convention. The shared sources are written as `v26-3` (package
+segment `v26_3`, class prefix `V26_3`, set in `shared-26/template.properties`), which compiles them
+as they are; `v26-1` and `v26-2` compile copies with their own names. Each module keeps only the
+files that differ: about ten each in `v26-2` and `v26-3`, about twenty in `v26-1`. In `v26-1` and
+`v26-2`, a module file with the same path as a shared file replaces it; `v26-3` cannot override a
+shared file. Every class name is prefixed with the matching `classPrefix` (`V26_1`, `V26_2`, …) and
+carries `@Suppress("ClassName")`, because the prefix breaks Kotlin's naming convention.
 
 Note the package: the *contracts* live under `dev.slne.surf.api.paper.nms`, the *implementations*
 under `dev.slne.surf.api.paper.server.nms.<versionId>`. The `server` segment is the giveaway that you
@@ -37,9 +36,6 @@ are looking at a version module.
 
 No version module has a `src/main/resources` directory. surf-api's root scan finds the
 configuration; see the runtime selection in `SKILL.md`.
-
-`v1-21-11`'s item bridge writes the final `Item.components` field through `unsafe`, because
-reflection proxies do not write final fields.
 
 ## The configuration class
 
@@ -82,8 +78,7 @@ Three invariants:
 
 ## The build file
 
-Identical across the 26.x modules except the bundle string; `v1-21-11` leaves out
-`surf.nms-shared-26`:
+Identical across the modules except the bundle string:
 
 ```kotlin
 plugins {
@@ -127,9 +122,9 @@ configurations.all {
 - `io.papermc.paperweight.userdev` is declared once in the root `build.gradle.kts` as
   `version "2.0.0-beta.24" apply false` and applied here.
 - `paperweight.paperDevBundle(…)` is the only per-version line. The live shapes are
-  `"1.21.11-R0.1-SNAPSHOT"` (full Maven version), `"26.1+"` (open range) and `"26.2.build.+"` /
-  `"26.3.build.+"` (build-qualified range). `NmsVersion.paperDevBundle` records the string a newly
-  generated module gets and matches each existing module's value.
+  `"26.1+"` (open range) and `"26.2.build.+"` / `"26.3.build.+"` (build-qualified range).
+  `NmsVersion.paperDevBundle` records the string a newly generated module gets and matches each
+  existing module's value.
 - The generator's build-file template carries `compileOnly(libs.fastutil)` with its comment, so a
   generated `build.gradle.kts` matches the one above apart from the dev bundle string.
 - The `spigot-api` exclusion is repeated in `platform/paper/impl/build.gradle.kts` too.
@@ -138,16 +133,18 @@ configurations.all {
 
 Real examples from the tree, useful as `transformations` fodder when generating a new module:
 
-- **Renamed NMS classes.** `v1-21-11` imports `net.minecraft.resources.ResourceLocation`; `v26-1`,
-  `v26-2` and `v26-3` import `net.minecraft.resources.Identifier`. A `renameClass(oldFqn, newFqn)`
-  transformation rewrites both the import and every in-code simple-name reference.
+- **Changed NMS signatures.** `v26-2`'s toast bridge passes plain advancements to
+  `ClientboundUpdateAdvancementsPacket`; `v26-3`'s own toast bridge wraps each in a
+  `PositionedAdvancement` and imports it. A `renameClass(oldFqn, newFqn)` transformation covers a
+  renamed class by rewriting both the import and every in-code simple-name reference; a changed
+  signature needs an override or a `replaceCode`.
 - **Renamed files.** The generator and the shared-source copy rewrite `classPrefix` inside paths,
   so a prefixed file name follows along automatically — an unprefixed one does not. `v26-1`'s
   override of `glow/entity/V26_1EntityGlowingData.kt` only replaces the shared file because both
   carry the prefix.
-- **Reflected members.** `v26-1` has no `ServerLevel.ENTITY_COUNTER` proxy, and `v1-21-11` reflects
-  only part of the chat state. The `@ReflectionProxy` interfaces are version-neutral source, but
-  each module resolves them against its own Mojang-mapped classpath when the facade object loads.
+- **Reflected members.** `v26-1` has no `ServerLevel.ENTITY_COUNTER` proxy. The `@ReflectionProxy`
+  interfaces are version-neutral source, but each module resolves them against its own
+  Mojang-mapped classpath when the facade object loads.
 - **Component and data-component churn.** `V26_3SurfPaperNmsCommonBridgeImpl` reaches into
   `net.minecraft.core.component.DataComponents`,
   `net.minecraft.world.item.component.Compostable` and

@@ -30,7 +30,6 @@ class NmsVersionTest {
     fun `a server matches the entry for its own version`() {
         assertSame(NmsVersion.V26_3, NmsVersion.matching("26.3"))
         assertSame(NmsVersion.V26_1, NmsVersion.matching("26.1"))
-        assertSame(NmsVersion.V1_21_11, NmsVersion.matching("1.21.11"))
     }
 
     @Test
@@ -43,7 +42,6 @@ class NmsVersionTest {
     @Test
     fun `a version with fewer components than an entry does not match it`() {
         assertFalse(NmsVersion.V26_3.matches("26"), "26 is not 26.3")
-        assertFalse(NmsVersion.V1_21_11.matches("1.21"), "1.21 is not 1.21.11")
     }
 
     @Test
@@ -67,12 +65,11 @@ class NmsVersionTest {
         assertSame(NmsVersion.V26_3, NmsVersion.select("26.4"))
         assertSame(NmsVersion.V26_3, NmsVersion.select("26.10"), "26.10 is newer than 26.3")
         assertSame(NmsVersion.V26_3, NmsVersion.select("27.1"))
-        assertSame(NmsVersion.V1_21_11, NmsVersion.select("1.21.12"))
     }
 
     @Test
     fun `selection finds nothing for a server older than every entry`() {
-        assertNull(NmsVersion.select("1.21.10"))
+        assertNull(NmsVersion.select("1.21.11"), "1.21.11 is no longer supported")
         assertNull(NmsVersion.select("1.20.6"))
     }
 
@@ -92,7 +89,7 @@ class NmsVersionTest {
     @Test
     fun `newest first orders by number, not by text`() {
         assertEquals(
-            listOf(NmsVersion.V26_3, NmsVersion.V26_2, NmsVersion.V26_1, NmsVersion.V1_21_11),
+            listOf(NmsVersion.V26_3, NmsVersion.V26_2, NmsVersion.V26_1),
             NmsVersion.NEWEST_FIRST,
         )
 
@@ -108,7 +105,7 @@ class NmsVersionTest {
 
     @Test
     fun `the component order puts a two-digit minor above a single-digit one`() {
-        // Asserted on the comparator rather than on the enum, because with the four entries that
+        // Asserted on the comparator rather than on the enum, because with the three entries that
         // exist today a plain text sort produces the same order -- so nothing asserted about the
         // enum could tell a correct implementation from the one this replaces. `26.10` against
         // `26.3` is the case that can.

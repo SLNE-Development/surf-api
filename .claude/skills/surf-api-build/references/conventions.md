@@ -156,7 +156,7 @@ fun surfModuleRole(projectName: String): SurfModuleRole = when {
 
 `-impl` is the spelling for every platform and domain implementation. `-internal` matches only
 `surf-api-internal`, which holds the `NmsVersion` list shared by the Paper runtime and the
-nms-module-generator. `-nms-v<digit>` matches the four NMS bridges. `AGGREGATE` is never returned by this
+nms-module-generator. `-nms-v<digit>` matches the three NMS bridges. `AGGREGATE` is never returned by this
 function; it exists for the role declared by applying `surf.aggregate`, so the
 `surf-api-minestom-server` aggregate classifies as `API` by name.
 

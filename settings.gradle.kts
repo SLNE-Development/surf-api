@@ -91,7 +91,7 @@ includeModule("platform/paper/nms/api")
 // NmsVersion is compiled by surf-api-internal and the generator build, neither of which is on the
 // settings classpath. platform/paper/nms/shared-26 holds shared sources and is no module; v26-3
 // compiles them in place, the older 26.x modules compile copies.
-listOf("v1-21-11", "v26-1", "v26-2", "v26-3").forEach { includeModule("platform/paper/nms/$it") }
+listOf("v26-1", "v26-2", "v26-3").forEach { includeModule("platform/paper/nms/$it") }
 
 includePair("platform", "minestom")
 listOf(

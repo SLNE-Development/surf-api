@@ -97,7 +97,6 @@ surf-api
 │   │   └── nms
 │   │       ├── api                   # surf-api-paper-nms-api: the contracts the version modules implement
 │   │       ├── shared-26             # sources every 26.x module compiles (no module of its own)
-│   │       ├── v1-21-11              # surf-api-paper-nms-v1-21-11: NMS beans for 1.21.11
 │   │       ├── v26-1                 # surf-api-paper-nms-v26-1: NMS beans for 26.1
 │   │       ├── v26-2                 # surf-api-paper-nms-v26-2: NMS beans for 26.2
 │   │       └── v26-3                 # surf-api-paper-nms-v26-3: NMS beans for 26.3

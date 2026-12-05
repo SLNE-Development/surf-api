@@ -28,7 +28,6 @@ dependencies {
     // classpath.
     testImplementation(libs.paper.api)
 
-    runtimeOnly(projects.surfApiPaperNmsV12111)
     runtimeOnly(projects.surfApiPaperNmsV261)
     runtimeOnly(projects.surfApiPaperNmsV262)
     runtimeOnly(projects.surfApiPaperNmsV263)

@@ -12,4 +12,6 @@ dependencies {
 
     testImplementation(platform(libs.spring.framework.bom))
     testImplementation(libs.spring.context)
+    testRuntimeOnly(libs.flogger)
+    testRuntimeOnly(libs.flogger.slf4j.backend)
 }

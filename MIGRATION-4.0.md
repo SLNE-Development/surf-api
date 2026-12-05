@@ -60,6 +60,9 @@ If you depended on any of these directly, you were depending on an implementatio
 the matching aggregate from section 2, and use an `-impl` coordinate only where you need the
 implementation itself.
 
+`surf-api-paper-nms-v1-21-11` is removed without a replacement. surf-api 4.0 ships NMS bindings for
+Minecraft 26.1, 26.2 and 26.3 only; a server older than 26.1 fails surf-api's bootstrap.
+
 ## 4. The Minestom feature artifacts were renamed, without aliases
 
 The eight Minestom server features moved from `surf-api-minestom-server-<feature>` to
@@ -185,7 +188,7 @@ fails on load. Change such a field to the JDK map, `Map<K, V>`, which Configurat
 
 These modules keep it on the **compile** classpath only, so it never reaches yours:
 
-- the four `surf-api-paper-nms-v*` modules, for `CreativeOrderComparator`: one map is keyed
+- the three `surf-api-paper-nms-v*` modules, for `CreativeOrderComparator`: one map is keyed
   through Paper's own `ItemStackLinkedSet.TYPE_AND_TAG` hash strategy and one through reference
   identity, and the JDK has no equivalent for either.
 - `surf-api-minestom-impl`, because a mixin `@Shadow` of a Minestom field typed
@@ -1544,7 +1547,7 @@ the registry-key fields and the `UtilBukkit` facade.
 
 ## 21. Checklist for a downstream repository
 
-1. Replace any coordinate from sections 3 and 4; the others keep working.
+1. Replace or drop any coordinate from sections 3 and 4; the others keep working.
 2. Rewrite the moved package prefixes (section 6), `core.util` → `common.util` and the rest. This
    touches the most files, and `logger()` accounts for most of them. No build file changes.
 3. Remove every fastutil type and every `to*` bridge helper (section 7). Compile.
@@ -1595,7 +1598,8 @@ the registry-key fields and the `UtilBukkit` facade.
     `reflectionProxy<T>()` or injection (section 20).
 22. Run `./gradlew check` and replace every internal API use that `checkInternalApiUsage` reports;
     pass your own internal markers to `withApiValidation(...)` (section 15).
-23. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
+23. Run Paper servers on Minecraft 26.1 or newer (section 3).
+24. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
     event or packet handler that asks Redis, a database or another server whether a key exists.
     Measure the lookup first. Often a short-lived exact negative cache is the simpler fix: a lookup
     whose "not found" is not cached repeats the remote call every time. A Bloom filter pays off
