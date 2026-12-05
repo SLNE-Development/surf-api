@@ -32,42 +32,46 @@ import org.bukkit.block.Block
 import org.bukkit.persistence.PersistentDataAdapterContext
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
-import java.lang.ref.WeakReference
 
+/**
+ * Stores the data of [block] as a nested container in its chunk's persistent data container.
+ *
+ * Holds only the block and the key derived from it: every call resolves the chunk and reads or
+ * rewrites the block's entry there, so all instances for one block share their data.
+ */
 class CustomBlockData(val block: Block) : CustomBlockPersistentDataContainer {
-    private val chunkRef = WeakReference(block.chunk)
-    override val chunk: Chunk get() = chunkRef.get() ?: error("Chunk reference is no longer valid!")
+    override val chunk: Chunk get() = block.chunk
 
     private val key = getKey(block)
-    private val pdc = getPersistentDataContainer()
 
-    private fun getPersistentDataContainer(): PersistentDataContainer {
+    private fun read(): PersistentDataContainer = readFrom(chunk.persistentDataContainer)
+
+    private fun readFrom(chunkPdc: PersistentDataContainer): PersistentDataContainer {
+        return chunkPdc.get(key, PersistentDataType.TAG_CONTAINER)
+            ?: chunkPdc.adapterContext.newPersistentDataContainer()
+    }
+
+    private inline fun write(change: (PersistentDataContainer) -> Unit) {
         val chunkPdc = chunk.persistentDataContainer
-        val blockPdc = chunkPdc.get(key, PersistentDataType.TAG_CONTAINER)
-        if (blockPdc != null) return blockPdc
+        val blockPdc = readFrom(chunkPdc)
 
-        return chunkPdc.adapterContext.newPersistentDataContainer()
-    }
-
-    override fun clear() {
-        pdc.keys.forEach(pdc::remove)
-        save()
-    }
-
-    private fun save() {
+        change(blockPdc)
         BlockPdcManager.markDirty(this)
 
-        if (pdc.isEmpty) {
-            chunk.persistentDataContainer.remove(key)
+        if (blockPdc.isEmpty) {
+            chunkPdc.remove(key)
         } else {
-            chunk.persistentDataContainer.set(key, PersistentDataType.TAG_CONTAINER, pdc)
+            chunkPdc.set(key, PersistentDataType.TAG_CONTAINER, blockPdc)
         }
     }
 
+    override fun clear() {
+        BlockPdcManager.markDirty(this)
+        chunk.persistentDataContainer.remove(key)
+    }
+
     override fun copyTo(block: Block) {
-        val other = block.pdc() as CustomBlockData
-        copyTo(other.pdc, true)
-        other.save()
+        copyTo(block.pdc(), true)
     }
 
     override fun <P : Any, C : Any> set(
@@ -75,35 +79,33 @@ class CustomBlockData(val block: Block) : CustomBlockPersistentDataContainer {
         type: PersistentDataType<P, C>,
         value: C,
     ) {
-        pdc.set(key, type, value)
-        save()
+        write { blockPdc -> blockPdc.set(key, type, value) }
     }
 
     override fun remove(key: NamespacedKey) {
-        pdc.remove(key)
-        save()
+        write { blockPdc -> blockPdc.remove(key) }
     }
 
     override fun readFromBytes(bytes: ByteArray, clear: Boolean) {
-        pdc.readFromBytes(bytes, clear)
+        write { blockPdc -> blockPdc.readFromBytes(bytes, clear) }
     }
 
     override fun <P : Any, C : Any> has(
         key: NamespacedKey,
         type: PersistentDataType<P, C>,
     ): Boolean {
-        return pdc.has(key, type)
+        return read().has(key, type)
     }
 
     override fun has(key: NamespacedKey): Boolean {
-        return pdc.has(key)
+        return read().has(key)
     }
 
     override fun <P : Any, C : Any> get(
         key: NamespacedKey,
         type: PersistentDataType<P, C>,
     ): C? {
-        return pdc.get(key, type)
+        return read().get(key, type)
     }
 
     override fun <P : Any, C : Any> getOrDefault(
@@ -111,35 +113,41 @@ class CustomBlockData(val block: Block) : CustomBlockPersistentDataContainer {
         type: PersistentDataType<P, C>,
         defaultValue: C,
     ): C {
-        return pdc.getOrDefault(key, type, defaultValue)
+        return read().getOrDefault(key, type, defaultValue)
     }
 
     override fun getPrimitiveStorageType(key: Key): PersistentDataType<*, *>? {
-        return pdc.getPrimitiveStorageType(key)
+        return read().getPrimitiveStorageType(key)
     }
 
     override fun getKeys(): Set<NamespacedKey> {
-        return pdc.keys
+        return read().keys
     }
 
     override fun isEmpty(): Boolean {
-        return pdc.isEmpty
+        return read().isEmpty
     }
 
     override fun copyTo(other: PersistentDataContainer, replace: Boolean) {
-        pdc.copyTo(other, replace)
+        val source = read()
+
+        if (other is CustomBlockData) {
+            other.write { targetPdc -> source.copyTo(targetPdc, replace) }
+        } else {
+            source.copyTo(other, replace)
+        }
     }
 
     override fun getAdapterContext(): PersistentDataAdapterContext {
-        return pdc.adapterContext
+        return chunk.persistentDataContainer.adapterContext
     }
 
     override fun serializeToBytes(): ByteArray {
-        return pdc.serializeToBytes()
+        return read().serializeToBytes()
     }
 
     override fun getSize(): Int {
-        return pdc.size
+        return read().size
     }
 
     companion object {

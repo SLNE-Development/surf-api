@@ -24,7 +24,6 @@ package dev.slne.surf.api.paper.server.impl.pdc.block
 
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
 import dev.slne.surf.api.paper.event.BukkitListener
-import dev.slne.surf.api.paper.pdc.block.CustomBlockPersistentDataContainer
 import dev.slne.surf.api.paper.pdc.block.pdc
 import org.bukkit.block.Block
 import org.bukkit.block.PistonMoveReaction
@@ -183,7 +182,7 @@ internal class BlockDataListener : Listener {
         blocks: List<Block>,
         event: BlockPistonEvent,
     ) {
-        val map = LinkedHashMap<Block, CustomBlockPersistentDataContainer>()
+        val movedData = HashMap<Block, ByteArray>()
         val direction = event.direction
 
         for (block in blocks) {
@@ -192,21 +191,15 @@ internal class BlockDataListener : Listener {
             val pdc = block.pdc()
             if (pdc.isEmpty) continue
 
-            val reaction = block.pistonMoveReaction
-
-            if (reaction == PistonMoveReaction.BREAK) {
-                removeFromBlock(block)
-                continue
+            if (block.pistonMoveReaction != PistonMoveReaction.BREAK) {
+                movedData[block.getRelative(direction)] = pdc.serializeToBytes()
             }
 
-            val destination = block.getRelative(direction)
-            map[destination] = pdc
+            pdc.clear()
         }
 
-        for ((block, pdc) in map.entries.reversed()) {
-            block.pdc().clear()
-            pdc.copyTo(block)
-            pdc.clear()
+        for ((destination, data) in movedData) {
+            destination.pdc().readFromBytes(data, true)
         }
     }
 }

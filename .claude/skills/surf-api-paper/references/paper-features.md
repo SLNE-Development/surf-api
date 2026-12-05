@@ -97,9 +97,12 @@ block.pdc().set(NamespacedKey(plugin, "owner"), PersistentDataType.STRING, playe
 ```
 
 `CustomBlockPersistentDataContainer` is a `PersistentDataContainer` plus `chunk`,
-`copyTo(block)` and `clear()`. `BlockPdcProvider.getPdc(block)` is the non-extension form.
+`copyTo(block)` and `clear()`. `BlockPdcProvider.getPdc(block)` is the non-extension form. A
+container is a live view of the chunk's data: every container of one block sees the same state,
+and a held container keeps working.
 
-The chunk has to be loaded and you have to be on its thread. `local/paper-plugin-test/.../
+Use a container on the thread that owns the block's region. Every call resolves the chunk, and an
+unloaded chunk is loaded synchronously, so load it first. `local/paper-plugin-test/.../
 BlockPdcContainerTest.kt` goes through `world.doInChunkAsync(location.chunkX, location.chunkZ) { }`
 from `dev.slne.surf.api.paper.util`, which is the pattern to copy on Folia.
 
