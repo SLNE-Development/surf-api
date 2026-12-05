@@ -58,6 +58,7 @@ field and render it per command invocation - that is what `local/paper-plugin-te
 | `resultsPerPage` | `Int` | `DEFAULT_RESULTS_PER_PAGE` = 6 | `require(value > 0)` |
 | `renderer` | `PaginationRenderer` | `PaginationRenderer.DEFAULT` | the frame |
 | `clickEventProvider` | `PaginationClickEventProvider<T>` | `.default()` | what a page button does |
+| `clickScope` | `CoroutineScope` | surf-api's runtime scope | suspend builder only; the scope the page buttons run their click work in, and the receiver of `SuspendPaginationClickEventProvider`. Set the plugin's scope to end the click work with the plugin |
 | `firstPageButton` `previousPageButton` `nextPageButton` `lastPageButton` | `PageButton` | `Pagination.DEFAULT_*_PAGE_BUTTON` | `PageButton(text, enabledStyle, disabledStyle)` |
 
 The defaults are `[<<]`, `[<]`, `[>]`, `[>>]`, enabled in `SUCCESS` with a German hover
@@ -157,9 +158,13 @@ re-runs the command instead:
 clickEventProvider { targetPage, _, _ -> ClickEvent.runCommand("/bans $targetPage") }
 ```
 
-The suspend default captures the `CoroutineScope` that rendered the page and `launch`es the re-render
-on it. Once that scope is cancelled - the command finished, the plugin disabled - clicking a page
-button does nothing, silently. Prefer a `runCommand` provider for anything long-lived.
+The suspend provider is a `suspend fun CoroutineScope.getCallback(...)`, and its receiver is the
+builder's `clickScope`. The suspend default `launch`es the re-render on that scope, so the scope has
+to outlive the message: a click can arrive minutes after `render` returned. `clickScope` defaults to
+surf-api's runtime scope, which lives until the server or runtime shuts down. To end the click work
+with the plugin, assign the plugin's injected `CoroutineScope`: `clickScope = scope`. A click on a
+button whose `clickScope` was cancelled throws an `IllegalStateException` from the click callback.
+Prefer a `runCommand` provider for anything long-lived.
 
 ## Not this API
 

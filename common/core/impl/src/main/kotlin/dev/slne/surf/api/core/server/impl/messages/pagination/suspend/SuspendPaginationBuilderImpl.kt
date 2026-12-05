@@ -1,9 +1,10 @@
 package dev.slne.surf.api.core.server.impl.messages.pagination.suspend
 
 import dev.slne.surf.api.messages.pagination.*
+import kotlinx.coroutines.CoroutineScope
 import net.kyori.adventure.text.Component
 
-class SuspendPaginationBuilderImpl<T> : SuspendPaginationBuilder<T> {
+class SuspendPaginationBuilderImpl<T>(runtimeScope: CoroutineScope) : SuspendPaginationBuilder<T> {
     override var width: Int = Pagination.DEFAULT_WIDTH
         set(value) {
             require(value >= 3) { "Width must be at least 3" }
@@ -44,6 +45,8 @@ class SuspendPaginationBuilderImpl<T> : SuspendPaginationBuilder<T> {
     override var clickEventProvider: SuspendPaginationClickEventProvider<T> =
         SuspendPaginationClickEventProvider.default()
 
+    override var clickScope: CoroutineScope = runtimeScope
+
     override var firstPageButton: PageButton = Pagination.DEFAULT_FIRST_PAGE_BUTTON
     override var previousPageButton: PageButton = Pagination.DEFAULT_PREVIOUS_PAGE_BUTTON
     override var nextPageButton: PageButton = Pagination.DEFAULT_NEXT_PAGE_BUTTON
@@ -62,10 +65,11 @@ class SuspendPaginationBuilderImpl<T> : SuspendPaginationBuilder<T> {
             nextPageButton = nextPageButton,
             lastPageButton = lastPageButton,
             clickEventProvider = clickEventProvider,
+            clickScope = clickScope,
         )
     }
 
     override fun toString(): String {
-        return "SuspendPaginationBuilderImpl(width=$width, indent=$indent, resultsPerPage=$resultsPerPage, _title=$_title, _rowRenderer=$_rowRenderer, renderer=$renderer, clickEventProvider=$clickEventProvider, firstPageButton=$firstPageButton, previousPageButton=$previousPageButton, nextPageButton=$nextPageButton, lastPageButton=$lastPageButton)"
+        return "SuspendPaginationBuilderImpl(width=$width, indent=$indent, resultsPerPage=$resultsPerPage, _title=$_title, _rowRenderer=$_rowRenderer, renderer=$renderer, clickEventProvider=$clickEventProvider, clickScope=$clickScope, firstPageButton=$firstPageButton, previousPageButton=$previousPageButton, nextPageButton=$nextPageButton, lastPageButton=$lastPageButton)"
     }
 }

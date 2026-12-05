@@ -1,6 +1,7 @@
 package dev.slne.surf.api.messages.pagination
 
 import dev.slne.surf.api.messages.builder.SurfComponentBuilder
+import kotlinx.coroutines.CoroutineScope
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.Style
 import org.jetbrains.annotations.Range
@@ -15,6 +16,18 @@ interface SuspendPaginationBuilder<T> {
     var resultsPerPage: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int
     var renderer: SuspendPaginationRenderer
     var clickEventProvider: SuspendPaginationClickEventProvider<T>
+
+    /**
+     * Scope that runs the click work of the page buttons.
+     *
+     * It is the [CoroutineScope] receiver of [clickEventProvider]. A click can arrive long after
+     * [SuspendPagination.render] returned, so the scope has to outlive the rendered message.
+     *
+     * Defaults to surf-api's runtime scope, which lives until the server or runtime shuts down. Set
+     * the plugin's scope to tie the click work to the plugin's lifetime.
+     */
+    var clickScope: CoroutineScope
+
     var firstPageButton: PageButton
     var previousPageButton: PageButton
     var nextPageButton: PageButton

@@ -19,6 +19,7 @@ data class SuspendPaginationImpl<T>(
     private val nextPageButton: PageButton,
     private val lastPageButton: PageButton,
     private val clickEventProvider: SuspendPaginationClickEventProvider<T>,
+    private val clickScope: CoroutineScope,
 ) : SuspendPagination<T> {
 
     companion object {
@@ -97,7 +98,7 @@ data class SuspendPaginationImpl<T>(
                                     lastPageButton,
                                 ) { page ->
                                     clickEventProvider.run {
-                                        getCallback(
+                                        clickScope.getCallback(
                                             page,
                                             this@SuspendPaginationImpl,
                                             content,

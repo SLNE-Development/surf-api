@@ -794,6 +794,7 @@ public abstract interface class dev/slne/surf/api/messages/pagination/SuspendPag
 	public fun clickEventProvider (Ldev/slne/surf/api/messages/pagination/SuspendPaginationClickEventProvider;)V
 	public fun firstPageButton (Ljava/lang/String;Lnet/kyori/adventure/text/format/Style;Lnet/kyori/adventure/text/format/Style;)V
 	public abstract fun getClickEventProvider ()Ldev/slne/surf/api/messages/pagination/SuspendPaginationClickEventProvider;
+	public abstract fun getClickScope ()Lkotlinx/coroutines/CoroutineScope;
 	public abstract fun getFirstPageButton ()Ldev/slne/surf/api/messages/pagination/PageButton;
 	public abstract fun getIndent ()I
 	public abstract fun getLastPageButton ()Ldev/slne/surf/api/messages/pagination/PageButton;
@@ -810,6 +811,7 @@ public abstract interface class dev/slne/surf/api/messages/pagination/SuspendPag
 	public fun rowRenderer (Ldev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer;)V
 	public fun rowRendererSimple (Ldev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer$Simple;)V
 	public abstract fun setClickEventProvider (Ldev/slne/surf/api/messages/pagination/SuspendPaginationClickEventProvider;)V
+	public abstract fun setClickScope (Lkotlinx/coroutines/CoroutineScope;)V
 	public abstract fun setFirstPageButton (Ldev/slne/surf/api/messages/pagination/PageButton;)V
 	public abstract fun setIndent (I)V
 	public abstract fun setLastPageButton (Ldev/slne/surf/api/messages/pagination/PageButton;)V

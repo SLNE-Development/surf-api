@@ -145,7 +145,9 @@ Two parallel APIs under `messages/pagination/`, identical in shape:
 - **`SuspendPagination<T>`** - the same two functions, `suspend`. Use it only when rendering a row
   has to suspend (a database or cache lookup per row). It renders inside
   `withContext(Dispatchers.Default + ...)` and `async`s the header, every row and the footer in
-  parallel, so a row renderer must not touch main-thread-only game state.
+  parallel, so a row renderer must not touch main-thread-only game state. The default page
+  buttons run their click work in the builder's `clickScope`, which is surf-api's runtime scope
+  unless you assign the plugin's `CoroutineScope`.
 
 ```kotlin
 val pagination = Pagination<ExampleData> {
