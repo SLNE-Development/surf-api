@@ -1,4 +1,4 @@
-name: API Compatibility & Version Bump
+name: API Compatibility
 
 on:
   pull_request:
@@ -16,8 +16,8 @@ jobs:
       - name: Checkout PR
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          fetch-depth: 0  # required to compare API changes
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up JDK
@@ -46,69 +46,27 @@ jobs:
       - name: Run Kotlin Binary Compatibility Check
         id: check_api
         run: |
-          set +e
-          ./gradlew checkKotlinAbi
-          CHECK_EXIT=$?
-          echo "check_exit=$CHECK_EXIT" >> $GITHUB_OUTPUT
-          set -e
-
-      - name: Detect API changes
-        id: changes
-        run: |
-          if [ "${{ steps.check_api.outputs.check_exit }}" -eq 0 ]; then
-            echo "api_changed=false" >> $GITHUB_OUTPUT
-            echo "✅ No API changes detected."
-          else
-            echo "api_changed=true" >> $GITHUB_OUTPUT
-            echo "❌ API changes detected! To update the reference, run './gradlew updateKotlinAbi' locally and commit the changes." >&2
-          fi
+          ./gradlew checkKotlinAbi || {
+            echo "::error::checkKotlinAbi failed. If the public API changed, run './gradlew updateKotlinAbi' locally and commit the dumps."
+            exit 1
+          }
 
       - name: Comment on PR if API changed
-        if: steps.changes.outputs.api_changed == 'true'
+        if: failure() && steps.check_api.outcome == 'failure' && github.event.pull_request.head.repo.full_name == github.repository
         uses: peter-evans/create-or-update-comment@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           issue-number: ${{ github.event.pull_request.number }}
           body: |
-            ⚠️ **API/ABI changes detected!**
-            
-            This PR contains changes that modified the public API. To update the reference ABI dumps:
+            ⚠️ **The Kotlin ABI check failed.**
+
+            A dump mismatch means this PR changed the public API. To update the reference ABI dumps:
             
             ```bash
             ./gradlew updateKotlinAbi
-            git add **/api/**
+            git add -- '*.api'
             git commit -m "Update ABI reference"
             git push
             ```
             
-            After updating, the CI will pass. Make sure the changes are backward compatible.
-
-      - name: Detect manual version change
-        id: ver
-        run: |
-          git fetch origin ${{ github.event.pull_request.base.ref }}
-          if git diff origin/${{ github.event.pull_request.base.ref }} -- gradle.properties | grep -q '^+version='; then
-            echo "manual=true"  >>"$GITHUB_OUTPUT"
-          else
-            echo "manual=false" >>"$GITHUB_OUTPUT"
-          fi
-
-      - name: Bump version in gradle.properties
-        if: steps.changes.outputs.api_changed == 'true' && steps.ver.outputs.manual == 'false'
-        run: |
-          version_file=gradle.properties
-          current_version=$(grep -E '^version=' "$version_file" | cut -d= -f2)
-          
-          if ! [[ "$current_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "version=$current_version is not major.minor.patch, so it cannot be bumped automatically." >&2
-            echo "Set the version in gradle.properties yourself in this pull request." >&2
-            exit 1
-          fi
-
-          major="${BASH_REMATCH[1]}"
-          minor="${BASH_REMATCH[2]}"
-
-          # A change to the published ABI is at least a minor release.
-          new_version="$major.$((10#$minor + 1)).0"
-          echo "Bumping version: $current_version → $new_version"
-          sed -i "s/^version=.*/version=$new_version/" "$version_file"
+            After updating, the CI will pass. Make sure the changes are backward compatible, and raise the minor version in `gradle.properties`.
