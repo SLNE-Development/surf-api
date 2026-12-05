@@ -346,8 +346,9 @@ sessions.remove(player.uniqueId)?.end()
 - `Player.beginTemporaryInventorySession(plugin, key, fill)` suspends and runs the begin on the
   player's thread in the player's next tick, also when called there, so a begin from a menu click
   runs after the click took effect. In one step it moves the cursor item and the inputs of an
-  open workstation menu (crafting grid, anvil, merchant and the like) into the inventory and
-  closes the view, stores all 43 slots (armor, offhand, body armor and saddle included) and the
+  open workstation menu (crafting grid, anvil, merchant and the like) into the inventory, closes
+  the view, then moves the inputs of the player's own 2x2 crafting grid, which a view opened from
+  the player's own inventory screen hides, stores all 43 slots (armor, offhand, body armor and saddle included) and the
   selected hotbar slot, empties the inventory and runs `fill`. `fill` gets the emptied
   `PlayerInventory` and an empty `PersistentDataContainer` for the plugin's own session state,
   which is stored with the original inventory. If `fill` throws, the original inventory comes
@@ -356,10 +357,13 @@ sessions.remove(player.uniqueId)?.end()
 - The `TemporaryInventoryBeginResult` is `Started(session)`, `AlreadyActive(key)` when the player
   already has a session (one per player), `Unstorable(slot, cause)` when an item of the original
   inventory cannot be serialized, or `Unavailable`. `Unavailable` means the player is dead,
-  offline or no longer in the world, the cursor item and workstation inputs do not fit into the
-  inventory, the owning plugin is disabled or being disabled, or the player's data holds an entry
-  this server cannot read; the player cannot begin any session until that entry is dealt with.
-  Every result except `Started` leaves the inventory as it was.
+  offline or no longer in the world, the cursor item, the workstation inputs or the inputs of the
+  own crafting grid do not fit into the inventory, the owning plugin is disabled or being
+  disabled, or the player's data holds an entry this server cannot read; the player cannot begin
+  any session until that entry is dealt with. Every result except `Started` leaves the inventory
+  as it was, with one exception: when only the inputs of an own grid hidden behind the open view
+  do not fit, `Unavailable` comes with the view closed and its cursor item and inputs in the
+  inventory.
 - `TemporaryInventorySession` has `id`, `key`, `playerUuid` and `isActive`. `end()` runs on the
   player's thread and throws `IllegalStateException` anywhere else while the session is active;
   `endAsync()` switches there. Both return `false` at once, on any thread, when the session had
@@ -367,8 +371,10 @@ sessions.remove(player.uniqueId)?.end()
 - The end puts back every slot the server can read and the selected hotbar slot, and fires
   `TemporaryInventoryEndEvent` on the player's thread before `end()` returns. The event carries the
   player, `key`, `sessionId`, `cause` (`TemporaryInventoryEndCause`), the stored `state` read-only
-  and the `discardedItems`: the temporary items from the inventory, the cursor and the inputs of an
-  open workstation menu. An item the server cannot read, for example from a removed datapack,
+  and the `discardedItems`: the temporary items from the inventory, the cursor, the inputs of an
+  open workstation menu and the player's own crafting grid. A view that hides the grid is closed;
+  an end from an `InventoryCloseEvent` handler of that view makes Paper fire a second close event
+  with the reason `PLUGIN`. An item the server cannot read, for example from a removed datapack,
   stays in the player's data and is logged. Items from older Minecraft versions are upgraded. An
   end that a listener starts while the same end runs, for example from `PrepareItemCraftEvent`,
   returns `false`.

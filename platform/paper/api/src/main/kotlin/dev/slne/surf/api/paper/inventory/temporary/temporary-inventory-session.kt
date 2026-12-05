@@ -16,8 +16,10 @@ import org.bukkit.plugin.Plugin
  *
  * 1. It moves the cursor item and the inputs of an open workstation menu, such as the crafting
  *    grid or an anvil, into the inventory and closes the open view, so those items belong to the
- *    original inventory. If they do not fit, nothing changes and the result is
- *    [TemporaryInventoryBeginResult.Unavailable].
+ *    original inventory. Then it moves the inputs of the player's own crafting grid, which a view
+ *    opened from the player's own inventory screen hides. If the items of the open view do not
+ *    fit, nothing changes and the result is [TemporaryInventoryBeginResult.Unavailable]; if only
+ *    those of the hidden grid do not fit, the result is the same, but the view is already closed.
  * 2. It stores every slot of the inventory, armor, offhand, body armor and saddle included, and
  *    the selected hotbar slot in the player's persistent data container. If one item cannot be
  *    stored, nothing else changes and the result is [TemporaryInventoryBeginResult.Unstorable].

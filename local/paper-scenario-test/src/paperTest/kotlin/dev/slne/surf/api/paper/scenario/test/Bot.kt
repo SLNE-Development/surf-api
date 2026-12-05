@@ -183,6 +183,13 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
     }
 
     /**
+     * Closes the screen of the player's own inventory, as pressing escape in it does.
+     */
+    fun closeOwnInventory() {
+        session.send(ServerboundContainerClosePacket(PLAYER_INVENTORY))
+    }
+
+    /**
      * Waits until the server sent an item for [slot] of the bot's inventory menu, and returns the
      * lore the client is shown for it, one plain-text entry per line.
      *

@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.server.impl.inventory.temporary
 
 import org.bukkit.entity.Player
+import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.*
 
@@ -51,6 +52,29 @@ internal fun Player.takeLooseItems(): List<ItemStack> {
     }
 
     return items
+}
+
+/**
+ * Takes the [looseItems] of the open view and, when that view hides the player's own crafting
+ * grid, closes it and takes the inputs of the grid as well.
+ *
+ * Paper keeps the grid filled behind a view opened from the player's own inventory screen, and
+ * the grid hands its inputs back only when the player's own screen closes.
+ */
+internal fun Player.takeLooseItemsWithOwnGrid(): List<ItemStack> {
+    val items = takeLooseItems()
+    if (isViewingOwnInventory()) return items
+
+    closeInventory(InventoryCloseEvent.Reason.PLUGIN)
+
+    return items + takeLooseItems()
+}
+
+/**
+ * Whether the open view is the player's own inventory screen, the creative inventory included.
+ */
+internal fun Player.isViewingOwnInventory(): Boolean {
+    return openInventory.topInventory.type == InventoryType.CRAFTING
 }
 
 /**

@@ -37,11 +37,15 @@ sealed interface TemporaryInventoryBeginResult {
     }
 
     /**
-     * No session can begin now, so nothing changed.
+     * No session can begin now.
      *
      * The player is dead, offline or no longer in the world; the cursor item and the inputs of the
-     * open workstation menu do not fit into the inventory; the owning plugin is disabled or being
-     * disabled; or the player's data holds an entry this server cannot read.
+     * open workstation menu or of the player's own crafting grid do not fit into the inventory;
+     * the owning plugin is disabled or being disabled; or the player's data holds an entry this
+     * server cannot read.
+     *
+     * Nothing changed, unless only the inputs of an own crafting grid hidden behind the open view
+     * did not fit: the view is then closed, and its cursor item and inputs are in the inventory.
      */
     data object Unavailable : TemporaryInventoryBeginResult
 }

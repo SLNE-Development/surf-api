@@ -210,9 +210,7 @@ class TemporaryInventoryService(
             return TemporaryInventoryBeginResult.AlreadyActive(Key.key(existing.key))
         }
 
-        if (!player.storeLooseItems()) return TemporaryInventoryBeginResult.Unavailable
-
-        player.closeInventory(InventoryCloseEvent.Reason.PLUGIN)
+        if (!player.storeLooseItemsAndCloseView()) return TemporaryInventoryBeginResult.Unavailable
 
         val inventory = player.inventory
         val original = OriginalInventory.capture(inventory)
@@ -268,6 +266,24 @@ class TemporaryInventoryService(
     }
 
     private fun Plugin.isAdmitted(): Boolean = isEnabled && name !in closedOwners
+
+    /**
+     * Stores the loose items of the open view, closes it, and then stores those of the player's own
+     * crafting grid, which a view opened from the player's own inventory screen hides until it
+     * closes.
+     *
+     * @return `false` if the loose items do not fit: those of the open view without changing
+     * anything, those of a hidden grid with the view closed and its loose items stored; also
+     * `false` if the player's own inventory screen is not the open view after the close
+     */
+    private fun Player.storeLooseItemsAndCloseView(): Boolean {
+        if (!storeLooseItems()) return false
+
+        closeInventory(InventoryCloseEvent.Reason.PLUGIN)
+        if (!isViewingOwnInventory()) return false
+
+        return storeLooseItems()
+    }
 
     /**
      * Moves the loose items of the open view into the player's storage slots, so closing the view
@@ -332,8 +348,8 @@ class TemporaryInventoryService(
         val inventory = player.inventory
         val temporaryItems = buildList {
             addAll(discarded)
+            addAll(player.takeLooseItemsWithOwnGrid())
             addAll(inventory.takeItems())
-            addAll(discardLooseItems(player))
         }
         val restore = session.planRestore(inventory.size, ItemStack::deserializeBytes)
 

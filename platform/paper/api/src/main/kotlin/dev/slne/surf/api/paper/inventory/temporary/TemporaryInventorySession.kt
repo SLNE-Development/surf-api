@@ -35,9 +35,13 @@ interface TemporaryInventorySession {
      *
      * Every slot whose item the server can read again is restored, together with the selected
      * hotbar slot. An item it cannot read, for example one from a removed datapack, stays in the
-     * player's data and is logged. The temporary items in the inventory, on the cursor and in the
-     * inputs of an open workstation menu are discarded and reach listeners through
-     * [TemporaryInventoryEndEvent]. The event fires before this function returns.
+     * player's data and is logged. The temporary items in the inventory, on the cursor, in the
+     * inputs of an open workstation menu and in the player's own crafting grid are discarded and
+     * reach listeners through [TemporaryInventoryEndEvent]. A view that hides the grid is closed.
+     * The event fires before this function returns.
+     *
+     * An end in an `InventoryCloseEvent` handler of such a view closes the view again, and Paper
+     * fires a second close event for it with the reason `PLUGIN`.
      *
      * @return `false` if the session had already ended, on any thread
      * @throws IllegalStateException off the thread that owns the player, if the session is active

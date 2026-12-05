@@ -19,9 +19,9 @@ import org.bukkit.event.inventory.InventoryCloseEvent
  * [EventPriority.MONITOR] it does both again, in case a later listener changed them, and puts the
  * original inventory back. A death that any listener cancels changes nothing.
  *
- * The view the dead player had open closes after the event, when the end has already discarded
- * its loose items. The close handler covers a session the death handler could not end, before the
- * server drops those items.
+ * The end closes a view the dead player had open. When the death handler could not end the
+ * session, the view closes after the event, and the close handler discards its loose items before
+ * the server drops them.
  */
 @BukkitListener
 internal class TemporaryInventoryDeathListener(

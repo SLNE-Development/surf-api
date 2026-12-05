@@ -16,9 +16,9 @@ import java.util.*
  *
  * @property key the kind of the session
  * @property state the persistent data the owning plugin stored for the session, read-only
- * @property discardedItems the temporary items the player carried in the inventory, on the cursor
- * and in the inputs of an open workstation menu, such as the crafting grid; they no longer exist
- * anywhere else
+ * @property discardedItems the temporary items the player carried in the inventory, on the cursor,
+ * in the inputs of an open workstation menu and in the player's own crafting grid; they no longer
+ * exist anywhere else
  */
 class TemporaryInventoryEndEvent(
     val player: Player,
