@@ -237,10 +237,19 @@ an operator and `lazyMessage` wraps it in a `Supplier`. The translation happens 
 slashes. `@NoLowercase` in the same file marks parameters that must start with a capital, used by
 `appendDisconnectMessage`.
 
-**Known bug:** `load()` calls
-`copyMissingBundles(dataFolderResourceBundles, dataFolderResourceBundles)` - it passes the data
-folder list where the bundled list belongs, so bundles that only exist in the jar are never copied
-out. Do not build on that call until it is fixed.
+For `pathToBundle = "messages.MyBundle"` the classpath holds `messages/MyBundle.properties` and
+`messages/MyBundle_<locale>.properties` per translation, for example `MyBundle_de.properties` or
+`MyBundle_de_DE.properties`. `load()` mirrors that layout in the data folder: it copies a bundled
+file that is missing there, adds the keys a data-folder file lacks (existing values stay), and
+registers the data-folder files under the locale of their file names, in UTF-8. Only file names
+whose suffix is a locale from `Locale.getAvailableLocales()` count, in the data folder as on the
+classpath; an operator can add `MyBundle_fr.properties` there. The unsuffixed `MyBundle.properties`
+is the required fallback: without it, a locale with no exact or language-only file renders the raw
+key.
+
+A file that cannot be read or is malformed makes `load()` throw an `IllegalStateException` naming
+it. The translation source is named after the owner's package and `pathToBundle`, so a repeated
+`load()` replaces the earlier registration and equally named bundles of other plugins coexist.
 
 ## Storage
 

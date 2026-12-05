@@ -7,7 +7,8 @@ import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.TranslationStore
 import org.jetbrains.annotations.NonNls
-import java.net.URLClassLoader
+import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Path
 import java.util.*
 import java.util.function.Supplier
@@ -25,6 +26,15 @@ import kotlin.io.path.*
  *
  * The [SurfMessageBundle] ensures that translations are updated and available for use across
  * the application by leveraging the Adventure library's translation capabilities.
+ *
+ * ### Bundle layout
+ * For `pathToBundle = "messages.example"` the classpath holds `messages/example.properties` and one
+ * `messages/example_<locale>.properties` per translation, for example `example_de.properties` or
+ * `example_de_DE.properties`. The data folder mirrors that layout. [load] registers each file there
+ * under the locale of its file name. Only locales from [Locale.getAvailableLocales] are recognized.
+ *
+ * The unsuffixed `example.properties` is the required fallback. Without it, a locale that has no
+ * exact or language-only file renders the raw key.
  *
  * ### Optimal Usage Example
  * ```
@@ -85,24 +95,42 @@ class SurfMessageBundle(
     val dataFolder: Path,
     val classLoader: ClassLoader = bundleClazz.classLoader,
 ) {
-    private val bundlesResourceDirectory = pathToBundle.substringBeforeLast('.', "")
-    private val bundleFolder = dataFolder / bundlesResourceDirectory
+    private val baseName = pathToBundle.substringAfterLast('.')
+    private val resourceDirectory = pathToBundle.substringBeforeLast('.', "").replace('.', '/')
+    private val resourcePrefix = if (resourceDirectory.isEmpty()) "" else "$resourceDirectory/"
+    private val bundleFolder = dataFolder / resourceDirectory
+
+    /**
+     * The bundle file names this bundle recognizes, with the locale each one is registered under.
+     * A file such as `<base>_gui.properties`, whose suffix is no available locale, belongs to
+     * another bundle and is ignored.
+     */
+    private val localesByFileName: Map<String, Locale> by lazy {
+        val locales = sequenceOf(Locale.ROOT) + Locale.getAvailableLocales()
+
+        locales
+            .map { Locale.of(it.language, it.country, it.variant) }
+            .associateBy { fileName(it) }
+    }
 
     /**
      * Loads and updates resource bundles from both the classpath and the data folder.
      * This method ensures that missing resource bundles and keys are added to the data folder,
-     * and all bundles are registered with the global translator.
+     * and all bundles in the data folder are registered with the global translator.
+     *
+     * @throws IllegalStateException if a bundle file cannot be read or is malformed. The message
+     * names the file.
      */
     fun load() {
-        val bundledResourceBundles = getBundledBundles(bundlesResourceDirectory, classLoader)
+        val bundledBundles = readBundledBundles()
 
-        val dataFolderResourceBundles = getBundles(bundlesResourceDirectory, Locale.getDefault())
+        bundleFolder.createDirectories()
 
-        copyMissingBundles(bundledResourceBundles, dataFolderResourceBundles)
+        for ((fileName, bundledBundle) in bundledBundles) {
+            syncDataFolderFile(fileName, bundledBundle)
+        }
 
-        updateResourceBundles(bundledResourceBundles, dataFolderResourceBundles)
-
-        addBundlesToTranslator(pathToBundle, dataFolderResourceBundles)
+        addBundlesToTranslator()
     }
 
     /**
@@ -139,229 +167,112 @@ class SurfMessageBundle(
     }
 
     /**
-     * Adds the provided resource bundles to the global translator for use in message translation.
+     * Registers every bundle file in the data folder with the global translator, each under the
+     * locale of its file name. The root file is the fallback for locales without a translation.
      *
-     * @param baseName The base name of the resource bundle.
-     * @param bundles The list of resource bundles to be added.
+     * The translation source is named after [bundleClazz]'s package and [pathToBundle], so a later
+     * [load] of the same bundle replaces its earlier source and bundles of other owners keep
+     * theirs.
      */
-    private fun addBundlesToTranslator(
-        baseName: String,
-        bundles: List<ResourceBundle>,
-    ) {
+    private fun addBundlesToTranslator() {
         val store = TranslationStore.messageFormat(
             Key.key(
                 "surf",
-                "bundle-${baseName.substringAfterLast('.').lowercase()}",
+                "bundle/${bundleClazz.packageName.lowercase()}/${pathToBundle.lowercase()}",
             ),
         )
 
-        store.defaultLocale(Locale.getDefault())
+        store.defaultLocale(Locale.ROOT)
 
-        for (bundle in bundles) {
-            store.registerAll(bundle.locale, bundle, true)
+        for (file in bundleFolder.listDirectoryEntries("*.properties")) {
+            if (!file.isRegularFile()) continue
+
+            val locale = localesByFileName[file.name] ?: continue
+            val bundle = readBundle(file.toString()) { file.inputStream() }
+
+            try {
+                store.registerAll(locale, bundle, true)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalStateException("Invalid message bundle '$file'", e)
+            }
         }
 
-        GlobalTranslator.translator().addSource(store)
+        val translator = GlobalTranslator.translator()
+        translator.removeSource(store)
+        translator.addSource(store)
     }
 
     /**
-     * Updates resource bundles in the data folder by copying missing keys from the bundled
-     * resources.
+     * Copies a bundled file to the data folder, or adds the keys the data folder copy is missing.
      *
-     * @param bundledResourceBundles The list of bundled resource bundles.
-     * @param dataFolderResourceBundles The list of resource bundles in the data folder.
+     * @param fileName The file name of the bundled file, relative to the bundle directory.
+     * @param bundledBundle The bundled resource bundle.
      */
-    private fun updateResourceBundles(
-        bundledResourceBundles: List<ResourceBundle>,
-        dataFolderResourceBundles: List<ResourceBundle>,
-    ) {
-        val bundledResourceBundlesMap = bundledResourceBundles.associateBy { it.getBundleName() }
+    private fun syncDataFolderFile(fileName: String, bundledBundle: ResourceBundle) {
+        val target = bundleFolder / fileName
 
-        for (bundle in dataFolderResourceBundles) {
-            val key = bundle.getBundleName()
-            val bundledBundle = bundledResourceBundlesMap[key] ?: continue
-
-            updateBundleKeys(bundledBundle, bundle)
+        if (target.notExists()) {
+            writeBundle(target, bundledBundle.toMap(), comment = "Generated by SurfAPI")
+            return
         }
-    }
 
-    private fun updateBundleKeys(
-        from: ResourceBundle,
-        to: ResourceBundle,
-    ) {
-        val fromKeys = from.keys.asSequence().toSet()
-        val toKeys = to.keys.asSequence().toSet()
-
-        val missingKeys = fromKeys - toKeys
+        val dataFolderBundle = readBundle(target.toString()) { target.inputStream() }
+        val missingKeys = bundledBundle.keySet() - dataFolderBundle.keySet()
         if (missingKeys.isEmpty()) return
 
+        val missingEntries = missingKeys.associateWith { bundledBundle.getString(it) }
+        writeBundle(target, dataFolderBundle.toMap() + missingEntries, comment = null)
+    }
+
+    private fun writeBundle(target: Path, entries: Map<String, String>, comment: String?) {
         val properties = Properties()
+        properties.putAll(entries)
 
-        for (key in toKeys) {
-            properties[key] = to.getString(key)
-        }
-
-        for (key in missingKeys) {
-            properties[key] = from.getString(key)
-        }
-
-        val fileName = to.getBundleName()
-        val target = dataFolder / "$fileName.properties"
-        target.outputStream().use { properties.store(it, null) }
+        target.bufferedWriter().use { properties.store(it, comment) }
     }
 
     /**
-     * Copies missing resource bundles from the bundled resources to the data folder.
+     * Reads the bundle files that exist on the classpath for the root locale and every available
+     * locale.
      *
-     * @param bundledResourceBundles The list of bundled resource bundles.
-     * @param dataFolderResourceBundles The mutable list of resource bundles in the data folder to
-     * be updated.
+     * @return The bundles by file name, relative to the bundle directory.
      */
-    private fun copyMissingBundles(
-        bundledResourceBundles: List<ResourceBundle>,
-        dataFolderResourceBundles: MutableList<ResourceBundle>,
-    ) {
-        val dataFolderBundleNames = dataFolderResourceBundles.map { it.getBundleName() }
+    private fun readBundledBundles(): Map<String, ResourceBundle> {
+        val bundles = mutableMapOf<String, ResourceBundle>()
 
-        for (bundle in bundledResourceBundles) {
-            if (bundle.getBundleName() in dataFolderBundleNames) continue
+        for (fileName in localesByFileName.keys) {
+            val resourceName = resourcePrefix + fileName
+            val stream = classLoader.getResourceAsStream(resourceName) ?: continue
 
-            copyBundleToDataFolder(bundle)
-            dataFolderResourceBundles.add(bundle)
+            bundles[fileName] = readBundle(resourceName) { stream }
+        }
+
+        return bundles
+    }
+
+    private fun readBundle(source: String, openStream: () -> InputStream): ResourceBundle {
+        try {
+            return openStream().use { PropertyResourceBundle(it) }
+        } catch (e: IOException) {
+            throw IllegalStateException("Cannot read message bundle '$source'", e)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalStateException("Malformed message bundle '$source'", e)
         }
     }
 
-    /**
-     * Copies a single resource bundle to the data folder.
-     *
-     * @param bundle The resource bundle to be copied.
-     */
-    private fun copyBundleToDataFolder(bundle: ResourceBundle) {
-        val bundleName = bundle.getBundleName()
-        val fileName = "$bundleName.properties"
-        val target = dataFolder / fileName
+    private fun fileName(locale: Locale): String {
+        val localeName = listOf(locale.language, locale.country, locale.variant)
+            .joinToString("_")
+            .trimEnd('_')
 
-        val properties = Properties()
-
-        for (key in bundle.keys.asSequence()) {
-            properties[key] = bundle.getString(key)
+        if (localeName.isEmpty()) {
+            return "$baseName.properties"
         }
 
-        target.outputStream().use { properties.store(it, "Generated by SurfAPI") }
+        return "${baseName}_$localeName.properties"
     }
 
-    /**
-     * Retrieves resource bundles from the data folder based on the given prefix and default locale.
-     *
-     * @param prefix The prefix of the bundle file names.
-     * @param defaultLocale The default locale to be used if none is specified in the file names.
-     * @return A list of resource bundles found in the data folder.
-     */
-    private fun getBundles(prefix: String, defaultLocale: Locale): MutableList<ResourceBundle> {
-        return URLClassLoader(arrayOf(dataFolder.toUri().toURL())).use { classLoader ->
-            dataFolder.walk(PathWalkOption.FOLLOW_LINKS)
-                .filter { it.name.startsWith(prefix) }
-                .mapNotNullTo(mutableListOf()) {
-                    val fileName = it.name
-                    val local = fileName.getLocale(defaultLocale)
-                    runCatching {
-                        ResourceBundle.getBundle(
-                            fileName.substringBeforeLast('.'),
-                            local,
-                            classLoader,
-                        )
-                    }.getOrNull()
-                }
-        }
+    private fun ResourceBundle.toMap(): Map<String, String> {
+        return keySet().associateWith { getString(it) }
     }
-
-    /**
-     * Retrieves resource bundles that are bundled with the plugin, filtering by available locales.
-     *
-     * @param baseName The base name of the resource bundle.
-     * @param classLoader The class loader to use for resource loading.
-     * @return A list of bundled resource bundles.
-     */
-    private fun getBundledBundles(
-        baseName: String,
-        classLoader: ClassLoader,
-    ): MutableList<ResourceBundle> {
-        return Locale.getAvailableLocales().asSequence()
-            .filter { isResourceBundleAvailable(baseName, it, classLoader) }
-            .mapNotNull {
-                runCatching {
-                    ResourceBundle.getBundle(
-                        baseName,
-                        it,
-                        classLoader,
-                    )
-                }.getOrNull()
-            }.toCollection(mutableListOf())
-    }
-
-    /**
-     * Checks if a resource bundle is available for the given base name and locale.
-     *
-     * @param baseName The base name of the resource bundle.
-     * @param locale The locale to check.
-     * @param classLoader The class loader to use for resource loading.
-     * @return `true` if the resource bundle is available; otherwise, `false`.
-     */
-    private fun isResourceBundleAvailable(
-        baseName: String,
-        locale: Locale,
-        classLoader: ClassLoader,
-    ): Boolean {
-        val bundleName = baseName.toBundleName(locale)
-        val resourceName = bundleName.toResourceName("properties")
-
-        return try {
-            classLoader.getResourceAsStream(resourceName).use { it != null }
-        } catch (_: Throwable) {
-            false
-        }
-    }
-
-    private fun String.getLocale(defaultLocal: Locale): Locale {
-        val name = substringAfterLast('.')
-        val parts = name.split('_')
-
-        return when (parts.size) {
-            1 -> Locale.of(parts[0])
-            2 -> Locale.of(parts[0], parts[1])
-            3 -> Locale.of(parts[0], parts[1], parts[2])
-            else -> defaultLocal
-        }
-    }
-
-    private fun String.toBundleName(locale: Locale): String {
-        if (locale == Locale.ROOT) {
-            return this
-        }
-
-        return buildString {
-            val language = locale.language
-            val country = locale.country
-            val variant = locale.variant
-
-            if (language.isNotEmpty()) {
-                append('_')
-                append(language)
-            }
-
-            if (country.isNotEmpty()) {
-                append('_')
-                append(country)
-            }
-
-            if (variant.isNotEmpty()) {
-                append('_')
-                append(variant)
-            }
-        }
-    }
-
-    private fun ResourceBundle.getBundleName() = "${baseBundleName}_$locale"
-
-    private fun String.toResourceName(suffix: String) = replace('.', '/') + ".$suffix"
 }
