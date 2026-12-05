@@ -47,17 +47,12 @@ public abstract interface class dev/slne/surf/api/inventory/framework/view/conta
 	public abstract fun renderComponent (Ldev/slne/surf/api/messages/builder/SurfComponentBuilder;)V
 }
 
-public final class dev/slne/surf/api/inventory/framework/view/container/component/ViewContainerComponent$DefaultImpls {
-	public static fun getHasExactWidth (Ldev/slne/surf/api/inventory/framework/view/container/component/ViewContainerComponent;)Z
-}
-
 public final class dev/slne/surf/api/inventory/framework/view/container/component/components/ViewBlockCellComponent : dev/slne/surf/api/inventory/framework/view/container/component/ViewContainerComponent {
 	public static final field Companion Ldev/slne/surf/api/inventory/framework/view/container/component/components/ViewBlockCellComponent$Companion;
 	public fun <init> (IILdev/slne/surf/api/inventory/framework/view/settings/ViewHeaderGeometry;)V
 	public synthetic fun <init> (IILdev/slne/surf/api/inventory/framework/view/settings/ViewHeaderGeometry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColumn ()I
-	public fun getHasExactWidth ()Z
 	public fun getPositionalShift ()I
 	public final fun getRow ()I
 	public fun getTextureWidth ()I

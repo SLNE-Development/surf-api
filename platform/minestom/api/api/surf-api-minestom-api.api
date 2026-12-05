@@ -70,11 +70,6 @@ public final class dev/slne/surf/api/minestom/chat/ChatSessionHolder$Companion {
 	public final fun fromUuid (Ljava/util/UUID;)Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;
 }
 
-public final class dev/slne/surf/api/minestom/chat/ChatSessionHolder$DefaultImpls {
-	public static synthetic fun captureSignedMessage$default (Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
-	public static synthetic fun sendSignedMessage$default (Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)V
-}
-
 public final class dev/slne/surf/api/minestom/chat/ChatSessionHolderKt {
 	public static final fun captureSignedMessage (Lnet/minestom/server/entity/Player;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
 	public static synthetic fun captureSignedMessage$default (Lnet/minestom/server/entity/Player;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
@@ -140,12 +135,6 @@ public final class dev/slne/surf/api/minestom/command/CommandAPICommand : dev/sl
 	public fun <init> (Ljava/lang/String;)V
 	public fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public synthetic fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public synthetic fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public synthetic fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public synthetic fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public final fun getName ()Ljava/lang/String;
 	public final fun register (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public static synthetic fun register$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
@@ -166,12 +155,6 @@ public final class dev/slne/surf/api/minestom/command/CommandTree : dev/slne/sur
 	public fun <init> (Ljava/lang/String;)V
 	public fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public synthetic fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public synthetic fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public synthetic fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public synthetic fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public final fun getName ()Ljava/lang/String;
 	public final fun register (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public static synthetic fun register$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
@@ -220,12 +203,6 @@ public abstract class dev/slne/surf/api/minestom/command/argument/Argument : dev
 	public fun <init> (Ljava/lang/String;)V
 	public fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public synthetic fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public synthetic fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public synthetic fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public synthetic fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	protected abstract fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
 	protected fun getListDelimiter ()Ljava/lang/Character;
 	public final fun getNodeName ()Ljava/lang/String;
@@ -1353,12 +1330,6 @@ public abstract interface class dev/slne/surf/api/minestom/command/executor/Comm
 	public fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 }
 
-public final class dev/slne/surf/api/minestom/command/executor/CommandExecutable$DefaultImpls {
-	public static fun executes (Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public static fun executesConsole (Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	public static fun executesPlayer (Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-}
-
 public final class dev/slne/surf/api/minestom/command/executor/ExecutionInfo {
 	public fun <init> (Lnet/minestom/server/command/CommandSender;Ldev/slne/surf/api/minestom/command/executor/CommandArguments;Ljava/lang/String;)V
 	public final fun component1 ()Lnet/minestom/server/command/CommandSender;
@@ -1468,10 +1439,6 @@ public final class dev/slne/surf/api/minestom/command/suggestion/ArgumentSuggest
 	public final fun stringsWithTooltipsCollection (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun stringsWithTooltipsCollectionAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun unfiltered (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-}
-
-public final class dev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions$DefaultImpls {
-	public static fun getFilterPolicy (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)Ldev/slne/surf/api/minestom/command/suggestion/SuggestionFilter;
 }
 
 public abstract interface class dev/slne/surf/api/minestom/command/suggestion/SafeSuggestions {
@@ -2561,7 +2528,6 @@ public final class dev/slne/surf/api/minestom/inventory/framework/view/settings/
 	public fun getRowFonts ()Ljava/util/Map;
 	public fun getRows ()Ldev/slne/surf/api/inventory/framework/view/settings/ViewRows;
 	public fun hashCode ()I
-	public fun rowFont (I)Lnet/kyori/adventure/key/Key;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2601,7 +2567,6 @@ public final class dev/slne/surf/api/minestom/inventory/framework/view/settings/
 	public fun getRowFonts ()Ljava/util/Map;
 	public fun getRows ()Ldev/slne/surf/api/inventory/framework/view/settings/ViewRows;
 	public fun hashCode ()I
-	public fun rowFont (I)Lnet/kyori/adventure/key/Key;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2621,10 +2586,6 @@ public abstract interface class dev/slne/surf/api/minestom/inventory/framework/v
 	public abstract fun getRowFonts ()Ljava/util/Map;
 	public abstract fun getRows ()Ldev/slne/surf/api/inventory/framework/view/settings/ViewRows;
 	public fun rowFont (I)Lnet/kyori/adventure/key/Key;
-}
-
-public final class dev/slne/surf/api/minestom/inventory/framework/view/settings/SurfViewSettings$DefaultImpls {
-	public static fun rowFont (Ldev/slne/surf/api/minestom/inventory/framework/view/settings/SurfViewSettings;I)Lnet/kyori/adventure/key/Key;
 }
 
 public final class dev/slne/surf/api/minestom/inventory/framework/view/settings/SurfViewSettingsDefaults {
@@ -2954,7 +2915,6 @@ public final synthetic class dev/slne/surf/api/minestom/plugin/PluginDependency$
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/minestom/plugin/PluginDependency;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/minestom/plugin/PluginDependency$Companion {
@@ -2970,10 +2930,6 @@ public abstract interface class dev/slne/surf/api/minestom/plugin/PluginManager 
 
 public final class dev/slne/surf/api/minestom/plugin/PluginManager$Companion {
 	public final fun getInstance ()Ldev/slne/surf/api/minestom/plugin/PluginManager;
-}
-
-public final class dev/slne/surf/api/minestom/plugin/PluginManager$DefaultImpls {
-	public static fun isLoaded (Ldev/slne/surf/api/minestom/plugin/PluginManager;Ljava/lang/String;)Z
 }
 
 public final class dev/slne/surf/api/minestom/plugin/PluginMeta {
@@ -3014,7 +2970,6 @@ public final synthetic class dev/slne/surf/api/minestom/plugin/PluginMeta$$seria
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/minestom/plugin/PluginMeta;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/minestom/plugin/PluginMeta$Companion {

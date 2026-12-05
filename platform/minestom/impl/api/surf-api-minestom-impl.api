@@ -10,13 +10,6 @@ public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomFe
 	public fun load (Ldev/slne/surf/api/minestom/server/SurfMinestomServer;)V
 }
 
-public final class dev/slne/surf/api/minestom/server/SurfMinestomFeature$DefaultImpls {
-	public static fun disable (Ldev/slne/surf/api/minestom/server/SurfMinestomFeature;Ldev/slne/surf/api/minestom/server/SurfMinestomServer;)V
-	public static fun enable (Ldev/slne/surf/api/minestom/server/SurfMinestomFeature;Ldev/slne/surf/api/minestom/server/SurfMinestomServer;)V
-	public static fun getLoadPriority (Ldev/slne/surf/api/minestom/server/SurfMinestomFeature;)I
-	public static fun load (Ldev/slne/surf/api/minestom/server/SurfMinestomFeature;Ldev/slne/surf/api/minestom/server/SurfMinestomServer;)V
-}
-
 public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomPlayerFactory {
 	public abstract fun create (Lnet/minestom/server/network/player/PlayerConnection;Lnet/minestom/server/network/player/GameProfile;)Ldev/slne/surf/api/minestom/player/SurfMinestomPlayer;
 }
@@ -34,10 +27,6 @@ public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomSe
 
 public final class dev/slne/surf/api/minestom/server/SurfMinestomServer$Companion {
 	public final fun getInstance ()Ldev/slne/surf/api/minestom/server/SurfMinestomServer;
-}
-
-public final class dev/slne/surf/api/minestom/server/SurfMinestomServer$DefaultImpls {
-	public static synthetic fun exit$default (Ldev/slne/surf/api/minestom/server/SurfMinestomServer;IILjava/lang/Object;)V
 }
 
 public final class dev/slne/surf/api/minestom/server/SurfMinestomServerBuilder {
@@ -91,10 +80,6 @@ public final class dev/slne/surf/api/minestom/server/configuration/Configuration
 public abstract interface class dev/slne/surf/api/minestom/server/configuration/ConfigurationTask {
 	public fun install (Lnet/minestom/server/event/EventNode;)V
 	public abstract fun run (Ldev/slne/surf/api/minestom/server/configuration/ConfigurationContext;)V
-}
-
-public final class dev/slne/surf/api/minestom/server/configuration/ConfigurationTask$DefaultImpls {
-	public static fun install (Ldev/slne/surf/api/minestom/server/configuration/ConfigurationTask;Lnet/minestom/server/event/EventNode;)V
 }
 
 public final class dev/slne/surf/api/minestom/server/configuration/ConfigurationTaskId {

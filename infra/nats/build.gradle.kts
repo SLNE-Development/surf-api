@@ -2,6 +2,7 @@ import com.github.jengelman.gradle.plugins.shadow.ShadowExtension
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import dev.slne.surf.api.gradle.util.slnePublic
 import dev.slne.surf.api.gradle.util.slneReleases
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
@@ -45,6 +46,7 @@ subprojects {
                 compilerOptions {
                     freeCompilerArgs.add("-Xjsr305=strict")
                     javaParameters = true
+                    jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
                     optIn.add("dev.slne.surf.api.shared.api.util.InternalSurfApi")
                 }
             }

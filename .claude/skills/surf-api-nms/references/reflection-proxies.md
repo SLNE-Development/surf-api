@@ -79,8 +79,9 @@ whole field instead of one read or write:
 - The proxy's property getter returns the handle as a `MethodHandles.constant`, so
   `proxy.nextChatIndex` folds to a constant in JIT-compiled code.
 - Kotlin stores an annotation on an interface property without use-site target on a synthetic
-  `get<Name>$annotations` method in `DefaultImpls`; the binder reads it there. `@get:` on the
-  getter works as well.
+  `get<Name>$annotations` method: in the interface itself under `-jvm-default=no-compatibility`,
+  which surf-api uses, otherwise in its `DefaultImpls` class. The binder reads both. `@get:` on
+  the getter works as well.
 
 ## Matching
 

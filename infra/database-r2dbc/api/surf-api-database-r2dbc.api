@@ -271,11 +271,6 @@ public abstract interface class dev/slne/surf/database/migration/MigrationSet {
 	public abstract fun getName ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/database/migration/MigrationSet$DefaultImpls {
-	public static fun afterMigrate (Ldev/slne/surf/database/migration/MigrationSet;Lorg/jetbrains/exposed/v1/r2dbc/R2dbcDatabase;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static fun beforeMigrate (Ldev/slne/surf/database/migration/MigrationSet;Lorg/jetbrains/exposed/v1/r2dbc/R2dbcDatabase;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
 public final class dev/slne/surf/database/migration/MigrationSpec {
 	public static final field Companion Ldev/slne/surf/database/migration/MigrationSpec$Companion;
 	public static final field VENDOR_PLACEHOLDER Ljava/lang/String;

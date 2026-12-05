@@ -40,14 +40,6 @@ public abstract interface class dev/slne/surf/api/reflection/IntFieldHandle {
 	public abstract fun setVolatile (Ljava/lang/Object;I)V
 }
 
-public final class dev/slne/surf/api/reflection/IntFieldHandle$DefaultImpls {
-	public static fun addAndGet (Ldev/slne/surf/api/reflection/IntFieldHandle;Ljava/lang/Object;I)I
-	public static fun decrementAndGet (Ldev/slne/surf/api/reflection/IntFieldHandle;Ljava/lang/Object;)I
-	public static fun getAndDecrement (Ldev/slne/surf/api/reflection/IntFieldHandle;Ljava/lang/Object;)I
-	public static fun getAndIncrement (Ldev/slne/surf/api/reflection/IntFieldHandle;Ljava/lang/Object;)I
-	public static fun incrementAndGet (Ldev/slne/surf/api/reflection/IntFieldHandle;Ljava/lang/Object;)I
-}
-
 public abstract interface class dev/slne/surf/api/reflection/LongFieldHandle {
 	public fun addAndGet (Ljava/lang/Object;J)J
 	public abstract fun compareAndSet (Ljava/lang/Object;JJ)Z
@@ -66,14 +58,6 @@ public abstract interface class dev/slne/surf/api/reflection/LongFieldHandle {
 	public abstract fun set (Ljava/lang/Object;J)V
 	public abstract fun setRelease (Ljava/lang/Object;J)V
 	public abstract fun setVolatile (Ljava/lang/Object;J)V
-}
-
-public final class dev/slne/surf/api/reflection/LongFieldHandle$DefaultImpls {
-	public static fun addAndGet (Ldev/slne/surf/api/reflection/LongFieldHandle;Ljava/lang/Object;J)J
-	public static fun decrementAndGet (Ldev/slne/surf/api/reflection/LongFieldHandle;Ljava/lang/Object;)J
-	public static fun getAndDecrement (Ldev/slne/surf/api/reflection/LongFieldHandle;Ljava/lang/Object;)J
-	public static fun getAndIncrement (Ldev/slne/surf/api/reflection/LongFieldHandle;Ljava/lang/Object;)J
-	public static fun incrementAndGet (Ldev/slne/surf/api/reflection/LongFieldHandle;Ljava/lang/Object;)J
 }
 
 public abstract interface class dev/slne/surf/api/reflection/ObjectFieldHandle {
@@ -155,14 +139,6 @@ public abstract interface class dev/slne/surf/api/reflection/StaticIntFieldHandl
 	public abstract fun setVolatile (I)V
 }
 
-public final class dev/slne/surf/api/reflection/StaticIntFieldHandle$DefaultImpls {
-	public static fun addAndGet (Ldev/slne/surf/api/reflection/StaticIntFieldHandle;I)I
-	public static fun decrementAndGet (Ldev/slne/surf/api/reflection/StaticIntFieldHandle;)I
-	public static fun getAndDecrement (Ldev/slne/surf/api/reflection/StaticIntFieldHandle;)I
-	public static fun getAndIncrement (Ldev/slne/surf/api/reflection/StaticIntFieldHandle;)I
-	public static fun incrementAndGet (Ldev/slne/surf/api/reflection/StaticIntFieldHandle;)I
-}
-
 public abstract interface class dev/slne/surf/api/reflection/StaticLongFieldHandle {
 	public fun addAndGet (J)J
 	public abstract fun compareAndSet (JJ)Z
@@ -181,14 +157,6 @@ public abstract interface class dev/slne/surf/api/reflection/StaticLongFieldHand
 	public abstract fun set (J)V
 	public abstract fun setRelease (J)V
 	public abstract fun setVolatile (J)V
-}
-
-public final class dev/slne/surf/api/reflection/StaticLongFieldHandle$DefaultImpls {
-	public static fun addAndGet (Ldev/slne/surf/api/reflection/StaticLongFieldHandle;J)J
-	public static fun decrementAndGet (Ldev/slne/surf/api/reflection/StaticLongFieldHandle;)J
-	public static fun getAndDecrement (Ldev/slne/surf/api/reflection/StaticLongFieldHandle;)J
-	public static fun getAndIncrement (Ldev/slne/surf/api/reflection/StaticLongFieldHandle;)J
-	public static fun incrementAndGet (Ldev/slne/surf/api/reflection/StaticLongFieldHandle;)J
 }
 
 public abstract interface class dev/slne/surf/api/reflection/StaticObjectFieldHandle {

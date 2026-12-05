@@ -74,21 +74,6 @@ public abstract interface class dev/slne/surf/api/nbt/FastCompoundBinaryTag : ne
 	public fun type ()Lnet/kyori/adventure/nbt/BinaryTagType;
 }
 
-public final class dev/slne/surf/api/nbt/FastCompoundBinaryTag$DefaultImpls {
-	public static synthetic fun getByte$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;BILjava/lang/Object;)B
-	public static synthetic fun getCompound$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Lnet/kyori/adventure/nbt/CompoundBinaryTag;ILjava/lang/Object;)Lnet/kyori/adventure/nbt/CompoundBinaryTag;
-	public static synthetic fun getDouble$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;DILjava/lang/Object;)D
-	public static synthetic fun getFloat$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;FILjava/lang/Object;)F
-	public static synthetic fun getInt$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;IILjava/lang/Object;)I
-	public static synthetic fun getList$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Lnet/kyori/adventure/nbt/BinaryTagType;Lnet/kyori/adventure/nbt/ListBinaryTag;ILjava/lang/Object;)Lnet/kyori/adventure/nbt/ListBinaryTag;
-	public static synthetic fun getList$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Lnet/kyori/adventure/nbt/ListBinaryTag;ILjava/lang/Object;)Lnet/kyori/adventure/nbt/ListBinaryTag;
-	public static synthetic fun getLong$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;JILjava/lang/Object;)J
-	public static synthetic fun getShort$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;SILjava/lang/Object;)S
-	public static synthetic fun getString$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
-	public static synthetic fun remove$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Ljava/util/function/Consumer;ILjava/lang/Object;)Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;
-	public static fun type (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;)Lnet/kyori/adventure/nbt/BinaryTagType;
-}
-
 public final class dev/slne/surf/api/nbt/FastCompoundBinaryTagKt {
 	public static final fun buildFast (Lnet/kyori/adventure/nbt/CompoundBinaryTag$Builder;Z)Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;
 	public static synthetic fun buildFast$default (Lnet/kyori/adventure/nbt/CompoundBinaryTag$Builder;ZILjava/lang/Object;)Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;

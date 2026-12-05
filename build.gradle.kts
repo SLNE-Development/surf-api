@@ -1,4 +1,5 @@
 import dev.slne.surf.api.shared.internal.nms.NmsVersion
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 
 plugins {
@@ -138,6 +139,7 @@ subprojects {
                 optIn.add("dev.slne.surf.api.shared.api.util.InternalSurfApi")
                 optIn.add("dev.slne.surf.api.shared.api.util.PublishedSurfApi")
                 freeCompilerArgs.add("-Xcontext-parameters")
+                jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
             }
         }
     }

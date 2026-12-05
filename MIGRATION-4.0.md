@@ -1408,6 +1408,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | `ComponentSqlLogger(level = ...)` with a logger named after the calling class | Pass the logger: `ComponentSqlLogger(ComponentLogger.logger("MyService"), level)`. |
 | `dev.slne.surf.api.messages.ComponentMessage` (a Brigadier `Message` whose `getString()` returned a UUID prefix plus Gson JSON that only Velocity decoded; Paper showed the raw text) | Nothing. Fail a command with `SurfCommandUtil.failWithMessage(component)`; `WrapperCommandExceptionComponent.component` returns the original component. Minestom keeps `dev.slne.surf.api.minestom.command.exception.ComponentMessage` and `CommandAPI.failWithMessage`. |
 | `SurfStandaloneApiImpl.dataFolder` (`api-data`) | Nothing; choose the data directory of your program yourself. |
+| The `$DefaultImpls` classes of surf-api's interfaces (`SurfLifecycle$DefaultImpls` and the others) | Nothing. surf-api compiles with `-jvm-default=no-compatibility`: default methods stay JVM default methods, only the compatibility classes are gone. Kotlin code never names them; only bytecode compiled with `-jvm-default=disable` or by Java referenced them. |
 
 ### Nested values in the kotlinx serializers resolve through the serializers module
 

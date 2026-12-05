@@ -9,10 +9,6 @@ public abstract interface class dev/slne/surf/api/event/SurfCancellableEvent {
 	public abstract fun setCancelled (Z)V
 }
 
-public final class dev/slne/surf/api/event/SurfCancellableEvent$DefaultImpls {
-	public static fun cancel (Ldev/slne/surf/api/event/SurfCancellableEvent;)V
-}
-
 public abstract interface class dev/slne/surf/api/event/SurfEvent {
 }
 
@@ -29,11 +25,6 @@ public abstract interface class dev/slne/surf/api/event/SurfEventBus {
 }
 
 public final class dev/slne/surf/api/event/SurfEventBus$Companion {
-}
-
-public final class dev/slne/surf/api/event/SurfEventBus$DefaultImpls {
-	public static synthetic fun registerAsyncHandler$default (Ldev/slne/surf/api/event/SurfEventBus;Ljava/lang/Class;Ldev/slne/surf/api/event/SurfEventPriority;ZLkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun registerHandler$default (Ldev/slne/surf/api/event/SurfEventBus;Ljava/lang/Class;Ldev/slne/surf/api/event/SurfEventPriority;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface annotation class dev/slne/surf/api/event/SurfEventHandler : java/lang/annotation/Annotation {

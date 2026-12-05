@@ -14,10 +14,6 @@ public abstract interface class dev/slne/surf/api/paper/SurfApiPaper : dev/slne/
 public final class dev/slne/surf/api/paper/SurfApiPaper$Companion {
 }
 
-public final class dev/slne/surf/api/paper/SurfApiPaper$DefaultImpls {
-	public static fun sendPlayerToServer (Ldev/slne/surf/api/paper/SurfApiPaper;Lorg/bukkit/entity/Player;Ljava/lang/String;)V
-}
-
 public class dev/slne/surf/api/paper/api/metrics/Metrics {
 	public fun <init> (Lorg/bukkit/plugin/Plugin;I)V
 	public fun addCustomChart (Ldev/slne/surf/api/paper/api/metrics/Metrics$CustomChart;)V
@@ -93,20 +89,12 @@ public abstract interface class dev/slne/surf/api/paper/api/nms/listener/NmsClie
 	public fun handleEarlyClientboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
 }
 
-public final class dev/slne/surf/api/paper/api/nms/listener/NmsClientboundPacketListener$DefaultImpls {
-	public static fun handleEarlyClientboundPacket (Ldev/slne/surf/api/paper/api/nms/listener/NmsClientboundPacketListener;Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-}
-
 public abstract interface class dev/slne/surf/api/paper/api/nms/listener/NmsPacketListener {
 }
 
 public abstract interface class dev/slne/surf/api/paper/api/nms/listener/NmsServerboundPacketListener : dev/slne/surf/api/paper/api/nms/listener/NmsPacketListener {
 	public fun handleEarlyServerboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
 	public abstract fun handleServerboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-}
-
-public final class dev/slne/surf/api/paper/api/nms/listener/NmsServerboundPacketListener$DefaultImpls {
-	public static fun handleEarlyServerboundPacket (Ldev/slne/surf/api/paper/api/nms/listener/NmsServerboundPacketListener;Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
 }
 
 public abstract interface annotation class dev/slne/surf/api/paper/builder/ItemDsl : java/lang/annotation/Annotation {
@@ -775,7 +763,6 @@ public final class dev/slne/surf/api/paper/event/common/PlayerAfkStateChangeEven
 
 public final class dev/slne/surf/api/paper/event/common/connection/PlayerJoinMessageEvent : dev/slne/surf/api/event/SurfSyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
 	public fun <init> (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;)V
-	public fun cancel ()V
 	public final fun component1 ()Lorg/bukkit/entity/Player;
 	public final fun component2 ()Lnet/kyori/adventure/text/Component;
 	public final fun copy (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;)Ldev/slne/surf/api/paper/event/common/connection/PlayerJoinMessageEvent;
@@ -792,7 +779,6 @@ public final class dev/slne/surf/api/paper/event/common/connection/PlayerJoinMes
 
 public final class dev/slne/surf/api/paper/event/common/connection/PlayerQuitMessageEvent : dev/slne/surf/api/event/SurfSyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
 	public fun <init> (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;)V
-	public fun cancel ()V
 	public final fun component1 ()Lorg/bukkit/entity/Player;
 	public final fun component2 ()Lnet/kyori/adventure/text/Component;
 	public final fun copy (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;)Ldev/slne/surf/api/paper/event/common/connection/PlayerQuitMessageEvent;
@@ -809,7 +795,6 @@ public final class dev/slne/surf/api/paper/event/common/connection/PlayerQuitMes
 
 public final class dev/slne/surf/api/paper/event/common/death/PlayerDeathMessageEvent : dev/slne/surf/api/event/SurfSyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
 	public fun <init> (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;Lorg/bukkit/event/entity/EntityDamageEvent$DamageCause;)V
-	public fun cancel ()V
 	public final fun component1 ()Lorg/bukkit/entity/Player;
 	public final fun component2 ()Lnet/kyori/adventure/text/Component;
 	public final fun component3 ()Lorg/bukkit/event/entity/EntityDamageEvent$DamageCause;
@@ -845,11 +830,6 @@ public abstract interface class dev/slne/surf/api/paper/glow/SurfGlowingApi {
 	public abstract fun removeGlowing (Lorg/bukkit/Location;Lorg/bukkit/entity/Player;)V
 	public abstract fun removeGlowing (Lorg/bukkit/block/Block;Lorg/bukkit/entity/Player;)V
 	public abstract fun removeGlowing (Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;)V
-}
-
-public final class dev/slne/surf/api/paper/glow/SurfGlowingApi$DefaultImpls {
-	public static synthetic fun makeGlowing$default (Ldev/slne/surf/api/paper/glow/SurfGlowingApi;ILjava/lang/String;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;BILjava/lang/Object;)V
-	public static synthetic fun makeGlowing$default (Ldev/slne/surf/api/paper/glow/SurfGlowingApi;Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;ILjava/lang/Object;)V
 }
 
 public abstract interface annotation class dev/slne/surf/api/paper/hook/papi/PapiExpansion : java/lang/annotation/Annotation {
@@ -1358,7 +1338,6 @@ public final class dev/slne/surf/api/paper/inventory/framework/view/settings/Pag
 	public fun getRowFonts ()Ljava/util/Map;
 	public fun getRows ()Ldev/slne/surf/api/inventory/framework/view/settings/ViewRows;
 	public fun hashCode ()I
-	public fun rowFont (I)Lnet/kyori/adventure/key/Key;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -1398,7 +1377,6 @@ public final class dev/slne/surf/api/paper/inventory/framework/view/settings/Sim
 	public fun getRowFonts ()Ljava/util/Map;
 	public fun getRows ()Ldev/slne/surf/api/inventory/framework/view/settings/ViewRows;
 	public fun hashCode ()I
-	public fun rowFont (I)Lnet/kyori/adventure/key/Key;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -1418,10 +1396,6 @@ public abstract interface class dev/slne/surf/api/paper/inventory/framework/view
 	public abstract fun getRowFonts ()Ljava/util/Map;
 	public abstract fun getRows ()Ldev/slne/surf/api/inventory/framework/view/settings/ViewRows;
 	public fun rowFont (I)Lnet/kyori/adventure/key/Key;
-}
-
-public final class dev/slne/surf/api/paper/inventory/framework/view/settings/SurfViewSettings$DefaultImpls {
-	public static fun rowFont (Ldev/slne/surf/api/paper/inventory/framework/view/settings/SurfViewSettings;I)Lnet/kyori/adventure/key/Key;
 }
 
 public final class dev/slne/surf/api/paper/inventory/framework/view/settings/SurfViewSettingsDefaults {
@@ -1868,10 +1842,6 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNms
 public final class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsCommonBridge$Companion {
 }
 
-public final class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsCommonBridge$DefaultImpls {
-	public static synthetic fun clearDialogs$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsCommonBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-}
-
 public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsEntityBridge {
 	public abstract fun captureVehicleNbt (Lorg/bukkit/entity/Entity;)[B
 	public abstract fun createEntityByNbt (Lorg/bukkit/World;Lorg/bukkit/entity/EntityType;Lio/papermc/paper/math/FinePosition;Lnet/kyori/adventure/nbt/CompoundBinaryTag;)V
@@ -1928,15 +1898,6 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNms
 	public abstract fun withMessageSignatureCacheLock (Lorg/bukkit/entity/Player;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 
-public final class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge$DefaultImpls {
-	public static synthetic fun createPlayerChatMessageMirrorFromAdventure$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror;
-	public static synthetic fun removeAllTrackedEntities$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-	public static synthetic fun removeAllTrackedPlayers$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-	public static synthetic fun restoreAllTrackedEntities$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-	public static synthetic fun restoreAllTrackedPlayers$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-	public static synthetic fun resyncVehicleState$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)I
-}
-
 public final class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge$PlayerInventoryEdit {
 	public fun <init> (Ljava/util/List;Lorg/bukkit/inventory/EntityEquipment;)V
 	public final fun component1 ()Ljava/util/List;
@@ -1982,7 +1943,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Incom
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/IncomingChatChainMirror;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/IncomingChatChainMirror$Companion {
@@ -2014,7 +1974,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/LastS
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/LastSeenMessagesValidatorMirror;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/LastSeenMessagesValidatorMirror$Companion {
@@ -2043,7 +2002,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/LastS
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/LastSeenMessagesValidatorMirror$LastSeenTrackedEntry;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/LastSeenMessagesValidatorMirror$LastSeenTrackedEntry$Companion {
@@ -2078,7 +2036,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Playe
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$Companion {
@@ -2108,7 +2065,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Playe
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Companion {
@@ -2152,7 +2108,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Playe
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageBody;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageBody$Companion {
@@ -2179,7 +2134,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Playe
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageBody$LastSeenMessages;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageBody$LastSeenMessages$Companion {
@@ -2210,7 +2164,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Playe
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageLink;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageLink$Companion {
@@ -2245,7 +2198,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Playe
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatSessionSnapshot;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatSessionSnapshot$Companion {
@@ -2278,7 +2230,6 @@ public final synthetic class dev/slne/surf/api/paper/nms/bridges/data/chat/Remot
 	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/paper/nms/bridges/data/chat/RemoteChatSessionData;)V
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/RemoteChatSessionData$Companion {
@@ -2295,10 +2246,6 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/packets/Pack
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/PacketOperation$Companion {
 	public final fun start ()Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-}
-
-public final class dev/slne/surf/api/paper/nms/bridges/packets/PacketOperation$DefaultImpls {
-	public static fun plus (Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/PacketOperationKt {
@@ -2430,15 +2377,6 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/packets/enti
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets$Companion {
-}
-
-public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets$DefaultImpls {
-	public static fun despawn (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;Ljava/util/Set;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public static fun spawnBlockDisplay (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;ILio/papermc/paper/math/FinePosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public static fun spawnItemDisplay (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;ILio/papermc/paper/math/FinePosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public static fun spawnTextDisplay (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;ILio/papermc/paper/math/FinePosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public static synthetic fun teleport$default (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;ILio/papermc/paper/math/FinePosition;FFLio/papermc/paper/math/FinePosition;ZILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public static fun updateSign (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;ILio/papermc/paper/math/BlockPosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/TextDisplaySettings : dev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings {
@@ -2600,15 +2538,6 @@ public abstract interface class dev/slne/surf/api/paper/packet/SurfPaperPacketAp
 	public abstract fun unregisterPacketLoreListener (Lorg/bukkit/plugin/Plugin;)V
 }
 
-public final class dev/slne/surf/api/paper/packet/SurfPaperPacketApi$DefaultImpls {
-	public static fun registerPacketLoreListener (Ldev/slne/surf/api/paper/packet/SurfPaperPacketApi;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/NamespacedKey;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;)V
-	public static fun registerPacketLoreListener (Ldev/slne/surf/api/paper/packet/SurfPaperPacketApi;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/NamespacedKey;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;)V
-	public static fun registerPacketLoreListener (Ldev/slne/surf/api/paper/packet/SurfPaperPacketApi;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/NamespacedKey;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;S)V
-	public static fun registerPacketLoreListenerGlobal (Ldev/slne/surf/api/paper/packet/SurfPaperPacketApi;Lorg/bukkit/plugin/Plugin;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;)V
-	public static fun registerPacketLoreListenerGlobal (Ldev/slne/surf/api/paper/packet/SurfPaperPacketApi;Lorg/bukkit/plugin/Plugin;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;)V
-	public static fun registerPacketLoreListenerGlobal (Ldev/slne/surf/api/paper/packet/SurfPaperPacketApi;Lorg/bukkit/plugin/Plugin;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;S)V
-}
-
 public abstract interface class dev/slne/surf/api/paper/packet/listener/SurfPaperPacketListenerApi {
 	public static final field Companion Ldev/slne/surf/api/paper/packet/listener/SurfPaperPacketListenerApi$Companion;
 	public abstract fun registerListeners (Ldev/slne/surf/api/paper/packet/listener/listener/PacketListener;)V
@@ -2641,18 +2570,9 @@ public abstract interface class dev/slne/surf/api/paper/packet/lore/SurfPaperPac
 	public abstract fun handleLore (Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;)V
 }
 
-public final class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler$DefaultImpls {
-	public static fun getPriority (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;)S
-}
-
 public abstract interface class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple : dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler {
 	public abstract fun handleLore (Ljava/util/List;)V
 	public fun handleLore (Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;)V
-}
-
-public final class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple$DefaultImpls {
-	public static fun getPriority (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;)S
-	public static fun handleLore (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;)V
 }
 
 public final class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLorePriority {
@@ -2774,20 +2694,6 @@ public abstract interface class dev/slne/surf/api/paper/sidebar/AutoUpdatingSide
 	public abstract fun setUpdateInterval-LRDsOJo (J)V
 }
 
-public final class dev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder$DefaultImpls {
-	public static fun buildGradientLine (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lnet/kyori/adventure/text/format/TextColor;Lnet/kyori/adventure/text/format/TextColor;Lkotlin/jvm/functions/Function1;)V
-	public static fun buildLine (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lnet/kyori/adventure/text/Component;Lkotlin/jvm/functions/Function1;)V
-	public static fun buildSharedLine (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function2;)V
-	public static fun buildSharedLines (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function2;)V
-	public static fun buildSharedTitle (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function2;)V
-	public static fun buildTitle (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function1;)V
-	public static fun buildViewerLine (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function3;)V
-	public static fun buildViewerLines (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function3;)V
-	public static fun buildViewerTitle (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;Lkotlin/jvm/functions/Function3;)V
-	public static fun emptyLine (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;)V
-	public static fun separator (Ldev/slne/surf/api/paper/sidebar/AutoUpdatingSidebarBuilder;)V
-}
-
 public abstract interface class dev/slne/surf/api/paper/sidebar/SidebarBuilder {
 	public abstract fun animatedLine (Ljava/util/List;)V
 	public fun buildGradientLine (Lnet/kyori/adventure/text/format/TextColor;Lnet/kyori/adventure/text/format/TextColor;Lkotlin/jvm/functions/Function1;)V
@@ -2815,22 +2721,6 @@ public abstract interface class dev/slne/surf/api/paper/sidebar/SidebarBuilder {
 	public abstract fun sharedTitle (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun title (Lkotlin/jvm/functions/Function2;)V
 	public abstract fun title (Lnet/kyori/adventure/text/Component;)V
-}
-
-public final class dev/slne/surf/api/paper/sidebar/SidebarBuilder$DefaultImpls {
-	public static fun buildGradientLine (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lnet/kyori/adventure/text/format/TextColor;Lnet/kyori/adventure/text/format/TextColor;Lkotlin/jvm/functions/Function1;)V
-	public static fun buildLine (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lnet/kyori/adventure/text/Component;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun buildLine$default (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lnet/kyori/adventure/text/Component;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static fun buildSharedLine (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function2;)V
-	public static fun buildSharedLines (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function2;)V
-	public static fun buildSharedTitle (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function2;)V
-	public static fun buildTitle (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function1;)V
-	public static fun buildViewerLine (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function3;)V
-	public static fun buildViewerLines (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function3;)V
-	public static fun buildViewerTitle (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lkotlin/jvm/functions/Function3;)V
-	public static fun emptyLine (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;)V
-	public static synthetic fun line$default (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)V
-	public static fun separator (Ldev/slne/surf/api/paper/sidebar/SidebarBuilder;)V
 }
 
 public abstract interface annotation class dev/slne/surf/api/paper/sidebar/SidebarDsl : java/lang/annotation/Annotation {
@@ -2998,10 +2888,6 @@ public abstract interface class dev/slne/surf/api/paper/visualizer/SurfPaperVisu
 public final class dev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi$Companion {
 }
 
-public final class dev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi$DefaultImpls {
-	public static synthetic fun createAreaVisualizer-9VgGkz4$default (Ldev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi;Lorg/bukkit/World;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;Ljava/util/Collection;ZJILjava/lang/Object;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea;
-}
-
 public abstract interface annotation class dev/slne/surf/api/paper/visualizer/visualizer/ExperimentalVisualizerApi : java/lang/annotation/Annotation {
 }
 
@@ -3027,10 +2913,6 @@ public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/Su
 public final class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer$Companion {
 }
 
-public final class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer$DefaultImpls {
-	public static synthetic fun update$default (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer;Ldev/slne/surf/api/paper/visualizer/visualizer/UpdateStrategy;ILjava/lang/Object;)V
-}
-
 public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea : dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer {
 	public abstract fun addCornerLocation (Lorg/spongepowered/math/vector/Vector3d;)V
 	public abstract fun clearCornerLocations ()V
@@ -3053,14 +2935,6 @@ public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/Su
 	public abstract fun clearVisualLocations ()V
 	public abstract fun getVisualLocations ()Ljava/util/Set;
 	public abstract fun removeVisualLocation (Lorg/spongepowered/math/vector/Vector3d;)V
-}
-
-public final class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations$DefaultImpls {
-	public static fun addVisualLocation (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Lorg/spongepowered/math/vector/Vector3d;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun addVisualLocation$default (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Lorg/spongepowered/math/vector/Vector3d;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static fun addVisualLocations (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Ljava/util/Collection;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;)V
-	public static fun addVisualLocations (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Ljava/util/Collection;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun addVisualLocations$default (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Ljava/util/Collection;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerSingleLocation : dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer {

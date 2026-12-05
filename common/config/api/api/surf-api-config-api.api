@@ -27,10 +27,6 @@ public abstract interface class dev/slne/surf/api/config/ConfigHandle : java/lan
 	public abstract fun update (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
-public final class dev/slne/surf/api/config/ConfigHandle$DefaultImpls {
-	public static synthetic fun reload$default (Ldev/slne/surf/api/config/ConfigHandle;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
 public final class dev/slne/surf/api/config/ConfigHandles {
 	public static final field INSTANCE Ldev/slne/surf/api/config/ConfigHandles;
 	public final fun open (Ljava/lang/Class;Ljava/nio/file/Path;Ldev/slne/surf/api/config/ConfigFormat;Ldev/slne/surf/api/config/migration/ConfigMigrations;Ljava/util/List;)Ldev/slne/surf/api/config/ConfigHandle;
@@ -519,7 +515,6 @@ public final class dev/slne/surf/api/config/type/number/DoubleOr$Default : dev/s
 	public final fun component1 ()Ljava/lang/Double;
 	public final fun copy (Ljava/lang/Double;)Ldev/slne/surf/api/config/type/number/DoubleOr$Default;
 	public static synthetic fun copy$default (Ldev/slne/surf/api/config/type/number/DoubleOr$Default;Ljava/lang/Double;ILjava/lang/Object;)Ldev/slne/surf/api/config/type/number/DoubleOr$Default;
-	public fun doubleValue ()D
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getValue ()Ljava/lang/Double;
 	public fun hashCode ()I
@@ -530,10 +525,6 @@ public final class dev/slne/surf/api/config/type/number/DoubleOr$Default : dev/s
 public final class dev/slne/surf/api/config/type/number/DoubleOr$Default$Companion {
 }
 
-public final class dev/slne/surf/api/config/type/number/DoubleOr$DefaultImpls {
-	public static fun doubleValue (Ldev/slne/surf/api/config/type/number/DoubleOr;)D
-}
-
 public final class dev/slne/surf/api/config/type/number/DoubleOr$Disabled : dev/slne/surf/api/config/type/number/DoubleOr {
 	public static final field Companion Ldev/slne/surf/api/config/type/number/DoubleOr$Disabled$Companion;
 	public static final field DISABLED Ldev/slne/surf/api/config/type/number/DoubleOr$Disabled;
@@ -541,7 +532,6 @@ public final class dev/slne/surf/api/config/type/number/DoubleOr$Disabled : dev/
 	public final fun component1 ()Ljava/lang/Double;
 	public final fun copy (Ljava/lang/Double;)Ldev/slne/surf/api/config/type/number/DoubleOr$Disabled;
 	public static synthetic fun copy$default (Ldev/slne/surf/api/config/type/number/DoubleOr$Disabled;Ljava/lang/Double;ILjava/lang/Object;)Ldev/slne/surf/api/config/type/number/DoubleOr$Disabled;
-	public fun doubleValue ()D
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getValue ()Ljava/lang/Double;
 	public fun hashCode ()I
@@ -571,18 +561,11 @@ public final class dev/slne/surf/api/config/type/number/IntOr$Default : dev/slne
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getValue ()Ljava/lang/Integer;
 	public fun hashCode ()I
-	public fun intValue ()I
-	public fun isDefined ()Z
 	public fun or (I)I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/config/type/number/IntOr$Default$Companion {
-}
-
-public final class dev/slne/surf/api/config/type/number/IntOr$DefaultImpls {
-	public static fun intValue (Ldev/slne/surf/api/config/type/number/IntOr;)I
-	public static fun isDefined (Ldev/slne/surf/api/config/type/number/IntOr;)Z
 }
 
 public final class dev/slne/surf/api/config/type/number/IntOr$Disabled : dev/slne/surf/api/config/type/number/IntOr {
@@ -595,8 +578,6 @@ public final class dev/slne/surf/api/config/type/number/IntOr$Disabled : dev/sln
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getValue ()Ljava/lang/Integer;
 	public fun hashCode ()I
-	public fun intValue ()I
-	public fun isDefined ()Z
 	public final fun isEnabled ()Z
 	public fun or (I)I
 	public final fun test (Lkotlin/jvm/functions/Function1;)Z
