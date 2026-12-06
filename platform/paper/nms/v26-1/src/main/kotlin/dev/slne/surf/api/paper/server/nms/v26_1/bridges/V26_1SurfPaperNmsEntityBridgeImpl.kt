@@ -16,9 +16,6 @@ import io.papermc.paper.math.FinePosition
 import net.kyori.adventure.nbt.CompoundBinaryTag
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import net.minecraft.SharedConstants
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.NbtAccounter
-import net.minecraft.nbt.NbtIo
 import net.minecraft.nbt.NbtUtils
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.commands.SummonCommand
@@ -31,9 +28,6 @@ import net.minecraft.world.level.storage.TagValueOutput
 import org.bukkit.World
 import org.bukkit.entity.Entity
 import org.bukkit.entity.EntityType
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.util.*
 import kotlin.jvm.optionals.getOrNull
 import net.minecraft.world.entity.Entity as NmsEntity
@@ -89,7 +83,8 @@ class V26_1SurfPaperNmsEntityBridgeImpl : SurfPaperNmsEntityBridge {
 
         return ProblemReporter.ScopedCollector(VEHICLE_LOGGER).use { reporter ->
             val output = TagValueOutput.createWithContext(reporter, nmsEntity.registryAccess())
-            nmsEntity.save(output)
+            val isSaved = nmsEntity.save(output)
+            require(isSaved) { "Entity ${rootVehicle.uniqueId} cannot be saved as a vehicle root" }
 
             val additions = output.child("surf-api-addtions")
             val entities = nmsEntity.passengersAndSelf.filter { it.type.canSerialize() }
@@ -183,25 +178,6 @@ class V26_1SurfPaperNmsEntityBridgeImpl : SurfPaperNmsEntityBridge {
         }
 
         return entity.bukkitEntity
-    }
-
-    private fun deserializeTagFromBytes(data: ByteArray): CompoundTag {
-        try {
-            return NbtIo.readCompressed(ByteArrayInputStream(data), NbtAccounter.unlimitedHeap())
-        } catch (ex: IOException) {
-            throw RuntimeException(ex)
-        }
-    }
-
-    private fun serializeTagToBytes(compound: CompoundTag): ByteArray {
-        try {
-            val baos = ByteArrayOutputStream()
-            NbtIo.writeCompressed(compound, baos)
-
-            return baos.toByteArray()
-        } catch (ex: IOException) {
-            throw RuntimeException(ex)
-        }
     }
 
     companion object {

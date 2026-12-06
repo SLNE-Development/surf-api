@@ -85,7 +85,8 @@ class V26_3SurfPaperNmsEntityBridgeImpl : SurfPaperNmsEntityBridge {
 
         return ProblemReporter.ScopedCollector(VEHICLE_LOGGER).use { reporter ->
             val output = TagValueOutput.createWithContext(reporter, nmsEntity.registryAccess())
-            nmsEntity.save(output)
+            val isSaved = nmsEntity.save(output)
+            require(isSaved) { "Entity ${rootVehicle.uniqueId} cannot be saved as a vehicle root" }
 
             val additions = output.child("surf-api-addtions")
             val entities = nmsEntity.passengersAndSelf.filter { it.type.canSerialize() }
