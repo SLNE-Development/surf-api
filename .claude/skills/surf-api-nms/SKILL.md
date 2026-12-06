@@ -10,7 +10,7 @@ Three layers, and the whole design rests on keeping them apart.
 | Layer | Where | What it holds |
 | --- | --- | --- |
 | Bridge contracts | `platform/paper/api/src/main/kotlin/dev/slne/surf/api/paper/nms/` | `SurfPaperNmsCommonBridge`, `SurfPaperNmsItemBridge`, the packet bridges, the `NmsPacket` wrappers. Bukkit + Adventure types only. |
-| Version-independent plumbing | `platform/paper/nms/api/` | `ConditionalOnMinecraftVersion`, `NmsComponent`, `NmsVersionResolver`, `AbstractChannelInjector`, `NmsPacketBridgeHandler`, `NmsPacketListeners`, `PacketLoreRegistry`, `GlowingLifecycleHandler`, `PlayerNmsScoreboardFactory` |
+| Version-independent plumbing | `platform/paper/nms/api/` | `ConditionalOnMinecraftVersion`, `NmsComponent`, `NmsVersionResolver`, `AbstractChannelInjector`, `NmsPacketBridgeHandler`, `NmsPacketListeners`, `PacketLoreRegistry`, `GlowingLifecycleHandler`, `PlayerNmsScoreboardFactory`, `PlayerDataEditGuard` |
 | Version implementations | `platform/paper/nms/v26-1`, `v26-2`, `v26-3`, with the shared 26.x sources in `shared-26` | one `V26_3…Impl` per bridge, plus extensions, packet registry, glowing, reflection |
 
 `platform/paper/nms/api/build.gradle.kts` depends on `projects.surfApiPaperApi`,
@@ -85,8 +85,8 @@ deliberately **not** annotated, and
    command packet blocker. `@NmsComponent` is no Spring stereotype, so the root scan skips these
    classes, also the packet bridge handler, the glowing bridge and API, the channel injector and
    the lore and glowing packet listeners, which get their collaborators through constructor
-   injection. Only `NmsPacketListeners` and `PlayerNmsScoreboardFactory` come from `@Bean` methods
-   of the configuration.
+   injection. Only `NmsPacketListeners`, `PlayerNmsScoreboardFactory` and
+   `PlayerDataEditGuard` come from `@Bean` methods of the configuration.
 4. Consumers inject the bridge interface; surf-api's static code reads `X.instance` (`surfBean`).
    `PacketApiLoader.onEnable()` registers `NmsPacketListeners.instance.listeners` and calls
    `AbstractChannelInjector.instance.register(plugin)`. The item bridge implements `SurfLifecycle`

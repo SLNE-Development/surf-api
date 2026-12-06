@@ -1,5 +1,7 @@
 package dev.slne.surf.api.paper.server.nms.v26_3.bridges
 
+import dev.slne.surf.api.paper.nms.common.PlayerDataEditGuard
+import io.mockk.mockk
 import kotlinx.coroutines.*
 import net.minecraft.SharedConstants
 import net.minecraft.server.Bootstrap
@@ -23,7 +25,7 @@ import kotlin.test.assertTrue
  */
 class FR0062ReproTest {
 
-    private val bridge = V26_3SurfPaperNmsPlayerBridgeImpl()
+    private val bridge = V26_3SurfPaperNmsPlayerBridgeImpl(PlayerDataEditGuard(mockk(), mockk()))
 
     @BeforeTest
     fun bootstrapMinecraftRegistries() {

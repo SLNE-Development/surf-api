@@ -29,7 +29,7 @@ class SurfApiTestCommand : CommandAPICommand("surfapitest") {
             StableActionbarTestCommand("stableActionbarTest"),
             SignedMessageArgumentTest("signedmessage"),
             BlockPdcContainerTest("blockpdc"),
-            OfflineInventoryEditTest("editOfflineInventory"),
+            InventoryEditTest("editInventory"),
             ModernSerializerTestConfigCommand("modernSerializerTestConfig"),
             SuspendRequirementTestCommand("suspendRequirement"),
         )

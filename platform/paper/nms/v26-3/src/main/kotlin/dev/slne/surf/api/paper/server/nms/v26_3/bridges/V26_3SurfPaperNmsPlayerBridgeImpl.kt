@@ -2,13 +2,15 @@ package dev.slne.surf.api.paper.server.nms.v26_3.bridges
 
 import com.destroystokyo.paper.profile.CraftPlayerProfile
 import com.destroystokyo.paper.profile.PlayerProfile
-import dev.slne.surf.api.paper.extensions.server
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsPlayerBridge
 import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsPlayerBridge.PlayerInventoryEdit
 import dev.slne.surf.api.paper.nms.bridges.data.chat.*
 import dev.slne.surf.api.paper.nms.common.NmsComponent
+import dev.slne.surf.api.paper.nms.common.PlayerDataEditGuard
+import dev.slne.surf.api.paper.nms.common.StoredInventoryEdit
 import dev.slne.surf.api.paper.nms.common.dummy.DummyEntityEquipment
+import dev.slne.surf.api.paper.nms.common.editLiveInventory
 import dev.slne.surf.api.paper.server.nms.v26_3.chat.withChatStateLocks
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
 import dev.slne.surf.api.paper.server.nms.v26_3.reflection.V26_3NmsReflections
@@ -22,6 +24,7 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import net.minecraft.core.NonNullList
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtIo
+import net.minecraft.nbt.NbtUtils
 import net.minecraft.network.chat.*
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket
 import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket
@@ -52,11 +55,15 @@ import java.util.*
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.createTempFile
 import kotlin.jvm.optionals.getOrNull
+import net.minecraft.world.entity.EquipmentSlot as NmsEquipmentSlot
+import net.minecraft.world.item.ItemStack as NmsItemStack
 
 @NmsUseWithCaution
 @Suppress("ClassName")
 @NmsComponent
-class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
+class V26_3SurfPaperNmsPlayerBridgeImpl(
+    private val playerDataEditGuard: PlayerDataEditGuard,
+) : SurfPaperNmsPlayerBridge {
 
     @Suppress("USELESS_ELVIS")
     override fun removeAllTrackedEntities(player: Player, swallowExceptions: Boolean) {
@@ -663,22 +670,31 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
         )
     }
 
-    override suspend fun editOfflineInventory(
+    override suspend fun editInventory(
         profile: PlayerProfile,
         edit: (PlayerInventoryEdit) -> Unit,
     ) {
-        val uuid = profile.idOrThrow()
-        require(server.getPlayer(uuid) == null) { "Player must be offline" }
         require(profile is CraftPlayerProfile) { "Only CraftPlayerProfile (paper) is supported" }
 
+        playerDataEditGuard.edit(
+            playerUuid = profile.idOrThrow(),
+            editOnline = { player -> player.editLiveInventory(edit) },
+            editOffline = { editPlayerFile(profile, edit) },
+        )
+    }
+
+    private suspend fun editPlayerFile(
+        profile: CraftPlayerProfile,
+        edit: (PlayerInventoryEdit) -> Unit,
+    ) {
         val server = MinecraftServer.getServer()
         val nameAndId = NameAndId(profile.gameProfileUnsafe)
         val rootPathElement = ProblemReporter.PathElement { "OfflinePlayer Inventory[$nameAndId]" }
         val currentTag = loadPlayerTag(server, nameAndId)
-        val inventoryEdit = buildInventoryEdit(server, rootPathElement, currentTag)
+        val storedInventory = readStoredInventory(server, rootPathElement, currentTag)
 
-        edit(inventoryEdit)
-        saveInventoryEdit(server, rootPathElement, currentTag, nameAndId, inventoryEdit)
+        edit(storedInventory.edit)
+        saveStoredInventory(server, rootPathElement, currentTag, nameAndId, storedInventory)
     }
 
     override fun getPlayerDataDir(): File {
@@ -697,11 +713,11 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
         }
     }
 
-    private fun buildInventoryEdit(
+    private fun readStoredInventory(
         server: MinecraftServer,
         root: ProblemReporter.PathElement,
         currentTag: CompoundTag,
-    ): PlayerInventoryEdit {
+    ): StoredInventoryEdit {
         return ScopedCollector(root, OFFLINE_INVENTORY_EDIT_LOGGER).use { reporter ->
             val input = TagValueInput.create(reporter, server.registryAccess(), currentTag)
             val items = loadItems(
@@ -710,22 +726,24 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
                     ItemStackWithSlot.CODEC,
                 ),
             )
+            val selectedSlot = input.getIntOr(TAG_SELECTED_ITEM_SLOT, 0)
+            val heldSlot = if (Inventory.isHotbarSlot(selectedSlot)) selectedSlot else 0
             val nmsEquipment = input.read(
                 LivingEntity.TAG_EQUIPMENT,
                 EntityEquipment.CODEC,
             ).getOrNull()
                 ?: EntityEquipment()
 
-            PlayerInventoryEdit(items, EntityEquipmentMirror(nmsEquipment))
+            StoredInventoryEdit(items, heldSlot, EntityEquipmentMirror(nmsEquipment))
         }
     }
 
-    private suspend fun saveInventoryEdit(
+    private suspend fun saveStoredInventory(
         server: MinecraftServer,
         root: ProblemReporter.PathElement,
         currentTag: CompoundTag,
         nameAndId: NameAndId,
-        inventoryEdit: PlayerInventoryEdit,
+        storedInventory: StoredInventoryEdit,
     ) {
         ScopedCollector(root, OFFLINE_INVENTORY_EDIT_LOGGER).use { reporter ->
             val output = TagValueOutput.createWrappingWithContext(
@@ -734,11 +752,13 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
                 currentTag,
             )
             saveItems(
-                inventoryEdit.items,
+                storedInventory.editedStorage(),
                 output.list(InventoryCarrier.TAG_INVENTORY, ItemStackWithSlot.CODEC),
             )
 
-            val nmsEquipment = (inventoryEdit.equipment as EntityEquipmentMirror).equipment
+            val nmsEquipment = (storedInventory.storedEquipment as EntityEquipmentMirror).equipment
+
+            nmsEquipment.set(NmsEquipmentSlot.MAINHAND, NmsItemStack.EMPTY)
 
             if (!nmsEquipment.isEmpty) {
                 output.store(LivingEntity.TAG_EQUIPMENT, EntityEquipment.CODEC, nmsEquipment)
@@ -746,6 +766,7 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
                 output.discard(LivingEntity.TAG_EQUIPMENT)
             }
 
+            NbtUtils.addCurrentDataVersion(output)
             writePlayerTag(server, nameAndId, output.buildResult())
         }
     }
@@ -776,7 +797,7 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
 
     private fun loadItems(
         input: ValueInput.TypedInputList<ItemStackWithSlot>,
-    ): MutableList<ItemStack> {
+    ): List<ItemStack> {
         val items = NonNullList.withSize(Inventory.INVENTORY_SIZE, ItemStack.empty())
 
         for (item in input) {
@@ -818,6 +839,7 @@ class V26_3SurfPaperNmsPlayerBridgeImpl : SurfPaperNmsPlayerBridge {
     }
 
     companion object {
+        private const val TAG_SELECTED_ITEM_SLOT = "SelectedItemSlot"
         private val OFFLINE_INVENTORY_EDIT_LOGGER = ComponentLogger.logger(
             "OfflinePlayer Inventory Edit",
         )

@@ -10,6 +10,7 @@ dependencies {
     compileOnly(libs.netty.transport)
     compileOnly(libs.netty.common)
 
+    testImplementation(libs.paper.api)
     testImplementation(platform(libs.spring.framework.bom))
     testImplementation(libs.spring.context)
     testRuntimeOnly(libs.flogger)

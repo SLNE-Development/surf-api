@@ -90,6 +90,10 @@ Adventure types in the parameter list, with
 | `CommandSendPacketBlockerListener.kt` | abstract `PacketListener` that owns `blockedPlayers`, which `SuspendRequirementServiceImpl` fills, and `receivedFirstCommandPacket` |
 | `PacketLoreRegistry.kt` | `register`/`unregister` for `SurfPaperPacketLoreHandler` |
 | `GlowingLifecycleHandler.kt` | `removeAllGlowingOnQuit`, `getBlockGlowSpawnOperationForChunk` |
+| `PlayerDataEditGuard.kt` | a `Listener` that runs the player bridges' `editInventory` on the live player while the player is online, on the player's file one edit at a time while offline, and waits while the player is connecting |
+| `live-inventory-edit.kt` | `Player.editLiveInventory`, the online path of `editInventory` |
+| `StorageSlotsEdit.kt` | the copies of the 36 storage slots an `editInventory` edit changes, and which slots changed; shared by the online and the offline path |
+| `StoredInventoryEdit.kt` | the offline path's edit of a player file: storage slots, the main hand mapped to the held slot, and the armor and off hand of the file |
 | `scoreboard/PlayerNmsScoreboard.kt` | per-player packet scoreboard that backs the `sidebar/` api |
 | `scoreboard/PlayerNmsScoreboardFactory.kt` | creates a `PlayerNmsScoreboard` per player |
 | `dummy/DummyEntityEquipment.kt` | placeholder equipment |

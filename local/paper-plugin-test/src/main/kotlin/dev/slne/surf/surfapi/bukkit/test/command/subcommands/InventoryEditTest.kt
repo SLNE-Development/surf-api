@@ -19,7 +19,7 @@ import dev.slne.surf.surfapi.bukkit.test.command.args.EquipmentSlotArgument
 import org.bukkit.command.CommandSender
 import org.bukkit.inventory.EquipmentSlot
 
-class OfflineInventoryEditTest(name: String) : CommandAPICommand(name) {
+class InventoryEditTest(name: String) : CommandAPICommand(name) {
     init {
         setSlotCommand()
         setEquipmentCommand()
@@ -39,7 +39,7 @@ class OfflineInventoryEditTest(name: String) : CommandAPICommand(name) {
 
                 if (item.isEmpty) {
                     sender.sendMessage(
-                        "Hold an item in your main hand to copy it into the offline inventory.",
+                        "Hold an item in your main hand to copy it into the inventory.",
                     )
 
                     return@playerExecutorSuspend
@@ -68,7 +68,7 @@ class OfflineInventoryEditTest(name: String) : CommandAPICommand(name) {
 
                 if (item.isEmpty) {
                     sender.sendMessage(
-                        "Hold an item in your main hand to copy it into the offline equipment.",
+                        "Hold an item in your main hand to copy it into the equipment.",
                     )
 
                     return@playerExecutorSuspend
@@ -109,7 +109,7 @@ class OfflineInventoryEditTest(name: String) : CommandAPICommand(name) {
                             }
                     }) return@anyExecutorSuspend
 
-                sender.sendMessage("Offline inventory summary for ${target.name}:")
+                sender.sendMessage("Inventory summary for ${target.name}:")
                 sender.sendMessage(
                     "Inventory: ${inventoryItems.ifEmpty { listOf("empty") }.joinToString()}",
                 )
@@ -132,7 +132,7 @@ class OfflineInventoryEditTest(name: String) : CommandAPICommand(name) {
                         edit.equipment.clear()
                     }) return@anyExecutorSuspend
 
-                sender.sendMessage("Cleared offline inventory and equipment of ${target.name}.")
+                sender.sendMessage("Cleared the inventory and equipment of ${target.name}.")
             }
         }
     }
@@ -143,10 +143,10 @@ class OfflineInventoryEditTest(name: String) : CommandAPICommand(name) {
         edit: (SurfPaperNmsPlayerBridge.PlayerInventoryEdit) -> Unit,
     ): Boolean {
         return runCatching {
-            playerBridge.editOfflineInventory(target, edit)
+            playerBridge.editInventory(target, edit)
         }.onFailure { error ->
             sender.sendMessage(
-                "editOfflineInventory failed: ${error::class.simpleName}: ${error.message}",
+                "editInventory failed: ${error::class.simpleName}: ${error.message}",
             )
         }.isSuccess
     }

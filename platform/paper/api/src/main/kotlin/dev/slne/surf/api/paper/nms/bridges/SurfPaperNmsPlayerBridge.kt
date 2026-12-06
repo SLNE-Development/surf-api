@@ -104,28 +104,58 @@ interface SurfPaperNmsPlayerBridge {
     fun getPaperRawChatType(): ChatType
 
     /**
-     * Loads an offline player's inventory and equipment, exposes them for mutation, and persists
-     * the modified state back to disk.
+     * Edits the inventory and equipment of the player, live while the player is online and in the
+     * player's data file otherwise.
      *
-     * The player of the [profile] must be offline when this function is called.
+     * - **Online**, while the server's player list holds the player: [edit] runs on the thread
+     *   that owns the player, and the changed storage slots are written back after it returned.
+     * - **Offline**: the call loads the player's file, runs [edit] on the calling coroutine and
+     *   writes the file under the server's current data version. Offline edits of one player run
+     *   one after another, each on the file the previous one wrote, and a login that starts
+     *   during one waits for it.
+     * - **Logging in**, from the player's allowed pre-login until the player joins or the
+     *   connection closes: the call suspends until that outcome and then takes the online or the
+     *   offline path. A player who quits before an online [edit] ran is edited offline once the
+     *   connection is gone.
      *
-     * Warning: behavior is undefined, unsafe, and not supported if the player joins while this
-     * operation is running.
+     * When [edit] throws, no entry of `items` is written back and no file is written; equipment
+     * changes of an online [edit], the main hand included, have applied already.
      *
-     * @param profile the offline player profile whose persisted inventory data should be edited
-     * @param edit callback that receives a mutable [PlayerInventoryEdit] snapshot
+     * [edit] must not block, wait for another thread or edit the same player again. The call must
+     * not be awaited from the login events of the player it edits, nor while it blocks the server
+     * thread during that player's login: the login then waits for the call and the call for the
+     * login.
+     *
+     * Cancelling the call ends the wait; an online [edit] already handed to the player's thread may
+     * still run. While surf-api shuts down, the call for an online player is cancelled. An offline
+     * edit can be lost when the player's connection closes after the server loaded the file and
+     * before the player joined, because the server saves the player it loaded.
+     *
+     * During a temporary inventory session, an online edit changes the temporary inventory, which
+     * the session discards when it ends. After a crash during a session, the recovery at the next
+     * join replaces the inventory an offline edit wrote.
+     *
+     * @param profile the player whose inventory is edited
+     * @param edit changes the inventory and equipment it receives
+     * @throws IllegalArgumentException if [profile] is no Paper profile
+     * @throws IllegalStateException if [profile] has no unique id
      */
-    suspend fun editOfflineInventory(
+    suspend fun editInventory(
         profile: PlayerProfile,
         edit: (PlayerInventoryEdit) -> Unit,
     )
 
     /**
-     * Mutable snapshot used by [editOfflineInventory] to modify a player's persisted inventory
-     * and equipment.
+     * The inventory and equipment that one [editInventory] call changes.
      *
-     * @property items mutable main inventory contents (expected size: 36)
-     * @property equipment mutable equipment view (armor/offhand/main hand)
+     * The entries of [items] are copies. After the edit, each storage slot whose entry was
+     * replaced, removed or changed in place takes its entry, the slots past the end of a shortened
+     * list are emptied, and entries beyond the 36 storage slots are dropped. The main hand of
+     * [equipment] is the selected hotbar slot; when the edit changes both, the entry of [items]
+     * wins. Online, changes through [equipment] apply at once.
+     *
+     * @property items the 36 storage slots, hotbar first; an empty slot holds an empty stack
+     * @property equipment the armor, off hand and main hand
      */
     data class PlayerInventoryEdit(
         val items: MutableList<ItemStack>,

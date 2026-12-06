@@ -43,4 +43,9 @@ object ProbeProtocol {
      * Logged with the type of the closed inventory and the close reason as detail.
      */
     const val CLOSE = "close"
+
+    /**
+     * Logged when a login waits in a hold of the `login-hold` action.
+     */
+    const val LOGIN_HELD = "login-held"
 }
