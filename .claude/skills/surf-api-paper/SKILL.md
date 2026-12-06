@@ -126,12 +126,17 @@ Rules that follow from it:
   dependencies and no server exists yet, so a bootstrap bean must not use the Bukkit server API,
   another plugin's API or the main and region threads.
 - **Hooks block the server thread.** `onLoad`, `onEnable` and `onDisable` run on the thread Paper
-  calls the phase on, which is the main thread. `PluginDispatchers.lifecycle` runs
-  `PaperDispatchers.main` work inside the blocked phase, so a hook may wait for it; on Folia it must
-  not wait for region or entity work, and it must never wait for a task handed to the Bukkit
-  scheduler directly. A plugin whose load phase failed is never enabled. SurfCanvas runs the
-  disable phase on a thread of its own, which passes every ownership check while the server stops
-  (see the SurfCanvas paragraph in `docs/spring-migration.md`).
+  calls the phase on, which is the main thread. `PluginDispatchers.lifecycle` runs the plugin's own
+  `PaperDispatchers.main` work inside the blocked phase, so a hook may wait for it. Other plugins'
+  and surf-api's `main` work joins the phase only while its thread stands in for the main thread:
+  the global tick thread, or on Folia a phase thread that started while the global region did not
+  tick, until a selection finds the region ticking, that is, during startup and while the server
+  stops. On Folia a hook must not wait for region or entity work, and it must never wait for a
+  task handed to the Bukkit scheduler directly. A plugin whose load phase failed is never
+  enabled. SurfCanvas runs the disable phase on a thread of its own, which passes every ownership
+  check while the server stops; a disable at runtime cannot wait for other plugins' `main` work,
+  and no hook may wait for the `main` work of a plugin whose own phase thread waits for this
+  disable (see the SurfCanvas paragraph in `docs/spring-migration.md`).
 - **The plugin instance is a bean.** The plugin context injects it under every type it has
   (`Plugin`, `JavaPlugin`, the concrete class). The bootstrap context injects it only as
   `org.bukkit.plugin.Plugin`, a proxy (`PluginInstanceHolder`) that forwards every call

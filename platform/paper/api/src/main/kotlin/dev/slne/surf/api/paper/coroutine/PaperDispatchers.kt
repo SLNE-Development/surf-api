@@ -30,10 +30,12 @@ import kotlin.time.Duration.Companion.milliseconds
  * the plugin is disabled stays on `Dispatchers.IO`. [withEntity] never runs its block against a
  * removed entity.
  *
- * Main work that the server thread has to run while a lifecycle hook of any plugin blocks it, runs
- * inside that hook, so a hook can wait for it; on Paper, region and entity work does too. On Folia
- * a hook must not wait for region or entity work. Once a plugin is disabled, Paper runs none of its
- * tasks: an `onDisable` hook does its blocking work on `Dispatchers.IO`.
+ * A lifecycle hook can always wait for its own plugin's main work, which runs inside the hook. It
+ * can wait for the main work of other plugins and of surf-api only while its thread stands in for
+ * the main thread: the global tick thread, or on Folia during startup and while the server stops.
+ * On Paper, region and entity work runs inside the hook too. On Folia a hook must not wait for
+ * region or entity work. Once a plugin is disabled, Paper runs none of its tasks: an `onDisable`
+ * hook does its blocking work on `Dispatchers.IO`.
  */
 interface PaperDispatchers {
 

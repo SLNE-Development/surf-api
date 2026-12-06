@@ -103,6 +103,8 @@ private class GlobalThreadScheduler : PaperTaskScheduler {
 
     override val isRegionized = false
 
+    override val isGlobalRegionTicking = true
+
     override fun isGlobalTickThread() = Thread.currentThread() === serverThread
 
     override fun isOwnedByCurrentRegion(world: World, chunkX: Int, chunkZ: Int): Boolean {

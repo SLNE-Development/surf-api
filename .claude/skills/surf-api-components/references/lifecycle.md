@@ -72,11 +72,15 @@ phases that already ran, and a prototype bean never takes part.
 
 The hooks block the thread that calls the phase; on Paper that is the main thread for load, enable
 and disable; SurfCanvas runs the disable phase on a thread of its own (see
-`docs/spring-migration.md`). Paper runs each of these phases inside `PluginDispatchers.lifecycle`, which routes the
-`PaperDispatchers.main` work of every plugin into the blocked phase, so a hook may wait for work on
-`main`. On a server without regionized ticking the same holds for `region(...)` and `entity(...)`;
-on Folia that work goes to Paper, and a hook must not wait for it. A hook must not wait for a task
-handed to the Bukkit scheduler directly; launch such work without waiting.
+`docs/spring-migration.md`). Paper runs each of these phases inside `PluginDispatchers.lifecycle`.
+It routes the plugin's own `PaperDispatchers.main` work into the blocked phase, so a hook may wait
+for it. Other plugins' and surf-api's `main` work joins the phase only while its thread stands in
+for the main thread: the global tick thread, or on Folia a phase thread that started while the
+global region did not tick, until a selection finds the region ticking, that is, during startup
+and while the server stops. On a server without regionized ticking the same holds for
+`region(...)` and `entity(...)`; on Folia that work goes to Paper, and a hook must not wait for it.
+A hook must not wait for a task handed to the Bukkit scheduler directly; launch such work without
+waiting.
 
 Hooks run with the elements of the plugin's coroutine scope except its job, dispatcher and
 exception handler, so the plugin's class loader is the thread context class loader on every thread

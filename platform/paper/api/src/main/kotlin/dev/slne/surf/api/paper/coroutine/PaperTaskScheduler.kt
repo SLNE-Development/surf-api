@@ -22,6 +22,20 @@ internal interface PaperTaskScheduler {
      */
     val isRegionized: Boolean
 
+    /**
+     * Whether the global region runs tasks now.
+     *
+     * `false` while the server starts, until the global region ticked once, and while the server
+     * stops. Meaningful only when [isRegionized].
+     */
+    val isGlobalRegionTicking: Boolean
+
+    /**
+     * Lets the scheduler record the first tick of the global region. Called once the plugin may
+     * schedule.
+     */
+    fun observeGlobalRegion() {}
+
     fun isGlobalTickThread(): Boolean
 
     fun isOwnedByCurrentRegion(world: World, chunkX: Int, chunkZ: Int): Boolean
@@ -53,6 +67,29 @@ internal class BukkitPaperTaskScheduler(private val plugin: Plugin) : PaperTaskS
 
     override val isRegionized: Boolean = REGIONIZED
 
+    override val isGlobalRegionTicking: Boolean
+        get() = hasGlobalRegionTicked && !Bukkit.isStopping()
+
+    /**
+     * Schedules one global region task that records the first tick, until a tick was recorded.
+     * A refused task is logged once per JVM at debug level.
+     */
+    override fun observeGlobalRegion() {
+        if (!REGIONIZED || hasGlobalRegionTicked) return
+
+        try {
+            Bukkit.getGlobalRegionScheduler().execute(plugin) { hasGlobalRegionTicked = true }
+        } catch (exception: RuntimeException) {
+            if (hasLoggedRefusal) return
+
+            hasLoggedRefusal = true
+            plugin.slF4JLogger.debug(
+                "The global region refused the task that records its first tick",
+                exception,
+            )
+        }
+    }
+
     override fun isGlobalTickThread(): Boolean = Bukkit.isGlobalTickThread()
 
     override fun isOwnedByCurrentRegion(world: World, chunkX: Int, chunkZ: Int): Boolean {
@@ -82,5 +119,11 @@ internal class BukkitPaperTaskScheduler(private val plugin: Plugin) : PaperTaskS
     private companion object {
         private val FOLIA_BRAND_ID = Key.key("papermc", "folia")
         val REGIONIZED = ServerBuildInfo.buildInfo().isBrandCompatible(FOLIA_BRAND_ID)
+
+        @Volatile
+        var hasGlobalRegionTicked = false
+
+        @Volatile
+        var hasLoggedRefusal = false
     }
 }

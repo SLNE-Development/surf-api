@@ -50,9 +50,11 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * In a plugin's bootstrap phase it builds the plugin's bootstrap context; in the load phase, after
  * Paper created the plugin instance and every plugin's classes are visible, the full context.
- * Lifecycle hooks run blocking on the thread Paper calls the phase on, which is the main thread for
- * load, enable and disable. Each plugin, and surf-api itself, has [PluginDispatchers] whose
- * lifecycle loop runs the work for that thread inside the blocked phase, so a hook can wait for it.
+ * Lifecycle hooks run blocking on the thread Paper calls the phase on: the main thread for load,
+ * enable and disable on Paper, a disable thread of its own on SurfCanvas. Each plugin, and surf-api
+ * itself, has [PluginDispatchers] whose lifecycle loop runs the plugin's own main work inside the
+ * blocked phase, so a hook can wait for it. The loop takes other plugins' main work only while the
+ * phase's thread stands in for the main thread.
  * Every plugin context and surf-api's root context hold a `CoroutineScope` and a
  * `PaperDispatchers` bean; the plugin's are primary, so its beans get its own.
  *

@@ -316,10 +316,11 @@ until Paper has created the instance in the load phase. Keep it for registration
 that runs per tick injects the instance in the plugin context instead.
 
 The plugin's hooks block the thread Paper calls the phase on, which on Paper is the main thread for
-load, enable and disable. A hook may wait for `PaperDispatchers.main` work, which the blocked phase
-runs itself (see [Paper dispatchers](#paper-dispatchers)); it must not wait for Folia region or
-entity work or for a task handed to the Bukkit scheduler directly. A plugin whose load phase failed
-is never enabled; Paper disables it instead.
+load, enable and disable. A hook may wait for its own plugin's `PaperDispatchers.main` work, which
+the blocked phase runs itself, and for the `main` work of other plugins and surf-api while its
+thread stands in for the main thread (see [Paper dispatchers](#paper-dispatchers)). It must not
+wait for Folia region or entity work or for a task handed to the Bukkit scheduler directly. A
+plugin whose load phase failed is never enabled; Paper disables it instead.
 
 SurfCanvas runs a plugin's disable phase on a thread of its own, `Plugin Disable - <name>`, and
 continues without it once a configured timeout passes. While the server stops, that thread acts for
@@ -330,6 +331,11 @@ owns no region and no player. The plugin's `PluginDisableEvent` fires before the
 thread that disables the plugin; while the server stops, that is the region shutdown thread.
 surf-api ends a plugin's temporary inventory sessions in that event, so a disable hook meets them
 ended, and `endAsync()` returns `false` there without waiting for the halted region threads.
+A hook of a plugin disabled while the server keeps running can wait for its own `main` work, which
+runs on the disable thread, but not for another plugin's or surf-api's: that work runs on the
+global region, whose thread may be the one that waits for the disable to finish. Nor can any hook
+wait for the `main` work of a plugin whose own phase thread waits for this disable: that work runs
+only in its own phase, so neither finishes before the timeout.
 
 There is no hot reload or unloading. At shutdown, contexts close in reverse dependency order:
 consumers and their import contexts first, then providers, then the root context.
@@ -418,12 +424,21 @@ thread, on Folia the global region), `region(...)`, `entity(entity)`, and `async
 scheduler, which throws or silently drops the tasks of a plugin that is not enabled:
 
 - Before the plugin is enabled, work is parked and handed to Paper when it is.
-- While a lifecycle phase of any plugin blocks the server thread, the main work of every plugin's
-  dispatchers runs inside that phase's event loop, so a hook can wait for it, even for work
-  surf-api or another plugin dispatched. On Paper, where the server thread also runs every region
-  and entity, that includes region and entity work. On Folia the phase's thread counts as the main
-  thread, because the global region does not tick yet while plugins load and enable; a hook there
-  must not wait for region or entity work.
+- While a lifecycle phase blocks its thread, the phase's event loop runs the main work of its own
+  plugin, so a hook can always wait for it.
+- The main work of other plugins and of surf-api joins the newest phase whose thread stands in for
+  the main thread: the global tick thread, or on Folia a phase thread that started while the global
+  region did not tick, until a selection finds the region ticking, that is, during startup and
+  while the server stops. That phase never stands in again, and work it already accepted stays in
+  it. Otherwise the global region runs the work, and a hook must not wait for it.
+- On Paper, where the server thread also runs every region and entity, a phase on that thread
+  takes region and entity work as well. On Folia that work stays with the region threads, and a
+  hook must not wait for it.
+- Each phase owns its loop. Overlapping phases keep their own plugin's work apart, and a loop that
+  ended never takes work again. Work a loop accepted and did not run is admitted again when the
+  loop ends, without the loop's thread. A phase whose thread is stuck keeps its loop until the
+  phase ends or its plugin is closed: the loop holds the work it accepted and keeps taking the work
+  these rules route to it.
 - When the plugin starts to disable, everything Paper still holds is released before the hooks run,
   and later work is rejected.
 
