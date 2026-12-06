@@ -206,9 +206,10 @@ class JsInteropTest {
     @BeforeAll
     fun setUp(): Unit = runBlocking {
         TestNats.load()
-        primary = NatsClient.create(JVM_CLIENT) as NatsClientImpl
+        primary = TestNats.client(JVM_CLIENT)
         // A second instance of the same client; the factory allows one client per name and process
         secondary = NatsClientImpl(JVM_CLIENT) {}
+        secondary.connect()
 
         for ((client, finder) in listOf(primary, secondary).zip(finders)) {
             client.registerListener(InteropListener(finder.instance, received))

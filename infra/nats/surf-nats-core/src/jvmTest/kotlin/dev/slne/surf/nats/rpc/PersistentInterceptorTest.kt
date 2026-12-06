@@ -301,7 +301,7 @@ class PersistentInterceptorTest {
         block: suspend CoroutineScope.(NatsClientImpl) -> Unit,
     ) = runTest(timeout = 2.minutes) {
         val name = "intercept-${UUID.randomUUID().toString().take(8)}"
-        (NatsClient.create(name) as NatsClientImpl).use { client ->
+        TestNats.client(name).use { client ->
             val streams = client.serviceDescriptor(OrderService::class.java).streams!!
 
             try {

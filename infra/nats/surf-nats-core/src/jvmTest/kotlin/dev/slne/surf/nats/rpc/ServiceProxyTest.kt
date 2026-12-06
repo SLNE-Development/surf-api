@@ -1,6 +1,5 @@
 package dev.slne.surf.nats.rpc
 
-import dev.slne.surf.nats.NatsClient
 import dev.slne.surf.nats.TestNats
 import dev.slne.surf.nats.client.NatsClientImpl
 import dev.slne.surf.nats.codec.NatsCodec
@@ -223,7 +222,7 @@ class ServiceProxyTest {
 
     @Test
     fun `proxy class is shared between clients`() = withService { _, calc ->
-        (NatsClient.create("rpc-proxy-shared") as NatsClientImpl).use { other ->
+        TestNats.client("rpc-proxy-shared").use { other ->
             val otherCalc = other.service<CalcService>()
             assertNotSame(calc, otherCalc)
             assertSame(calc.javaClass, otherCalc.javaClass)
@@ -233,7 +232,7 @@ class ServiceProxyTest {
     private fun withService(
         block: suspend CoroutineScope.(NatsClientImpl, CalcService) -> Unit,
     ) = runTest {
-        (NatsClient.create("rpc-proxy-${clientCounter++}") as NatsClientImpl).use { client ->
+        TestNats.client("rpc-proxy-${clientCounter++}").use { client ->
             withContext(Dispatchers.Default) { block(client, client.service<CalcService>()) }
         }
     }

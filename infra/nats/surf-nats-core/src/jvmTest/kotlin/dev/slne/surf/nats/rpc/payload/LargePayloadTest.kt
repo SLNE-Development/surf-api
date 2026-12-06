@@ -1,6 +1,6 @@
 package dev.slne.surf.nats.rpc.payload
 
-import dev.slne.surf.nats.*
+import dev.slne.surf.nats.TestNats
 import dev.slne.surf.nats.client.NatsClientImpl
 import dev.slne.surf.nats.codec.NatsCodec
 import dev.slne.surf.nats.codec.NatsHeaders
@@ -9,10 +9,13 @@ import dev.slne.surf.nats.connection.NatsConnectionManager
 import dev.slne.surf.nats.protocol.PayloadBucket
 import dev.slne.surf.nats.protocol.ProtocolDefaults
 import dev.slne.surf.nats.protocol.ProtocolHeaders
+import dev.slne.surf.nats.registerService
+import dev.slne.surf.nats.requestReply
 import dev.slne.surf.nats.rpc.Answer
 import dev.slne.surf.nats.rpc.MethodDescriptor
 import dev.slne.surf.nats.rpc.withNatsCallTimeout
 import dev.slne.surf.nats.runtime.headerLineBytes
+import dev.slne.surf.nats.service
 import dev.slne.surf.nats.test.proto.v1.*
 import dev.slne.surf.nats.test.proto.v1.Number
 import io.nats.client.Message
@@ -115,7 +118,7 @@ class LargePayloadTest {
     @Test
     fun `requests are offloaded exactly above the reserved payload size`() = runTest(timeout = 2.minutes) {
         withContext(Dispatchers.Default) {
-            (NatsClient.create("rpc-payload-${clientCounter++}") as NatsClientImpl).use { client ->
+            TestNats.client("rpc-payload-${clientCounter++}").use { client ->
                 val subject = client.serviceDescriptor(BlobService::class.java)
                     .methods.single { it.kotlinName == "checksum" }
                     .subject
@@ -287,7 +290,7 @@ class LargePayloadTest {
             )
 
             try {
-                (NatsClient.create("rpc-payload-${clientCounter++}") as NatsClientImpl)
+                TestNats.client("rpc-payload-${clientCounter++}")
                     .use { client ->
                         val impl = BlobImpl()
                         client.registerService<BlobService>(impl)
@@ -326,7 +329,7 @@ class LargePayloadTest {
     }
 
     private fun withService(block: suspend Fixture.() -> Unit) = runTest(timeout = 2.minutes) {
-        (NatsClient.create("rpc-payload-${clientCounter++}") as NatsClientImpl).use { client ->
+        TestNats.client("rpc-payload-${clientCounter++}").use { client ->
             val impl = BlobImpl()
             client.registerService<BlobService>(impl)
             val fixture = Fixture(client, client.service(), impl)

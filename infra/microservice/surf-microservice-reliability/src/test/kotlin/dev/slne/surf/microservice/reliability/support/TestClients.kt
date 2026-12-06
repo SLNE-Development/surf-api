@@ -1,6 +1,8 @@
 package dev.slne.surf.microservice.reliability.support
 
+import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.NatsClient
+import dev.slne.surf.nats.embedded.EmbeddedNats
 import java.util.*
 
 /**
@@ -14,5 +16,20 @@ object TestClients {
      */
     fun uniqueName(prefix: String): String = "$prefix-${UUID.randomUUID().toString().take(8)}"
 
-    fun create(prefix: String): NatsClient = NatsClient.create(uniqueName(prefix))
+    /**
+     * Creates a client named after [prefix] and connects it, as the context of a bean client does.
+     */
+    @OptIn(InternalNatsApi::class)
+    fun create(prefix: String): NatsClient {
+        val client = NatsClient.create(uniqueName(prefix))
+
+        try {
+            EmbeddedNats.control(client).connect()
+        } catch (e: Throwable) {
+            client.close()
+            throw e
+        }
+
+        return client
+    }
 }

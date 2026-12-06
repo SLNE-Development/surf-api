@@ -9,8 +9,10 @@ import kotlinx.coroutines.withContext
  * An [RpcCaller] that creates its [RpcCallerImpl] on the first call, so creating the proxy needs no
  * connection.
  *
- * The first call starts the delegate on [Dispatchers.IO], because starting a service with presence
- * creates a dispatcher on the connection. Later calls go straight to the delegate. Thread-safe.
+ * Every call requires a connected client, so the first call starts the delegate only for a client
+ * that holds a share of the connection. The start runs on [Dispatchers.IO], because starting a
+ * service with presence creates a dispatcher on the connection. Later calls go straight to the
+ * delegate. Thread-safe.
  */
 @InternalNatsApi
 internal class LazyRpcCaller(
@@ -24,7 +26,7 @@ internal class LazyRpcCaller(
     private var delegate: RpcCallerImpl? = null
 
     override suspend fun call(index: Int, request: Any): Any? {
-        client.checkOpen()
+        client.requireConnected()
         val caller = delegate ?: withContext(Dispatchers.IO) { start() }
 
         return caller.call(index, request)

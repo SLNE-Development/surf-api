@@ -1,6 +1,9 @@
 package dev.slne.surf.nats.rpc
 
-import dev.slne.surf.nats.*
+import dev.slne.surf.nats.LimitedService
+import dev.slne.surf.nats.TestNats
+import dev.slne.surf.nats.registerService
+import dev.slne.surf.nats.service
 import dev.slne.surf.nats.test.proto.v1.Text
 import kotlinx.coroutines.*
 import org.junit.jupiter.api.AfterAll
@@ -90,7 +93,7 @@ class HandlerLimitTest {
     private fun withLimitedService(
         block: suspend CoroutineScope.(LimitedImpl, LimitedService) -> Unit,
     ) = runBlocking(Dispatchers.Default) {
-        NatsClient.create("handler-limit-${clientCounter++}").use { client ->
+        TestNats.client("handler-limit-${clientCounter++}").use { client ->
             val impl = LimitedImpl()
             client.registerService<LimitedService>(impl)
             coroutineScope { block(impl, client.service()) }

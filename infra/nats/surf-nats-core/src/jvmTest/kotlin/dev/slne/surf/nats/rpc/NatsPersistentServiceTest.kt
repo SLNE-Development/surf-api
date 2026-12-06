@@ -318,7 +318,7 @@ class NatsPersistentServiceTest {
         withContext(Dispatchers.Default) {
             RpcDefaults.ACK_WAIT = 1.seconds
             val name = nextClientName()
-            val first = NatsClient.create(name) as NatsClientImpl
+            val first = TestNats.client(name)
             val streams = first.serviceDescriptor(OrderService::class.java).streams!!
 
             try {
@@ -335,7 +335,7 @@ class NatsPersistentServiceTest {
                 val firstContext = withTimeout(10.seconds) { started.await() }
                 first.close() // crash: handler cancelled, no ack
 
-                (NatsClient.create(name) as NatsClientImpl).use { second ->
+                TestNats.client(name).use { second ->
                     val impl = OrderImpl()
                     second.registerService<OrderService>(impl)
 
@@ -1016,7 +1016,7 @@ class NatsPersistentServiceTest {
     private fun withClient(
         block: suspend CoroutineScope.(NatsClientImpl) -> Unit,
     ) = runTest(timeout = 2.minutes) {
-        (NatsClient.create(nextClientName()) as NatsClientImpl).use { client ->
+        TestNats.client(nextClientName()).use { client ->
             val streams = client.serviceDescriptor(OrderService::class.java).streams!!
 
             try {

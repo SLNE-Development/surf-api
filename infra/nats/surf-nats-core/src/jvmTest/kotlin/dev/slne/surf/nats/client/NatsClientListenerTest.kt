@@ -713,7 +713,7 @@ class NatsClientListenerTest {
 
     @Test
     fun `closed client no longer receives events`() = runTest {
-        val client = NatsClient.create("listen-close-client")
+        val client = TestNats.client("listen-close-client")
         val listener = CreatedListener()
         client.registerListener(listener)
         client.publish(Created(1))
@@ -803,7 +803,7 @@ class NatsClientListenerTest {
         val listener = IgnoreOwnListener()
         client.registerListener(listener)
 
-        NatsClient.create("listen-own-b").use { other ->
+        TestNats.client("listen-own-b").use { other ->
             client.publish(OriginEvent(1))
             other.publish(OriginEvent(2))
 
@@ -831,7 +831,7 @@ class NatsClientListenerTest {
         assertEquals(OriginEvent(4), listener.all.receiveWithin())
         listener.ignoring.assertNothingWithin()
 
-        NatsClient.create("listen-own-mixed-b").use { other ->
+        TestNats.client("listen-own-mixed-b").use { other ->
             other.publish(OriginEvent(5))
             assertEquals(OriginEvent(5), listener.all.receiveWithin())
             assertEquals(OriginEvent(5), listener.ignoring.receiveWithin())
@@ -843,7 +843,7 @@ class NatsClientListenerTest {
         val listener = ContextListener()
         client.registerListener(listener)
 
-        (NatsClient.create("listen-ctx-b") as NatsClientImpl).use { other ->
+        TestNats.client("listen-ctx-b").use { other ->
             client.publish(OriginEvent(6))
             val (ownEvent, ownContext) = listener.recorder.receiveWithin()
             assertEquals(OriginEvent(6), ownEvent)
@@ -936,14 +936,14 @@ class NatsClientListenerTest {
     }
 
     private fun withClient(name: String, block: suspend (NatsClientImpl) -> Unit) = runTest {
-        (NatsClient.create(name) as NatsClientImpl).use { block(it) }
+        TestNats.client(name).use { block(it) }
     }
 
     private fun withClients(
         vararg names: String,
         block: suspend CoroutineScope.(List<NatsClientImpl>) -> Unit,
     ) = runTest {
-        val clients = names.map { NatsClient.create(it) as NatsClientImpl }
+        val clients = names.map { TestNats.client(it) }
 
         try {
             block(clients)

@@ -4,12 +4,7 @@ import dev.slne.surf.nats.*
 import dev.slne.surf.nats.client.NatsClientImpl
 import dev.slne.surf.nats.descriptor.NatsResultKind
 import dev.slne.surf.nats.protocol.ProtocolDefaults
-import dev.slne.surf.nats.test.proto.v1.CalcService
-import dev.slne.surf.nats.test.proto.v1.FinderService
-import dev.slne.surf.nats.test.proto.v1.InlineRequest
-import dev.slne.surf.nats.test.proto.v1.OrderService
-import dev.slne.surf.nats.test.proto.v1.RolesService
-import dev.slne.surf.nats.test.proto.v1.Text
+import dev.slne.surf.nats.test.proto.v1.*
 import org.junit.jupiter.api.AfterEach
 import java.lang.reflect.Modifier
 import java.util.*
@@ -39,7 +34,7 @@ class ServiceDescriptorTest {
     private fun client(
         name: String = "svc-${UUID.randomUUID().toString().take(8)}",
     ): NatsClientImpl {
-        return (NatsClient.create(name) as NatsClientImpl).also { clients += it }
+        return TestNats.client(name).also { clients += it }
     }
 
     private fun describe(type: Class<*>) = ServiceDescriptor.of(type)

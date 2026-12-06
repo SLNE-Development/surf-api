@@ -234,7 +234,7 @@ class ServiceResponderTest {
 
     @Test
     fun `handlers running while the client closes can still publish and call through it`() = withService {
-        NatsClient.create("rpc-responder-${clientCounter++}").use { other ->
+        TestNats.client("rpc-responder-${clientCounter++}").use { other ->
             other.registerService<PingService>(
                 object : PingService {
                     override suspend fun ping() = Text("nested")
@@ -288,7 +288,7 @@ class ServiceResponderTest {
 
     @Test
     fun `stopAccepting waits for a running request and keeps outgoing calls working`() = withService {
-        NatsClient.create("rpc-responder-${clientCounter++}").use { other ->
+        TestNats.client("rpc-responder-${clientCounter++}").use { other ->
             other.registerService<PingService>(
                 object : PingService {
                     override suspend fun ping() = Text("outgoing")
@@ -661,7 +661,7 @@ class ServiceResponderTest {
     }
 
     private fun withService(block: suspend Fixture.() -> Unit) = runTest {
-        (NatsClient.create("rpc-responder-${clientCounter++}") as NatsClientImpl).use { client ->
+        TestNats.client("rpc-responder-${clientCounter++}").use { client ->
             val impl = CalcImpl()
             val registration = client.registerService<CalcService>(impl)
             val fixture = Fixture(client, client.service(), impl, registration)

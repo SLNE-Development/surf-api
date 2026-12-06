@@ -36,7 +36,10 @@ import kotlin.time.toJavaDuration
  * Listeners and service handlers run in [clientScope] on [Dispatchers.Default], so they must not
  * block. An exception that escapes a coroutine of the scope is logged. [close] cancels the scope.
  *
- * A client that [connect] was called on holds a share of the connection until it closes.
+ * A client holds a share of the connection from [connect] until it closes. Only a connected client
+ * publishes, registers, creates eager service proxies and sends the calls of a proxy: a client that
+ * no context connected rejects these, whatever other clients hold the connection. A lazy proxy
+ * needs no connection to be created, only to be called.
  */
 @InternalNatsApi
 internal class NatsClientImpl(
@@ -74,6 +77,14 @@ internal class NatsClientImpl(
 
     private var connectionReleased = false
 
+    /**
+     * Set once by [connect] and never cleared, so a call racing [close] reports the closed client
+     * instead of a missing connection. Volatile: [connect] runs on the context's thread, the calls
+     * come from any other.
+     */
+    @Volatile
+    private var hasConnected = false
+
     @Volatile
     private var replyDispatcher: Dispatcher? = null
 
@@ -82,7 +93,7 @@ internal class NatsClientImpl(
     internal fun headers() = NatsHeaders.forOrigin(origin)
 
     override fun publish(event: NatsEvent) {
-        checkOpen()
+        requireConnected()
         val descriptor = eventDescriptor(event.javaClass)
         val data = NatsCodec.encode(descriptor.serializer, event)
         val header = headers().add(ProtocolHeaders.EVENT_ID, randomId())
@@ -103,6 +114,8 @@ internal class NatsClientImpl(
     }
 
     override suspend fun registerListener(listener: Any, scanType: Class<*>): NatsRegistration {
+        requireConnected()
+
         return trackRegistration {
             val methods = ListenerMethods.findListenerMethods(listener, this, scanType)
             val entries = methods.map { it to ListenerInvokerFactory.create(listener, it.method) }
@@ -150,6 +163,8 @@ internal class NatsClientImpl(
         implementation: S,
         interceptor: NatsPersistentInterceptor?,
     ): NatsRegistration {
+        requireConnected()
+
         return trackRegistration {
             require(type.java.isInstance(implementation)) {
                 "${implementation.javaClass.name} does not implement ${type.java.name}"
@@ -174,6 +189,20 @@ internal class NatsClientImpl(
 
             registerRegistration(registration)
             registration
+        }
+    }
+
+    /**
+     * Rejects the call of a client that no context connected.
+     *
+     * A closed client reports that it is closed instead.
+     */
+    internal fun requireConnected() {
+        checkOpen()
+        check(hasConnected) {
+            "${lifecycle.label} is not connected. Inject the context's NatsClient or declare this " +
+                "client as a @Bean, and call it from SurfLifecycle.onLoad or later; constructor " +
+                "and @PostConstruct calls run before the context connects."
         }
     }
 
@@ -204,7 +233,7 @@ internal class NatsClientImpl(
 
     @Suppress("UNCHECKED_CAST")
     override fun <S : Any> service(type: KClass<S>): S {
-        checkOpen()
+        requireConnected()
 
         return (serviceProxies[type.java] ?: createProxy(type.java, lazy = false)) as S
     }
@@ -260,7 +289,7 @@ internal class NatsClientImpl(
         replyDispatcher?.let { return it }
 
         synchronized(replyDispatcherLock) {
-            checkOpen()
+            requireConnected()
             return replyDispatcher
                 ?: NatsConnectionManager.connection().createDispatcher()
                     .also { replyDispatcher = it }
@@ -321,6 +350,7 @@ internal class NatsClientImpl(
 
             SharedNatsConnection.acquire()
             holdsConnection = true
+            hasConnected = true
         }
     }
 

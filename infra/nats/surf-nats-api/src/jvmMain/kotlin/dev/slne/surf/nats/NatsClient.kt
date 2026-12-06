@@ -13,9 +13,19 @@ import kotlin.reflect.KClass
  * Provides event publishing, listener registration, and remote service calls for one logical
  * application.
  *
- * Create one client per application [name] with [create] and close it during application shutdown.
- * A client does not survive a restart of the NATS instance: close it before the instance is
- * disabled and create a new one after the instance is loaded again.
+ * A plugin or microservice receives its client as a bean of its Spring context: inject
+ * `NatsClient` like any other bean. The context creates one client named after the plugin, connects
+ * it when the context starts and closes it with the context. A plugin that needs another [name]
+ * declares the client itself as a bean, built with [create]. A client that no context connected,
+ * such as a `create` result kept in a plain field, rejects [publish], [registerListener],
+ * [registerService] and [service] with an [IllegalStateException].
+ *
+ * The NATS operations of a bean client start in the lifecycle hook: call them from
+ * `SurfLifecycle.onLoad` or later, not from a constructor or `@PostConstruct`, which run before the
+ * context connects the client. Injecting the client or a service proxy into a bean is fine.
+ *
+ * A client does not survive a restart of the NATS instance: the context closes it before the
+ * instance is disabled, and a new context creates a new one after the instance is loaded again.
  *
  * Events and services are classes that the `dev.slne.surf.nats` Gradle plugin generates from
  * `.proto` files. In the following example, `StatusChanged` is generated from a message with the
@@ -23,9 +33,10 @@ import kotlin.reflect.KClass
  * `google.protobuf.Empty` and returns a `StatusReply`:
  *
  * ```kotlin
- * suspend fun example() {
- *     val client = NatsClient.create("status-app")
- *     try {
+ * @Component
+ * class StatusReporter(private val client: NatsClient) {
+ *
+ *     suspend fun report() {
  *         client.registerListener(object {
  *             @NatsListener
  *             fun onStatus(event: StatusChanged) { println(event.status) }
@@ -35,8 +46,6 @@ import kotlin.reflect.KClass
  *         })
  *         val service = client.service<StatusService>()
  *         client.publish(StatusChanged(service.status().status))
- *     } finally {
- *         client.close()
  *     }
  * }
  * ```
@@ -77,7 +86,8 @@ public interface NatsClient : AutoCloseable {
      *
      * @throws IllegalArgumentException if the event class is not a generated event, its proto name
      * is invalid, or the message is too large.
-     * @throws IllegalStateException if the client is closed or NATS is not connected.
+     * @throws IllegalStateException if the client is closed, no context connected it, or NATS is
+     * not connected.
      */
     public fun publish(event: NatsEvent)
 
@@ -98,8 +108,8 @@ public interface NatsClient : AutoCloseable {
      * strong reference to it until the registration is closed.
      * @return the registration of all listener methods of [listener].
      * @throws IllegalArgumentException if listener methods are invalid or none are found.
-     * @throws IllegalStateException if the client is closed or closing, NATS is not connected, or a
-     * subject already belongs to another event type.
+     * @throws IllegalStateException if the client is closed or closing, no context connected it,
+     * NATS is not connected, or a subject already belongs to another event type.
      * @throws java.util.concurrent.TimeoutException if the server does not confirm the
      * subscriptions within 5 seconds. The subscriptions of this call are removed again.
      */
@@ -130,8 +140,8 @@ public interface NatsClient : AutoCloseable {
      * @return the registration whose [NatsRegistration.close] stops serving the service.
      * @throws IllegalArgumentException if the interface, its methods, or the implementation are
      * invalid.
-     * @throws IllegalStateException if the client is closed or closing, NATS is not connected, or
-     * the service is already registered.
+     * @throws IllegalStateException if the client is closed or closing, no context connected it,
+     * NATS is not connected, or the service is already registered.
      * @throws java.util.concurrent.TimeoutException if the server does not confirm the
      * subscriptions within 5 seconds. The registration is closed again.
      */
@@ -155,8 +165,8 @@ public interface NatsClient : AutoCloseable {
      * @return the registration whose [NatsRegistration.close] stops serving the service.
      * @throws IllegalArgumentException if the interface, its methods, or the implementation are
      * invalid.
-     * @throws IllegalStateException if the client is closed or closing, NATS is not connected, or
-     * the service is already registered.
+     * @throws IllegalStateException if the client is closed or closing, no context connected it,
+     * NATS is not connected, or the service is already registered.
      * @throws java.util.concurrent.TimeoutException if the server does not confirm the
      * subscriptions within 5 seconds. The registration is closed again.
      */
@@ -183,8 +193,8 @@ public interface NatsClient : AutoCloseable {
      * @param type the generated service interface.
      * @return the proxy, the same instance for repeated calls with the same [type].
      * @throws IllegalArgumentException if the service interface or its methods are invalid.
-     * @throws IllegalStateException if the client is closed, or is closing and has no proxy for
-     * [type] yet.
+     * @throws IllegalStateException if no context connected the client, or it is closed, or it is
+     * closing and has no proxy for [type] yet.
      */
     @CheckReturnValue
     public fun <S : Any> service(type: KClass<S>): S
@@ -210,8 +220,12 @@ public interface NatsClient : AutoCloseable {
         /**
          * Creates a client with a name unique among open clients in this JVM.
          *
-         * Creating a client opens no connection: the client uses the shared connection of the NATS
-         * instance.
+         * Declare the result as a bean, for example `@Bean(destroyMethod = "close")`, so the
+         * context connects it with the shared connection of the NATS instance and closes it with
+         * the context. Creating a client opens no connection, and a client that no context
+         * connected never takes a share of the connection: its [NatsClient.publish],
+         * [NatsClient.registerListener], [NatsClient.registerService] and [NatsClient.service]
+         * throw [IllegalStateException].
          *
          * @param name lowercase alphanumeric groups separated by hyphens, as described by
          * [NatsClient.name].

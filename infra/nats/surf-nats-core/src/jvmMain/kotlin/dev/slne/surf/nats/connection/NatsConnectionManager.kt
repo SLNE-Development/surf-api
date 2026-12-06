@@ -16,9 +16,11 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.locks.ReentrantLock
 
 /**
- * Holds the single NATS connection of the process that every client shares.
+ * Holds the single NATS connection of the process that every connected client shares.
  *
- * The connection reconnects without limit. [connect] and [disconnect] are idempotent and serialized
+ * Clients open and close it only through [SharedNatsConnection], which opens it with the first
+ * share and closes it with the last, so a client that no context connected never keeps it open. The
+ * connection reconnects without limit. [connect] and [disconnect] are idempotent and serialized
  * on this object.
  */
 @InternalNatsApi

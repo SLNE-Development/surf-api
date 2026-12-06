@@ -561,7 +561,7 @@ class AllInstancesRecipientsTest {
     }
 
     private fun withClient(block: suspend CoroutineScope.(NatsClientImpl) -> Unit) = runTest {
-        (NatsClient.create("rpc-all-${clientCounter++}") as NatsClientImpl).use { client ->
+        TestNats.client("rpc-all-${clientCounter++}").use { client ->
             withContext(Dispatchers.Default) { block(client) }
         }
     }

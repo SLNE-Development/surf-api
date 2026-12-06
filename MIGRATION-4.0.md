@@ -534,6 +534,24 @@ bootstrapper, fails with `IllegalStateException`. surf-redis and surf-nats ship 
 `META-INF/services` files for them any more, so a shaded copy needs no service-file merging for
 these lookups. Inject `RedisApi` and `NatsClient` instead of creating them where you can.
 
+**`NatsClient.create` works as a bean, not as a free-standing client.** In 4.0 only the Spring
+context of a plugin or microservice connects a client, and it connects the clients it created when
+it starts. A client that no context connected, such as a `create` result kept in a field or a local
+variable, takes no share of the connection. It throws `IllegalStateException` from `publish`,
+`registerListener`, `registerService`, `service()` and every call of a service proxy, even while
+another plugin uses NATS. The message names the client and points to the NatsClient bean of a
+surf-api context. Replace the free-standing client with the bean from the context, or declare the
+client you build with `create` as a bean:
+
+```kotlin
+@Bean(destroyMethod = "close")
+fun natsClient(): NatsClient = NatsClient.create("status-app")
+```
+
+The context connects a bean client after it created every singleton, so NATS operations of a bean
+client start in the lifecycle hook (`SurfLifecycle.onLoad` or later), not in constructors or
+`@PostConstruct`; injecting the client or a service proxy is fine.
+
 **Tests that use surf-api beans.** surf-api's beans, and the API that reads them such as
 `ConfigHandles.open`, `RedisApi.create` and `NatsClient.create`, work only while surf-api's root context runs, which a plain JUnit test never starts. Add
 `surf-api-standalone-testing` to the test runtime:
@@ -545,6 +563,11 @@ testRuntimeOnly("dev.slne.surf.api:surf-api-standalone-testing:VERSION")
 Replace `VERSION` with the surf-api version. The module registers `SurfApiStandaloneTestSession`, a
 JUnit Platform `LauncherSessionListener` that starts surf-api's standalone runtime once per test JVM
 and shuts it down after the last test.
+
+`surf-api-standalone-testing` installs no NATS platform. A client from `NatsClient.create` throws
+`IllegalStateException` from `publish`, `registerListener`, `registerService` and `service()` in a
+test too, and a `surfContextRunner` context that uses NATS fails its refresh. A test that needs a
+connected client runs on a real plugin server or in a microservice (Spring Boot) context.
 
 ## 14. Microservices became Spring Boot applications
 

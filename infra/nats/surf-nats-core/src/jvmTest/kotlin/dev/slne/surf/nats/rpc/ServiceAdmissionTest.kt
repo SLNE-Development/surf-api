@@ -328,7 +328,7 @@ class ServiceAdmissionTest {
         serviceType: Class<*> = LimitedPersistentService::class.java,
         block: suspend CoroutineScope.(NatsClientImpl, ServiceNames) -> Unit,
     ) = runBlocking(Dispatchers.Default) {
-        val client = NatsClient.create("admission-${clientCounter++}") as NatsClientImpl
+        val client = TestNats.client("admission-${clientCounter++}")
         val streams = client.serviceDescriptor(serviceType).streams!!
 
         try {

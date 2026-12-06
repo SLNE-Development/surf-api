@@ -1,7 +1,6 @@
 package dev.slne.surf.nats.rpc
 
 import dev.slne.surf.nats.*
-import dev.slne.surf.nats.client.NatsClientImpl
 import dev.slne.surf.nats.connection.NatsConnectionManager
 import dev.slne.surf.nats.jetstream.JetStreamProvisioner
 import dev.slne.surf.nats.test.proto.v1.OrderService
@@ -21,7 +20,7 @@ class PersistentReconnectTest {
     @Test
     fun `persistent message published after a server restart is processed promptly`() = runBlocking {
         TestNats.load()
-        val client = NatsClient.create("persistent-reconnect") as NatsClientImpl
+        val client = TestNats.client("persistent-reconnect")
         val streams = client.serviceDescriptor(OrderService::class.java).streams!!
 
         try {

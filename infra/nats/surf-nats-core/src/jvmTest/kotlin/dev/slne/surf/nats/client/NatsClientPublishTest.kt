@@ -128,7 +128,7 @@ class NatsClientPublishTest {
     }
 
     private fun withClient(name: String, block: (NatsClientImpl) -> Unit) {
-        (NatsClient.create(name) as NatsClientImpl).use(block)
+        TestNats.client(name).use(block)
     }
 
     private fun publishAndReceive(client: NatsClient, subject: String, event: NatsEvent): Message {

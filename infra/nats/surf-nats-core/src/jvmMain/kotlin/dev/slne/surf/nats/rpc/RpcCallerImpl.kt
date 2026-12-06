@@ -61,7 +61,7 @@ internal class RpcCallerImpl(
     }
 
     override suspend fun call(index: Int, request: Any): Any? {
-        client.checkOpen()
+        client.requireConnected()
         val method = service.methods[index]
         val timeout = currentCoroutineContext()[NatsTimeoutElement]?.timeout ?: method.timeout
 

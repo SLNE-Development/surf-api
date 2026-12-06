@@ -447,7 +447,7 @@ class ExternalCallerTest {
     private fun client(
         name: String = "ext-${clientCounter++}-${UUID.randomUUID().toString().take(6)}",
     ): NatsClientImpl {
-        return (NatsClient.create(name) as NatsClientImpl).also { clients += it }
+        return TestNats.client(name).also { clients += it }
     }
 
     private fun track(descriptor: ServiceDescriptor): ServiceNames {
