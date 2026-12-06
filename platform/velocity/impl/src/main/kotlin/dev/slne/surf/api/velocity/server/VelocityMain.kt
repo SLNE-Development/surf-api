@@ -21,6 +21,7 @@ import dev.slne.surf.api.velocity.plugin.SurfVelocityPluginRuntime
 import dev.slne.surf.api.velocity.server.generated.BuildConfig
 import dev.slne.surf.api.velocity.server.spring.VelocitySpringRuntime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.slf4j.Logger
 import java.nio.file.Path
@@ -88,18 +89,27 @@ class VelocityMain @Inject constructor(
     /**
      * Enables surf-api, then the surf plugins in the order Velocity constructed them.
      *
-     * Runs before every other handler of the event, including the [PostOrder.FIRST] ones, so that a
-     * plugin's own `ProxyInitializeEvent` handler finds its beans enabled. Velocity fires the event
-     * after every plugin is constructed, so every surf plugin has loaded by now.
+     * Runs right after the [PostOrder.FIRST] handlers, where dependencies such as LuckPerms enable,
+     * and before every other handler of the event, so that a surf plugin's `onEnable` hooks can use
+     * its dependencies and a plugin's own `ProxyInitializeEvent` handler finds its beans enabled.
+     * Velocity fires the event after every plugin is constructed, so every surf plugin has loaded
+     * by now.
+     *
+     * A failure stops the proxy through [enableOrShutDownProxy] and leaves the handler suspended.
+     * Velocity waits for the event before it binds its port and runs the remaining handlers, so
+     * the proxy never accepts a player; the shutdown it started ends the process.
      */
-    @Subscribe(priority = Short.MAX_VALUE)
+    @Subscribe(priority = ENABLE_PRIORITY)
     suspend fun onProxyInitialization(unused: ProxyInitializeEvent) {
-        springRuntime.registerRootListeners(this)
-        root.enable()
+        val isEnabled = enableOrShutDownProxy(server, logger) {
+            springRuntime.registerRootListeners(this)
+            root.enable()
 
-        onEnable()
+            onEnable()
 
-        springRuntime.enablePlugins()
+            springRuntime.enablePlugins()
+        }
+        if (!isEnabled) awaitCancellation()
 
         runCatching { bstats = metricsFactory.make(this, BSTATS_PLUGIN_ID) }
             .onFailure { logger.warn("Failed to start bStats", it) }
@@ -108,11 +118,12 @@ class VelocityMain @Inject constructor(
     /**
      * Disables the surf plugins in reverse order, then surf-api.
      *
-     * Runs after every other handler of the event, including the [PostOrder.LAST] ones, so that a
-     * plugin's own `ProxyShutdownEvent` handler still finds its beans. The root context closes even
-     * when an earlier step fails.
+     * Runs right before the [PostOrder.LAST] handlers, where dependencies such as LuckPerms shut
+     * down, and after every other handler of the event, so that surf plugins can still use their
+     * dependencies in `onDisable` and a plugin's own `ProxyShutdownEvent` handler still finds its
+     * beans. The root context closes even when an earlier step fails.
      */
-    @Subscribe(priority = Short.MIN_VALUE)
+    @Subscribe(priority = DISABLE_PRIORITY)
     suspend fun onProxyShutdown(unused: ProxyShutdownEvent) {
         if (::bstats.isInitialized) {
             runCatching { bstats.shutdown() }.onFailure { logger.warn("Failed to stop bStats", it) }
@@ -151,8 +162,45 @@ class VelocityMain @Inject constructor(
     companion object {
         private const val BSTATS_PLUGIN_ID = 29466
 
+        /**
+         * One below [PostOrder.FIRST], which Velocity maps to `Short.MAX_VALUE - 1`.
+         */
+        private const val ENABLE_PRIORITY: Short = (Short.MAX_VALUE - 2).toShort()
+
+        /**
+         * One above [PostOrder.LAST], which Velocity maps to `Short.MIN_VALUE + 1`.
+         */
+        private const val DISABLE_PRIORITY: Short = (Short.MIN_VALUE + 2).toShort()
+
         lateinit var instance: VelocityMain
     }
+}
+
+/**
+ * Runs [enable] and shuts [server] down when it throws, so that the proxy never accepts players
+ * while surf plugins are loaded but not enabled.
+ *
+ * Velocity logs an exception of an event handler and goes on, so without the shutdown the proxy
+ * would open for players. [ProxyServer.shutdown] hands the shutdown to a thread of its own, so this
+ * function returns without waiting for the `ProxyShutdownEvent` it triggers.
+ *
+ * @return whether [enable] completed
+ */
+internal suspend fun enableOrShutDownProxy(
+    server: ProxyServer,
+    logger: Logger,
+    enable: suspend () -> Unit,
+): Boolean {
+    try {
+        enable()
+    } catch (exception: Throwable) {
+        logger.error("surf-api failed to enable; shutting the proxy down", exception)
+        server.shutdown()
+
+        return false
+    }
+
+    return true
 }
 
 val plugin get() = VelocityMain.instance

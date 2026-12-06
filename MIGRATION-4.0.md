@@ -1180,6 +1180,18 @@ On Velocity the listener beans are registered while Velocity fires `ProxyInitial
 handlers for that event never run. A bean that has to act once the proxy is up overrides
 `SurfLifecycle.onEnable`.
 
+surf-api enables the surf plugins in a `ProxyInitializeEvent` handler that runs right after the
+`PostOrder.FIRST` handlers and disables them in a `ProxyShutdownEvent` handler that runs right
+before the `PostOrder.LAST` ones. LuckPerms enables in its `FIRST` handler and shuts down in its
+`LAST` handler, so `onEnable` and `onDisable` hooks can use it. Before, surf-api's handlers ran
+before and after every other handler, and a hook that called LuckPerms failed. A
+`ProxyInitializeEvent` handler at `PostOrder.FIRST` no longer finds its beans enabled, and a
+`ProxyShutdownEvent` handler at `PostOrder.LAST` no longer finds them at all; use any other order.
+
+A failure in the enable handler shuts the proxy down before it binds its port, so it does not open
+for players with plugins loaded but not enabled. The process exits with status 0. A plugin whose
+own enable fails is still disabled and closed, and the others continue.
+
 ### PlaceholderAPI expansions
 
 On Paper, a class annotated with `@PapiExpansion` (`dev.slne.surf.api.paper.hook.papi`) is a

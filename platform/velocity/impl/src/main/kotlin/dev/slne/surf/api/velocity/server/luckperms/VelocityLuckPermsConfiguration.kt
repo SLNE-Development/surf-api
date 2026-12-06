@@ -18,9 +18,10 @@ internal class VelocityLuckPermsConfiguration {
     /**
      * The running LuckPerms api, owned by the LuckPerms plugin.
      *
-     * Lazy, because LuckPerms registers its api only when it enables, which can be after
-     * surf-api's root context is built. A plugin bean that needs it at construction injects
-     * `ObjectProvider`, a `@Lazy` parameter or [SurfLuckPerms] instead.
+     * Lazy, because LuckPerms registers its api only when it enables, which is after surf-api's
+     * root context is built and the plugin beans are constructed. surf-api enables the plugins
+     * once LuckPerms has, so `onEnable` and `onDisable` hooks can use it; a plugin bean that needs
+     * it at construction injects `ObjectProvider`, a `@Lazy` parameter or [SurfLuckPerms] instead.
      */
     @Bean(destroyMethod = "")
     @Lazy

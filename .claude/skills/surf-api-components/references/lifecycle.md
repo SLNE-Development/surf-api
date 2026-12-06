@@ -52,7 +52,10 @@ Bukkit `Listener` beans on Paper, `@Subscribe` beans on Velocity, `EventNode` be
 `@SurfEventHandler` beans everywhere, `CommandAPICommand`, `CommandTree` and `CommandRegistrar`
 beans, and `@PapiExpansion` beans on Paper. A hook can therefore rely on them. On Velocity,
 listener beans are registered while `ProxyInitializeEvent` fires, so their own handlers for that
-event never run; use `onEnable`.
+event never run; use `onEnable`. The Velocity enable handler runs right after the
+`PostOrder.FIRST` handlers, where LuckPerms enables, and the disable handler right before the
+`PostOrder.LAST` ones, so hooks can use LuckPerms. A failure in the enable handler shuts the proxy
+down.
 
 ## Order within a context
 

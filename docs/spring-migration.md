@@ -649,8 +649,19 @@ on disable:
 On Velocity the listener beans are registered while Velocity fires `ProxyInitializeEvent`, so their
 handlers for that event never run; a bean that has to act once the proxy is up uses
 `SurfLifecycle.onEnable`. surf-api's own handlers for `ProxyInitializeEvent` and
-`ProxyShutdownEvent` run before and after every other handler, so a plugin's handlers for those
-events find its beans enabled.
+`ProxyShutdownEvent` run around the handlers of its dependencies: the enable handler runs right
+after the `PostOrder.FIRST` handlers, where LuckPerms enables, and the disable handler right before
+the `PostOrder.LAST` handlers, where it shuts down. The hooks of a surf plugin therefore find
+LuckPerms running. `ProxyInitializeEvent` handlers at `PostOrder.FIRST` and `ProxyShutdownEvent`
+handlers at `PostOrder.LAST` do not find the plugin's beans enabled; every other handler of the two
+events does, including a plugin's own handlers at `PostOrder.NORMAL`.
+
+A failure in the enable handler, for example a throwing `onEnable` hook of surf-api's root context,
+shuts the proxy down: Velocity only logs the exception of an event handler and would otherwise open
+for players with surf plugins loaded but not enabled. The handler calls `ProxyServer.shutdown()`,
+which runs on a thread of its own, and then stays suspended. Velocity waits for the event before it
+binds its port, so the proxy never accepts a player. Velocity's shutdown ends the process with exit
+status 0. A single plugin whose enable fails is disabled and closed again, and the others continue.
 
 `SurfEventHandlerBeans` in the core implementation registers the event bus listeners on every
 platform. The standalone runtime has no plugin contexts, so `SurfApiStandaloneBootstrap.enable`

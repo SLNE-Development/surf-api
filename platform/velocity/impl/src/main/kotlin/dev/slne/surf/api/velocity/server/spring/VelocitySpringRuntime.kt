@@ -32,7 +32,9 @@ import java.util.*
  * own for enabling and disabling plugins, so surf-api's plugin drives them from its
  * `ProxyInitializeEvent` and `ProxyShutdownEvent` handlers: [enablePlugins] enables the plugins in
  * the order they loaded, [disablePlugins] disables them in reverse, and [closePlugins] closes
- * whatever is left.
+ * whatever is left. The enable handler runs right after the `PostOrder.FIRST` handlers, where
+ * LuckPerms enables, and the disable handler right before the `PostOrder.LAST` ones, so the hooks
+ * of a plugin find its dependencies running.
  *
  * Enabling a plugin registers its listener beans, commands and event bus listeners before its
  * enable hooks run. A plugin that fails to enable is disabled and closed again; the others
