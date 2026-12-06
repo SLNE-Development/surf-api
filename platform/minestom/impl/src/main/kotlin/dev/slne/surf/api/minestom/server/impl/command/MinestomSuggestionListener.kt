@@ -12,11 +12,13 @@ import net.minestom.server.MinecraftServer
 import net.minestom.server.command.CommandSender
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
+import net.minestom.server.event.player.PlayerDisconnectEvent
 import net.minestom.server.event.player.PlayerPacketEvent
 import net.minestom.server.network.packet.client.play.ClientTabCompletePacket
 import net.minestom.server.network.packet.server.play.TabCompletePacket
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Answers tab completion for CommandAPI-owned commands from the Brigadier dispatcher.
@@ -25,13 +27,23 @@ import java.util.concurrent.CompletableFuture
  * active; every other request is left to Minestom. A handled request is cancelled, and its
  * response is sent when the suggestion future completes, on whichever thread completes it. A
  * failed future is answered with an empty response. A response carries at most 1000 entries.
+ *
+ * A player has at most one request in flight. A newer request, or the player's disconnect,
+ * cancels the pending one; a cancelled request is dropped without a response.
  */
 internal class MinestomSuggestionListener(
     private val ownership: MinestomCommandOwnership,
 ) : EventRegistrar {
 
+    private val pendingRequests = ConcurrentHashMap<UUID, CompletableFuture<Suggestions>>()
+
     override fun register(node: EventNode<Event>) {
         node.addListener(::handlePacket)
+        node.addListener(::handleDisconnect)
+    }
+
+    private fun handleDisconnect(event: PlayerDisconnectEvent) {
+        pendingRequests.remove(event.player.uuid)?.cancel(true)
     }
 
     private fun handlePacket(event: PlayerPacketEvent) {
@@ -54,7 +66,13 @@ internal class MinestomSuggestionListener(
             CompletableFuture.failedFuture(failure)
         }
 
+        val playerUuid = event.player.uuid
+        pendingRequests.put(playerUuid, suggestions)?.cancel(true)
+
         suggestions.whenComplete { result, failure ->
+            pendingRequests.remove(playerUuid, suggestions)
+            if (suggestions.isCancelled) return@whenComplete
+
             val response = if (failure != null) {
                 MinecraftServer.LOGGER.error(
                     "Failed to compute tab completion for '{}'",
@@ -90,7 +108,7 @@ internal class MinestomSuggestionListener(
          *
          * Mirrors `CommandDispatcher.getCompletionSuggestions`, which lists every child without
          * checking its requirement. The returned future completes exceptionally when any child's
-         * future does.
+         * future does, and cancelling it cancels the children's futures.
          */
         private fun suggestionsFor(
             parse: ParseResults<CommandSender>,
@@ -118,9 +136,18 @@ internal class MinestomSuggestionListener(
                     }
                 }
 
-            return CompletableFuture.allOf(*futures.toTypedArray()).thenApply {
+            val merged = CompletableFuture.allOf(*futures.toTypedArray()).thenApply {
                 Suggestions.merge(fullInput, futures.map { future -> future.join() })
             }
+            merged.whenComplete { _, _ ->
+                if (merged.isCancelled) {
+                    for (future in futures) {
+                        future.cancel(true)
+                    }
+                }
+            }
+
+            return merged
         }
 
         private fun limitTo(

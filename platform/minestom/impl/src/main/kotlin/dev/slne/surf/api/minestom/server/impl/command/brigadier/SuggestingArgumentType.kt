@@ -48,8 +48,9 @@ internal class SuggestingArgumentType(
      * Suggests the provider's entries, filtered by the provider's policy. Include modes add the
      * [delegate]'s own suggestions; replace modes offer only the provider's.
      *
-     * The returned future always completes normally. A failing provider is logged and the
-     * suggestions collected up to that point are returned.
+     * The returned future completes normally unless it is cancelled. A failing provider is logged
+     * and the suggestions collected up to that point are returned. Cancelling the future cancels
+     * the provider's coroutine.
      */
     override fun <S> listSuggestions(
         context: CommandContext<S>,
@@ -60,7 +61,7 @@ internal class SuggestingArgumentType(
         val provider = definition.suggestions
         val future = CompletableFuture<Suggestions>()
 
-        scope().launch {
+        val job = scope().launch {
             var builtIns: Suggestions? = null
 
             try {
@@ -100,6 +101,12 @@ internal class SuggestingArgumentType(
                     listOf(builtIns, own),
                 ),
             )
+        }
+
+        future.whenComplete { _, _ ->
+            if (future.isCancelled) {
+                job.cancel()
+            }
         }
 
         return future
