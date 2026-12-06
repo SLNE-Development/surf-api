@@ -70,6 +70,9 @@ reader rejects the exponent notation `toString()` produces for extreme values.
 ### `EntityArguments.kt`
 
 All five parse vanilla selectors and **need a command source** — they cannot be parsed without one.
+The first four additionally require the `surf.command.selector` permission from a `Player` that
+writes an `@` selector (`Selector not allowed` otherwise, and no selector is suggested); names and
+UUIDs, the console and other non-player senders are not checked.
 
 | Class | Value | Fails when |
 | --- | --- | --- |

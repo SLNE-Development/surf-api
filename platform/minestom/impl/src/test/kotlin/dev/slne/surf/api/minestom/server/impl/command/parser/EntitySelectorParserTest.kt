@@ -8,6 +8,8 @@ import dev.slne.surf.api.minestom.command.argument.EntitiesArgument
 import dev.slne.surf.api.minestom.command.argument.EntityArgument
 import dev.slne.surf.api.minestom.command.argument.PlayerArgument
 import dev.slne.surf.api.minestom.command.argument.PlayersArgument
+import dev.slne.surf.api.minestom.server.impl.command.TestPermissionPlayer
+import net.minestom.server.command.CommandSender
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Entity
 import net.minestom.server.entity.EntityType
@@ -595,7 +597,10 @@ class EntitySelectorParserTest {
     @Test
     fun `suggestions list the matching player names and selectors including at-n`(env: Env) {
         withPlayers(env, 2) { _, players ->
-            val context = CommandDispatcher<Any>().parse("", Any()).context.build("")
+            val context = CommandDispatcher<CommandSender>()
+                .parse("", players[0])
+                .context
+                .build("")
             val raw = EntityArgument("target").toDefinition().rawType
 
             val names = raw.listSuggestions(context, SuggestionsBuilder("Player", 0)).join()
@@ -609,6 +614,9 @@ class EntitySelectorParserTest {
     private fun withPlayers(env: Env, count: Int, block: (Instance, List<Player>) -> Unit) {
         val instance = env.createEmptyInstance()
         val players = mutableListOf<Player>()
+        env.process().connection().setPlayerProvider { connection, profile ->
+            TestPermissionPlayer(connection, profile, setOf("surf.command.selector"))
+        }
 
         try {
             repeat(count) { index ->
@@ -621,6 +629,7 @@ class EntitySelectorParserTest {
             block(instance, players)
         } finally {
             players.forEach(Player::remove)
+            env.process().connection().setPlayerProvider(null)
             env.destroyInstance(instance)
         }
     }

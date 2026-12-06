@@ -1,8 +1,10 @@
 package dev.slne.surf.api.minestom.server.impl.command.parser
 
 import com.mojang.brigadier.CommandDispatcher
+import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import dev.slne.surf.api.minestom.command.argument.*
+import net.minestom.server.command.CommandSender
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,7 +26,8 @@ class CompositeSuggestionTest {
     private fun suggest(
         type: com.mojang.brigadier.arguments.ArgumentType<*>,
         typed: String,
-    ) = type.listSuggestions(context, SuggestionsBuilder(typed, 0)).join()
+        suggestionContext: CommandContext<*> = context,
+    ) = type.listSuggestions(suggestionContext, SuggestionsBuilder(typed, 0)).join()
 
     @Test
     fun `a custom argument offers what its base offers`(env: Env) {
@@ -51,8 +54,14 @@ class CompositeSuggestionTest {
 
     @Test
     fun `an entity argument offers the selectors it accepts`(env: Env) {
-        val single = suggest(PlayerArgument("target").toDefinition().rawType, "@")
-        val multiple = suggest(PlayersArgument("targets").toDefinition().rawType, "@")
+        val consoleContext = CommandDispatcher<CommandSender>()
+            .parse("", env.process().command().consoleSender)
+            .context
+            .build("")
+        val singleParser = PlayerArgument("target").toDefinition().rawType
+        val multipleParser = PlayersArgument("targets").toDefinition().rawType
+        val single = suggest(singleParser, "@", consoleContext)
+        val multiple = suggest(multipleParser, "@", consoleContext)
 
         assertEquals(setOf("@p", "@r", "@s"), single.list.map { it.text }.toSet())
         assertEquals(setOf("@a", "@p", "@r", "@s"), multiple.list.map { it.text }.toSet())

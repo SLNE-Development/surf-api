@@ -194,6 +194,14 @@ client, so a sender who fails them does not see the node (`DeclareCommandsMerger
 A subcommand's own permissions and requirements are copied onto the literal that selects it, which
 is what hides the literal rather than only refusing it.
 
+**Entity selectors need `surf.command.selector`.** On Minestom, `PlayerArgument`, `PlayersArgument`,
+`EntityArgument` and `EntitiesArgument` accept an `@` selector (`@a`, `@e`, `@p`, `@r`, `@n`, `@s`)
+only from a `Player` holding that permission; any other `Player` gets `Selector not allowed` at the
+`@`, before the selector is parsed or resolved, and is not offered selectors as suggestions. Names
+and UUIDs need no permission. The console, the server sender and any other non-player sender are not
+checked. Grant the permission to staff groups only: `@a` and `@e[distance=..]` let a sender probe
+and address players other than itself.
+
 ## Registering a command
 
 A plugin's commands are beans. In the plugin's enable phase, before its `onEnable` hooks run,

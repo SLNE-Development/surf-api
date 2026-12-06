@@ -8,9 +8,11 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
+import dev.slne.surf.api.minestom.permission.hasPermission
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.minestom.server.MinecraftServer
+import net.minestom.server.command.CommandSender
 import net.minestom.server.component.DataComponents
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.*
@@ -28,6 +30,9 @@ import java.util.concurrent.ThreadLocalRandom
  * limit is implied by the selector type or set with the `limit` option. With [playersOnly], a
  * selector that can match non-player entities fails, except `@s`. `@e` and `@n` skip dead living
  * entities.
+ *
+ * The parser does not check permissions; the argument that owns it calls [checkSelectorAllowed]
+ * before [parse].
  *
  * Supported options are `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `name`,
  * `type` (including `#tag`), `tag`, `team`, `gamemode`, `level`, `x_rotation` and `y_rotation`.
@@ -75,7 +80,8 @@ internal class EntitySelectorParser(
      * Suggests the names of the online players, then the selectors this argument accepts.
      *
      * Selectors whose implied limit exceeds [maxResults] are omitted, as is `@e` when
-     * [playersOnly].
+     * [playersOnly]. No selector is suggested to a source that [canUseEntitySelectors] denies, nor
+     * to a source that is not a [CommandSender].
      */
     override fun <S> listSuggestions(
         context: CommandContext<S>,
@@ -96,11 +102,15 @@ internal class EntitySelectorParser(
 
         values.sortWith(String.CASE_INSENSITIVE_ORDER)
 
-        val selectors = if (playersOnly) PLAYER_SELECTORS else ENTITY_SELECTORS
+        val sender = context.source as? CommandSender
 
-        for (selector in selectors) {
-            if (maxResults > 1 || selector in SINGLE_SELECTORS) {
-                values += selector
+        if (sender != null && sender.canUseEntitySelectors()) {
+            val selectors = if (playersOnly) PLAYER_SELECTORS else ENTITY_SELECTORS
+
+            for (selector in selectors) {
+                if (maxResults > 1 || selector in SINGLE_SELECTORS) {
+                    values += selector
+                }
             }
         }
 
@@ -111,6 +121,33 @@ internal class EntitySelectorParser(
         val SINGLE_SELECTORS: List<String> = listOf("@n", "@p", "@r", "@s")
         val PLAYER_SELECTORS: List<String> = listOf("@p", "@r", "@a", "@s")
         val ENTITY_SELECTORS: List<String> = listOf("@p", "@r", "@a", "@e", "@n", "@s")
+    }
+}
+
+/**
+ * Permission a player needs to write an `@` selector in an entity or player argument.
+ */
+internal const val ENTITY_SELECTOR_PERMISSION = "surf.command.selector"
+
+/**
+ * Whether this sender may write `@` selectors.
+ *
+ * Only a [Player] is checked against [ENTITY_SELECTOR_PERMISSION]; the console, the server and any
+ * other sender are trusted, because permissions exist for players only.
+ */
+internal fun CommandSender.canUseEntitySelectors(): Boolean {
+    return this !is Player || hasPermission(ENTITY_SELECTOR_PERMISSION)
+}
+
+/**
+ * Throws when [reader] is at an `@` selector and [sender] may not use selectors.
+ *
+ * The check precedes parsing, so a denied sender cannot tell a valid selector from an invalid
+ * one, or a matching one from an empty one.
+ */
+internal fun checkSelectorAllowed(reader: StringReader, sender: CommandSender) {
+    if (reader.canRead() && reader.peek() == '@' && !sender.canUseEntitySelectors()) {
+        throw ERROR_SELECTORS_NOT_ALLOWED.createWithContext(reader)
     }
 }
 
@@ -794,6 +831,9 @@ private val GAME_MODE_PARSER = FixedSetParser(
  */
 private val ENTITY_TAGS: Tag<List<String>> = Tag.String("tags").list().defaultValue(emptyList())
 
+private val ERROR_SELECTORS_NOT_ALLOWED = SimpleCommandExceptionType(
+    LiteralMessage("Selector not allowed"),
+)
 private val ERROR_MISSING_SELECTOR_TYPE = SimpleCommandExceptionType(
     LiteralMessage("Missing selector type"),
 )

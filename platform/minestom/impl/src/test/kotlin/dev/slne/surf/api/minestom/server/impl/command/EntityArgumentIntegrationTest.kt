@@ -330,6 +330,9 @@ class EntityArgumentIntegrationTest {
         var bravo: Player? = null
         var zombie: Entity? = null
         CommandAPI.installPlatform(platform)
+        env.process().connection().setPlayerProvider { connection, profile ->
+            TestPermissionPlayer(connection, profile, setOf("surf.command.selector"))
+        }
 
         try {
             val connectedAlpha = connect(alphaConnection, instance)
@@ -354,6 +357,7 @@ class EntityArgumentIntegrationTest {
                 platform.close()
             } finally {
                 CommandAPI.uninstallPlatform(platform)
+                env.process().connection().setPlayerProvider(null)
             }
 
             env.destroyInstance(instance)

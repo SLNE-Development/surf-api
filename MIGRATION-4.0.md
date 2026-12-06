@@ -1176,6 +1176,15 @@ class ShopCommands(private val shop: ShopService) : CommandRegistrar {
 Remove your own registration calls for these beans; otherwise surf-api registers them a second
 time.
 
+On Minestom, entity selectors in commands need a permission. `PlayerArgument`, `PlayersArgument`,
+`EntityArgument` and `EntitiesArgument` accepted `@` selectors from every sender, so any player
+could target `@a` or probe other players with `@p[distance=..]`. Now a `Player` needs
+`surf.command.selector` to write a selector; without it the command fails with
+`Selector not allowed` and tab completion offers no selectors. Player names and UUIDs need no
+permission, and the console, the server sender and other non-player senders are not checked. Grant
+`surf.command.selector` to the groups that used selectors before; with no `PermissionProvider`
+installed, players hold no permissions, so no player can use selectors.
+
 On Velocity the listener beans are registered while Velocity fires `ProxyInitializeEvent`, so their
 handlers for that event never run. A bean that has to act once the proxy is up overrides
 `SurfLifecycle.onEnable`.

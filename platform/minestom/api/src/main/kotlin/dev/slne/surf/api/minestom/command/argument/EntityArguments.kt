@@ -14,6 +14,7 @@ import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import dev.slne.surf.api.minestom.command.argument.parser.EntitySelectorParser
 import dev.slne.surf.api.minestom.command.argument.parser.RegistryParser
+import dev.slne.surf.api.minestom.command.argument.parser.checkSelectorAllowed
 import net.minestom.server.command.CommandSender
 import net.minestom.server.entity.Entity
 import net.minestom.server.entity.EntityType
@@ -25,6 +26,10 @@ import java.util.concurrent.CompletableFuture
  *
  * Selectors that can match more than one player, such as `@a`, fail at parse time. A selector that
  * matches no player fails with `No entity matched the selector`. Parsing requires a command source.
+ *
+ * A player needs the `surf.command.selector` permission to write a selector; without it,
+ * parsing fails with `Selector not allowed` and no selector is suggested. A player name needs no
+ * permission, and senders other than players are not checked.
  */
 class PlayerArgument(nodeName: String) : Argument<Player>(nodeName) {
     override val kind = ArgumentKind.Player
@@ -42,6 +47,8 @@ class PlayerArgument(nodeName: String) : Argument<Player>(nodeName) {
  * Selectors that can match non-player entities, such as `@e`, fail at parse time. Without
  * [allowEmpty], a selector that matches no player fails with `No entities matched the selector`;
  * with it, the result is an empty list. Parsing requires a command source.
+ *
+ * Selector permission as for [PlayerArgument].
  */
 class PlayersArgument(
     nodeName: String,
@@ -65,6 +72,8 @@ class PlayersArgument(
  * Selectors that can match more than one entity, such as `@e`, fail at parse time. A selector that
  * matches no entity fails with `No entity matched the selector`. Parsing requires a command
  * source.
+ *
+ * Selector permission as for [PlayerArgument].
  */
 class EntityArgument(nodeName: String) : Argument<Entity>(nodeName) {
     override val kind = ArgumentKind.Entity
@@ -82,6 +91,8 @@ class EntityArgument(nodeName: String) : Argument<Entity>(nodeName) {
  * Without [allowEmpty], a selector that matches no entity fails with
  * `No entities matched the selector`; with it, the result is an empty list. Parsing requires a
  * command source.
+ *
+ * Selector permission as for [PlayerArgument].
  */
 class EntitiesArgument(
     nodeName: String,
@@ -148,11 +159,12 @@ private abstract class TargetType<R : Any>(
 
     override fun <S> parse(reader: StringReader, source: S): R {
         val start = reader.cursor
+        val sender = source as? CommandSender
+            ?: throw SELECTOR_NEEDS_SENDER.createWithContext(reader)
+
+        checkSelectorAllowed(reader, sender)
+
         val parsed = selector.parse(reader)
-        val sender = source as? CommandSender ?: run {
-            reader.cursor = start
-            throw SELECTOR_NEEDS_SENDER.createWithContext(reader)
-        }
 
         return resolve(parsed.find(sender)) ?: run {
             reader.cursor = start
