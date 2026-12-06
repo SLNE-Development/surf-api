@@ -38,7 +38,7 @@ class V26_3SurfPaperNmsItemBridgeImpl : SurfPaperNmsItemBridge, SurfLifecycle {
     }
 
     override fun setDefaultMaxStackSize(item: ItemType, maxStackSize: Int) {
-        require(maxStackSize in 1..100) { "Max stack size must be between 1 and 100" }
+        require(maxStackSize in 1..99) { "Max stack size must be between 1 and 99" }
 
         val nmsItem = item.nms
         val updatedComponents = DataComponentMap.builder()

@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Range
 @NmsUseWithCaution
 @SurfApiBean
 interface SurfPaperNmsItemBridge {
-    fun setDefaultMaxStackSize(item: ItemType, maxStackSize: @Range(from = 1, to = 100) Int)
+    fun setDefaultMaxStackSize(item: ItemType, maxStackSize: @Range(from = 1, to = 99) Int)
 
     fun getCreativeSearchItemOrderComparator(): Comparator<ItemStack?>
 }

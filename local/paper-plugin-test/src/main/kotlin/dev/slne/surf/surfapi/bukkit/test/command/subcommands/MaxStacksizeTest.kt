@@ -14,7 +14,7 @@ import org.bukkit.inventory.ItemStack
 class MaxStacksizeTest(name: String) : CommandAPICommand(name) {
     init {
         itemStackArgument("item")
-        integerArgument("maxStackSize", 1, 100)
+        integerArgument("maxStackSize", 1, 99)
 
         anyExecutor { sender, args ->
             val item: ItemStack by args
