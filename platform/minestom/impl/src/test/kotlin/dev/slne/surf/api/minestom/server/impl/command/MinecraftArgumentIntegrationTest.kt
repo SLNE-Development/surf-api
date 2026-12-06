@@ -200,7 +200,7 @@ class MinecraftArgumentIntegrationTest {
             assertEquals(GameMode.SURVIVAL, captured["game-mode-cmd"])
 
             val packet = declaredCommands(env, player)
-            fun parserOf(nodeName: String): ArgumentParserType {
+            fun parserOf(nodeName: String): ArgumentParserType? {
                 return packet.nodes.single { node -> node.name == nodeName }.parser
             }
             assertEquals(ArgumentParserType.RESOURCE_LOCATION, parserOf("resourceLocationValue"))

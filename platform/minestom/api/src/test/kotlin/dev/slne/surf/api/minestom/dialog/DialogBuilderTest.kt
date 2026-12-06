@@ -10,7 +10,7 @@ import net.kyori.adventure.text.Component
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.dialog.*
 import net.minestom.server.entity.Player
-import net.minestom.server.registry.HolderSet
+import net.minestom.server.utils.Either
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
@@ -134,8 +134,8 @@ class DialogBuilderTest {
         assertEquals(200, list.buttonWidth())
         assertEquals(Component.text("Back"), list.exitAction()?.label())
 
-        val dialogs = assertIs<HolderSet.Direct<Dialog>>(list.dialogs())
-        assertEquals(listOf(first, second), dialogs.values())
+        val dialogs = assertIs<Either.Right<*, *>>(list.dialogs().unwrap())
+        assertEquals(listOf(first, second), dialogs.value())
     }
 
     @Test
@@ -148,8 +148,8 @@ class DialogBuilderTest {
         }
 
         val list = assertIs<Dialog.DialogList>(dialog)
-        val dialogs = assertIs<HolderSet.Direct<Dialog>>(list.dialogs())
-        assertEquals(listOf(entry), dialogs.values())
+        val dialogs = assertIs<Either.Right<*, *>>(list.dialogs().unwrap())
+        assertEquals(listOf(entry), dialogs.value())
     }
 
     @Test

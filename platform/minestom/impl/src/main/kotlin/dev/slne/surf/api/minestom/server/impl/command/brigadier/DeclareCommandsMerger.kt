@@ -4,6 +4,7 @@ import dev.slne.surf.api.minestom.command.CommandDefinition
 import dev.slne.surf.api.minestom.command.argument.ArgumentDefinition
 import dev.slne.surf.api.minestom.command.argument.ArgumentKind
 import dev.slne.surf.api.minestom.server.impl.command.MinestomConditions
+import net.minestom.server.command.ArgumentParserType
 import net.minestom.server.command.CommandSender
 import net.minestom.server.network.packet.server.play.DeclareCommandsPacket
 
@@ -35,74 +36,100 @@ internal class DeclareCommandsMerger(
             treeFor(definition, sender)?.let { branches -> labels to branches }
         }
 
-        val nodes = original.nodes().mapTo(mutableListOf(), ::copyOf)
+        val nodes = original.nodes().toMutableList<DeclareCommandsPacket.Node?>()
         val extraRootChildren = mutableListOf<Int>()
-
-        // The removed nodes stay in the array, unreachable from the root.
-        val owned = registered.flatMapTo(HashSet()) { (labels, _) -> labels }
-        val originalRoot = nodes[original.rootIndex()]
-        originalRoot.children = originalRoot.children
-            .filterNot { child -> nodes[child].isLiteral() && nodes[child].name in owned }
-            .toIntArray()
 
         for ((labels, branches) in roots) {
             for (label in labels) {
-                val node = DeclareCommandsPacket.Node()
-                node.flags = flagsOf(DeclareCommandsPacket.NodeType.LITERAL, branches.executable)
-                node.name = label
-                nodes += node
-
-                val index = nodes.size - 1
-                node.children = branches.children.values.map { child ->
-                    emit(
-                        child,
-                        nodes,
-                    )
-                }.toIntArray()
-                extraRootChildren.add(index)
+                extraRootChildren += emit(label, branches, nodes)
             }
         }
 
-        val root = nodes[original.rootIndex()]
-        root.children += extraRootChildren.toIntArray()
+        // The removed nodes stay in the array, unreachable from the root.
+        val owned = registered.flatMapTo(HashSet()) { (labels, _) -> labels }
+        val originalNodes = original.nodes()
+        val originalRoot = originalNodes[original.rootIndex()]
+        val keptRootChildren = originalRoot.children()
+            .filterNot { child ->
+                val node = originalNodes[child]
+                node.isLiteral() && node.name() in owned
+            }
+        nodes[original.rootIndex()] = originalRoot.withChildren(
+            (keptRootChildren + extraRootChildren).toIntArray(),
+        )
 
-        return DeclareCommandsPacket(nodes, original.rootIndex())
+        return DeclareCommandsPacket(nodes.requireNoNulls(), original.rootIndex())
     }
 
     private fun DeclareCommandsPacket.Node.isLiteral(): Boolean {
-        return flags.toInt() and DeclareCommandsPacket.NODE_TYPE ==
-            DeclareCommandsPacket.NodeType.LITERAL.ordinal
+        val type = flags().toInt() and DeclareCommandsPacket.NODE_TYPE
+        return type == DeclareCommandsPacket.TYPE_LITERAL
     }
 
-    private fun emit(source: PendingNode, nodes: MutableList<DeclareCommandsPacket.Node>): Int {
-        val node = DeclareCommandsPacket.Node()
-        val definition = source.definition
+    private fun DeclareCommandsPacket.Node.withChildren(
+        children: IntArray,
+    ): DeclareCommandsPacket.Node {
+        return declareCommandsNode(
+            flags = flags(),
+            children = children,
+            name = name(),
+            parser = parser(),
+            properties = properties(),
+            suggestionsType = suggestionsType(),
+            redirectedNode = redirectedNode(),
+        )
+    }
 
-        if (definition == null) {
-            node.flags = flagsOf(DeclareCommandsPacket.NodeType.LITERAL, source.executable)
-            node.name = checkNotNull(source.literal)
-        } else {
-            val declaration = declarations.of(definition)
-            val suggestionsType = declaration.suggestionsType
-            node.flags = flagsOf(
-                DeclareCommandsPacket.NodeType.ARGUMENT,
-                source.executable,
-                suggestionsType != null,
-            )
-            node.name = definition.nodeName
-            node.parser = declaration.parser
-            node.properties = declaration.properties
+    /**
+     * Appends [source] and its subtree to [nodes] in pre-order and returns the index of [source].
+     *
+     * A parent's index is always lower than the indices of its children.
+     */
+    private fun emit(
+        label: String?,
+        source: PendingNode,
+        nodes: MutableList<DeclareCommandsPacket.Node?>,
+    ): Int {
+        val index = nodes.size
+        nodes += null
 
-            if (suggestionsType != null) {
-                node.suggestionsType = suggestionsType
-            }
-        }
-
-        nodes += node
-        val index = nodes.size - 1
-        node.children = source.children.values.map { child -> emit(child, nodes) }.toIntArray()
+        val children = source.children.values
+            .map { child -> emit(child.literal, child, nodes) }
+            .toIntArray()
+        nodes[index] = nodeOf(label, source, children)
 
         return index
+    }
+
+    private fun nodeOf(
+        label: String?,
+        source: PendingNode,
+        children: IntArray,
+    ): DeclareCommandsPacket.Node {
+        val definition = source.definition
+        if (definition == null) {
+            return declareCommandsNode(
+                flags = flagsOf(DeclareCommandsPacket.TYPE_LITERAL, source.executable),
+                children = children,
+                name = checkNotNull(label),
+            )
+        }
+
+        val declaration = declarations.of(definition)
+        val suggestionsType = declaration.suggestionsType
+
+        return declareCommandsNode(
+            flags = flagsOf(
+                DeclareCommandsPacket.TYPE_ARGUMENT,
+                source.executable,
+                suggestionsType != null,
+            ),
+            children = children,
+            name = definition.nodeName,
+            parser = declaration.parser,
+            properties = declaration.properties,
+            suggestionsType = suggestionsType ?: "",
+        )
     }
 
     /**
@@ -110,22 +137,19 @@ internal class DeclareCommandsMerger(
      * The packet writes a suggestions type only when its flag is set.
      */
     private fun flagsOf(
-        type: DeclareCommandsPacket.NodeType,
+        type: Int,
         executable: Boolean,
-        suggestionsType: Boolean = false,
-    ): Byte = DeclareCommandsPacket.getFlag(type, executable, false, suggestionsType)
+        hasSuggestionsType: Boolean = false,
+    ): Byte {
+        var flags = type
+        if (executable) {
+            flags = flags or DeclareCommandsPacket.IS_EXECUTABLE
+        }
+        if (hasSuggestionsType) {
+            flags = flags or DeclareCommandsPacket.HAS_SUGGESTION_TYPE
+        }
 
-    private fun copyOf(source: DeclareCommandsPacket.Node): DeclareCommandsPacket.Node {
-        val node = DeclareCommandsPacket.Node()
-        node.flags = source.flags
-        node.children = source.children.copyOf()
-        node.redirectedNode = source.redirectedNode
-        node.name = source.name
-        node.parser = source.parser
-        node.properties = source.properties
-        node.suggestionsType = source.suggestionsType
-
-        return node
+        return flags.toByte()
     }
 
     /**
@@ -190,4 +214,28 @@ internal class DeclareCommandsMerger(
             }
         }
     }
+}
+
+/**
+ * Creates a [DeclareCommandsPacket.Node] with the defaults of a node that has no redirect, parser
+ * or suggestions type.
+ */
+internal fun declareCommandsNode(
+    flags: Byte,
+    children: IntArray,
+    name: String = "",
+    parser: ArgumentParserType? = null,
+    properties: ByteArray? = null,
+    suggestionsType: String = "",
+    redirectedNode: Int = 0,
+): DeclareCommandsPacket.Node {
+    return DeclareCommandsPacket.Node(
+        flags,
+        children,
+        redirectedNode,
+        name,
+        parser,
+        properties,
+        suggestionsType,
+    )
 }

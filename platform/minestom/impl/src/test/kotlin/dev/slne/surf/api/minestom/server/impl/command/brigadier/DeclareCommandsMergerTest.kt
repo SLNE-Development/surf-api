@@ -100,6 +100,33 @@ class DeclareCommandsMergerTest {
         }
     }
 
+    @Test
+    fun `a minestom root literal with a commandapi label is replaced by the merged one`(env: Env) {
+        withPlatform(env) { manager ->
+            CommandAPICommand("declare-owned")
+                .withArguments(IntegerArgument("amount"))
+                .anyExecutor { _, _ -> }
+                .register()
+
+            val minestomLiteral = declareCommandsNode(
+                flags = DeclareCommandsPacket.TYPE_LITERAL.toByte(),
+                children = IntArray(0),
+                name = "declare-owned",
+            )
+            val merged = merge(manager.consoleSender, minestomLiteral)
+            val rootChildren = merged.nodes[merged.rootIndex].children
+            val declared = rootChildren.filter { child ->
+                merged.nodes[child].name == "declare-owned"
+            }
+
+            assertFalse(1 in rootChildren, "the Minestom literal must be unreachable")
+            assertEquals(1, declared.size)
+            val amount = merged.nodes[declared.single()].children.single()
+            assertEquals("amount", merged.nodes[amount].name)
+            assertTrue(amount > declared.single(), "a parent precedes its children")
+        }
+    }
+
     private inline fun withPlatform(env: Env, block: (CommandManager) -> Unit) {
         val manager = env.process().command()
         val platform = MinestomCommandAPIPlatform(manager, MinestomCommandOwnership())
@@ -117,21 +144,19 @@ class DeclareCommandsMergerTest {
     }
 
     /**
-     * The CommandAPI's commands merged into a tree that contains only a root, the only part of
-     * Minestom's packet the merger reads.
+     * The CommandAPI's commands merged into a tree of a root and the [rootLiterals] below it.
      */
-    private fun merge(sender: CommandSender): DeclareCommandsPacket {
-        val root = DeclareCommandsPacket.Node().apply {
-            flags = DeclareCommandsPacket.getFlag(
-                DeclareCommandsPacket.NodeType.ROOT,
-                false,
-                false,
-                false,
-            )
-        }
+    private fun merge(
+        sender: CommandSender,
+        vararg rootLiterals: DeclareCommandsPacket.Node,
+    ): DeclareCommandsPacket {
+        val root = declareCommandsNode(
+            flags = DeclareCommandsPacket.TYPE_ROOT.toByte(),
+            children = IntArray(rootLiterals.size) { index -> index + 1 },
+        )
         val merger = MinestomCommandAPIPlatform.activeMerger()
             ?: error("No Minestom CommandAPI platform is installed")
 
-        return merger.merge(DeclareCommandsPacket(listOf(root), 0), sender)
+        return merger.merge(DeclareCommandsPacket(listOf(root, *rootLiterals), 0), sender)
     }
 }

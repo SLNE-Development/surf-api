@@ -27,7 +27,7 @@ callback model. Never describe or write a "unified" dialog API.
 | `dialog { }` entry point | yes, plus a capitalised `Dialog { }` alias | yes, only lowercase |
 | `base { }` / `type { }` | extensions on `DialogRegistryEntry.Builder` | extensions on `DialogEntryBuilder`, both required |
 | notice / confirmation / multiAction / dialogList / serverLinks | all five | all five |
-| `dialogList` from registry keys (`TypedKey<Dialog>`) | yes, resolved through `RegistryAccess` | no — direct dialog instances only (`HolderSet.Direct`) |
+| `dialogList` from registry keys (`TypedKey<Dialog>`) | yes, resolved through `RegistryAccess` | no — direct dialog instances only (`HolderSet.direct`) |
 | Standalone `DialogType { }` / `dialogType { }` | yes | no — a type needs the metadata, so it only exists inside `type { }` |
 | Server-side button callback | Adventure `ClickCallback` / Paper `DialogActionCallback` via `ClickEvent.callback` | own `DialogCallbacks` registry keyed under `surf_dialog_callback` |
 | Callback lifetime/use limits | `ClickCallback.Options` | `DialogCallbackOptions(uses, lifetime)` — 1 use, 12 h by default |

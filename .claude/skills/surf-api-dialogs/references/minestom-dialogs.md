@@ -98,7 +98,7 @@ All four control builders extend `InputBuilder(key)`, which owns `label` / `labe
 - `dialogList { }` / `dialogList(dialogs: Collection<Dialog>) { }` / `dialogList(vararg dialogs) { }`
   → `DialogListTypeBuilder`: a `mutableSetOf<Dialog>` keeping insertion order, `dialog(Dialog)`,
   `addAll(vararg)`, `addAll(Iterable)`, `exitAction`, `columns = 2`, `buttonWidth = 150`. Builds
-  `Dialog.DialogList(metadata, HolderSet.Direct(dialogs.toList()), exitAction, columns, buttonWidth)`.
+  `Dialog.DialogList(metadata, HolderSet.direct(dialogs), exitAction, columns, buttonWidth)`.
   There is **no** registry-key overload.
 - `serverLinks { }` → `ServerLinksTypeBuilder` (`exitAction`, `columns = 2`, `buttonWidth = 150`)
 - `confirmation(yes, no)` and `confirmation { }` → `DialogConfirmationTypeBuilder`, both buttons required
