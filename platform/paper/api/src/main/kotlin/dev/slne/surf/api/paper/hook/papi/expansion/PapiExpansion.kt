@@ -28,8 +28,8 @@ import org.bukkit.OfflinePlayer
 open class PapiExpansion(
     val identifier: String,
     val placeholder: List<PapiPlaceholder>,
-    val author: String = getCallingPlugin(2).pluginMeta.authors.joinToString(", "),
-    val version: String = getCallingPlugin(2).pluginMeta.version,
+    val author: String = getCallingPlugin(1).pluginMeta.authors.joinToString(", "),
+    val version: String = getCallingPlugin(1).pluginMeta.version,
     val name: String = identifier,
 ) {
     init {

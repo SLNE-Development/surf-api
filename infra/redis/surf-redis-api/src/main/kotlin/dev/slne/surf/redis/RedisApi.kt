@@ -296,7 +296,7 @@ class RedisApi private constructor(
         }
 
         private fun getCallingPluginName(): String {
-            val caller = getCallerClass(1) ?: return "Unknown"
+            val caller = getCallerClass() ?: return "Unknown"
 
             return RedisComponentProvider.instance.tryExtractPluginNameFromClass(caller)
         }

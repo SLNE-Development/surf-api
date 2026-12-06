@@ -93,36 +93,37 @@ private val STACK_WALK_INSTANCE: StackWalker = StackWalker.getInstance(
 )
 
 /**
- * Returns the class of the immediate caller.
+ * Returns the class that called the function currently running.
  *
- * @return The caller's class, or null if unavailable.
- */
-fun getCallerClass(): Class<*>? = getCallerClass(0)
-
-/**
- * Returns the class of the caller at the specified stack depth.
+ * Resolution is by class, not by frame count: every frame of this function's own class and then
+ * every frame of the calling function's class is skipped. Overloads, private helpers and the
+ * `$default` bridges of the calling class therefore never resolve as the caller, however the
+ * calling function was reached.
  *
- * @param depth Number of additional stack frames to skip (0 for immediate caller).
- * @return The caller's class at the specified depth, or null if unavailable.
+ * @param depth number of frames to skip after the calling class's own frames; `0` resolves the
+ * class that called into it
+ * @return the caller's class, or `null` if the stack holds no such frame
  */
-fun getCallerClass(depth: Int): Class<*>? {
+fun getCallerClass(depth: Int = 0): Class<*>? {
     return STACK_WALK_INSTANCE.walk { frames ->
         frames.asSequence()
-            .drop(3 + depth)
+            .map { frame -> frame.declaringClass }
+            .dropLeadingClass()
+            .dropLeadingClass()
+            .drop(depth)
             .firstOrNull()
-            ?.declaringClass
     }
 }
 
-/**
- * Verifies that the immediate caller is the expected class.
- *
- * @param expected The expected caller class.
- * @throws IllegalStateException if the caller does not match.
- */
-fun checkCallerClass(expected: Class<*>) {
-    if (getCallerClass(1) != expected) {
-        throw IllegalStateException("Caller class is not $expected")
+private fun Sequence<Class<*>>.dropLeadingClass(): Sequence<Class<*>> {
+    var leadingClass: Class<*>? = null
+
+    return dropWhile { frameClass ->
+        if (leadingClass == null) {
+            leadingClass = frameClass
+        }
+
+        frameClass == leadingClass
     }
 }
 

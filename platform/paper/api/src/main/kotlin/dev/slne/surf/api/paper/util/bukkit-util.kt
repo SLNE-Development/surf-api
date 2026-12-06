@@ -39,11 +39,15 @@ fun namespacedKey(name: String): NamespacedKey {
 /**
  * Retrieves the [JavaPlugin] that called this method.
  *
- * @param depth The stack trace depth to determine the caller class. Default is 1.
+ * The caller is the first class that is not the `UtilBukkit` facade, so [namespacedKey] and the
+ * default argument of [depth] do not resolve as the caller.
+ *
+ * @param depth The number of frames to skip, starting at the caller's first frame; `0` resolves the
+ * caller.
  * @return The calling [JavaPlugin].
  * @throws IllegalStateException If the caller class cannot be determined.
  */
-fun getCallingPlugin(depth: Int = 1): JavaPlugin {
+fun getCallingPlugin(depth: Int = 0): JavaPlugin {
     val caller = getCallerClass(depth) ?: error("Cannot determine caller class")
 
     return JavaPlugin.getProvidingPlugin(caller)

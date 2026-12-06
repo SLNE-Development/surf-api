@@ -165,10 +165,9 @@ public final class dev/slne/surf/api/common/util/SerializableErrorKt {
 }
 
 public final class dev/slne/surf/api/common/util/SurfUtil {
-	public static final fun checkCallerClass (Ljava/lang/Class;)V
 	public static final fun collectionSizeOrDefault (Ljava/lang/Iterable;I)I
-	public static final fun getCallerClass ()Ljava/lang/Class;
 	public static final fun getCallerClass (I)Ljava/lang/Class;
+	public static synthetic fun getCallerClass$default (IILjava/lang/Object;)Ljava/lang/Class;
 	public static final fun getRandom ()Ljava/security/SecureRandom;
 	public static final fun getUnsafe ()Lsun/misc/Unsafe;
 	public static final fun getValue (Ljava/lang/ref/SoftReference;Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;

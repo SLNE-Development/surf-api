@@ -16,7 +16,7 @@ private fun createTaskLogging(
 ): TaskLogging {
     val normalizedTaskName = taskName?.takeIf { it.isNotBlank() }
     val resolvedName = normalizedTaskName ?: defaultName
-    val logger = getCallerClass(1)?.let(ComponentLogger::logger) ?: ComponentLogger.logger(
+    val logger = getCallerClass()?.let(ComponentLogger::logger) ?: ComponentLogger.logger(
         defaultName,
     )
 
