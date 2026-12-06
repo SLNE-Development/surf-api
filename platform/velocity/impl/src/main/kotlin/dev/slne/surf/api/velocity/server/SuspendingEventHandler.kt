@@ -8,14 +8,22 @@ import dev.slne.surf.api.common.invoker.InvokerMethods
 import dev.slne.surf.api.reflection.reflectionProxy
 import dev.slne.surf.api.velocity.server.reflection.CustomHandlerAdapterProxy
 import dev.slne.surf.api.velocity.server.reflection.VelocityEventManagerProxy
+import kotlinx.coroutines.*
 import java.lang.invoke.MethodHandles
 import java.util.function.BiFunction
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.startCoroutine
-import com.velocitypowered.api.event.Continuation as EventContinuation
 
-class SuspendingEventHandler(private val eventManager: EventManager) {
+/**
+ * Lets Velocity call `suspend` `@Subscribe` methods.
+ *
+ * A handler runs in the scope [scopeOf] returns for its listener, see [suspendingEventTask].
+ *
+ * @param scopeOf the scope that runs the suspending handlers of a listener; called for every
+ * event with the listener instance
+ */
+class SuspendingEventHandler(
+    private val eventManager: EventManager,
+    private val scopeOf: (listener: Any) -> CoroutineScope,
+) {
 
     fun register() {
         registerValidationAdapter()
@@ -35,9 +43,9 @@ class SuspendingEventHandler(private val eventManager: EventManager) {
             },
             object : TypeToken<suspend (Any, Any) -> Unit>() {},
             { function ->
-                BiFunction { instance, event ->
-                    suspendingEventTask {
-                        function(instance, event)
+                BiFunction { listener, event ->
+                    suspendingEventTask(scopeOf(listener)) {
+                        function(listener, event)
                     }
                 }
             },
@@ -47,21 +55,48 @@ class SuspendingEventHandler(private val eventManager: EventManager) {
         reflectionProxy<VelocityEventManagerProxy>().handlerAdapters(eventManager).add(handler)
     }
 
-    private fun suspendingEventTask(handler: suspend () -> Unit): EventTask {
-        return EventTask.withContinuation {
-            handler.startCoroutine(
-                it.asCoroutineContinuation(),
-            )
-        }
-    }
-
-    private fun EventContinuation.asCoroutineContinuation(): Continuation<Unit> {
-        return Continuation(EmptyCoroutineContext) {
-            if (it.isFailure) resumeWithException(it.exceptionOrNull()) else resume()
-        }
-    }
-
     companion object {
         private val lookup = MethodHandles.lookup()
+    }
+}
+
+/**
+ * Creates the [EventTask] that runs [handler] as a child of [scope].
+ *
+ * The handler takes the dispatcher of [scope], so it resumes there after it suspended on another
+ * thread, and it is cancelled with [scope].
+ *
+ * Velocity resumes the event exactly once, when the handler ends. A handler that the cancellation
+ * of [scope] ends, or that never starts because [scope] is already cancelled, resumes the event
+ * normally. Any other failure, including a `CancellationException` that the handler throws while
+ * [scope] is active, resumes it with the exception, which Velocity logs; the handler does not
+ * cancel [scope] if that has a `SupervisorJob`.
+ */
+internal fun suspendingEventTask(scope: CoroutineScope, handler: suspend () -> Unit): EventTask {
+    return EventTask.withContinuation { continuation ->
+        val execution = scope.async { runHandler(handler) }
+
+        execution.invokeOnCompletion { cause ->
+            if (cause == null || cause is CancellationException) {
+                continuation.resume()
+            } else {
+                continuation.resumeWithException(cause)
+            }
+        }
+    }
+}
+
+/**
+ * Runs [handler] and turns a `CancellationException` that does not stem from the cancellation of
+ * the calling coroutine, such as a `TimeoutCancellationException` the handler leaves uncaught,
+ * into an [IllegalStateException], so that it reaches Velocity as a failure.
+ */
+private suspend fun runHandler(handler: suspend () -> Unit) {
+    try {
+        handler()
+    } catch (exception: CancellationException) {
+        currentCoroutineContext().ensureActive()
+
+        throw IllegalStateException("The event handler cancelled itself", exception)
     }
 }

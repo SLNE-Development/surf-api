@@ -20,9 +20,7 @@ import dev.slne.surf.api.velocity.api.metrics.Metrics
 import dev.slne.surf.api.velocity.plugin.SurfVelocityPluginRuntime
 import dev.slne.surf.api.velocity.server.generated.BuildConfig
 import dev.slne.surf.api.velocity.server.spring.VelocitySpringRuntime
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import org.slf4j.Logger
 import java.nio.file.Path
 import java.util.concurrent.ExecutorService
@@ -51,6 +49,16 @@ class VelocityMain @Inject constructor(
     lateinit var bstats: Metrics
 
     /**
+     * surf-api's own coroutine scope. It runs the phase handlers of this class and the suspending
+     * handlers of every listener that belongs to no surf plugin.
+     */
+    private val surfApiScope = surfCoroutineScope(
+        "surf-api",
+        VelocityMain::class.java.classLoader,
+        Dispatchers.Default,
+    )
+
+    /**
      * surf-api's root Spring context on this proxy, holding surf-api's own beans.
      */
     var root: SurfRootContext
@@ -61,7 +69,7 @@ class VelocityMain @Inject constructor(
     init {
         instance = this
 
-        SuspendingEventHandler(server.eventManager).register()
+        SuspendingEventHandler(server.eventManager, ::coroutineScopeOf).register()
 
         NatsPlatform.install(dataDirectory)
         RedisPlatform.install(
@@ -71,10 +79,7 @@ class VelocityMain @Inject constructor(
 
         runBlocking {
             val classLoader = VelocityMain::class.java.classLoader
-            root = SurfRootContext.create(
-                classLoader,
-                surfCoroutineScope("surf-api", classLoader, Dispatchers.Default),
-            )
+            root = SurfRootContext.create(classLoader, surfApiScope)
             SurfContexts.install(root.context)
             root.load()
 
@@ -87,6 +92,14 @@ class VelocityMain @Inject constructor(
     }
 
     /**
+     * The scope that runs the suspending event handlers of [listener]: its plugin's, or surf-api's
+     * own if [listener] belongs to no surf plugin.
+     */
+    private fun coroutineScopeOf(listener: Any): CoroutineScope {
+        return springRuntime.coroutineScopeOf(listener) ?: surfApiScope
+    }
+
+    /**
      * Enables surf-api, then the surf plugins in the order Velocity constructed them.
      *
      * Runs right after the [PostOrder.FIRST] handlers, where dependencies such as LuckPerms enable,
@@ -95,9 +108,10 @@ class VelocityMain @Inject constructor(
      * Velocity fires the event after every plugin is constructed, so every surf plugin has loaded
      * by now.
      *
-     * A failure stops the proxy through [enableOrShutDownProxy] and leaves the handler suspended.
-     * Velocity waits for the event before it binds its port and runs the remaining handlers, so
-     * the proxy never accepts a player; the shutdown it started ends the process.
+     * A failure stops the proxy through [enableOrShutDownProxy] and leaves the handler suspended
+     * through [parkUntilProcessExit]. Velocity waits for the event before it binds its port and
+     * runs the remaining handlers, so the proxy never accepts a player; the shutdown it started
+     * ends the process.
      */
     @Subscribe(priority = ENABLE_PRIORITY)
     suspend fun onProxyInitialization(unused: ProxyInitializeEvent) {
@@ -109,7 +123,7 @@ class VelocityMain @Inject constructor(
 
             springRuntime.enablePlugins()
         }
-        if (!isEnabled) awaitCancellation()
+        if (!isEnabled) parkUntilProcessExit()
 
         runCatching { bstats = metricsFactory.make(this, BSTATS_PLUGIN_ID) }
             .onFailure { logger.warn("Failed to start bStats", it) }
@@ -201,6 +215,17 @@ internal suspend fun enableOrShutDownProxy(
     }
 
     return true
+}
+
+/**
+ * Suspends the calling handler for good, so that Velocity never resumes the event it handles.
+ *
+ * The suspension survives the cancellation of the handler's scope. The shutdown that follows a
+ * failed enable cancels surf-api's scope, and a cancelled handler would resume the
+ * `ProxyInitializeEvent`, which lets Velocity bind its port while the proxy shuts down.
+ */
+internal suspend fun parkUntilProcessExit(): Nothing {
+    withContext(NonCancellable) { awaitCancellation() }
 }
 
 val plugin get() = VelocityMain.instance

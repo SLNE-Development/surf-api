@@ -462,8 +462,13 @@ dispatchers through `SurfPaperPluginRuntime.coroutineScope(plugin)` and `dispatc
 Paper gets no bridge for suspending listeners. A Bukkit event is synchronous, so a suspending
 listener could not reliably cancel it or know which thread it resumes on; Paper listeners launch
 their own coroutines instead. Velocity supports suspending `@Subscribe` handlers, because
-Velocity's event system is asynchronous by design and lets a handler finish later. Commands use
-surf's own suspending executors.
+Velocity's event system is asynchronous by design and lets a handler finish later. A suspending
+handler runs as a child of the `CoroutineScope` of the plugin whose class loader defined the
+listener, and of surf-api's scope for any other listener. It resumes on that scope's dispatcher.
+Disabling a plugin cancels its in-flight handlers, and a handler of a disabled plugin starts
+cancelled, so Velocity still completes its event. Cancellation is cooperative and the plugin's
+context does not wait for the handlers, so a handler that blocks or ignores cancellation can
+outlive the disable. Commands use surf's own suspending executors.
 
 The executor DSL's default scope is looked up by a function that downstream code inlines, so a
 plugin compiled against surf-api 3.x has to be recompiled.
