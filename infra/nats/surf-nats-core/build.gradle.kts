@@ -372,6 +372,7 @@ kotlin {
             implementation(libs.kotlinxCoroutines.test)
             implementation(libs.mockk)
             implementation(libs.lincheck)
+            implementation(libs.log4j.core)
 
             runtimeOnly(libs.junit.platform.launcher)
             runtimeOnly(projects.surfApiStandalone)

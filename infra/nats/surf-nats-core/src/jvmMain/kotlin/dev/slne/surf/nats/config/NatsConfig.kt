@@ -120,7 +120,8 @@ internal data class NatsConfig(
             try {
                 NatsUri(rawServer)
             } catch (e: URISyntaxException) {
-                throw IllegalStateException("Invalid NATS server URI: $rawServer", e)
+                val server = ConnectRules.maskUserInfo(rawServer)
+                throw IllegalStateException("Invalid NATS server URI: $server (${e.reason})")
             }
         }
 

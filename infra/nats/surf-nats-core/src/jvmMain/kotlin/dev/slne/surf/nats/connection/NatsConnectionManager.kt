@@ -6,7 +6,6 @@ import dev.slne.surf.nats.config.natsConfig
 import dev.slne.surf.nats.runtime.ConnectRules
 import dev.slne.surf.nats.runtime.randomId
 import io.nats.client.*
-import io.nats.client.Connection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import org.jetbrains.annotations.Blocking
@@ -36,9 +35,6 @@ internal object NatsConnectionManager {
     @Volatile
     private var connection: Connection? = null
 
-    @Volatile
-    private var lastConnectedUrl: String? = null
-
     private val flushLock = ReentrantLock(true)
 
     /**
@@ -63,17 +59,7 @@ internal object NatsConnectionManager {
                 .dontForceFlushOnRequest()
                 .pingInterval(Duration.ofSeconds(ConnectRules.PING_INTERVAL_SECONDS.toLong()))
                 .advancedRequestBehavior()
-                .connectionListener { connection, events ->
-                    val url = connection.connectedUrl?.also { lastConnectedUrl = it }
-                        ?: lastConnectedUrl
-                    val at = if (events == ConnectionListener.Events.DISCONNECTED) {
-                        log.atWarning()
-                    } else {
-                        log.atInfo()
-                    }
-
-                    at.log("NATS connection %s: %s", events.event, url)
-                }
+                .connectionListener(NatsConnectionLogger())
                 .errorListener(
                     object : ErrorListener {
                         override fun errorOccurred(conn: Connection, error: String) {
@@ -114,8 +100,34 @@ internal object NatsConnectionManager {
                 }
                 .build()
 
-            this.connection = Nats.connect(options)
+            this.connection = open(options)
         }
+    }
+
+    /**
+     * Connects with [options]. A failure message that lists server URLs shows them without their
+     * user-info.
+     */
+    @Blocking
+    fun open(options: Options): Connection {
+        try {
+            return Nats.connect(options)
+        } catch (e: IOException) {
+            throw e.withMaskedUserInfo()
+        }
+    }
+
+    /**
+     * Returns this exception with the user-info of the server URLs in its message masked.
+     *
+     * A masked copy does not chain this exception, whose message repeats the unmasked URLs.
+     */
+    private fun IOException.withMaskedUserInfo(): IOException {
+        val original = message ?: return this
+        val masked = ConnectRules.maskUserInfoInText(original)
+        if (masked == original) return this
+
+        return IOException(masked).also { copy -> copy.stackTrace = stackTrace }
     }
 
     /**
