@@ -150,15 +150,20 @@ object DialogCallbacks {
 ```
 
 1. `register` purges expired registrations, mints `Key.key("surf_dialog_callback", UUID.randomUUID().toString())`
-   and stores the callback in a `ConcurrentHashMap`.
+   and stores the callback in a `ConcurrentHashMap` plus a deadline-ordered `ConcurrentSkipListSet`.
+   The purge polls the head of that index, so it costs in proportion to the registrations it removes,
+   not to the registry size.
 2. `action` wraps the key in `DialogAction.Custom(key, null)`; `dynamicAction` in
    `DialogAction.DynamicCustom(key, additions)` — only the dynamic form makes the client send the
    input values back.
 3. The client press arrives as `PlayerCustomClickEvent`;
    `platform/minestom/impl/src/main/kotlin/.../impl/dialog/DialogCallbackListener.kt` calls
    `DialogCallbacks.dispatch(event.player, event.key, event.payload)`.
-4. `dispatch` consumes one use, drops the registration when exhausted or expired and returns `false`
-   when nothing matched — a stale button does nothing and reports nothing to the player.
+4. `dispatch` returns `false` at once for a key outside the `surf_dialog_callback` namespace. Otherwise
+   it purges expired registrations, consumes one use, drops the registration from both structures
+   when exhausted or expired and returns `false` when nothing matched — a stale button does nothing
+   and reports nothing to the player. The client sends no packet when a dialog is dismissed, so a
+   dismissed dialog's unpressed registrations stay until their lifetime ends.
 
 `DialogCallbackOptions(uses: Int = ONE_USE, lifetime: Duration = DEFAULT_LIFETIME)` with
 `ONE_USE = 1`, `UNLIMITED_USES = -1`, `DEFAULT_LIFETIME = 12.hours`. The constructor requires
