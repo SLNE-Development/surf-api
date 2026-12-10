@@ -119,14 +119,15 @@ class DeclareCommandsMergerTest {
      * Minestom's packet the merger reads.
      */
     private fun merge(sender: CommandSender): DeclareCommandsPacket {
-        val root = DeclareCommandsPacket.Node().apply {
-            flags = DeclareCommandsPacket.getFlag(
-                DeclareCommandsPacket.NodeType.ROOT,
-                false,
-                false,
-                false,
-            )
-        }
+        val root = DeclareCommandsPacket.Node(
+            DeclareCommandsPacket.TYPE_ROOT.toByte(),
+            intArrayOf(),
+            0,
+            "",
+            null,
+            null,
+            "",
+        )
         val merger = MinestomCommandAPIPlatform.activeMerger()
             ?: error("No Minestom CommandAPI platform is installed")
         return merger.merge(DeclareCommandsPacket(listOf(root), 0), sender)

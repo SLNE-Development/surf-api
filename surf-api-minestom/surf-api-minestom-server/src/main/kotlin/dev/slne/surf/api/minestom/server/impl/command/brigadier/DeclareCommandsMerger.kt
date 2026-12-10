@@ -37,87 +37,63 @@ internal class DeclareCommandsMerger(
             treeFor(definition, sender)?.let { branches -> labels to branches }
         }
 
-        val nodes = original.nodes().mapTo(ObjectArrayList(), ::copyOf)
-        val extraRootChildren = IntArrayList()
+        val nodes = original.nodes().mapTo(ObjectArrayList()) { copyOf(it) }
 
         // The removed nodes stay in the array, unreachable from the root.
         val owned = registered.flatMapTo(HashSet()) { (labels, _) -> labels }
-        val originalRoot = nodes[original.rootIndex()]
-        originalRoot.children = originalRoot.children
-            .filterNot { child -> nodes[child].isLiteral() && nodes[child].name in owned }
-            .toIntArray()
-
+        val rootIndex = original.rootIndex()
+        val root = nodes[rootIndex]
+        val rootChildren = IntArrayList(
+            root.children.filterNot { child -> nodes[child].isLiteral() && nodes[child].name in owned }
+                .toIntArray()
+        )
         roots.forEach { (labels, branches) ->
-            labels.forEach { label ->
-                val node = DeclareCommandsPacket.Node()
-                node.flags = flagsOf(DeclareCommandsPacket.NodeType.LITERAL, branches.executable)
-                node.name = label
-                nodes += node
-
-                val index = nodes.size - 1
-                node.children = branches.children.values.map { child -> emit(child, nodes) }.toIntArray()
-                extraRootChildren.add(index)
-            }
+            labels.forEach { label -> rootChildren.add(emit(branches, nodes, label)) }
         }
 
-        val root = nodes[original.rootIndex()]
-        root.children += extraRootChildren.toIntArray()
-
-        return DeclareCommandsPacket(nodes, original.rootIndex())
+        nodes[rootIndex] = copyOf(root, rootChildren.toIntArray())
+        return DeclareCommandsPacket(nodes, rootIndex)
     }
 
     private fun DeclareCommandsPacket.Node.isLiteral(): Boolean =
-        flags.toInt() and DeclareCommandsPacket.NODE_TYPE ==
-                DeclareCommandsPacket.NodeType.LITERAL.ordinal
+        flags.toInt() and DeclareCommandsPacket.NODE_TYPE == DeclareCommandsPacket.TYPE_LITERAL
 
-    private fun emit(source: PendingNode, nodes: MutableList<DeclareCommandsPacket.Node>): Int {
-        val node = DeclareCommandsPacket.Node()
+    private fun emit(
+        source: PendingNode,
+        nodes: MutableList<DeclareCommandsPacket.Node>,
+        label: String? = source.literal,
+    ): Int {
         val definition = source.definition
+        val declaration = definition?.let(declarations::of)
+        val suggestionsType = declaration?.suggestionsType
+        val type = if (definition == null) DeclareCommandsPacket.TYPE_LITERAL else DeclareCommandsPacket.TYPE_ARGUMENT
+        val executable = if (source.executable) DeclareCommandsPacket.IS_EXECUTABLE else 0
+        val suggestions = if (suggestionsType != null) DeclareCommandsPacket.HAS_SUGGESTION_TYPE else 0
+        val children = source.children.values.map { child -> emit(child, nodes) }.toIntArray()
+        val index = nodes.size
 
-        if (definition == null) {
-            node.flags = flagsOf(DeclareCommandsPacket.NodeType.LITERAL, source.executable)
-            node.name = checkNotNull(source.literal)
-        } else {
-            val declaration = declarations.of(definition)
-            val suggestionsType = declaration.suggestionsType
-            node.flags = flagsOf(
-                DeclareCommandsPacket.NodeType.ARGUMENT,
-                source.executable,
-                suggestionsType != null,
-            )
-            node.name = definition.nodeName
-            node.parser = declaration.parser
-            node.properties = declaration.properties
-            if (suggestionsType != null) node.suggestionsType = suggestionsType
-        }
-
-        nodes += node
-        val index = nodes.size - 1
-        node.children = source.children.values.map { child -> emit(child, nodes) }.toIntArray()
+        nodes += DeclareCommandsPacket.Node(
+            (type or executable or suggestions).toByte(),
+            children,
+            0,
+            definition?.nodeName ?: checkNotNull(label),
+            declaration?.parser,
+            declaration?.properties,
+            suggestionsType.orEmpty(),
+        )
         return index
     }
 
-    /**
-     * The flags of a node: its type, its executable bit and whether it carries a suggestions type.
-     * The packet writes a suggestions type only when its flag is set.
-     */
-    private fun flagsOf(
-        type: DeclareCommandsPacket.NodeType,
-        executable: Boolean,
-        suggestionsType: Boolean = false,
-    ): Byte = DeclareCommandsPacket.getFlag(type, executable, false, suggestionsType)
-
-    private fun copyOf(source: DeclareCommandsPacket.Node): DeclareCommandsPacket.Node {
-        val node = DeclareCommandsPacket.Node()
-        node.flags = source.flags
-        node.children = source.children.copyOf()
-        node.redirectedNode = source.redirectedNode
-        node.name = source.name
-        node.parser = source.parser
-        node.properties = source.properties
-        node.suggestionsType = source.suggestionsType
-        return node
-    }
+    private fun copyOf(source: DeclareCommandsPacket.Node, children: IntArray = source.children) =
+        DeclareCommandsPacket.Node(
+            source.flags,
+            children,
+            source.redirectedNode,
+            source.name,
+            source.parser,
+            source.properties,
+            source.suggestionsType,
+        )
 
     /**
      * Folds the paths of [definition] that [sender] can use into one tree.
