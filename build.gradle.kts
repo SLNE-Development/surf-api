@@ -7,8 +7,26 @@ plugins {
 }
 
 nmsGenerator {
-    referenceVersion = NmsVersion.V26_2
-    targetVersion = NmsVersion.V26_3
+    referenceVersion = NmsVersion.V26_3
+    targetVersion = NmsVersion.V26_4
+    transformations {
+        replaceCode(
+            "MinecraftServer.getServer().createCommandSourceStack()\n            .withLevel(worldNMS)",
+            "MinecraftServer.getServer().createCommandSourceStack(worldNMS)",
+        )
+        transformFile("V26_3CommandSendPacketBlockerListenerImpl.kt") { source ->
+            source
+                .replace("import com.mojang.brigadier.tree.ArgumentCommandNode\n", "")
+                .replace("import net.minecraft.resources.Identifier\n", "")
+                .replace(
+                    "        override fun suggestionId(p0: ArgumentCommandNode<CommandSourceStack, *>): Identifier? {\n" +
+                        "            return null\n        }\n\n",
+                    "",
+                )
+                .replace("p0: CommandNode<CommandSourceStack>", "node: CommandNode<out CommandSourceStack>")
+                .trimEnd() + "\n"
+        }
+    }
 }
 
 

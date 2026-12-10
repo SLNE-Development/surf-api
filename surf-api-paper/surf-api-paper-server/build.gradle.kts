@@ -25,6 +25,7 @@ dependencies {
     runtimeOnly(projects.surfApiPaper.surfApiPaperNms.surfApiPaperNmsV261)
     runtimeOnly(projects.surfApiPaper.surfApiPaperNms.surfApiPaperNmsV262)
     runtimeOnly(projects.surfApiPaper.surfApiPaperNms.surfApiPaperNmsV263)
+    runtimeOnly(projects.surfApiPaper.surfApiPaperNms.surfApiPaperNmsV264)
 
     compileOnly(libs.placeholder.api)
 

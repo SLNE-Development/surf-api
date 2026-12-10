@@ -35,6 +35,11 @@ enum class NmsVersion(
         versionId = "v26_3",
         classPrefix = "V26_3",
         paperDevBundle = "26.3.build.+",
+    ),
+    V26_4(
+        versionId = "v26_4",
+        classPrefix = "V26_4",
+        paperDevBundle = "26.4.build.+",
     );
 
     /** Relative path from the repository root to this version's Gradle module. */
