@@ -249,7 +249,6 @@ public final class dev/slne/surf/api/paper/dialog/CommonDialogsKt {
 }
 
 public final class dev/slne/surf/api/paper/dialog/DialogBuilderKt {
-	public static final fun Dialog (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/dialog/Dialog;
 	public static final fun base (Lio/papermc/paper/registry/data/dialog/DialogRegistryEntry$Builder;Lkotlin/jvm/functions/Function1;)V
 	public static final fun clearDialogs (Lorg/bukkit/entity/Player;Z)V
 	public static synthetic fun clearDialogs$default (Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
@@ -259,7 +258,8 @@ public final class dev/slne/surf/api/paper/dialog/DialogBuilderKt {
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogActionBuilder {
 	public fun <init> ()V
-	public final fun callback (Lnet/kyori/adventure/text/event/ClickCallback;)V
+	public final fun callback (Lnet/kyori/adventure/text/event/ClickCallback$Options;Lnet/kyori/adventure/text/event/ClickCallback;)V
+	public static synthetic fun callback$default (Ldev/slne/surf/api/paper/dialog/builder/DialogActionBuilder;Lnet/kyori/adventure/text/event/ClickCallback$Options;Lnet/kyori/adventure/text/event/ClickCallback;ILjava/lang/Object;)V
 	public final fun commandTemplate (Ljava/lang/String;)V
 	public final fun copyToClipboard (Ljava/lang/String;)V
 	public final fun customClick (Lnet/kyori/adventure/key/Key;Lkotlin/jvm/functions/Function1;)V
@@ -271,7 +271,8 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogActionBuilder {
 	public static synthetic fun customPlayerClick$default (Ldev/slne/surf/api/paper/dialog/builder/DialogActionBuilder;Lnet/kyori/adventure/text/event/ClickCallback$Options;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public final fun openUrl (Ljava/lang/String;)V
 	public final fun openUrl (Ljava/net/URL;)V
-	public final fun playerCallback (Lnet/kyori/adventure/text/event/ClickCallback;)V
+	public final fun playerCallback (Lnet/kyori/adventure/text/event/ClickCallback$Options;Lnet/kyori/adventure/text/event/ClickCallback;)V
+	public static synthetic fun playerCallback$default (Ldev/slne/surf/api/paper/dialog/builder/DialogActionBuilder;Lnet/kyori/adventure/text/event/ClickCallback$Options;Lnet/kyori/adventure/text/event/ClickCallback;ILjava/lang/Object;)V
 	public final fun showDialog (Lkotlin/jvm/functions/Function1;)V
 	public final fun showDialog (Lnet/kyori/adventure/dialog/DialogLike;)V
 	public final fun staticAction (Lnet/kyori/adventure/text/event/ClickEvent;)V
@@ -279,7 +280,6 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogActionBuilder {
 }
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogActionBuilderKt {
-	public static final fun DialogAction (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/action/DialogAction;
 	public static final fun dialogAction (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/action/DialogAction;
 }
 
@@ -303,7 +303,6 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogActionButtonBuil
 }
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogActionButtonBuilderKt {
-	public static final fun ActionButton (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/ActionButton;
 	public static final fun actionButton (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/ActionButton;
 }
 
@@ -329,7 +328,6 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogBaseBuilder {
 }
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogBaseBuilderKt {
-	public static final fun DialogBase (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/DialogBase;
 	public static final fun dialogBase (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/DialogBase;
 }
 
@@ -385,7 +383,6 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogBodyBuilder$Plai
 }
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogBodyBuilderKt {
-	public static final fun DialogBody (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public static final fun dialogBody (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 }
 
@@ -406,7 +403,7 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder {
 	public final fun text (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/input/DialogInput;
 }
 
-public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$BooleanDialogInput {
+public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$BooleanInputBuilder {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getInitial ()Ljava/lang/Boolean;
 	public final fun getLabel ()Lnet/kyori/adventure/text/Component;
@@ -423,7 +420,7 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$Boo
 	public final fun setOnTrue (Ljava/lang/String;)V
 }
 
-public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$NumberRangeDialogInput {
+public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$NumberRangeInputBuilder {
 	public fun <init> (Ljava/lang/String;FF)V
 	public final fun getInitial ()Ljava/lang/Float;
 	public final fun getLabel ()Lnet/kyori/adventure/text/Component;
@@ -443,7 +440,7 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$Num
 	public final fun width (I)V
 }
 
-public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$SingleOptionDialogInput {
+public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$SingleOptionInputBuilder {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getEntries ()Ljava/util/List;
 	public final fun getLabel ()Lnet/kyori/adventure/text/Component;
@@ -454,14 +451,14 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$Sin
 	public final fun option (Lio/papermc/paper/registry/data/dialog/input/SingleOptionDialogInput$OptionEntry;)V
 	public final fun option (Ljava/lang/String;Lnet/kyori/adventure/text/Component;Z)V
 	public final fun option (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun option$default (Ldev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$SingleOptionDialogInput;Ljava/lang/String;Lnet/kyori/adventure/text/Component;ZILjava/lang/Object;)V
-	public static synthetic fun option$default (Ldev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$SingleOptionDialogInput;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun option$default (Ldev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$SingleOptionInputBuilder;Ljava/lang/String;Lnet/kyori/adventure/text/Component;ZILjava/lang/Object;)V
+	public static synthetic fun option$default (Ldev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$SingleOptionInputBuilder;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun setLabel (Lnet/kyori/adventure/text/Component;)V
 	public final fun setLabelVisible (Ljava/lang/Boolean;)V
 	public final fun setWidth (Ljava/lang/Integer;)V
 }
 
-public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$TextDialogInput {
+public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$TextInputBuilder {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getInitial ()Ljava/lang/String;
 	public final fun getLabel ()Lnet/kyori/adventure/text/Component;
@@ -476,7 +473,7 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$Tex
 	public final fun maxLength (I)V
 	public final fun multiline (Lio/papermc/paper/registry/data/dialog/input/TextDialogInput$MultilineOptions;)V
 	public final fun multiline (Ljava/lang/Integer;Ljava/lang/Integer;)V
-	public static synthetic fun multiline$default (Ldev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$TextDialogInput;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public static synthetic fun multiline$default (Ldev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$TextInputBuilder;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)V
 	public final fun setInitial (Ljava/lang/String;)V
 	public final fun setLabel (Lnet/kyori/adventure/text/Component;)V
 	public final fun setLabelVisible (Ljava/lang/Boolean;)V
@@ -487,7 +484,6 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilder$Tex
 }
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogInputBuilderKt {
-	public static final fun DialogInput (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 	public static final fun dialogInput (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
 }
 
@@ -571,8 +567,10 @@ public final class dev/slne/surf/api/paper/dialog/builder/DialogTypeBuilder$Serv
 }
 
 public final class dev/slne/surf/api/paper/dialog/builder/DialogTypeBuilderKt {
-	public static final fun DialogType (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/type/DialogType;
 	public static final fun dialogType (Lkotlin/jvm/functions/Function1;)Lio/papermc/paper/registry/data/dialog/type/DialogType;
+}
+
+public abstract interface annotation class dev/slne/surf/api/paper/dialog/builder/SurfDialogDsl : java/lang/annotation/Annotation {
 }
 
 public final class dev/slne/surf/api/paper/dialog/composition/DialogScope {
@@ -596,46 +594,8 @@ public final class dev/slne/surf/api/paper/dialog/composition/DslKt {
 }
 
 public final class dev/slne/surf/api/paper/dialog/pagination/PaginatedDialogKt {
-	public static final fun paginatedDialog (Lorg/bukkit/entity/Player;Ldev/slne/surf/api/paper/dialog/query/DialogQuery;Lkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function1;Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun paginatedDialog$default (Lorg/bukkit/entity/Player;Ldev/slne/surf/api/paper/dialog/query/DialogQuery;Lkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function1;Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
-public abstract interface class dev/slne/surf/api/paper/dialog/query/CursorDialogQuery {
-	public abstract fun execute (Ldev/slne/surf/api/paper/dialog/state/DialogState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class dev/slne/surf/api/paper/dialog/query/CursorResult {
-	public fun <init> (Ljava/util/List;Ljava/lang/String;Z)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Z
-	public final fun copy (Ljava/util/List;Ljava/lang/String;Z)Ldev/slne/surf/api/paper/dialog/query/CursorResult;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/paper/dialog/query/CursorResult;Ljava/util/List;Ljava/lang/String;ZILjava/lang/Object;)Ldev/slne/surf/api/paper/dialog/query/CursorResult;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHasMore ()Z
-	public final fun getItems ()Ljava/util/List;
-	public final fun getNextCursor ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/paper/dialog/query/CursorState : dev/slne/surf/api/paper/dialog/state/DialogState {
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/util/List;ILjava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()I
-	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;ILjava/lang/String;)Ldev/slne/surf/api/paper/dialog/query/CursorState;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/paper/dialog/query/CursorState;Ljava/lang/String;Ljava/util/List;ILjava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/paper/dialog/query/CursorState;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCursor ()Ljava/lang/String;
-	public final fun getHistory ()Ljava/util/List;
-	public final fun getLimit ()I
-	public final fun getSearch ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+	public static final fun paginatedDialog (Lorg/bukkit/entity/Player;Ldev/slne/surf/api/paper/dialog/query/DialogQuery;Lkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun paginatedDialog$default (Lorg/bukkit/entity/Player;Ldev/slne/surf/api/paper/dialog/query/DialogQuery;Lkotlin/jvm/functions/Function3;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/slne/surf/api/paper/dialog/query/DialogQuery {
@@ -678,46 +638,26 @@ public final class dev/slne/surf/api/paper/dialog/query/PageState : dev/slne/sur
 }
 
 public final class dev/slne/surf/api/paper/dialog/search/SearchDialogAction {
-	public fun <init> (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
-	public final fun component1 ()Lkotlin/jvm/functions/Function1;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/dialog/search/SearchDialogAction;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/paper/dialog/search/SearchDialogAction;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/paper/dialog/search/SearchDialogAction;
-	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLabel ()Lkotlin/jvm/functions/Function1;
 	public final fun getTooltip ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
 	public final fun setLabel (Lkotlin/jvm/functions/Function1;)V
 	public final fun setTooltip (Lkotlin/jvm/functions/Function1;)V
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/paper/dialog/search/SearchDialogKt {
-	public static final fun searchDialog (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLio/papermc/paper/registry/data/dialog/DialogBase$DialogAfterAction;)Lio/papermc/paper/dialog/Dialog;
-	public static synthetic fun searchDialog$default (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLio/papermc/paper/registry/data/dialog/DialogBase$DialogAfterAction;ILjava/lang/Object;)Lio/papermc/paper/dialog/Dialog;
+	public static final fun searchDialog (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLio/papermc/paper/registry/data/dialog/DialogBase$DialogAfterAction;Lnet/kyori/adventure/text/event/ClickCallback$Options;)Lio/papermc/paper/dialog/Dialog;
+	public static synthetic fun searchDialog$default (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLio/papermc/paper/registry/data/dialog/DialogBase$DialogAfterAction;Lnet/kyori/adventure/text/event/ClickCallback$Options;ILjava/lang/Object;)Lio/papermc/paper/dialog/Dialog;
 }
 
 public final class dev/slne/surf/api/paper/dialog/search/SearchInput {
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/dialog/search/SearchInput;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/paper/dialog/search/SearchInput;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/paper/dialog/search/SearchInput;
-	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInitialValue ()Ljava/lang/String;
 	public final fun getInputModifier ()Lkotlin/jvm/functions/Function1;
 	public final fun getKey ()Ljava/lang/String;
 	public final fun getLabel ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
 	public final fun setInitialValue (Ljava/lang/String;)V
 	public final fun setInputModifier (Lkotlin/jvm/functions/Function1;)V
 	public final fun setKey (Ljava/lang/String;)V
 	public final fun setLabel (Lkotlin/jvm/functions/Function1;)V
-	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/slne/surf/api/paper/dialog/state/DialogState {

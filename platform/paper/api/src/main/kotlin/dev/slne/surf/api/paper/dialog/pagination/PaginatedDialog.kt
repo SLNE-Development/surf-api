@@ -11,12 +11,25 @@ import dev.slne.surf.api.paper.dialog.query.DialogQuery
 import dev.slne.surf.api.paper.dialog.query.PageResult
 import dev.slne.surf.api.paper.dialog.query.PageState
 import dev.slne.surf.api.paper.dialog.type
-import io.papermc.paper.dialog.Dialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 
+/**
+ * Shows [player] a dialog that lists the items of [query] one page at a time.
+ *
+ * Every state change (another page, a new search) renders and shows a new dialog. The page of a
+ * given page number and search is fetched once and kept for as long as the dialog lives.
+ *
+ * @param player the player the dialog is shown to
+ * @param query fetches the page for the current [PageState]
+ * @param titleBuilder builds the title from the current state and page
+ * @param searchable whether the dialog carries a search field with search and reset buttons
+ * @param itemLabel builds the label of the button of one item
+ * @param onItemClick called with the player who pressed the button of an item; it opens whatever
+ * the item leads to, so nothing is built before a button is pressed
+ * @param scope runs the state updates the buttons trigger
+ */
 suspend fun <T> paginatedDialog(
     player: Player,
     query: DialogQuery<PageState, T>,
@@ -28,7 +41,8 @@ suspend fun <T> paginatedDialog(
         }
     },
     searchable: Boolean = false,
-    itemBuilder: (T) -> Pair<Component, Dialog>,
+    itemLabel: SurfComponentBuilder.(item: T) -> Unit,
+    onItemClick: (player: Player, item: T) -> Unit,
     scope: CoroutineScope,
 ) {
     composableDialog(
@@ -65,15 +79,15 @@ suspend fun <T> paginatedDialog(
                     columns(1)
 
                     for (item in page.items) {
-                        val (dialogTitle, dialog) = itemBuilder(item)
-
                         action(
                             actionButton {
-                                label(dialogTitle)
+                                label {
+                                    itemLabel(this, item)
+                                }
 
                                 action {
-                                    playerCallback {
-                                        player.showDialog(dialog)
+                                    playerCallback { clicker ->
+                                        onItemClick(clicker, item)
                                     }
                                 }
                             },

@@ -6,9 +6,3 @@ data class PageResult<T>(
     val totalPages: Int,
     val totalItems: Int? = null,
 )
-
-data class CursorResult<T>(
-    val items: List<T>,
-    val nextCursor: String?,
-    val hasMore: Boolean,
-)

@@ -8,13 +8,14 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody
 import io.papermc.paper.registry.data.dialog.input.DialogInput
 import net.kyori.adventure.text.Component
 
+@SurfDialogDsl
 class DialogBaseBuilder {
     var title: Component? = null
     var externalTitle: Component? = null
     var canCloseWithEscape: Boolean? = null
     var afterAction: DialogBase.DialogAfterAction? = null
-    private var body: MutableList<DialogBody>? = null
-    private var inputs: MutableList<DialogInput>? = null
+    private val bodies = ArrayList<DialogBody>()
+    private val inputs = ArrayList<DialogInput>()
 
     fun title(title: Component) {
         this.title = title
@@ -41,33 +42,11 @@ class DialogBaseBuilder {
     }
 
     fun body(block: DialogBodyBuilder.() -> Unit) {
-        val bodies = dialogBody(block)
-        if (bodies.isEmpty()) return
-
-        val body = body
-
-        if (body == null) {
-            this.body = bodies
-
-            return
-        }
-
-        body.addAll(bodies)
+        bodies.addAll(dialogBody(block))
     }
 
     fun input(block: DialogInputBuilder.() -> Unit) {
-        val inputs = dialogInput(block)
-        if (inputs.isEmpty()) return
-
-        val input = this.inputs
-
-        if (input == null) {
-            this.inputs = inputs
-
-            return
-        }
-
-        input.addAll(inputs)
+        inputs.addAll(dialogInput(block))
     }
 
     internal fun build(): DialogBase {
@@ -77,8 +56,14 @@ class DialogBaseBuilder {
         val builder = DialogBase.builder(title)
             .pause(false)
         with(builder) {
-            body?.let { body(it) }
-            inputs?.let { inputs(it) }
+            if (bodies.isNotEmpty()) {
+                body(bodies)
+            }
+
+            if (inputs.isNotEmpty()) {
+                inputs(inputs)
+            }
+
             externalTitle?.let { externalTitle(it) }
             canCloseWithEscape?.let { canCloseWithEscape(it) }
             afterAction?.let { afterAction(it) }
@@ -89,9 +74,5 @@ class DialogBaseBuilder {
 }
 
 fun dialogBase(block: DialogBaseBuilder.() -> Unit): DialogBase {
-    return DialogBaseBuilder().apply(block).build()
-}
-
-fun DialogBase(block: DialogBaseBuilder.() -> Unit): DialogBase {
     return DialogBaseBuilder().apply(block).build()
 }

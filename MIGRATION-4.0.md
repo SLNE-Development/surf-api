@@ -1643,6 +1643,57 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
 `@JvmField` constants and `@file:JvmName` facades stay where they shape the bytecode, for example
 the registry-key fields and the `UtilBukkit` facade.
 
+### Dialogs
+
+Dialog builders got a DSL marker, a single set of lowercase factories and a `searchDialog` that no
+longer runs the search on Escape. This entry covers Paper; the Minestom rows follow with the
+Minestom dialog change.
+
+**Paper**
+
+- **`@SurfDialogDsl` marks every builder.** A block nested in a dialog builder can no longer call
+  the members of an enclosing builder: `base { type { } }`, `body { input { } }` and
+  `action { label { } }` fail to compile (`can't be called in this context by implicit receiver`).
+  Move the call out of the inner block. The receiver of `dialog { }` and `noticeDialog { }` carries
+  the marker too, so `type { }` inside `base { }` no longer resolves to
+  `DialogRegistryEntry.Builder.type`.
+- **Only lowercase factories remain.** Removed: `Dialog { }`, `DialogBase { }`, `DialogBody { }`,
+  `DialogInput { }`, `DialogType { }`, `DialogAction { }` and `ActionButton { }`. Use `dialog { }`,
+  `dialogBase { }`, `dialogBody { }`, `dialogInput { }`, `dialogType { }`, `dialogAction { }` and
+  `actionButton { }`.
+- **`dialogBody { }` and `dialogInput { }` return `List`,** not `MutableList`. Copy the result with
+  `toMutableList()` to change it.
+- **The nested input builders are named like Minestom's.** `DialogInputBuilder.TextDialogInput`,
+  `BooleanDialogInput`, `NumberRangeDialogInput` and `SingleOptionDialogInput` became
+  `TextInputBuilder`, `BooleanInputBuilder`, `NumberRangeInputBuilder` and
+  `SingleOptionInputBuilder`. Blocks are unchanged; only a signature that names the type changes.
+- **`searchDialog` wires its buttons the other way round and closes with Escape by default.** The
+  search button is the confirmation's `yes` button and the cancel button its `no` button, which the
+  client runs on Escape, so Escape runs `onClose` instead of `onSearch`. `canCloseWithEscape`
+  defaults to `true` (it was `false`). `searchInput`, `searchButton` and `cancelButton` default to
+  `{ }`, and the `searchButton` and `cancelButton` blocks now start from the default label and
+  tooltip ("Suchen" and "Abbrechen"); a block that set only `tooltip` used to leave the label
+  empty. The new `callbackOptions: ClickCallback.Options` parameter sets the use count and lifetime
+  of both buttons' callbacks and defaults to unlimited uses; the callbacks used to be single-use,
+  so a dialog that was shown a second time stopped answering. Every viewer of one `Dialog` shares
+  the use count of its callbacks.
+- **`SearchDialogAction` and `SearchInput` are plain classes with internal constructors.** They are
+  only built by `searchDialog`; their constructors, `copy`, `componentN`, `equals`, `hashCode` and
+  `toString` are gone. The properties are still assignable inside the `searchButton`,
+  `cancelButton` and `searchInput` blocks.
+- **`callback` and `playerCallback` take `ClickCallback.Options`** as a first parameter that
+  defaults to the standard options (one use, twelve hours), so `callback { }` and
+  `playerCallback { }` compile unchanged. A handler passed as a plain argument, `callback(handler)`,
+  becomes `callback(callback = handler)`. `customClick` and `customPlayerClick` take the same
+  non-null `options` with that default; passing `options = null` no longer compiles, so omit
+  the argument.
+- **`paginatedDialog` takes `itemLabel` and `onItemClick` instead of `itemBuilder`.**
+  `itemBuilder = { entry -> label to dialog }` becomes `itemLabel = { entry -> text(entry.name) }`
+  and `onItemClick = { player, entry -> player.showDialog(dialog) }`. The dialog opens when the
+  button is pressed, so it is no longer built for every item of a page.
+- **The cursor types are removed:** `CursorDialogQuery`, `CursorResult` and `CursorState`. No
+  surf-api function used them.
+
 ## 21. Checklist for a downstream repository
 
 1. Replace or drop any coordinate from sections 3 and 4; the others keep working.

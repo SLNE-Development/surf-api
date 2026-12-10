@@ -19,6 +19,7 @@ import net.kyori.adventure.text.event.ClickEvent
 import org.bukkit.entity.Player
 import java.net.URL
 
+@SurfDialogDsl
 class DialogActionBuilder {
 
     private var action: DialogAction? = null
@@ -31,7 +32,7 @@ class DialogActionBuilder {
         staticAction(ClickEvent.showDialog(dialog))
     }
 
-    fun showDialog(builder: DialogRegistryEntry.Builder.() -> Unit) {
+    fun showDialog(builder: @SurfDialogDsl DialogRegistryEntry.Builder.() -> Unit) {
         showDialog(dialog(builder))
     }
 
@@ -51,13 +52,33 @@ class DialogActionBuilder {
         staticAction(ClickEvent.suggestCommand(command))
     }
 
-    fun callback(callback: ClickCallback<Audience>) {
-        staticAction(ClickEvent.callback(callback))
+    /**
+     * Runs [callback] when the button is pressed.
+     *
+     * @param options the use count and lifetime of the callback, which the viewers of one dialog
+     * share
+     */
+    fun callback(
+        options: ClickCallback.Options = ClickCallback.Options.builder().build(),
+        callback: ClickCallback<Audience>,
+    ) {
+        staticAction(ClickEvent.callback(callback, options))
     }
 
-    fun playerCallback(callback: ClickCallback<Player>) {
+    /**
+     * Runs [callback] when a player presses the button; any other audience is told that only
+     * players can use the action.
+     *
+     * @param options the use count and lifetime of the callback, which the viewers of one dialog
+     * share
+     */
+    fun playerCallback(
+        options: ClickCallback.Options = ClickCallback.Options.builder().build(),
+        callback: ClickCallback<Player>,
+    ) {
         callback(
-            ClickCallback.widen(callback, Player::class.java) { other ->
+            options = options,
+            callback = ClickCallback.widen(callback, Player::class.java) { other ->
                 other.sendText {
                     appendErrorPrefix()
                     error("Only players can use this action!")
@@ -86,13 +107,15 @@ class DialogActionBuilder {
         action = DialogAction.customClick(id, holder)
     }
 
-    fun customClick(options: ClickCallback.Options? = null, callback: DialogActionCallback) {
-        val options = options ?: ClickCallback.Options.builder().build()
+    fun customClick(
+        options: ClickCallback.Options = ClickCallback.Options.builder().build(),
+        callback: DialogActionCallback,
+    ) {
         action = DialogAction.customClick(callback, options)
     }
 
     fun customPlayerClick(
-        options: ClickCallback.Options? = null,
+        options: ClickCallback.Options = ClickCallback.Options.builder().build(),
         callback: (response: DialogResponseView, player: Player) -> Unit,
     ) {
         customClick(
@@ -115,10 +138,6 @@ class DialogActionBuilder {
 
         return action
     }
-}
-
-fun DialogAction(block: DialogActionBuilder.() -> Unit): DialogAction {
-    return DialogActionBuilder().apply(block).build()
 }
 
 fun dialogAction(block: DialogActionBuilder.() -> Unit): DialogAction {

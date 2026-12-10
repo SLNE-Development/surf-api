@@ -3,7 +3,7 @@
 ## `paginatedDialog` — Paper only
 
 `platform/paper/api/src/main/kotlin/dev/slne/surf/api/paper/dialog/pagination/PaginatedDialog.kt`.
-There is no Minestom counterpart, and no cursor-based variant anywhere.
+There is no Minestom counterpart, and no cursor-based variant.
 
 ```kotlin
 suspend fun <T> paginatedDialog(
@@ -14,7 +14,8 @@ suspend fun <T> paginatedDialog(
         else text("Seite ${result.page} von ${result.totalPages}")
     },
     searchable: Boolean = false,
-    itemBuilder: (T) -> Pair<Component, Dialog>,
+    itemLabel: SurfComponentBuilder.(item: T) -> Unit,
+    onItemClick: (player: Player, item: T) -> Unit,
     scope: CoroutineScope,
 )
 ```
@@ -28,7 +29,10 @@ Internally it is a `composableDialog(player, PageState(), scope) { … }` whose 
 3. builds `base { title { titleBuilder(this, state, page) } }`, adding a `text("search")` input
    seeded with `state.search ?: ""` when `searchable`,
 4. builds `type { multiAction { columns(1) … } }`: one button per item from
-   `itemBuilder(item)` → `(label, dialog)`, whose action is `playerCallback { player.showDialog(dialog) }`.
+   `itemLabel` (the button label), whose action is
+   `playerCallback { clicker -> onItemClick(clicker, item) }`.
+   The caller opens whatever the item leads to inside `onItemClick`, so nothing is built before a
+   button is pressed.
 
 Navigation buttons, all German and not configurable:
 
@@ -60,7 +64,8 @@ class EntryBrowser(private val scope: CoroutineScope) {
                 player = player,
                 query = EntryQuery,
                 searchable = true,
-                itemBuilder = { entry -> buildText { text(entry.name) } to entry.dialog },
+                itemLabel = { entry -> text(entry.name) },
+                onItemClick = { clicker, entry -> clicker.showDialog(entry.dialog) },
                 scope = scope,
             )
         }
@@ -85,15 +90,17 @@ fun searchDialog(
     body: DialogBodyBuilder.() -> Unit = { },
     searchButton: SearchDialogAction.() -> Unit = { /* "Suchen" + tooltip */ },
     cancelButton: SearchDialogAction.() -> Unit = { /* "Abbrechen" + tooltip */ },
-    searchInput: SearchInput.() -> Unit,
-    canCloseWithEscape: Boolean = false,
+    searchInput: SearchInput.() -> Unit = {},
+    canCloseWithEscape: Boolean = true,   // Minestom: false until its rewrite
     afterAction: /* platform */ = …AfterAction.NONE,
+    callbackOptions: /* platform */ = /* Paper: unlimited uses */,   // Paper only for now
 ): Dialog
 ```
 
 `SearchDialogAction(label, tooltip)` holds two `SurfComponentBuilder` blocks. `SearchInput` holds
 `key = "search"`, `label = { text("Suche") }`, `initialValue = ""` and an `inputModifier` applied
-last.
+last. On Paper both are classes with internal constructors, so only `searchDialog` creates them; the
+properties are assigned inside the `searchButton`, `cancelButton` and `searchInput` blocks.
 
 Differences:
 
@@ -101,13 +108,19 @@ Differences:
 | --- | --- | --- |
 | `Player` | `org.bukkit.entity.Player` | `net.minestom.server.entity.Player` |
 | `afterAction` type | `DialogBase.DialogAfterAction` | `net.minestom.server.dialog.DialogAfterAction` |
-| `SearchInput.inputModifier` | `DialogInputBuilder.TextDialogInput.() -> Unit` | `DialogInputBuilder.TextInputBuilder.() -> Unit` |
+| `SearchInput.inputModifier` | `DialogInputBuilder.TextInputBuilder.() -> Unit` | `DialogInputBuilder.TextInputBuilder.() -> Unit` |
 | Closes the dialog with | `player.clearDialogs(false)` (`@NmsUseWithCaution`, hence the file-level `@file:OptIn`) | `player.closeDialog()` |
-| Structure | `input { }` nested inside `body { }`, `type { }` nested inside `base { }` — resolves through the outer receiver, but misleading | flat: `base { … }` then `type { … }` |
+| Structure | flat: `base { … }` then `type { … }` | flat: `base { … }` then `type { … }` |
+| `callbackOptions` | `ClickCallback.Options`, default unlimited uses and the standard lifetime | none yet; callbacks are one use, twelve hours |
 
-Both wire the buttons the same, surprising way: the **search** button is the confirmation's `no`
-and the **cancel** button is its `yes`. Keep that in mind when changing either file — swapping them
-changes which button the client renders where.
+Paper wires the **search** button to the confirmation's `yes` and the **cancel** button to its
+`no`. The client runs `no` when the player dismisses the dialog with Escape, so Escape runs
+`onClose`.
+Minestom still wires them the other way round, so there Escape runs `onSearch`.
+
+Every viewer of one returned `Dialog` shares the use count and lifetime of its callbacks. The Paper
+default (unlimited uses) lets a cached or re-shown dialog keep working; pass `callbackOptions` with
+limited uses only for a dialog built per viewer.
 
 Both close the dialog before invoking the callback, so `onSearch`/`onClose` are free to open another
 dialog or an inventory straight away (the Minestom file documents this explicitly). Both read the

@@ -8,6 +8,7 @@ import io.papermc.paper.registry.data.dialog.action.DialogAction
 import net.kyori.adventure.text.Component
 import org.jetbrains.annotations.Range
 
+@SurfDialogDsl
 class DialogActionButtonBuilder {
     var label: Component? = null
     var tooltip: Component? = null
@@ -39,7 +40,7 @@ class DialogActionButtonBuilder {
     }
 
     fun action(block: DialogActionBuilder.() -> Unit) {
-        action(DialogAction(block))
+        action(dialogAction(block))
     }
 
     internal fun build(): ActionButton {
@@ -55,10 +56,6 @@ class DialogActionButtonBuilder {
 
         return builder.build()
     }
-}
-
-fun ActionButton(block: DialogActionButtonBuilder.() -> Unit): ActionButton {
-    return DialogActionButtonBuilder().apply(block).build()
 }
 
 fun actionButton(block: DialogActionButtonBuilder.() -> Unit): ActionButton {

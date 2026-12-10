@@ -3,12 +3,13 @@
 package dev.slne.surf.api.paper.dialog
 
 import dev.slne.surf.api.messages.builder.SurfComponentBuilder
+import dev.slne.surf.api.paper.dialog.builder.SurfDialogDsl
 import io.papermc.paper.dialog.Dialog
 import io.papermc.paper.registry.data.dialog.DialogRegistryEntry
 import net.kyori.adventure.text.Component
 import org.jetbrains.annotations.Range
 
-fun noticeDialog(builder: DialogRegistryEntry.Builder.() -> Unit): Dialog {
+fun noticeDialog(builder: @SurfDialogDsl DialogRegistryEntry.Builder.() -> Unit): Dialog {
     return dialog {
         builder()
         type { notice() }

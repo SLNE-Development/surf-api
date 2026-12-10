@@ -11,6 +11,7 @@ import io.papermc.paper.registry.data.dialog.type.DialogType
 import io.papermc.paper.registry.set.RegistrySet
 import org.jetbrains.annotations.Range
 
+@SurfDialogDsl
 class DialogTypeBuilder {
 
     private var type: DialogType? = null
@@ -24,7 +25,7 @@ class DialogTypeBuilder {
     }
 
     fun notice(block: DialogActionButtonBuilder.() -> Unit) {
-        type = DialogType.notice(ActionButton(block))
+        type = DialogType.notice(actionButton(block))
     }
 
     fun dialogList(vararg keys: TypedKey<Dialog>, block: DialogListTypeBuilder.() -> Unit = {}) {
@@ -88,6 +89,7 @@ class DialogTypeBuilder {
         return type
     }
 
+    @SurfDialogDsl
     class DialogListTypeBuilder {
         var exitAction: ActionButton? = null
         var columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int? = null
@@ -99,7 +101,7 @@ class DialogTypeBuilder {
         }
 
         fun exitAction(block: DialogActionButtonBuilder.() -> Unit) {
-            exitAction = ActionButton(block)
+            exitAction = actionButton(block)
         }
 
         fun columns(columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int) {
@@ -148,6 +150,7 @@ class DialogTypeBuilder {
         }
     }
 
+    @SurfDialogDsl
     class DialogConfirmationTypeBuilder {
         var yes: ActionButton? = null
         var no: ActionButton? = null
@@ -157,7 +160,7 @@ class DialogTypeBuilder {
         }
 
         fun yes(block: DialogActionButtonBuilder.() -> Unit) {
-            yes = ActionButton(block)
+            yes = actionButton(block)
         }
 
         fun no(no: ActionButton) {
@@ -165,7 +168,7 @@ class DialogTypeBuilder {
         }
 
         fun no(block: DialogActionButtonBuilder.() -> Unit) {
-            no = ActionButton(block)
+            no = actionButton(block)
         }
 
         internal fun build(): DialogType {
@@ -178,6 +181,7 @@ class DialogTypeBuilder {
         }
     }
 
+    @SurfDialogDsl
     class DialogMultiActionTypeBuilder {
         private val actions = mutableListOf<ActionButton>()
         var exitAction: ActionButton? = null
@@ -188,7 +192,7 @@ class DialogTypeBuilder {
         }
 
         fun action(block: DialogActionButtonBuilder.() -> Unit) {
-            actions.add(ActionButton(block))
+            actions.add(actionButton(block))
         }
 
         fun exitAction(exitAction: ActionButton) {
@@ -196,7 +200,7 @@ class DialogTypeBuilder {
         }
 
         fun exitAction(block: DialogActionButtonBuilder.() -> Unit) {
-            exitAction = ActionButton(block)
+            exitAction = actionButton(block)
         }
 
         fun columns(columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int) {
@@ -214,6 +218,7 @@ class DialogTypeBuilder {
         }
     }
 
+    @SurfDialogDsl
     class ServerLinksTypeBuilder {
         var exitAction: ActionButton? = null
         var columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int = 2
@@ -224,7 +229,7 @@ class DialogTypeBuilder {
         }
 
         fun exitAction(block: DialogActionButtonBuilder.() -> Unit) {
-            exitAction = ActionButton(block)
+            exitAction = actionButton(block)
         }
 
         fun columns(columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int) {
@@ -239,10 +244,6 @@ class DialogTypeBuilder {
             return DialogType.serverLinks(exitAction, columns, buttonWidth)
         }
     }
-}
-
-fun DialogType(block: DialogTypeBuilder.() -> Unit): DialogType {
-    return DialogTypeBuilder().apply(block).build()
 }
 
 fun dialogType(block: DialogTypeBuilder.() -> Unit): DialogType {

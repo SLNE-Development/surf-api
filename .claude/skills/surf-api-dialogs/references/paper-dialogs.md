@@ -5,28 +5,31 @@
 
 | File | Holds |
 | --- | --- |
-| `DialogBuilder.kt` | `dialog { }`, `Dialog { }`, `DialogRegistryEntry.Builder.base { }`, `.type { }`, `Player.clearDialogs(…)` |
+| `DialogBuilder.kt` | `dialog { }`, `DialogRegistryEntry.Builder.base { }`, `.type { }`, `Player.clearDialogs(…)` |
 | `CommonDialogs.kt` | `noticeDialog { }`, `noticeDialog(title, notice, width)`, `noticeDialogWithBuilder(title, width) { }` |
-| `builder/DialogBaseBuilder.kt` | `DialogBaseBuilder`, `dialogBase { }`, `DialogBase { }` |
-| `builder/DialogBodyBuilder.kt` | `DialogBodyBuilder` + `PlainDialogMessageBuilder`, `ItemDialogMessageBuilder`; `dialogBody { }`, `DialogBody { }` |
-| `builder/DialogInputBuilder.kt` | `DialogInputBuilder` + four nested input builders; `dialogInput { }`, `DialogInput { }` |
-| `builder/DialogTypeBuilder.kt` | `DialogTypeBuilder` + four nested type builders; `dialogType { }`, `DialogType { }` |
-| `builder/DialogActionBuilder.kt` | `DialogActionBuilder`; `dialogAction { }`, `DialogAction { }` |
-| `builder/DialogActionButtonBuilder.kt` | `DialogActionButtonBuilder`; `actionButton { }`, `ActionButton { }` |
+| `builder/DialogBaseBuilder.kt` | `DialogBaseBuilder`, `dialogBase { }` |
+| `builder/DialogBodyBuilder.kt` | `DialogBodyBuilder` + `PlainDialogMessageBuilder`, `ItemDialogMessageBuilder`; `dialogBody { }` |
+| `builder/DialogInputBuilder.kt` | `DialogInputBuilder` + four nested input builders; `dialogInput { }` |
+| `builder/DialogTypeBuilder.kt` | `DialogTypeBuilder` + four nested type builders; `dialogType { }` |
+| `builder/DialogActionBuilder.kt` | `DialogActionBuilder`; `dialogAction { }` |
+| `builder/DialogActionButtonBuilder.kt` | `DialogActionButtonBuilder`; `actionButton { }` |
 | `composition/DialogScope.kt`, `composition/DialogStore.kt`, `composition/dsl.kt` | the re-rendering state model |
 | `state/DialogState.kt` | `interface DialogState` — an empty marker |
-| `query/queries.kt`, `query/results.kt`, `query/states.kt` | `DialogQuery`, `CursorDialogQuery`, `PageResult`, `CursorResult`, `PageState`, `CursorState` |
+| `query/queries.kt`, `query/results.kt`, `query/states.kt` | `DialogQuery`, `PageResult`, `PageState` |
 | `pagination/PaginatedDialog.kt` | `paginatedDialog(…)` |
 | `search/SearchDialog.kt` | `searchDialog(…)`, `SearchDialogAction`, `SearchInput` |
 
-Every builder exposes two top-level factories with the same body — a lowercase one (`dialogBase`)
-and a capitalised one (`DialogBase`). Both exist on Paper; Minestom only kept the lowercase forms.
+Every builder has one lowercase top-level factory (`dialogBase`, `dialogBody`, `dialogInput`,
+`dialogType`, `dialogAction`, `actionButton`); the capitalised twins that shared the names of
+Paper's own types are gone. `dialogBody` and `dialogInput` return a read-only `List`. Every builder
+class, nested ones included, carries `@SurfDialogDsl` (`builder/SurfDialogDsl.kt`), a `@DslMarker`.
+The receiver of `dialog { }` and `noticeDialog { }` is marked too, so a block nested in a builder
+cannot call the members of an enclosing one: `type { }` inside `base { }` does not compile.
 
 ## Entry points
 
 ```kotlin
-fun dialog(builder: DialogRegistryEntry.Builder.() -> Unit): Dialog = Dialog.create { it.empty().apply(builder) }
-fun Dialog(builder: DialogRegistryEntry.Builder.() -> Unit): Dialog   // identical
+fun dialog(builder: @SurfDialogDsl DialogRegistryEntry.Builder.() -> Unit): Dialog
 
 fun DialogRegistryEntry.Builder.base(block: DialogBaseBuilder.() -> Unit)
 fun DialogRegistryEntry.Builder.type(block: DialogTypeBuilder.() -> Unit)
@@ -71,13 +74,13 @@ required.
 
 | Function | Nested builder | Required | Optional fields |
 | --- | --- | --- | --- |
-| `text(key) { }` | `TextDialogInput` | `label` | `width`, `labelVisible`, `initial`, `maxLength`, `multiline(MultilineOptions)` / `multiline(maxLines, height)` |
+| `text(key) { }` | `TextInputBuilder` | `label` | `width`, `labelVisible`, `initial`, `maxLength`, `multiline(MultilineOptions)` / `multiline(maxLines, height)` |
 | `simpleText(key, label)` / `simpleText(key) { }` | – | – | – |
-| `boolean(key) { }` | `BooleanDialogInput` | `label` | `initial`, `onTrue`, `onFalse` |
+| `boolean(key) { }` | `BooleanInputBuilder` | `label` | `initial`, `onTrue`, `onFalse` |
 | `simpleBoolean(key, label, defaultValue)` / `simpleBoolean(key, defaultValue) { }` | – | – | – |
-| `numberRange(key, range) { }` | `NumberRangeDialogInput` | `label` | `initial`, `width`, `labelFormat`, `step` |
+| `numberRange(key, range) { }` | `NumberRangeInputBuilder` | `label` | `initial`, `width`, `labelFormat`, `step` |
 | `simpleNumberRange(key, range, label)` / `simpleNumberRange(key, range) { }` | – | – | – |
-| `singleOption(key) { }` | `SingleOptionDialogInput` | `label` | `width`, `labelVisible`; `option(OptionEntry)`, `option(key, label, selected = false)`, `option(key, selected = false) { }` |
+| `singleOption(key) { }` | `SingleOptionInputBuilder` | `label` | `width`, `labelVisible`; `option(OptionEntry)`, `option(key, label, selected = false)`, `option(key, selected = false) { }` |
 | `addInput(input: DialogInput)` | – | – | – |
 
 `numberRange`/`simpleNumberRange` are generic over `N : Number, N : Comparable<N>` and convert the
@@ -117,8 +120,8 @@ Every function assigns the single `action` field; the last call wins. `build()` 
 | `staticAction(clickEvent: ClickEvent<*>)` | `DialogAction.staticAction` |
 | `showDialog(dialog: DialogLike)` / `showDialog { }` | `ClickEvent.showDialog` |
 | `copyToClipboard(text)`, `openUrl(String)`, `openUrl(URL)`, `suggestCommand(command)` | the matching `ClickEvent` |
-| `callback(callback: ClickCallback<Audience>)` | `ClickEvent.callback` |
-| `playerCallback(callback: ClickCallback<Player>)` | `ClickCallback.widen(…, Player::class.java)`; a non-player audience gets *"Only players can use this action!"* |
+| `callback(options: ClickCallback.Options = default) { }` | `ClickEvent.callback(callback, options)`; the default is one use and twelve hours |
+| `playerCallback(options: ClickCallback.Options = default) { }` | `ClickCallback.widen(…, Player::class.java)` with the same options; a non-player audience gets *"Only players can use this action!"* |
 | `commandTemplate(template)` | `DialogAction.commandTemplate` |
 | `customClick(id: Key, additions: BinaryTagHolder? = null)` | `DialogAction.customClick` |
 | `customClick(id: Key) { /* CompoundBinaryTag.Builder */ }` | serialises the tag with `TagStringIO` |
@@ -162,15 +165,11 @@ that does not change will never recompute. `DialogState` itself is an empty mark
 
 ```kotlin
 fun interface DialogQuery<S : DialogState, T>       { suspend fun execute(state: S): PageResult<T> }
-fun interface CursorDialogQuery<S : DialogState, T> { suspend fun execute(state: S): CursorResult<T> }
 
 data class PageResult<T>(val items: List<T>, val page: Int, val totalPages: Int, val totalItems: Int? = null)
-data class CursorResult<T>(val items: List<T>, val nextCursor: String?, val hasMore: Boolean)
 
 data class PageState(val page: Int = 1, val limit: Int = 10, val search: String? = null) : DialogState
-data class CursorState(val cursor: String? = null, val history: List<String?> = emptyList(), val limit: Int = 10, val search: String? = null) : DialogState
 ```
 
-`PageState` validates in its `init` block: `page >= 1` and `limit > 0`. `CursorState` validates
-nothing. The three cursor types have no caller in the repository — only the page types are used, by
-`paginatedDialog`.
+`PageState` validates in its `init` block: `page >= 1` and `limit > 0`. `paginatedDialog` is the
+only user of these types; there is no cursor-based variant.

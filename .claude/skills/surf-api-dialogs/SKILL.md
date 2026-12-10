@@ -24,11 +24,11 @@ callback model. Never describe or write a "unified" dialog API.
 
 | Concept | Paper | Minestom |
 | --- | --- | --- |
-| `dialog { }` entry point | yes, plus a capitalised `Dialog { }` alias | yes, only lowercase |
+| `dialog { }` entry point | yes, only lowercase | yes, only lowercase |
 | `base { }` / `type { }` | extensions on `DialogRegistryEntry.Builder` | extensions on `DialogEntryBuilder`, both required |
 | notice / confirmation / multiAction / dialogList / serverLinks | all five | all five |
 | `dialogList` from registry keys (`TypedKey<Dialog>`) | yes, resolved through `RegistryAccess` | no — direct dialog instances only (`HolderSet.direct`) |
-| Standalone `DialogType { }` / `dialogType { }` | yes | no — a type needs the metadata, so it only exists inside `type { }` |
+| Standalone `dialogType { }` | yes | no — a type needs the metadata, so it only exists inside `type { }` |
 | Server-side button callback | Adventure `ClickCallback` / Paper `DialogActionCallback` via `ClickEvent.callback` | own `DialogCallbacks` registry keyed under `surf_dialog_callback` |
 | Callback lifetime/use limits | `ClickCallback.Options` | `DialogCallbackOptions(uses, lifetime)` — 1 use, 12 h by default |
 | `DialogCallbackContext` | no | yes (`player`, raw `payload`) |
@@ -36,7 +36,6 @@ callback model. Never describe or write a "unified" dialog API.
 | Closing a dialog from code | `Player.clearDialogs(showEmptyDialogBefore)`, `@NmsUseWithCaution` | `player.closeDialog()` (plain Minestom API) |
 | `DialogScope`, `DialogStore`, `DialogState`, `composableDialog`, `remember` | yes | **no** |
 | `DialogQuery`, `PageResult`, `PageState`, `paginatedDialog` | yes | **no** |
-| `CursorDialogQuery`, `CursorResult`, `CursorState` | declared, **no caller anywhere in the repository** | no |
 | `searchDialog` | yes | yes, same parameter list, different types |
 | `DialogEntryBuilder` | no (Paper's own registry builder fills that role) | yes |
 
@@ -101,6 +100,10 @@ dialog {
 `info`, `success`, `error`, `text`, `spacer` come from the messages layer, not from here; see the
 messages skill.
 
+On Paper every builder, and the receiver of `dialog { }` and `noticeDialog { }`, carries
+`@SurfDialogDsl`. A nested block cannot call the members of an enclosing builder, so `type { }`
+stands beside `base { }`, never inside it, and `input { }` beside `body { }`.
+
 ## Bodies and inputs
 
 Both platforms build bodies with `body { }` → `DialogBodyBuilder` (`plain { }`, `plainMessage(…)`,
@@ -143,9 +146,10 @@ mistyped key.
 Pagination exists on **Paper only**: `composableDialog` + `DialogStore` re-render a dialog when the
 state changes, `DialogQuery<PageState, T>` fetches a page, and `paginatedDialog(…)` assembles a
 `multiAction` dialog with item buttons and Zurück/Weiter/Suchen buttons. `searchDialog` exists on
-both, as a confirmation dialog whose two buttons mean "search" and "cancel" — note that the search
-button is wired to `no` and the cancel button to `yes` on both platforms. Both carry hard-coded
-German default labels. See `references/pagination-and-search.md`.
+both, as a confirmation dialog whose two buttons mean "search" and "cancel". On Paper the search
+button is `yes` and the cancel button `no`, which the client runs on Escape; Minestom still wires
+them the other way round. Both carry hard-coded German default labels. See
+`references/pagination-and-search.md`.
 
 ## Not in this skill
 
@@ -159,13 +163,8 @@ side.
 
 ## Known rough edges
 
-- Paper `search/SearchDialog.kt` nests `input { }` inside `body { }` and `type { }` inside
-  `base { }`. It compiles only because Kotlin falls back to the outer receiver. Do not copy that
-  nesting; Minestom's `search/SearchDialog.kt` has the same function written flat and correct.
 - `DialogStore.mounted` is never set to `false`, and `remember`'s cache is never invalidated, so a
   `remember` key that stays equal across state changes will serve a stale value forever.
-- `CursorDialogQuery` / `CursorResult` / `CursorState` are declared and unused — no cursor-paginated
-  dialog helper exists.
 
 ## References
 

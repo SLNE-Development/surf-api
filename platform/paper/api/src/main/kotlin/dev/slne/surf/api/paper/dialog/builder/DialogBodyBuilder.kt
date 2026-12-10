@@ -10,8 +10,9 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.ItemType
 import org.jetbrains.annotations.Range
 
+@SurfDialogDsl
 class DialogBodyBuilder {
-    private val bodies = mutableListOf<DialogBody>()
+    private val bodies = ArrayList<DialogBody>()
 
     fun plain(block: PlainDialogMessageBuilder.() -> Unit) {
         val builder = PlainDialogMessageBuilder().apply(block)
@@ -47,8 +48,9 @@ class DialogBodyBuilder {
         bodies.add(builder.build())
     }
 
-    internal fun build(): MutableList<DialogBody> = bodies
+    internal fun build(): List<DialogBody> = bodies
 
+    @SurfDialogDsl
     class PlainDialogMessageBuilder {
         var message: Component? = null
         var width: @Range(from = 1, to = 1024) Int? = null
@@ -78,6 +80,7 @@ class DialogBodyBuilder {
         }
     }
 
+    @SurfDialogDsl
     class ItemDialogMessageBuilder {
         var item: ItemStack? = null
         var description: PlainMessageDialogBody? = null
@@ -152,10 +155,6 @@ class DialogBodyBuilder {
     }
 }
 
-fun DialogBody(block: DialogBodyBuilder.() -> Unit): MutableList<DialogBody> {
-    return DialogBodyBuilder().apply(block).build()
-}
-
-fun dialogBody(block: DialogBodyBuilder.() -> Unit): MutableList<DialogBody> {
+fun dialogBody(block: DialogBodyBuilder.() -> Unit): List<DialogBody> {
     return DialogBodyBuilder().apply(block).build()
 }

@@ -9,11 +9,12 @@ import io.papermc.paper.registry.data.dialog.input.TextDialogInput.MultilineOpti
 import net.kyori.adventure.text.Component
 import org.jetbrains.annotations.Range
 
+@SurfDialogDsl
 class DialogInputBuilder {
     private val inputs = mutableListOf<DialogInput>()
 
-    fun text(key: String, block: TextDialogInput.() -> Unit): DialogInput {
-        val input = TextDialogInput(key).apply(block).build()
+    fun text(key: String, block: TextInputBuilder.() -> Unit): DialogInput {
+        val input = TextInputBuilder(key).apply(block).build()
         inputs.add(input)
 
         return input
@@ -28,8 +29,8 @@ class DialogInputBuilder {
         simpleText(key, SurfComponentBuilder(block))
     }
 
-    fun boolean(key: String, block: BooleanDialogInput.() -> Unit): DialogInput {
-        val input = BooleanDialogInput(key).apply(block).build()
+    fun boolean(key: String, block: BooleanInputBuilder.() -> Unit): DialogInput {
+        val input = BooleanInputBuilder(key).apply(block).build()
         inputs.add(input)
 
         return input
@@ -56,9 +57,9 @@ class DialogInputBuilder {
     fun <N> numberRange(
         key: String,
         range: ClosedRange<N>,
-        block: NumberRangeDialogInput.() -> Unit,
+        block: NumberRangeInputBuilder.() -> Unit,
     ): DialogInput where N : Number, N : Comparable<N> {
-        val input = NumberRangeDialogInput(
+        val input = NumberRangeInputBuilder(
             key,
             range.start.toFloat(),
             range.endInclusive.toFloat(),
@@ -94,9 +95,9 @@ class DialogInputBuilder {
 
     fun singleOption(
         key: String,
-        block: SingleOptionDialogInput.() -> Unit,
+        block: SingleOptionInputBuilder.() -> Unit,
     ): DialogInput {
-        val input = SingleOptionDialogInput(key).apply(block).build()
+        val input = SingleOptionInputBuilder(key).apply(block).build()
         inputs.add(input)
 
         return input
@@ -106,11 +107,10 @@ class DialogInputBuilder {
         inputs.add(input)
     }
 
-    internal fun build(): MutableList<DialogInput> {
-        return inputs
-    }
+    internal fun build(): List<DialogInput> = inputs
 
-    class TextDialogInput(private val key: String) {
+    @SurfDialogDsl
+    class TextInputBuilder(private val key: String) {
         var label: Component? = null
         var width: @Range(from = 1, to = 1024) Int? = null
         var labelVisible: Boolean? = null
@@ -170,7 +170,8 @@ class DialogInputBuilder {
         }
     }
 
-    class BooleanDialogInput(private val key: String) {
+    @SurfDialogDsl
+    class BooleanInputBuilder(private val key: String) {
         var label: Component? = null
         var initial: Boolean? = null
         var onTrue: String? = null
@@ -211,7 +212,8 @@ class DialogInputBuilder {
         }
     }
 
-    class NumberRangeDialogInput(
+    @SurfDialogDsl
+    class NumberRangeInputBuilder(
         private val key: String,
         private val start: Float,
         private val end: Float,
@@ -267,7 +269,8 @@ class DialogInputBuilder {
         }
     }
 
-    class SingleOptionDialogInput(private val key: String) {
+    @SurfDialogDsl
+    class SingleOptionInputBuilder(private val key: String) {
         var label: Component? = null
         val entries = mutableListOf<OptionEntry>()
         var width: @Range(from = 1, to = 1024) Int? = null
@@ -316,10 +319,6 @@ class DialogInputBuilder {
     }
 }
 
-fun DialogInput(block: DialogInputBuilder.() -> Unit): MutableList<DialogInput> {
-    return DialogInputBuilder().apply(block).build()
-}
-
-fun dialogInput(block: DialogInputBuilder.() -> Unit): MutableList<DialogInput> {
+fun dialogInput(block: DialogInputBuilder.() -> Unit): List<DialogInput> {
     return DialogInputBuilder().apply(block).build()
 }

@@ -4,7 +4,6 @@ package dev.slne.surf.surfapi.bukkit.test.command.dialog.subcommands
 
 import dev.jorel.commandapi.CommandAPICommand
 import dev.jorel.commandapi.kotlindsl.subcommand
-import dev.slne.surf.api.messages.adventure.buildText
 import dev.slne.surf.api.paper.command.executors.playerExecutorSuspend
 import dev.slne.surf.api.paper.dialog.base
 import dev.slne.surf.api.paper.dialog.builder.actionButton
@@ -123,11 +122,8 @@ fun CommandAPICommand.paginationDialogTestCommand(pluginScope: CoroutineScope): 
                 player = player,
                 query = PaginatedDialogTest.PaginatedEntryQuery,
                 searchable = true,
-                itemBuilder = { entry ->
-                    buildText {
-                        text(entry.name)
-                    } to entry.dialog
-                },
+                itemLabel = { entry -> text(entry.name) },
+                onItemClick = { clicker, entry -> clicker.showDialog(entry.dialog) },
                 scope = pluginScope,
             )
         }
