@@ -134,8 +134,7 @@ class DialogBuilderTest {
         assertEquals(200, list.buttonWidth())
         assertEquals(Component.text("Back"), list.exitAction()?.label())
 
-        val dialogs = assertIs<HolderSet.Direct<Dialog>>(list.dialogs())
-        assertEquals(listOf(first, second), dialogs.values())
+        assertEquals(HolderSet.direct<Dialog>(listOf(first, second)), list.dialogs())
     }
 
     @Test
@@ -148,8 +147,7 @@ class DialogBuilderTest {
         }
 
         val list = assertIs<Dialog.DialogList>(dialog)
-        val dialogs = assertIs<HolderSet.Direct<Dialog>>(list.dialogs())
-        assertEquals(listOf(entry), dialogs.values())
+        assertEquals(HolderSet.direct<Dialog>(listOf(entry)), list.dialogs())
     }
 
     @Test

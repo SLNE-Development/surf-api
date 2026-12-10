@@ -150,7 +150,7 @@ class DialogTypeBuilder {
 
         internal fun build(metadata: DialogMetadata): Dialog = Dialog.DialogList(
             metadata,
-            HolderSet.Direct(dialogs.toList()),
+            HolderSet.direct(dialogs),
             exitAction,
             columns,
             buttonWidth
