@@ -132,7 +132,11 @@ Inside a command, use `idOrFail()`: a profile without an id fails the command th
   `CustomArgumentInfo(sender: CommandSource, previousArgs, input, currentInput: B)` record (note:
   **a different field layout from Paper's and from Minestom's**), a
   `SuspendArgumentSuggestions` inner class for suspending suggestions, and
-  `stringCollectionSuspend(…)` to adapt one.
+  `stringCollectionSuspend(…)` to adapt one. Both start a coroutine per request in the argument's
+  `scope`. The internal `SuggestionRequests` registry keeps one pending request per command
+  source: a request for a different input cancels the source's earlier futures, and the
+  `SuggestionDisconnectListener` in `surf-api-velocity-impl` cancels them when the player
+  disconnects. Cancelling a future cancels its coroutine, so a provider must stay cancellable.
 - `executors/SuspendCommandExecutors.kt`: `anyExecutorSuspend`, `playerExecutorSuspend`,
   `consoleExecutorSuspend` on `VelocityExecutable<*>`, each taking
   `scope: CoroutineScope = defaultScope`. There is no plugin-scope extraction here: `defaultScope`

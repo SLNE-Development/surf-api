@@ -13,6 +13,7 @@ import dev.jorel.commandapi.arguments.ArgumentSuggestions
 import dev.jorel.commandapi.arguments.CommandAPIArgumentType
 import dev.jorel.commandapi.executors.CommandArguments
 import kotlinx.coroutines.*
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.future.future
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import java.util.concurrent.CompletableFuture
@@ -47,6 +48,13 @@ abstract class SuspendCustomArgument<T, B>(
         return primitiveType.rawType as Class<Deferred<T>>
     }
 
+    /**
+     * Suggests asynchronously from a suspending [suggest] function.
+     *
+     * Every request runs as a coroutine in [scope]. A source that sends a newer tab-complete
+     * request, or disconnects, cancels its pending requests: see [SuggestionRequests]. Cancelling
+     * the returned future cancels the coroutine, so [suggest] must stay cancellable.
+     */
     protected abstract inner class SuspendArgumentSuggestions : ArgumentSuggestions<CommandSource> {
         @Throws(CommandSyntaxException::class)
         abstract suspend fun CoroutineScope.suggest(
@@ -58,7 +66,7 @@ abstract class SuspendCustomArgument<T, B>(
             info: SuggestionInfo<CommandSource>,
             builder: SuggestionsBuilder,
         ): CompletableFuture<Suggestions> {
-            return scope.future {
+            return launchSuggestions(this, info, builder) {
                 suggest(info, builder)
                 builder.build()
             }
@@ -108,12 +116,39 @@ abstract class SuspendCustomArgument<T, B>(
 
     override fun getArgumentType(): CommandAPIArgumentType = base.argumentType
 
+    /**
+     * Adapts [suggestions] to [ArgumentSuggestions]. The requests are bounded and cancelled like
+     * those of [SuspendArgumentSuggestions].
+     */
     protected fun stringCollectionSuspend(
         suggestions: suspend CoroutineScope.(SuggestionInfo<CommandSource>) -> Collection<String>,
     ): ArgumentSuggestions<CommandSource> {
-        return ArgumentSuggestions.stringCollectionAsync {
-            scope.future { suggestions(it) }
+        return object : ArgumentSuggestions<CommandSource> {
+            override fun suggest(
+                info: SuggestionInfo<CommandSource>,
+                builder: SuggestionsBuilder,
+            ): CompletableFuture<Suggestions> {
+                return launchSuggestions(this, info, builder) {
+                    val stringSuggestions = ArgumentSuggestions.strings<CommandSource>(
+                        suggestions(info),
+                    )
+
+                    stringSuggestions.suggest(info, builder).await()
+                }
+            }
         }
+    }
+
+    private fun launchSuggestions(
+        owner: Any,
+        info: SuggestionInfo<CommandSource>,
+        builder: SuggestionsBuilder,
+        block: suspend CoroutineScope.() -> Suggestions,
+    ): CompletableFuture<Suggestions> {
+        val future = scope.future(block = block)
+        SuggestionRequests.track(info.sender(), builder.input, owner, future)
+
+        return future
     }
 
     @JvmRecord

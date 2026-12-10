@@ -1035,6 +1035,10 @@ Velocity and Minestom, the suspending executors, and Velocity's `SuspendCustomAr
 a shared surf-api scope that belongs to no plugin. To run them in the plugin's scope, pass the
 injected `CoroutineScope` as their `scope` argument.
 
+Velocity's `SuspendCustomArgument` cancels the pending suggestion coroutine of a source when the
+source sends a newer tab-complete request, and when the player disconnects. A provider that must not
+be cut short has to shield its work with `NonCancellable`.
+
 Uncaught failures in a plugin's scope are logged by the commons-logging logger `surf-coroutines`
 with the message `Unhandled exception in a coroutine of '<plugin>'`, and the scope's
 `CoroutineName` is `surf-<plugin>`. On Minestom, `<plugin>` is the plugin id. Minestom's 3.x scope
