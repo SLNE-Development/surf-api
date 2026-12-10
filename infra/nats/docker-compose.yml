@@ -6,11 +6,11 @@ services:
       - "4222:4222" # client
       - "8222:8222" # monitoring
 
-  # Database of surf-nats-test-microservice; matches the defaults of database.yml.
+  # Database of surf-nats-test-microservice. MARIADB_ROOT_PASSWORD comes from infra/nats/.env.
   mariadb:
     image: mariadb:12.3
     environment:
-      MARIADB_ROOT_PASSWORD: "1234"
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
       MARIADB_DATABASE: database
     ports:
       - "3306:3306"

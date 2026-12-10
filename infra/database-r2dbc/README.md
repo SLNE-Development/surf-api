@@ -301,6 +301,11 @@ pool:
 log-level: DEBUG
 ```
 
+The generated file holds no credentials: `username` and `password` are blank. A blank `username`
+fails the start with a message that names `SURF_DATABASE_USERNAME` and `SURF_DATABASE_PASSWORD`.
+Set the credentials with these variables, or in the file for a local setup. A blank `password` is
+accepted, for a database user that has none.
+
 ### Runtime environment variables
 
 The `DatabaseConfig` bean first loads `database.yml`, then applies environment-variable
@@ -326,8 +331,8 @@ connection. Keep it at or below the RPC timeout of the calls that use the pool (
 | `SURF_DATABASE_HOST`                                   | `credentials.host`                            | `localhost`                                        |
 | `SURF_DATABASE_PORT`                                   | `credentials.port`                            | `3306` (MariaDB) or `5432` (PostgreSQL); `1..65535` |
 | `SURF_DATABASE_NAME`                                   | `credentials.database`                        | `database`                                         |
-| `SURF_DATABASE_USERNAME`                               | `credentials.username`                        | `root`                                             |
-| `SURF_DATABASE_PASSWORD`                               | `credentials.password`                        | existing YAML/default value; configure as a secret |
+| `SURF_DATABASE_USERNAME`                               | `credentials.username`                        | none; required, a blank value fails the start      |
+| `SURF_DATABASE_PASSWORD`                               | `credentials.password`                        | none (blank); configure as a secret                |
 | `SURF_DATABASE_POOL_INITIAL_SIZE`                      | `pool.sizing.initial-size`                    | `10`                                               |
 | `SURF_DATABASE_POOL_MIN_IDLE`                          | `pool.sizing.min-idle`                        | `0`                                                |
 | `SURF_DATABASE_POOL_MAX_SIZE`                          | `pool.sizing.max-size`                        | `10`                                               |

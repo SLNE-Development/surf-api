@@ -95,6 +95,11 @@ internal fun DatabaseConfig.withEnvironmentOverrides(): DatabaseConfig {
  * @throws IllegalArgumentException naming the offending value and its environment variable
  */
 internal fun DatabaseConfig.validate() {
+    require(credentials.username.isNotBlank()) {
+        "Database username must not be blank. Configure ${DatabaseEnvironmentVariables.USERNAME} " +
+            "and ${DatabaseEnvironmentVariables.PASSWORD}, or credentials.username and " +
+            "credentials.password in ${DatabaseConfig.FILE_NAME}."
+    }
     require(credentials.resolvedPort in 1..65535) {
         "Database port must be in the range 1..65535. Configure ${DatabaseEnvironmentVariables.PORT}."
     }

@@ -91,6 +91,7 @@ class SurfDatabaseResourcesTest {
             """
             database-type: POSTGRESQL
             host: db.example
+            username: surf
             """,
         ) { resources ->
             assertContentEquals(
@@ -107,6 +108,7 @@ class SurfDatabaseResourcesTest {
             """
             database-type: MARIADB
             host: db.example
+            username: surf
             """,
         ) { resources ->
             // The driver leaves its default port 3306 out of the URL; any other port would be
@@ -125,6 +127,7 @@ class SurfDatabaseResourcesTest {
             """
             database-type: POSTGRESQL
             host: db.example
+            username: surf
             """,
         ) { resources ->
             assertEquals(DatabaseType.POSTGRESQL, resources.database.databaseType)
@@ -159,6 +162,7 @@ class SurfDatabaseResourcesTest {
             """
             database-type: POSTGRESQL
             host: db.example
+            username: surf
             """,
         )
 

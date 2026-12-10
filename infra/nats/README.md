@@ -139,6 +139,12 @@ from the root of the surf-api repository:
 docker compose -f infra/nats/docker-compose.yml up -d nats
 ```
 
+The same file defines a `mariadb` service for `surf-nats-test-microservice`. It reads its root
+password from `infra/nats/.env`: copy `infra/nats/.env.example` to that path and set
+`MARIADB_ROOT_PASSWORD`. Git ignores the `.env` file. To run the test microservice against this
+container, set `SURF_DATABASE_USERNAME` to `root` and `SURF_DATABASE_PASSWORD` to the
+`MARIADB_ROOT_PASSWORD` value.
+
 ## Configuration
 
 surf-nats reads `config.yml` from its data directory: the `nats` folder inside the data folder of the surf-api plugin

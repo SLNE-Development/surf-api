@@ -695,6 +695,12 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
 - A `DatabaseConfig` bean of the application is validated and used as it is, without the
   `SURF_DATABASE_*` overrides. `SURF_CONFIG_DIRECTORY` has no effect in a microservice: use
   `SURF_MICROSERVICE_CONFIG_DIR`.
+- `ConnectionDetails` `username` and `password` default to a blank string instead of `root` and
+  `1234`. A `database.yml` that does not exist yet is written without credentials, and a blank
+  `username` fails the start. Set `SURF_DATABASE_USERNAME` and `SURF_DATABASE_PASSWORD`, or
+  `credentials.username` and `credentials.password` in the file. An existing `database.yml` keeps
+  the credentials written into it, `root` and `1234` included: replace them. A `DatabaseConfig`
+  bean of the application is checked the same way. A blank `password` is accepted.
 - Exposed's implicit retries are off. `SurfDatabaseAutoConfiguration` sets `defaultMaxAttempts` to
   `1`, where Exposed's default is `3`, so a transaction runs its block once. Retry a transient
   conflict with `R2dbcDatabase.retryingTransaction`, or restore Exposed's retries for every

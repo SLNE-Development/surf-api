@@ -854,7 +854,8 @@ The database library is built on Exposed with R2DBC and serves microservices onl
   with the `SURF_DATABASE_*` overrides, unless the application defines the bean. It is read
   through `ConfigHandles.open` and the handle is closed again, so it is not exposed as a
   `ConfigHandle` bean: the pool cannot be reconfigured while it runs, and saving a handle would
-  write the overrides, the password included, into the file.
+  write the overrides, the password included, into the file. The file is written without
+  credentials, and a blank username fails the start.
 - Every `MigrationSet` bean runs in `@Order` order before the `R2dbcDatabase` bean exists. The
   sets' checks and `ExposedMigration`s use the database before it is handed out. A failed
   migration fails the start and releases the pool. `ReliabilityMigrationSet` is the library's

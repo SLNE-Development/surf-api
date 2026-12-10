@@ -8,12 +8,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * Checks the value ranges of [DatabaseConfig] that the drivers and servers impose. Nothing here
- * connects to a database.
+ * Checks the credentials and the value ranges of [DatabaseConfig] that the drivers and servers
+ * impose. Nothing here connects to a database.
  */
 class DatabaseConfigValidationTest {
 
+    private val configuredCredentials = ConnectionDetails(username = "surf", password = "secret")
+
     private fun configWithLockTimeout(millis: Long) = DatabaseConfig(
+        credentials = configuredCredentials,
         pool = PoolConfig(
             timeouts = PoolConfig.Timeouts(
                 lockTimeoutMillis = millis,
@@ -22,8 +25,35 @@ class DatabaseConfigValidationTest {
     )
 
     @Test
-    fun `accepts the defaults`() {
-        DatabaseConfig().validate()
+    fun `accepts the defaults once credentials are configured`() {
+        DatabaseConfig(credentials = configuredCredentials).validate()
+    }
+
+    @Test
+    fun `the defaults carry no credentials`() {
+        val defaults = ConnectionDetails()
+
+        assertEquals("", defaults.username)
+        assertEquals("", defaults.password)
+    }
+
+    @Test
+    fun `rejects a blank username and names both credential variables`() {
+        for (username in listOf("", " ", "\t")) {
+            val config = DatabaseConfig(credentials = ConnectionDetails(username = username))
+
+            val failure = assertFailsWith<IllegalArgumentException>("'$username' is rejected") {
+                config.validate()
+            }
+
+            assertContains(failure.message.orEmpty(), "SURF_DATABASE_USERNAME")
+            assertContains(failure.message.orEmpty(), "SURF_DATABASE_PASSWORD")
+        }
+    }
+
+    @Test
+    fun `accepts a blank password for a configured username`() {
+        DatabaseConfig(credentials = ConnectionDetails(username = "surf")).validate()
     }
 
     @Test

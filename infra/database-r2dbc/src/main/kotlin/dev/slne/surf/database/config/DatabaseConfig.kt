@@ -31,7 +31,8 @@ data class DatabaseConfig(
          * Reads `<directory>/<fileName>`, writing it with its defaults if it does not exist, and
          * applies the environment overrides.
          *
-         * @throws IllegalArgumentException if a value is out of range after the overrides
+         * @throws IllegalArgumentException if the username is blank or a value is out of range
+         * after the overrides
          */
         fun load(directory: Path, fileName: String = FILE_NAME): DatabaseConfig {
             val file = directory.resolve(fileName)

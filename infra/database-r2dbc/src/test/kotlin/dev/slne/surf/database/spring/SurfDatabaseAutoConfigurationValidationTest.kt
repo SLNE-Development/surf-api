@@ -1,5 +1,6 @@
 package dev.slne.surf.database.spring
 
+import dev.slne.surf.database.config.ConnectionDetails
 import dev.slne.surf.database.config.DatabaseConfig
 import dev.slne.surf.database.config.PoolConfig
 import org.junit.jupiter.api.Test
@@ -19,6 +20,7 @@ class SurfDatabaseAutoConfigurationValidationTest {
     @Test
     fun `an application config with a lock timeout outside the valid range fails the start`() {
         val invalid = DatabaseConfig(
+            credentials = ConnectionDetails(username = "surf"),
             pool = PoolConfig(
                 timeouts = PoolConfig.Timeouts(
                     lockTimeoutMillis = 0,
@@ -26,15 +28,27 @@ class SurfDatabaseAutoConfigurationValidationTest {
             ),
         )
 
+        val cause = startFailure(invalid)
+
+        assertContains(cause.message.orEmpty(), "lockTimeoutMillis")
+    }
+
+    @Test
+    fun `an application config without a username fails the start`() {
+        val cause = startFailure(DatabaseConfig())
+
+        assertContains(cause.message.orEmpty(), "SURF_DATABASE_USERNAME")
+    }
+
+    private fun startFailure(config: DatabaseConfig): IllegalArgumentException {
         val failure = assertFailsWith<BeanCreationException> {
             AnnotationConfigApplicationContext().apply {
-                registerBean<DatabaseConfig> { invalid }
+                registerBean<DatabaseConfig> { config }
                 register(SurfDatabaseAutoConfiguration::class.java)
                 refresh()
             }
         }
 
-        val cause = assertIs<IllegalArgumentException>(failure.mostSpecificCause)
-        assertContains(cause.message.orEmpty(), "lockTimeoutMillis")
+        return assertIs<IllegalArgumentException>(failure.mostSpecificCause)
     }
 }

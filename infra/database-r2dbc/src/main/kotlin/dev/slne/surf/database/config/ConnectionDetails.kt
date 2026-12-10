@@ -6,6 +6,8 @@ import org.spongepowered.configurate.objectmapping.meta.Comment
 
 /**
  * Where and as whom the pool connects.
+ *
+ * [username] and [password] default to blank; [DatabaseConfig.load] rejects a blank [username].
  */
 @ConfigSerializable
 data class ConnectionDetails(
@@ -18,8 +20,10 @@ data class ConnectionDetails(
     )
     val port: IntOr.Default = IntOr.Default.USE_DEFAULT,
     val database: String = "database",
-    val username: String = "root",
-    val password: String = "1234",
+    @param:Comment("Required. Prefer the environment variable SURF_DATABASE_USERNAME.")
+    val username: String = "",
+    @param:Comment("Prefer the environment variable SURF_DATABASE_PASSWORD.")
+    val password: String = "",
 ) {
     val resolvedPort: Int = port or databaseType.defaultPort
 

@@ -133,3 +133,6 @@ data/
 
 # JVM heap dumps
 *.hprof
+
+# Local compose secrets
+.env
