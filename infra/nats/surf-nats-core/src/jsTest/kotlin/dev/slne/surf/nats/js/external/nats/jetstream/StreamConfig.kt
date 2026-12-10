@@ -14,6 +14,7 @@ internal external interface StreamConfig {
     val storage: String?
     val allow_msg_ttl: Boolean?
     val max_age: Double?
+    val max_bytes: Double?
     val duplicate_window: Double?
     val no_ack: Boolean?
 }

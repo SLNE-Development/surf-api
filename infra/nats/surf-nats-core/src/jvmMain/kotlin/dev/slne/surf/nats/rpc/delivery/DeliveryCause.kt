@@ -2,6 +2,8 @@ package dev.slne.surf.nats.rpc.delivery
 
 import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.rpc.NatsRedeliveryException
+import dev.slne.surf.nats.rpc.payload.PayloadLinkException
+import dev.slne.surf.nats.rpc.payload.PayloadTooLargeException
 import io.nats.client.support.NatsJetStreamClientError
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -57,6 +59,16 @@ internal enum class DeliveryCause(val permanent: Boolean = false) {
     PAYLOAD_MISSING(permanent = true),
 
     /**
+     * The offloaded payload exceeds the size limit for offloaded payloads.
+     */
+    PAYLOAD_TOO_LARGE(permanent = true),
+
+    /**
+     * The offloaded payload is a link object, which surf-nats does not follow.
+     */
+    PAYLOAD_LINK(permanent = true),
+
+    /**
      * The request could not be decoded.
      */
     UNDECODABLE(permanent = true),
@@ -74,11 +86,16 @@ internal enum class DeliveryCause(val permanent: Boolean = false) {
     companion object {
 
         /**
-         * Classifies a failure to load the request payload. Only a missing object is permanent. Any
-         * other load failure, such as a slow read, may not repeat.
+         * Classifies a failure to load the request payload. Only a missing, an oversized or a link
+         * object is permanent. Any other load failure, such as a slow read, may not repeat.
          */
         fun ofLoadFailure(e: Throwable): DeliveryCause {
-            return if (isObjectNotFound(e)) PAYLOAD_MISSING else FAILED
+            return when {
+                isObjectNotFound(e) -> PAYLOAD_MISSING
+                e is PayloadTooLargeException -> PAYLOAD_TOO_LARGE
+                e is PayloadLinkException -> PAYLOAD_LINK
+                else -> FAILED
+            }
         }
 
         /**

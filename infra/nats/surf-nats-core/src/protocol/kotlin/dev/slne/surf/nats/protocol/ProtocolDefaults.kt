@@ -38,6 +38,21 @@ internal object ProtocolDefaults {
     const val PERSISTENT_PAYLOAD_BUCKET = "surf-nats-persistent-payloads"
     const val PERSISTENT_PAYLOAD_TTL_SECONDS = PERSIST_MAX_AGE_SECONDS
 
+    /**
+     * Default size limit of one offloaded body (32 MiB). The JVM client reads its limit from
+     * `max-offloaded-payload-bytes`.
+     */
+    const val MAX_OFFLOADED_PAYLOAD_BYTES = 32 * 1024 * 1024
+
+    /**
+     * Size limit of a payload bucket (1 GiB), set when a client creates the bucket. A full bucket
+     * rejects new objects and keeps the stored ones.
+     *
+     * The server reserves this storage for each bucket and refuses to create one when its
+     * `max_file` store is too small.
+     */
+    const val PAYLOAD_BUCKET_MAX_BYTES = 1024L * 1024 * 1024
+
     val PERSIST_MAX_AGE: Duration = PERSIST_MAX_AGE_SECONDS.seconds
 
     /**

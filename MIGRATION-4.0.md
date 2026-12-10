@@ -592,6 +592,24 @@ and shuts it down after the last test.
 test too, and a `surfContextRunner` context that uses NATS fails its refresh. A test that needs a
 connected client runs on a real plugin server or in a microservice (Spring Boot) context.
 
+**Offloaded RPC payloads have a size limit.** A request or result that exceeds the NATS
+`max_payload` travels through a JetStream object store bucket. surf-nats now rejects an object
+above 32 MiB (33554432 bytes) without loading it, so a caller with write access to the bucket can
+no longer exhaust the heap of a service instance. The sender fails with an
+`IllegalArgumentException`, the receiver with an error reply that names the limit, and a
+persistent call without a result is dead-lettered without redeliveries. Set another limit with
+`max-offloaded-payload-bytes` in `nats/config.yml`: a positive number of bytes, or `default` for
+the 32 MiB limit. The setting applies per JVM instance; the Kotlin/JS client uses the default.
+Calls with payloads below the limit are unchanged.
+
+The buckets `surf-nats-payloads` and `surf-nats-persistent-payloads` are now created with a size
+limit of 1 GiB each, and a full bucket rejects new objects until others expire. The NATS server
+reserves that storage per bucket and refuses to create a bucket when its `max_file` limit for
+JetStream is smaller, so give the server at least 2 GiB of JetStream file storage. A bucket that
+already exists keeps its configuration, and surf-nats logs a warning for it at the first large
+call. Delete the bucket to apply the limit; its objects are lost, but they expire after 10
+minutes or 7 days.
+
 ## 14. Microservices became Spring Boot applications
 
 A surf microservice is a Spring Boot application. The `Microservice` base class, its launcher and

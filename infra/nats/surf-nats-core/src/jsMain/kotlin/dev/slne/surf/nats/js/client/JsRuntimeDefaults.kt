@@ -1,5 +1,6 @@
 package dev.slne.surf.nats.js.client
 
+import dev.slne.surf.nats.protocol.ProtocolDefaults
 import dev.slne.surf.nats.runtime.RuntimeDefaults
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -19,4 +20,9 @@ internal object JsRuntimeDefaults {
      * Timeout of one JetStream publish attempt, or `null` for the nats.js default.
      */
     var jetStreamPublishTimeout: Duration? = null
+
+    /**
+     * Largest body in bytes that the client sends or loads through the object store.
+     */
+    var maxOffloadedPayloadBytes: Long = ProtocolDefaults.MAX_OFFLOADED_PAYLOAD_BYTES.toLong()
 }

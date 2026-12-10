@@ -17,6 +17,11 @@ import kotlin.io.path.writeText
  */
 object TestNats {
 
+    /**
+     * The `max-offloaded-payload-bytes` of the test `config.yml`.
+     */
+    const val OFFLOADED_PAYLOAD_LIMIT = 8 * 1024 * 1024
+
     private val configDirectory: Path by lazy { createConfigDirectory() }
 
     private fun createConfigDirectory(): Path {
@@ -30,6 +35,7 @@ object TestNats {
             |  "${LaneService.NATS_DESCRIPTOR.protoName}": 2
             |max-concurrent-long-handlers-by-service:
             |  "${LaneService.NATS_DESCRIPTOR.protoName}": 1
+            |max-offloaded-payload-bytes: $OFFLOADED_PAYLOAD_LIMIT
             |""".trimMargin()
         directory.resolve("config.yml").writeText(config)
 

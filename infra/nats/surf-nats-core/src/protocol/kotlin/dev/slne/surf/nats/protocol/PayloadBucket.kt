@@ -30,6 +30,24 @@ internal enum class PayloadBucket(val bucketName: String, val ttl: Duration) {
             "the TTL of $ttl (bucket $bucketName)"
     }
 
+    /**
+     * Returns the error message for a body of [bodyBytes] that exceeds the limit of [maxBytes] for
+     * offloaded bodies.
+     */
+    fun payloadTooLargeMessage(bodyBytes: Long, maxBytes: Long): String {
+        return "Payload of $bodyBytes bytes exceeds the limit of $maxBytes bytes for offloaded " +
+            "payloads (bucket $bucketName)"
+    }
+
+    /**
+     * Returns the error message for the object [name] of this bucket that is a link, which
+     * surf-nats does not follow.
+     */
+    fun payloadLinkMessage(name: String): String {
+        return "Offloaded payload $name in bucket $bucketName is a link, which surf-nats does not " +
+            "follow"
+    }
+
     companion object {
         /**
          * Returns the error message for a body above [maxPayload] on a server without JetStream.

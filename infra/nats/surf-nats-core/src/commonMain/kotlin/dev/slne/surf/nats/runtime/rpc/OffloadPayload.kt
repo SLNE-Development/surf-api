@@ -20,9 +20,10 @@ import kotlin.time.Duration
  *
  * When offloading, [upload] stores the body under the random object name it receives. [writeHeader]
  * then receives that name as `Surf-Payload-Ref`, and the caller sends an empty body. Only a body
- * that must be offloaded is checked against the TTL of [bucket]: a [lifetime] above it throws
- * [IllegalArgumentException] before [upload]. A failing [upload] propagates and no header is
- * written. [upload] may suspend when the caller is a suspend function.
+ * that must be offloaded is checked, and a failed check throws [IllegalArgumentException] before
+ * [upload]: a body above [maxOffloadedBytes], or a [lifetime] above the TTL of [bucket]. A failing
+ * [upload] propagates and no header is written. [upload] may suspend when the caller is a suspend
+ * function.
  */
 @InternalNatsApi
 internal inline fun offloadPayload(
@@ -30,6 +31,7 @@ internal inline fun offloadPayload(
     headerBytes: Int,
     extraHeaderBytes: Int,
     maxPayload: Long,
+    maxOffloadedBytes: Long,
     lifetime: Duration,
     bucket: PayloadBucket,
     stampDeadline: Boolean,
@@ -52,6 +54,9 @@ internal inline fun offloadPayload(
         return false
     }
 
+    require(bodyBytes <= maxOffloadedBytes) {
+        bucket.payloadTooLargeMessage(bodyBytes.toLong(), maxOffloadedBytes)
+    }
     require(lifetime <= bucket.ttl) { bucket.lifetimeExceededMessage(bodyBytes, lifetime) }
 
     val name = randomId()

@@ -570,6 +570,14 @@ To receive a large result, load the object named in `Surf-Payload-Ref` from `sur
 response message, and delete it. Objects that nobody deletes expire: after 10 minutes in `surf-nats-payloads` and
 after 7 days in `surf-nats-persistent-payloads`.
 
+An object may hold at most 32 MiB by default. The JVM instance that serves the call, and the JVM
+caller that loads a result, read the size of the object first and reject a larger one without
+loading it: the call fails with an error reply naming the limit, and a persistent call without a
+result is dead-lettered without redeliveries. The TypeScript client applies the default limit
+when it sends and when it loads. Operators change the limit of the JVM with
+`max-offloaded-payload-bytes` in the `config.yml` of surf-nats. A bucket also holds at most 1 GiB
+in total, and a full bucket rejects new objects.
+
 ### Errors
 
 | Problem                                               | Event                        | Non-persistent call     | Persistent, without a result | Persistent, with a result |

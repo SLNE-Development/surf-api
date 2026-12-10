@@ -3,23 +3,9 @@ package dev.slne.surf.nats.js
 import dev.slne.surf.nats.js.api.ProtoMessage
 import dev.slne.surf.nats.js.api.ProtoMessageInit
 import dev.slne.surf.nats.js.codec.header
-import dev.slne.surf.nats.js.external.nats.core.Msg
-import dev.slne.surf.nats.js.external.nats.core.MsgHdrs
-import dev.slne.surf.nats.js.external.nats.core.NatsConnection
-import dev.slne.surf.nats.js.external.nats.core.NatsPublishOptions
-import dev.slne.surf.nats.js.external.nats.core.Subscription
-import dev.slne.surf.nats.js.external.nats.core.SubscriptionOptions
-import dev.slne.surf.nats.js.external.nats.jetstream.ConsumerConfig
-import dev.slne.surf.nats.js.external.nats.jetstream.JsMsg
-import dev.slne.surf.nats.js.external.nats.jetstream.NextOptions
-import dev.slne.surf.nats.js.external.nats.jetstream.StreamConfig
-import dev.slne.surf.nats.js.external.nats.jetstream.jetstreamManager
-import dev.slne.surf.nats.js.external.nats.jetstream.jetstreamWithConsumers
-import dev.slne.surf.nats.js.external.nats.obj.ObjectStoreMeta
-import dev.slne.surf.nats.js.external.nats.obj.ObjectStoreOptions
-import dev.slne.surf.nats.js.external.nats.obj.ObjectStoreStatus
-import dev.slne.surf.nats.js.external.nats.obj.Objm
-import dev.slne.surf.nats.js.external.nats.obj.ObjmAdmin
+import dev.slne.surf.nats.js.external.nats.core.*
+import dev.slne.surf.nats.js.external.nats.jetstream.*
+import dev.slne.surf.nats.js.external.nats.obj.*
 import dev.slne.surf.nats.js.external.protobuf.DescMessage
 import dev.slne.surf.nats.js.external.protobuf.create
 import dev.slne.surf.nats.js.external.protobuf.fromBinary
@@ -141,7 +127,11 @@ internal class RawNats(val connection: NatsConnection) {
     suspend fun ensureBucket(bucket: PayloadBucket) {
         Objm(connection).create(
             bucket.bucketName,
-            ObjectStoreOptions(ttl = bucket.ttl.inWholeNanoseconds.toDouble(), storage = "file"),
+            ObjectStoreOptions(
+                ttl = bucket.ttl.inWholeNanoseconds.toDouble(),
+                storage = "file",
+                max_bytes = ProtocolDefaults.PAYLOAD_BUCKET_MAX_BYTES.toDouble(),
+            ),
         ).await()
     }
 
@@ -157,6 +147,18 @@ internal class RawNats(val connection: NatsConnection) {
         val name = randomUUID()
         val store = Objm(connection).open(bucket).await()
         store.putBlob(ObjectStoreMeta(name = name), data).await()
+
+        return name
+    }
+
+    /**
+     * Stores a link object that points to [targetName] in [bucket] and returns its name.
+     */
+    suspend fun putLink(bucket: String, targetName: String): String {
+        val name = randomUUID()
+        val store = ObjmAdmin(connection).open(bucket).await()
+        val target = checkNotNull(store.info(targetName).await()) { "No object $targetName" }
+        store.link(name, target).await()
 
         return name
     }

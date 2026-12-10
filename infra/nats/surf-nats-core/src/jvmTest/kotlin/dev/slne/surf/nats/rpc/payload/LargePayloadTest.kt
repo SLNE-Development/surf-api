@@ -20,8 +20,11 @@ import dev.slne.surf.nats.test.proto.v1.*
 import dev.slne.surf.nats.test.proto.v1.Number
 import io.nats.client.Message
 import io.nats.client.ObjectStore
+import io.nats.client.PurgeOptions
 import io.nats.client.api.ObjectStoreConfiguration
 import io.nats.client.api.StorageType
+import io.nats.client.impl.Headers
+import io.nats.client.impl.NatsMessage
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.runTest
@@ -257,6 +260,111 @@ class LargePayloadTest {
     }
 
     @Test
+    fun `request above the limit fails before it is uploaded`() = withService {
+        val before = liveObjects()
+
+        val failure = assertFailsWith<IllegalArgumentException> {
+            blobs.checksum(Blob(blob(LIMIT + 1)))
+        }
+
+        assertTrue("$LIMIT" in failure.message.orEmpty(), failure.message)
+        assertEquals(0, impl.calls.get())
+        assertEquals(before, liveObjects())
+    }
+
+    @Test
+    fun `request of exactly the limit is accepted`() = withService {
+        // Blob(data) is the field tag, a 4-byte length varint and the data
+        val data = blob(LIMIT - 5)
+
+        assertEquals(Number(data.checksum()), blobs.checksum(Blob(data)))
+    }
+
+    @Test
+    fun `offloaded request above the limit is rejected without loading it`() = withService {
+        blobs.checksum(Blob(blob(LARGE)))
+        val name = putOversizedObject()
+        val before = liveObjects()
+        val calls = impl.calls.get()
+        val headers = NatsHeaders.base("external")
+        headers.add(ProtocolHeaders.PAYLOAD_REF, name)
+
+        val reply = requestReply(
+            method("checksum").subject,
+            headers,
+            NatsHeaders.EMPTY_BODY,
+            Duration.ofSeconds(30),
+        )
+
+        assertNotNull(reply.headers.getFirst(ProtocolHeaders.ERROR))
+        assertTrue("$LIMIT" in reply.data.decodeToString(), reply.data.decodeToString())
+        assertEquals(calls, impl.calls.get(), "the handler must not run")
+        assertEquals(before - name, liveObjects(), "the rejected object must be deleted")
+    }
+
+    @Test
+    fun `offloaded reply above the limit is rejected and its object deleted`() = withService {
+        blobs.checksum(Blob(blob(LARGE)))
+        val name = putOversizedObject()
+        val before = liveObjects()
+        val headers = Headers().add(ProtocolHeaders.PAYLOAD_REF, name)
+        val reply = NatsMessage.builder()
+            .subject("reply")
+            .headers(headers)
+            .data(NatsHeaders.EMPTY_BODY)
+            .build()
+
+        val failure = assertFailsWith<IllegalStateException> {
+            PayloadStore.resolve(reply, PayloadBucket.TRANSIENT, delete = true)
+        }
+
+        assertTrue("$LIMIT" in failure.message.orEmpty(), failure.message)
+        assertEquals(before - name, liveObjects())
+    }
+
+    @Test
+    fun `oversized object is rejected from its metadata alone`() = withService {
+        blobs.checksum(Blob(blob(LARGE)))
+        val name = putOversizedObject()
+        val bucket = PayloadBucket.TRANSIENT.bucketName
+        val nuid = store().getInfo(name).nuid
+        NatsConnectionManager.connection().jetStreamManagement().purgeStream(
+            "OBJ_$bucket",
+            PurgeOptions.subject("\$O.$bucket.C.$nuid"),
+        )
+        val headers = Headers().add(ProtocolHeaders.PAYLOAD_REF, name)
+        val message = NatsMessage.builder()
+            .subject("reply")
+            .headers(headers)
+            .data(NatsHeaders.EMPTY_BODY)
+            .build()
+
+        assertFailsWith<PayloadTooLargeException> {
+            PayloadStore.resolve(message, PayloadBucket.TRANSIENT, delete = true)
+        }
+    }
+
+    @Test
+    fun `link object is rejected without following it and deleted`() = withService {
+        blobs.checksum(Blob(blob(LARGE)))
+        val name = putLinkToSmallObject()
+        val before = liveObjects()
+        val headers = Headers().add(ProtocolHeaders.PAYLOAD_REF, name)
+        val message = NatsMessage.builder()
+            .subject("reply")
+            .headers(headers)
+            .data(NatsHeaders.EMPTY_BODY)
+            .build()
+
+        val failure = assertFailsWith<PayloadLinkException> {
+            PayloadStore.resolve(message, PayloadBucket.TRANSIENT, delete = true)
+        }
+
+        assertTrue(name in failure.message.orEmpty(), failure.message)
+        assertEquals(before - name, liveObjects(), "only the link object must be deleted")
+    }
+
+    @Test
     fun `parallel large calls all succeed`() = withService {
         val before = liveObjects()
 
@@ -277,6 +385,17 @@ class LargePayloadTest {
         )
         assertEquals(PayloadBucket.TRANSIENT.ttl.inWholeSeconds, status.ttl?.toSeconds())
         assertEquals(StorageType.File, status.storageType)
+    }
+
+    @Test
+    fun `bucket is created with a size limit`() = withService {
+        blobs.checksum(Blob(blob(LARGE)))
+
+        val status = NatsConnectionManager.connection().objectStoreManagement().getStatus(
+            PayloadBucket.TRANSIENT.bucketName,
+        )
+
+        assertEquals(1_073_741_824L, status.maxBucketSize)
     }
 
     @Test
@@ -347,6 +466,27 @@ class LargePayloadTest {
         return NatsConnectionManager.connection().objectStore(PayloadBucket.TRANSIENT.bucketName)
     }
 
+    private suspend fun putOversizedObject(): String {
+        val name = "oversized-${clientCounter++}"
+        withContext(Dispatchers.IO) { store().put(name, ByteArray(LIMIT + 1)) }
+
+        return name
+    }
+
+    /**
+     * Stores a link to a small object, which a reader that follows links would load within the
+     * limit.
+     */
+    private suspend fun putLinkToSmallObject(): String {
+        val name = "link-${clientCounter++}"
+        withContext(Dispatchers.IO) {
+            val target = store().put("$name-target", ByteArray(SMALL))
+            store().addLink(name, target)
+        }
+
+        return name
+    }
+
     private fun liveObjects(): Set<String> {
         val management = NatsConnectionManager.connection().objectStoreManagement()
         if (PayloadBucket.TRANSIENT.bucketName !in management.bucketNames) return emptySet()
@@ -358,6 +498,8 @@ class LargePayloadTest {
 
     companion object {
         private const val LARGE = 5 * 1024 * 1024
+        private const val LIMIT = TestNats.OFFLOADED_PAYLOAD_LIMIT
+        private const val SMALL = 64
 
         fun blob(size: Int) = ByteArray(size) { (it * 31 + it / 7).toByte() }
 

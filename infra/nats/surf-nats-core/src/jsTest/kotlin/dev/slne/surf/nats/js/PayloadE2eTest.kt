@@ -1,5 +1,6 @@
 package dev.slne.surf.nats.js
 
+import dev.slne.surf.nats.js.client.JsRuntimeDefaults
 import dev.slne.surf.nats.js.codec.NatsHeaders
 import dev.slne.surf.nats.js.external.nats.core.Msg
 import dev.slne.surf.nats.js.fixtures.*
@@ -14,12 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.await
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 import kotlin.time.Duration.Companion.milliseconds
 
 class PayloadE2eTest {
@@ -159,6 +155,111 @@ class PayloadE2eTest {
     }
 
     @Test
+    fun requestsAboveTheOffloadLimitFailBeforeTheUpload() = e2eTest {
+        val raw = rawNats()
+        val client = TestNats.client(uniqueName("payload-caller"))
+        val previousLimit = JsRuntimeDefaults.maxOffloadedPayloadBytes
+
+        try {
+            val requests = mutableListOf<Msg>()
+            raw.subscribe(echoSubject, queue = players.queueGroup) { requests += it }
+            raw.flush()
+            JsRuntimeDefaults.maxOffloadedPayloadBytes = 1_200_000
+
+            val error = assertFailsWith<IllegalArgumentException> {
+                client.call(echo, blob(bytesOfSize(1_500_000))).await()
+            }
+
+            val message = assertNotNull(error.message)
+            assertTrue("exceeds the limit of 1200000 bytes" in message, message)
+            raw.flush()
+            delay(200.milliseconds)
+            assertTrue(requests.isEmpty(), "nothing may be published: $requests")
+        } finally {
+            JsRuntimeDefaults.maxOffloadedPayloadBytes = previousLimit
+            client.close().await()
+            raw.close()
+        }
+    }
+
+    @Test
+    fun responsesAboveTheOffloadLimitAreRejectedAndDeleted() = e2eTest {
+        val raw = rawNats()
+        val client = TestNats.client(uniqueName("payload-caller"))
+        val previousLimit = JsRuntimeDefaults.maxOffloadedPayloadBytes
+
+        try {
+            val bucket = PayloadBucket.TRANSIENT
+            raw.ensureBucket(bucket)
+            val refs = mutableListOf<String>()
+            val responder = this
+            raw.subscribe(echoSubject, queue = players.queueGroup) { request ->
+                responder.launch {
+                    val ref = raw.putBlob(
+                        bucket.bucketName,
+                        raw.encode(BlobResponseSchema, blob(bytesOfSize(1_500_000))),
+                    )
+                    refs += ref
+                    val headers = raw.jvmHeaders()
+                    headers.set(ProtocolHeaders.PAYLOAD_REF, ref)
+                    raw.respond(request, NatsHeaders.EMPTY_BODY, headers)
+                }
+            }
+            raw.flush()
+            JsRuntimeDefaults.maxOffloadedPayloadBytes = 1_200_000
+
+            val error = assertFailsWith<IllegalStateException> {
+                client.call(echo, blob(bytesOfSize(10))).await()
+            }
+
+            val message = assertNotNull(error.message)
+            assertTrue("exceeds the limit of 1200000 bytes" in message, message)
+            assertNull(raw.getBlob(bucket.bucketName, refs.single()))
+        } finally {
+            JsRuntimeDefaults.maxOffloadedPayloadBytes = previousLimit
+            client.close().await()
+            raw.close()
+        }
+    }
+
+    @Test
+    fun linkedObjectsAreRejectedWithoutFollowingThemAndDeleted() = e2eTest {
+        val raw = rawNats()
+        val client = TestNats.client(uniqueName("payload-caller"))
+        val previousLimit = JsRuntimeDefaults.maxOffloadedPayloadBytes
+
+        try {
+            val bucket = PayloadBucket.TRANSIENT
+            raw.ensureBucket(bucket)
+            val target = raw.putBlob(
+                bucket.bucketName,
+                raw.encode(BlobResponseSchema, blob(bytesOfSize(1_500_000))),
+            )
+            val link = raw.putLink(bucket.bucketName, target)
+            raw.subscribe(echoSubject, queue = players.queueGroup) { request ->
+                val headers = raw.jvmHeaders()
+                headers.set(ProtocolHeaders.PAYLOAD_REF, link)
+                raw.respond(request, NatsHeaders.EMPTY_BODY, headers)
+            }
+            raw.flush()
+            JsRuntimeDefaults.maxOffloadedPayloadBytes = 1_200_000
+
+            val error = assertFailsWith<IllegalStateException> {
+                client.call(echo, blob(bytesOfSize(10))).await()
+            }
+
+            val message = assertNotNull(error.message)
+            assertTrue("is a link" in message, message)
+            assertNull(raw.getBlob(bucket.bucketName, link))
+            assertNotNull(raw.getBlob(bucket.bucketName, target))
+        } finally {
+            JsRuntimeDefaults.maxOffloadedPayloadBytes = previousLimit
+            client.close().await()
+            raw.close()
+        }
+    }
+
+    @Test
     fun payloadBucketsAreCreatedWithTheJvmTtlAndFileStorage() = e2eTest {
         val raw = rawNats()
         val client = TestNats.client(uniqueName("payload-caller"))
@@ -190,6 +291,11 @@ class PayloadE2eTest {
                     "ttl of ${bucket.bucketName}",
                 )
                 assertEquals("file", status.storage, "storage of ${bucket.bucketName}")
+                assertEquals(
+                    ProtocolDefaults.PAYLOAD_BUCKET_MAX_BYTES.toDouble(),
+                    status.streamInfo.config.max_bytes,
+                    "size limit of ${bucket.bucketName}",
+                )
             }
 
             assertEquals(600_000L, PayloadBucket.TRANSIENT.ttl.inWholeMilliseconds)

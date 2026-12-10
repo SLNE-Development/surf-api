@@ -21,4 +21,10 @@ internal external interface ObjectStoreOptions {
      */
     val storage: String?
     val replicas: Int?
+
+    /**
+     * Maximum size of the underlying stream in bytes.
+     */
+    @Suppress("PropertyName")
+    val max_bytes: Double?
 }

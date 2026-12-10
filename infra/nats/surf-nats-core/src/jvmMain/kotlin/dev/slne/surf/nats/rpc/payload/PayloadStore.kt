@@ -4,8 +4,10 @@ import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.codec.NatsHeaders
 import dev.slne.surf.nats.codec.header
+import dev.slne.surf.nats.config.natsConfig
 import dev.slne.surf.nats.connection.NatsConnectionManager
 import dev.slne.surf.nats.protocol.PayloadBucket
+import dev.slne.surf.nats.protocol.ProtocolDefaults
 import dev.slne.surf.nats.protocol.ProtocolHeaders
 import dev.slne.surf.nats.runtime.rpc.offloadPayload
 import io.nats.client.Connection
@@ -15,13 +17,13 @@ import io.nats.client.ObjectStore
 import io.nats.client.api.ObjectStoreConfiguration
 import io.nats.client.api.StorageType
 import io.nats.client.impl.Headers
+import io.nats.client.support.NatsJetStreamClientError.OsObjectNotFound
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -31,9 +33,13 @@ import kotlin.time.toJavaDuration
  * Moves message bodies that exceed the max payload of the connection to a JetStream object store
  * and back.
  *
- * Each [PayloadBucket] is created on first use with its TTL and file storage. An existing bucket
- * with a different configuration is used as it is, with a warning. Object store handles are cached
- * per connection instance, so a new connection checks the bucket again. Thread-safe.
+ * Each [PayloadBucket] is created on first use with its TTL, file storage and a size limit of
+ * [ProtocolDefaults.PAYLOAD_BUCKET_MAX_BYTES]. An existing bucket with a different configuration is
+ * used as it is, with a warning. Object store handles are cached per connection instance, so a new
+ * connection checks the bucket again. Thread-safe.
+ *
+ * A payload above `max-offloaded-payload-bytes` is neither offloaded nor loaded, see [offload] and
+ * [resolve].
  */
 @InternalNatsApi
 internal object PayloadStore {
@@ -53,9 +59,10 @@ internal object PayloadStore {
      * `Surf-Deadline` (now + [lifetime]) is added after a possible upload and counted in the size
      * check.
      *
-     * Throws [IllegalArgumentException] when the body must be offloaded and [lifetime] exceeds the
-     * TTL of [bucket], and [IllegalStateException] when it must be offloaded and JetStream is
-     * disabled on the server. A failing upload propagates.
+     * Throws [IllegalArgumentException] when the body must be offloaded and exceeds
+     * `max-offloaded-payload-bytes` or [lifetime] exceeds the TTL of [bucket], and
+     * [IllegalStateException] when it must be offloaded and JetStream is disabled on the server. A
+     * failing upload propagates.
      */
     suspend fun offload(
         headers: Headers,
@@ -71,6 +78,7 @@ internal object PayloadStore {
             headerBytes = headers.serializedLength(),
             extraHeaderBytes = extraHeaderBytes,
             maxPayload = connection.maxPayload,
+            maxOffloadedBytes = natsConfig.maxOffloadedPayload.toLong(),
             lifetime = lifetime,
             bucket = bucket,
             stampDeadline = stampDeadline,
@@ -90,9 +98,14 @@ internal object PayloadStore {
      * Returns the body of [message], loaded from [bucket] when the message carries
      * `Surf-Payload-Ref`.
      *
-     * With [delete], the object is deleted after reading, and a failed delete is only logged. A
-     * failed read propagates, such as the [IllegalArgumentException] of jnats for an object that no
-     * longer exists.
+     * The metadata of the object is read before its chunks. An object above
+     * `max-offloaded-payload-bytes` and a link object are not loaded: a link reports the size 0, and
+     * reading it would follow it to an object of any size. With [delete], the object is deleted
+     * after reading, also when it was rejected, and a failed delete is only logged.
+     *
+     * Throws [PayloadTooLargeException] for an object above the limit and [PayloadLinkException] for
+     * a link. Another failed read propagates, such as the [IllegalArgumentException] of jnats for an
+     * object that does not exist.
      */
     suspend fun resolve(
         message: Message,
@@ -104,15 +117,7 @@ internal object PayloadStore {
         val store = store(NatsConnectionManager.connection(), bucket)
 
         return withContext(Dispatchers.IO) {
-            ByteArrayOutputStream().use { out ->
-                store.get(name, out)
-
-                if (delete) {
-                    deleteQuietly(store, name)
-                }
-
-                out.toByteArray()
-            }
+            load(store, name, bucket, delete)
         }
     }
 
@@ -141,6 +146,45 @@ internal object PayloadStore {
     fun isOffloaded(message: Message): Boolean = payloadRef(message) != null
 
     private fun payloadRef(message: Message): String? = message.header(ProtocolHeaders.PAYLOAD_REF)
+
+    private fun load(
+        store: ObjectStore,
+        name: String,
+        bucket: PayloadBucket,
+        delete: Boolean,
+    ): ByteArray {
+        val limit = natsConfig.maxOffloadedPayload.toLong()
+        val info = store.getInfo(name) ?: throw OsObjectNotFound.instance()
+        var size = info.size
+        var body: ByteArray? = null
+
+        if (!info.isLink && size <= limit) {
+            val sink = LimitedPayloadSink(limit)
+            store.get(name, sink)
+            size = sink.size
+            body = sink.toByteArrayOrNull()
+        }
+
+        if (delete) {
+            deleteQuietly(store, name)
+        }
+
+        return body ?: throw rejection(info.isLink, name, bucket, size, limit)
+    }
+
+    private fun rejection(
+        isLink: Boolean,
+        name: String,
+        bucket: PayloadBucket,
+        size: Long,
+        limit: Long,
+    ): IllegalStateException {
+        return if (isLink) {
+            PayloadLinkException(bucket.payloadLinkMessage(name))
+        } else {
+            PayloadTooLargeException(bucket.payloadTooLargeMessage(size, limit))
+        }
+    }
 
     private fun deleteQuietly(store: ObjectStore, name: String) {
         try {
@@ -180,6 +224,7 @@ internal object PayloadStore {
         val config = ObjectStoreConfiguration.builder(bucket.bucketName)
             .ttl(bucket.ttl.toJavaDuration())
             .storageType(StorageType.File)
+            .maxBucketSize(ProtocolDefaults.PAYLOAD_BUCKET_MAX_BYTES)
             .build()
 
         val management = connection.objectStoreManagement()

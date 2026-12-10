@@ -5,6 +5,7 @@ import dev.slne.surf.api.config.constraints.ExistingFile
 import dev.slne.surf.api.config.type.number.IntOr
 import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.NatsHandlerLimits
+import dev.slne.surf.nats.protocol.ProtocolDefaults
 import dev.slne.surf.nats.runtime.ConnectRules
 import dev.slne.surf.nats.runtime.RuntimeDefaults
 import io.nats.client.Options
@@ -18,8 +19,10 @@ import java.nio.file.Path
  * [NatsConfigLocation].
  *
  * Keys are the kebab-case property names, such as `drain-timeout-seconds`. Unset numeric values
- * fall back to the jnats reconnect wait, a drain timeout of 10 seconds and the handler limits of
- * [NatsHandlerLimits]. The `*-by-service` maps are keyed by the proto full name of the service.
+ * fall back to the jnats reconnect wait, a drain timeout of 10 seconds, the handler limits of
+ * [NatsHandlerLimits] and an offloaded payload limit of
+ * [ProtocolDefaults.MAX_OFFLOADED_PAYLOAD_BYTES]. The `*-by-service` maps are keyed by the proto
+ * full name of the service.
  */
 @InternalNatsApi
 @ConfigSerializable
@@ -33,10 +36,12 @@ internal data class NatsConfig(
     val maxConcurrentHandlersByService: Map<String, Int> = emptyMap(),
     val maxConcurrentLongHandlers: IntOr.Default = IntOr.Default.USE_DEFAULT,
     val maxConcurrentLongHandlersByService: Map<String, Int> = emptyMap(),
+    val maxOffloadedPayloadBytes: IntOr.Default = IntOr.Default.USE_DEFAULT,
 ) {
 
     val reconnectWait = reconnectWaitMillis or Options.DEFAULT_RECONNECT_WAIT.toMillis().toInt()
     val drainTimeout = drainTimeoutSeconds or RuntimeDefaults.DRAIN_TIMEOUT_SECONDS
+    val maxOffloadedPayload = maxOffloadedPayloadBytes or ProtocolDefaults.MAX_OFFLOADED_PAYLOAD_BYTES
 
     /**
      * Returns how many handlers of the service with the proto name [serviceName] may run at the
@@ -113,6 +118,9 @@ internal data class NatsConfig(
         check(drainTimeout > 0) { "NATS drain-timeout-seconds must be positive, was $drainTimeout" }
         check(reconnectWait >= 0) {
             "NATS reconnect-wait-millis must not be negative, was $reconnectWait"
+        }
+        check(maxOffloadedPayload > 0) {
+            "NATS max-offloaded-payload-bytes must be positive, was $maxOffloadedPayload"
         }
         validateHandlerLimits()
 

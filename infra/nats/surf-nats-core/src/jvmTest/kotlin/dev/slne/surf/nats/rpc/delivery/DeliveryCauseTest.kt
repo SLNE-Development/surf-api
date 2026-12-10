@@ -1,6 +1,8 @@
 package dev.slne.surf.nats.rpc.delivery
 
 import dev.slne.surf.nats.rpc.NatsRedeliveryException
+import dev.slne.surf.nats.rpc.payload.PayloadLinkException
+import dev.slne.surf.nats.rpc.payload.PayloadTooLargeException
 import io.nats.client.support.NatsJetStreamClientError
 import kotlinx.serialization.SerializationException
 import java.io.IOException
@@ -29,6 +31,22 @@ class DeliveryCauseTest {
         assertEquals(
             DeliveryCause.FAILED,
             DeliveryCause.ofLoadFailure(CancellationException("cancelled")),
+        )
+    }
+
+    @Test
+    fun `an oversized payload makes a load failure permanent`() {
+        assertEquals(
+            DeliveryCause.PAYLOAD_TOO_LARGE,
+            DeliveryCause.ofLoadFailure(PayloadTooLargeException("too large")),
+        )
+    }
+
+    @Test
+    fun `a link payload makes a load failure permanent`() {
+        assertEquals(
+            DeliveryCause.PAYLOAD_LINK,
+            DeliveryCause.ofLoadFailure(PayloadLinkException("link")),
         )
     }
 
@@ -66,6 +84,8 @@ class DeliveryCauseTest {
         val permanent = setOf(
             DeliveryCause.EXPIRED,
             DeliveryCause.PAYLOAD_MISSING,
+            DeliveryCause.PAYLOAD_TOO_LARGE,
+            DeliveryCause.PAYLOAD_LINK,
             DeliveryCause.UNDECODABLE,
             DeliveryCause.STORED_ERROR,
             DeliveryCause.REPLY_MISMATCH,

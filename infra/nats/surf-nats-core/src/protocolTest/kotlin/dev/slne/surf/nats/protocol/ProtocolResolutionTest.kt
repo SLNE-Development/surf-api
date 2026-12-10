@@ -1,14 +1,7 @@
 package dev.slne.surf.nats.protocol
 
-import dev.slne.surf.nats.protocol.RecipientsOption.ALL_INSTANCES
-import dev.slne.surf.nats.protocol.RecipientsOption.ANY_INSTANCE
-import dev.slne.surf.nats.protocol.RecipientsOption.UNSPECIFIED
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import dev.slne.surf.nats.protocol.RecipientsOption.*
+import kotlin.test.*
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -110,6 +103,8 @@ class ProtocolResolutionTest {
             ProtocolDefaults.PERSIST_MAX_AGE_SECONDS,
             ProtocolDefaults.PERSISTENT_PAYLOAD_TTL_SECONDS,
         )
+        assertEquals(33_554_432, ProtocolDefaults.MAX_OFFLOADED_PAYLOAD_BYTES)
+        assertEquals(1_073_741_824L, ProtocolDefaults.PAYLOAD_BUCKET_MAX_BYTES)
         assertEquals(128, ProtocolDefaults.PAYLOAD_REF_RESERVE)
         assertEquals(4096, ProtocolDefaults.MAX_ERROR_MESSAGE_LENGTH)
         assertEquals(5, ProtocolDefaults.PRESENCE_HEARTBEAT_SECONDS)

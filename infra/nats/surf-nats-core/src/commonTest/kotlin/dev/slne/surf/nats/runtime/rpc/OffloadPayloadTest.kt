@@ -5,12 +5,7 @@ import dev.slne.surf.nats.protocol.ProtocolDefaults
 import dev.slne.surf.nats.protocol.ProtocolHeaders
 import dev.slne.surf.nats.runtime.epochMillis
 import dev.slne.surf.nats.runtime.headerLineBytes
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
+import kotlin.test.*
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -145,12 +140,48 @@ class OffloadPayloadTest {
         assertEquals(listOf(UPLOAD), events.map { it.first })
     }
 
+    @Test
+    fun bodyAboveTheOffloadLimitFailsBeforeTheUpload() {
+        for (bucket in PayloadBucket.entries) {
+            val error = assertFailsWith<IllegalArgumentException> {
+                offload(
+                    maxPayload = FITTING_MAX_PAYLOAD - 1,
+                    maxOffloadedBytes = BODY_BYTES - 1L,
+                    bucket = bucket,
+                )
+            }
+
+            assertEquals(
+                bucket.payloadTooLargeMessage(BODY_BYTES.toLong(), BODY_BYTES - 1L),
+                error.message,
+            )
+        }
+
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun bodyAtTheOffloadLimitIsOffloaded() {
+        assertTrue(
+            offload(
+                maxPayload = FITTING_MAX_PAYLOAD - 1,
+                maxOffloadedBytes = BODY_BYTES.toLong(),
+            ),
+        )
+    }
+
+    @Test
+    fun inlineBodyIgnoresTheOffloadLimit() {
+        assertFalse(offload(maxPayload = FITTING_MAX_PAYLOAD, maxOffloadedBytes = 1))
+    }
+
     private fun offload(
         maxPayload: Long,
         stampDeadline: Boolean = false,
         extraHeaderBytes: Int = 0,
         lifetime: Duration = LIFETIME,
         bucket: PayloadBucket = PayloadBucket.TRANSIENT,
+        maxOffloadedBytes: Long = ProtocolDefaults.MAX_OFFLOADED_PAYLOAD_BYTES.toLong(),
         duringUpload: () -> Unit = {},
     ): Boolean {
         return offloadPayload(
@@ -158,6 +189,7 @@ class OffloadPayloadTest {
             headerBytes = HEADER_BYTES,
             extraHeaderBytes = extraHeaderBytes,
             maxPayload = maxPayload,
+            maxOffloadedBytes = maxOffloadedBytes,
             lifetime = lifetime,
             bucket = bucket,
             stampDeadline = stampDeadline,

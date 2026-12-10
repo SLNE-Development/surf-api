@@ -159,6 +159,7 @@ max-concurrent-handlers-by-service:
 max-concurrent-long-handlers: default
 max-concurrent-long-handlers-by-service:
   "surf.profiles.v1.ProfileService": 10
+max-offloaded-payload-bytes: default
 ```
 
 `default` uses the default value from the following table.
@@ -174,6 +175,7 @@ max-concurrent-long-handlers-by-service:
 | `max-concurrent-handlers-by-service`      | The same limit for single services, keyed by proto service name.             | none                    |
 | `max-concurrent-long-handlers`            | Handlers of one registered service that may run long calls at the same time. | half of the handlers    |
 | `max-concurrent-long-handlers-by-service` | The same limit for single services, keyed by proto service name.             | none                    |
+| `max-offloaded-payload-bytes`             | Largest body that surf-nats sends or loads through the object store.         | 33554432 (32 MiB)       |
 
 The handler limits apply to each service registration of an instance. Calls beyond `max-concurrent-handlers` wait
 for a free handler, earliest deadline first, and are dropped without running when their deadline passes (see
@@ -1060,6 +1062,24 @@ The object store needs JetStream and a `max_payload` of at least 128 KB. Events 
 Objects in `surf-nats-payloads` expire after 10 minutes, whatever the timeout of the call. A call with a longer
 timeout therefore fails when its request or result needs the object store: a request with an
 `IllegalArgumentException`, a result with a `NatsRemoteException`. Calls with small payloads are not affected.
+
+A body above `max-offloaded-payload-bytes` (32 MiB by default) is not offloaded: the call fails
+with an `IllegalArgumentException` that names the limit. The receiver reads the size of an
+offloaded object before it loads it and rejects a larger one, also when another client wrote the
+object. It rejects a link object as well, because following the link would load an object of any
+size. A service instance answers with an error reply that names the limit, so the caller gets a
+`NatsRemoteException`; a JVM caller that rejects an oversized result gets an
+`IllegalStateException`. surf-nats deletes the rejected object of a call that waits for a result.
+A persistent call without a result is dead-lettered without redeliveries. The limit bounds the
+heap that one handler holds for a request, so keep it low where many handlers run at the same
+time. The Kotlin/JS client applies the default limit on send and receive.
+
+The buckets are created with a size limit of 1 GiB each. When a bucket is full, it rejects new
+objects until others expire. The NATS server reserves that storage for each bucket and refuses to
+create it when its `max_file` limit for JetStream is smaller than the buckets need, so every
+offloaded call then fails with `insufficient storage resources available`. A bucket that already
+exists keeps its configuration. surf-nats keeps using it and logs a warning at the first offloaded
+call; delete the bucket to apply the limit.
 
 ## Threads
 
