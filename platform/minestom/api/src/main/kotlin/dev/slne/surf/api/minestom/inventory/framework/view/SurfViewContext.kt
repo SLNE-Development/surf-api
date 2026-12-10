@@ -123,7 +123,6 @@ class PaginatedSurfViewContext @PublishedApi internal constructor() :
     @PublishedApi
     internal var layoutTarget: Char? = null
 
-    @PublishedApi
     internal var paginationStateBuilder: ((
         AbstractPaginatedSurfView,
     ) -> PaginationStateBuilder<Context, MinestomItemComponentBuilder, *>)? = null

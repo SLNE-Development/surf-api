@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.coroutine
 
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
+import dev.slne.surf.api.spring.surfBean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import org.bukkit.Location
@@ -63,6 +64,11 @@ interface PaperDispatchers {
      * Runs on the thread that owns [entity], and follows it when it moves to another region.
      */
     fun entity(entity: Entity): CoroutineDispatcher
+
+    companion object {
+        @InternalSurfApi
+        val instance by surfBean<PaperDispatchers>()
+    }
 }
 
 /**

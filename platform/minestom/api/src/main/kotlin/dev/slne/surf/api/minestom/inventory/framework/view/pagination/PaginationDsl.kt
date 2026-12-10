@@ -36,7 +36,7 @@ import me.devnatan.inventoryframework.context.Context
  * @see PaginationDslBuilder
  */
 context(ctx: PaginatedSurfViewContext)
-inline fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.() -> Unit) {
+fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.() -> Unit) {
     val builder = PaginationDslBuilder<T>().apply(block)
 
     val sourceType = requireNotNull(builder.sourceType) {
@@ -59,7 +59,9 @@ inline fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.
 
                 is PaginationSourceType.ComputedAsync ->
                     view.buildComputedAsyncPaginationState { c ->
-                        sourceType.provider(c).thenApply { it.toMutableList() }
+                        val source = sourceType.provider(c)
+
+                        deliverOnViewerThread(c, source).thenApply { it.toMutableList() }
                     }
 
                 is PaginationSourceType.Lazy ->
@@ -69,7 +71,9 @@ inline fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.
 
                 is PaginationSourceType.LazyAsync ->
                     view.buildLazyAsyncPaginationState { c ->
-                        sourceType.provider(c).thenApply { it.toMutableList() }
+                        val source = sourceType.provider(c)
+
+                        deliverOnViewerThread(c, source).thenApply { it.toMutableList() }
                     }
             }
 

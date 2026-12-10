@@ -59,21 +59,32 @@ then maps it onto an IF `PaginationStateBuilder`:
 | `asyncSource { }` | `(Context) -> CompletableFuture<Iterable<T>>` | `ComputedAsync` | `buildComputedAsyncPaginationState` | on every page load, awaited |
 | `lazySource { }` | `(Context) -> Iterable<T>` | `Lazy` | `buildLazyPaginationState` | once per viewer session, on first page load |
 | `lazyAsyncSource { }` | `(Context) -> CompletableFuture<Iterable<T>>` | `LazyAsync` | `buildLazyAsyncPaginationState` | once per viewer session, awaited |
-| `suspendSource(scope \| plugin) { }` | `suspend CoroutineScope.(Context) -> Iterable<T>` | `ComputedAsync` | computed async | on every page load |
-| `lazySuspendSource(scope \| plugin) { }` | `suspend CoroutineScope.(Context) -> Iterable<T>` | `LazyAsync` | lazy async | once per viewer session |
+| `suspendSource(scope) { }` | `suspend CoroutineScope.(Context) -> Iterable<T>` | `ComputedAsync` | computed async | on every page load |
+| `lazySuspendSource(scope) { }` | `suspend CoroutineScope.(Context) -> Iterable<T>` | `LazyAsync` | lazy async | once per viewer session |
 
-The suspend variants wrap the block in `scope.future { }` (`kotlinx-coroutines-jdk8`). The `plugin`
-overloads exist on Paper only and use the plugin's coroutine scope with its main dispatcher, because
-IF renders a page on the thread that completes the page's source. They resolve that scope when
-the `pagination { }` block runs, so the plugin's context must exist by then; otherwise build the
-view later, or pass a scope yourself. A bean has its plugin's `CoroutineScope` and
-`PaperDispatchers` injected:
+The suspend variants wrap the block in `scope.future { }` (`kotlinx-coroutines-jdk8`). There is no
+`plugin` overload; a bean injects its plugin's `CoroutineScope` and passes it:
 
 ```kotlin
 pagination<Warp> {
-    suspendSource(scope + dispatchers.main) { warps.loadAll() }
+    suspendSource(scope) { withContext(Dispatchers.IO) { warps.loadAll() } }
 }
 ```
+
+**Rendering thread.** IF renders a page on the thread that completes the page's source. The DSL
+therefore wraps `asyncSource`, `lazyAsyncSource`, `suspendSource` and `lazySuspendSource`
+(`ViewerThreadPages`) and completes the future IF sees on the thread that owns the viewer: on Paper
+through `PaperDispatchers.entity(player)`, so on the player's region on Folia, and on Minestom on
+the next tick of the player's scheduler. A source may suspend on any dispatcher and needs no
+`dispatchers.main` of its own. Failures:
+
+- A source that throws or is cancelled shows an empty page and is logged once.
+- A source still loading when the viewer closes the view or leaves is cancelled, and its page is
+  never rendered. Opening another view from this one keeps the source running.
+- A viewer who is offline when the source completes gets no page.
+
+A subclass of `AbstractPaginatedSurfView` that returns its own `PaginationStateBuilder` from
+`createPagination()` bypasses the DSL and gets none of this.
 
 Why "once per registered view" for a static source: `PaginationDsl` calls
 `sourceType.provider()` *inside* the factory it stores on the context, and that factory is invoked

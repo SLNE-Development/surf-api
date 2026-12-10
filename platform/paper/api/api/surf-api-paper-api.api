@@ -219,11 +219,15 @@ public final class dev/slne/surf/api/paper/command/util/AsyncPlayerProfileArgume
 }
 
 public abstract interface class dev/slne/surf/api/paper/coroutine/PaperDispatchers {
+	public static final field Companion Ldev/slne/surf/api/paper/coroutine/PaperDispatchers$Companion;
 	public abstract fun entity (Lorg/bukkit/entity/Entity;)Lkotlinx/coroutines/CoroutineDispatcher;
 	public abstract fun getAsync ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public abstract fun getMain ()Lkotlinx/coroutines/CoroutineDispatcher;
 	public abstract fun region (Lorg/bukkit/Location;)Lkotlinx/coroutines/CoroutineDispatcher;
 	public abstract fun region (Lorg/bukkit/World;II)Lkotlinx/coroutines/CoroutineDispatcher;
+}
+
+public final class dev/slne/surf/api/paper/coroutine/PaperDispatchers$Companion {
 }
 
 public final class dev/slne/surf/api/paper/coroutine/PaperDispatchersKt {
@@ -968,12 +972,10 @@ public abstract class dev/slne/surf/api/paper/inventory/framework/view/AbstractS
 public final class dev/slne/surf/api/paper/inventory/framework/view/PaginatedSurfViewContext : dev/slne/surf/api/paper/inventory/framework/view/AbstractSurfViewContext {
 	public fun <init> ()V
 	public final fun getLayoutTarget ()Ljava/lang/Character;
-	public final fun getPaginationStateBuilder ()Lkotlin/jvm/functions/Function1;
 	public final fun getRegisteredLayoutTarget ()C
 	public final fun getRegisteredPaginationStateBuilder ()Lkotlin/jvm/functions/Function1;
 	public final fun getSettings ()Ldev/slne/surf/api/paper/inventory/framework/view/settings/PaginatedViewSettings;
 	public final fun setLayoutTarget (Ljava/lang/Character;)V
-	public final fun setPaginationStateBuilder (Lkotlin/jvm/functions/Function1;)V
 	public final fun setSettings (Ldev/slne/surf/api/paper/inventory/framework/view/settings/PaginatedViewSettings;)V
 }
 
@@ -1226,66 +1228,24 @@ public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/A
 }
 
 public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationDslBuilder {
-	public fun <init> ()V
-	public final fun applyTo (Lme/devnatan/inventoryframework/component/PaginationStateBuilder;)V
 	public final fun asyncSource (Lkotlin/jvm/functions/Function1;)V
 	public final fun computedSource (Lkotlin/jvm/functions/Function1;)V
 	public final fun elementFactory (Lkotlin/jvm/functions/Function4;)V
-	public final fun getElementFactory ()Lme/devnatan/inventoryframework/component/PaginationValueConsumer;
-	public final fun getOrientation ()Lme/devnatan/inventoryframework/component/Pagination$Orientation;
-	public final fun getPageSwitchHandler ()Ljava/util/function/BiConsumer;
-	public final fun getSimpleItemFactory ()Ljava/util/function/BiConsumer;
-	public final fun getSourceType ()Ldev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType;
 	public final fun horizontal ()V
 	public final fun itemFactory (Lkotlin/jvm/functions/Function2;)V
 	public final fun lazyAsyncSource (Lkotlin/jvm/functions/Function1;)V
 	public final fun lazySource (Lkotlin/jvm/functions/Function1;)V
 	public final fun lazySuspendSource (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function3;)V
-	public final fun lazySuspendSource (Lorg/bukkit/plugin/Plugin;Lkotlin/jvm/functions/Function3;)V
 	public final fun onPageSwitch (Lkotlin/jvm/functions/Function2;)V
 	public final fun orientation (Lme/devnatan/inventoryframework/component/Pagination$Orientation;)V
-	public final fun setElementFactory (Lme/devnatan/inventoryframework/component/PaginationValueConsumer;)V
-	public final fun setOrientation (Lme/devnatan/inventoryframework/component/Pagination$Orientation;)V
-	public final fun setPageSwitchHandler (Ljava/util/function/BiConsumer;)V
-	public final fun setSimpleItemFactory (Ljava/util/function/BiConsumer;)V
-	public final fun setSourceType (Ldev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType;)V
 	public final fun source (Ljava/lang/Iterable;)V
 	public final fun source (Lkotlin/jvm/functions/Function0;)V
 	public final fun suspendSource (Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function3;)V
-	public final fun suspendSource (Lorg/bukkit/plugin/Plugin;Lkotlin/jvm/functions/Function3;)V
 	public final fun vertical ()V
 }
 
 public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationDslKt {
 	public static final fun pagination (Ldev/slne/surf/api/paper/inventory/framework/view/PaginatedSurfViewContext;Lkotlin/jvm/functions/Function1;)V
-}
-
-public abstract interface class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType {
-}
-
-public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType$Computed : dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType {
-	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public final fun getProvider ()Lkotlin/jvm/functions/Function1;
-}
-
-public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType$ComputedAsync : dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType {
-	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public final fun getProvider ()Lkotlin/jvm/functions/Function1;
-}
-
-public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType$Lazy : dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType {
-	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public final fun getProvider ()Lkotlin/jvm/functions/Function1;
-}
-
-public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType$LazyAsync : dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType {
-	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public final fun getProvider ()Lkotlin/jvm/functions/Function1;
-}
-
-public final class dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType$Static : dev/slne/surf/api/paper/inventory/framework/view/pagination/PaginationSourceType {
-	public fun <init> (Lkotlin/jvm/functions/Function0;)V
-	public final fun getProvider ()Lkotlin/jvm/functions/Function0;
 }
 
 public final class dev/slne/surf/api/paper/inventory/framework/view/settings/PaginatedViewSettings : dev/slne/surf/api/paper/inventory/framework/view/settings/SurfViewSettings {

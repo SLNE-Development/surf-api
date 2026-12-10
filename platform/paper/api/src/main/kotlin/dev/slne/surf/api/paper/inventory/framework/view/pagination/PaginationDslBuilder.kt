@@ -1,16 +1,13 @@
 package dev.slne.surf.api.paper.inventory.framework.view.pagination
 
 import dev.slne.surf.api.inventory.framework.view.InventoryFrameworkDSL
-import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.future.future
-import kotlinx.coroutines.plus
 import me.devnatan.inventoryframework.component.BukkitItemComponentBuilder
 import me.devnatan.inventoryframework.component.Pagination
 import me.devnatan.inventoryframework.component.PaginationStateBuilder
 import me.devnatan.inventoryframework.component.PaginationValueConsumer
 import me.devnatan.inventoryframework.context.Context
-import org.bukkit.plugin.Plugin
 import java.util.concurrent.CompletableFuture
 import java.util.function.BiConsumer
 
@@ -29,6 +26,11 @@ import java.util.function.BiConsumer
  * - [lazyAsyncSource] — lazy async computation
  * - [suspendSource] / [lazySuspendSource] — Kotlin coroutine-based sources
  *
+ * The four asynchronous sources may complete on any thread. The page is always rendered on the
+ * thread that owns the viewer, on Folia included. A source that fails or is cancelled shows an
+ * empty page and is logged; one that is still loading when the viewer closes the view or leaves is
+ * cancelled.
+ *
  * **Item factory methods** (choose exactly one):
  * - [itemFactory] — simple builder lambda receiving only the item value
  * - [elementFactory] — full control over context, index, and value
@@ -42,22 +44,17 @@ import java.util.function.BiConsumer
  * @see PaginationSourceType
  */
 @InventoryFrameworkDSL
-class PaginationDslBuilder<T> @PublishedApi internal constructor() {
+class PaginationDslBuilder<T> internal constructor() {
 
-    @PublishedApi
     internal var sourceType: PaginationSourceType<T>? = null
 
-    @PublishedApi
     internal var elementFactory: PaginationValueConsumer<Context, BukkitItemComponentBuilder, T>? =
         null
 
-    @PublishedApi
     internal var simpleItemFactory: BiConsumer<BukkitItemComponentBuilder, T>? = null
 
-    @PublishedApi
     internal var pageSwitchHandler: BiConsumer<Context, Pagination>? = null
 
-    @PublishedApi
     internal var orientation: Pagination.Orientation? = null
 
     /**
@@ -122,7 +119,9 @@ class PaginationDslBuilder<T> @PublishedApi internal constructor() {
     /**
      * Sets a suspend-based computed pagination source using a [CoroutineScope].
      *
-     * The [provider] is a suspend lambda evaluated on every page load within the given [scope].
+     * The [provider] is a suspend lambda evaluated on every page load within the given [scope]. It
+     * may suspend on any dispatcher, such as `Dispatchers.IO`; the page is rendered on the thread
+     * that owns the viewer. The coroutine is cancelled when the viewer closes the view or leaves.
      *
      * @param scope the [CoroutineScope] to launch the coroutine in
      * @param provider suspend lambda returning items to paginate
@@ -132,24 +131,13 @@ class PaginationDslBuilder<T> @PublishedApi internal constructor() {
         provider: @InventoryFrameworkDSL suspend CoroutineScope.(Context) -> Iterable<T>,
     ) {
         sourceType = PaginationSourceType.ComputedAsync { context ->
-            scope.future { provider(context) }.thenApply { it }
+            scope.future { provider(context) }
         }
     }
 
     /**
-     * Convenience overload of [suspendSource] that uses the [Plugin]'s coroutine scope.
-     *
-     * @param plugin the [Plugin] whose scope is used to launch the coroutine
-     * @param provider suspend lambda returning items to paginate
-     */
-    fun suspendSource(
-        plugin: Plugin,
-        provider: @InventoryFrameworkDSL suspend CoroutineScope.(Context) -> Iterable<T>,
-    ): Unit = suspendSource(scope = serverThreadScope(plugin), provider = provider)
-
-    /**
      * Sets a lazy suspend-based pagination source. The [provider] is evaluated only once
-     * on the first page load.
+     * on the first page load, with the same threading and cancellation as [suspendSource].
      *
      * @param scope the [CoroutineScope] to launch the coroutine in
      * @param provider suspend lambda returning items to paginate
@@ -159,20 +147,9 @@ class PaginationDslBuilder<T> @PublishedApi internal constructor() {
         provider: @InventoryFrameworkDSL suspend CoroutineScope.(Context) -> Iterable<T>,
     ) {
         sourceType = PaginationSourceType.LazyAsync { context ->
-            scope.future { provider(context) }.thenApply { it }
+            scope.future { provider(context) }
         }
     }
-
-    /**
-     * Convenience overload of [lazySuspendSource] that uses the [Plugin]'s coroutine scope.
-     *
-     * @param plugin the [Plugin] whose scope is used to launch the coroutine
-     * @param provider suspend lambda returning items to paginate
-     */
-    fun lazySuspendSource(
-        plugin: Plugin,
-        provider: @InventoryFrameworkDSL suspend CoroutineScope.(Context) -> Iterable<T>,
-    ): Unit = lazySuspendSource(scope = serverThreadScope(plugin), provider = provider)
 
     /**
      * Configures a simple item factory that receives a [BukkitItemComponentBuilder] and the
@@ -254,7 +231,6 @@ class PaginationDslBuilder<T> @PublishedApi internal constructor() {
         orientation(Pagination.Orientation.VERTICAL)
     }
 
-    @PublishedApi
     internal fun applyTo(
         stateBuilder: PaginationStateBuilder<Context, BukkitItemComponentBuilder, T>,
     ) {
@@ -270,14 +246,4 @@ class PaginationDslBuilder<T> @PublishedApi internal constructor() {
         pageSwitchHandler?.let { stateBuilder.onPageSwitch(it) }
         orientation?.let { stateBuilder.orientation(it) }
     }
-}
-
-/**
- * The scope of [plugin] on its main dispatcher: the inventory framework renders a page on the
- * thread that completes the page's source.
- */
-private fun serverThreadScope(plugin: Plugin): CoroutineScope {
-    val runtime = SurfPaperPluginRuntime.get()
-
-    return runtime.coroutineScope(plugin) + runtime.dispatchers(plugin).main
 }

@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.inventory.framework.view.pagination
 
 import dev.slne.surf.api.inventory.framework.view.InventoryFrameworkDSL
+import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.inventory.framework.view.PaginatedSurfViewContext
 import me.devnatan.inventoryframework.component.BukkitItemComponentBuilder
 import me.devnatan.inventoryframework.component.PaginationStateBuilder
@@ -36,7 +37,7 @@ import me.devnatan.inventoryframework.context.Context
  * @see PaginationDslBuilder
  */
 context(ctx: PaginatedSurfViewContext)
-inline fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.() -> Unit) {
+fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.() -> Unit) {
     val builder = PaginationDslBuilder<T>().apply(block)
 
     val sourceType = requireNotNull(builder.sourceType) {
@@ -59,7 +60,10 @@ inline fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.
 
                 is PaginationSourceType.ComputedAsync ->
                     view.buildComputedAsyncPaginationState { c ->
-                        sourceType.provider(c).thenApply { it.toMutableList() }
+                        val source = sourceType.provider(c)
+
+                        deliverOnViewerThread(PaperDispatchers.instance, c, source)
+                            .thenApply { it.toMutableList() }
                     }
 
                 is PaginationSourceType.Lazy ->
@@ -69,7 +73,10 @@ inline fun <T> pagination(block: @InventoryFrameworkDSL PaginationDslBuilder<T>.
 
                 is PaginationSourceType.LazyAsync ->
                     view.buildLazyAsyncPaginationState { c ->
-                        sourceType.provider(c).thenApply { it.toMutableList() }
+                        val source = sourceType.provider(c)
+
+                        deliverOnViewerThread(PaperDispatchers.instance, c, source)
+                            .thenApply { it.toMutableList() }
                     }
             }
 

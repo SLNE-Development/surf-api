@@ -12,7 +12,6 @@ import java.util.concurrent.CompletableFuture
  * @param T the type of items in the pagination source
  * @see PaginationDslBuilder
  */
-@PublishedApi
 internal sealed interface PaginationSourceType<T> {
     /**
      * A static source whose items are provided by a no-argument [provider] lambda.

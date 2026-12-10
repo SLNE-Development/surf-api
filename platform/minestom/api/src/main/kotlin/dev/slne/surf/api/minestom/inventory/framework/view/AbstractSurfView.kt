@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.inventory.framework.view
 
+import dev.slne.surf.api.inventory.framework.internal.ViewerThreadPages
 import dev.slne.surf.api.inventory.framework.view.settings.align.TextAlignment
 import dev.slne.surf.api.minestom.inventory.framework.modifyConfig
 import dev.slne.surf.api.minestom.inventory.framework.view.container.ViewContainer
@@ -336,6 +337,10 @@ abstract class AbstractSurfView(
 
         if (!close.viewer.isSwitching && !ViewNavigationHistory.isPending(player.uuid)) {
             ViewNavigationHistory.clear(player)
+        }
+
+        if (!close.viewer.isSwitching && !close.parent.isShared) {
+            ViewerThreadPages.cancel(close.parent)
         }
 
         onViewClose(close)

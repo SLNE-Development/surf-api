@@ -257,8 +257,9 @@ whole `view/`, `view/state/`, `view/button/`, `view/container/`, `view/settings/
   and `ItemStack` from `net.minestom.server.item`, `Player` from `net.minestom.server.entity`.
 - The Paper item DSL has both `ItemType` and `Material` overloads of `withItem`/`renderWith`; the
   Minestom one has `Material` only, and its `init` block receives an `ItemDsl`, not an `ItemStack`.
-- Pagination: no `suspendSource(plugin)` / `lazySuspendSource(plugin)` overloads - pass a
-  `CoroutineScope`.
+- Pagination: the page of an async source reaches the viewer through
+  `PaperDispatchers.entity(player)` on Paper and on the next tick of the player's scheduler on
+  Minestom.
 - Scheduling: Paper hops a tick with `player.scheduler.run(JavaPlugin.getProvidingPlugin(...))`
   (Folia-safe), Minestom with IF's own `View.nextTick { }`.
 - Empty button items: `ItemStack.empty()` vs `ItemStack.AIR`; back-navigation uses the
@@ -296,11 +297,10 @@ whole `view/`, `view/state/`, `view/button/`, `view/container/`, `view/settings/
    is consumed by the back navigation instead.
 10. **`tripleButton` requires exactly three states** and every button state needs an appearance
     (`item(...)` or `renderItem { }`), both checked when the view is built, not when it opens.
-11. **`suspendSource(plugin)` needs a loaded plugin.** The `plugin` overloads of `suspendSource` and
-    `lazySuspendSource` (Paper) resolve the plugin's scope when the `pagination { }` block runs,
-    which for `paginatedSurfView` is when the view is built. Built in a top-level property or a
-    bean constructor, that is before the plugin's context is up, and it throws "Plugin '…' does not
-    run on surf-api or has not loaded yet". Build such a view in `onLoad`, or pass a scope.
+11. **An async source's page is rendered on the viewer's thread.** `asyncSource`,
+    `lazyAsyncSource`, `suspendSource` and `lazySuspendSource` hand the page to the thread that owns
+    the viewer, so the source may suspend on any dispatcher and needs no `dispatchers.main`. A view
+    whose `createPagination()` builds its own `PaginationStateBuilder` gets no such hand-over.
 
 ## References
 
