@@ -196,10 +196,90 @@ What to do:
 | `ObjectOpenHashSet`, `ObjectSet` | `HashSet`, `Set` |
 | `Int2ObjectOpenHashMap` | `HashMap<Int, V>` |
 | `IntArrayList`, `IntList`, `IntSet` | `ArrayList<Int>`, `List<Int>`, `Set<Int>` |
-| `list.toObjectList()`, `map.toObject2ObjectMap()`, and the other helpers | nothing: delete the call, the receiver already is the type you want |
+
+The `to…` converters (`toObjectList()`, `toObjectSet()`, `toMutableObjectList()`,
+`toMutableObjectSet()`) turned their receiver into a fastutil collection and copied any JDK
+receiver. The `toObject…` forms returned an unmodifiable collection for a JDK receiver. So do not
+delete the call: the result would alias the source, show its later changes and let you mutate it.
+Replace each converter with its stdlib counterpart, on every `Iterable`, `Sequence` and array
+receiver:
+
+| Removed converter | Write instead |
+|---|---|
+| `toObjectList()` | `toList()` |
+| `toObjectSet()` | `toSet()` |
+| `toMutableObjectList()` | `toMutableList()` |
+| `toMutableObjectSet()` | `toMutableSet()` |
+
+On a fastutil map, `toObjectList()` and `toMutableObjectList()` returned the entries as a list of
+pairs. The stdlib has no `Map.toMutableList()`: write `map.toList()` or
+`map.toList().toMutableList()`.
 
 If you have measured a hot path that needs a primitive-specialised collection, declare
 `it.unimi.dsi:fastutil` in that module yourself. It is not inherited from surf-api.
+
+### The factory helpers and `freeze()`
+
+The factory helpers build a new collection, so there is no call to delete. The tables below list
+the 16 that downstream projects use, with their replacements. The helpers for the other element
+types follow the same mapping. The first table maps to the stdlib:
+
+| Removed helper | Write instead |
+|---|---|
+| `mutableObjectSetOf(a, b)` | `mutableSetOf(a, b)` |
+| `mutableObjectListOf(a, b)` | `mutableListOf(a, b)` |
+| `mutableObject2ObjectMapOf(a to b)` | `mutableMapOf(a to b)` |
+| `objectSetOf(a, b)` | `setOf(a, b)` |
+| `objectListOf(a, b)` | `listOf(a, b)` |
+| `objectListOfNotNull(a, b)` | `listOfNotNull(a, b)` |
+| `object2ObjectMapOf(a to b)` | `mapOf(a to b)` |
+| `emptyObjectSet()` | `emptySet()` |
+| `emptyObjectList()` | `emptyList()` |
+
+Several helpers also had a capacity overload, an `Iterable` overload or both, which the table does
+not show. Do not map them by name alone: `mutableSetOf(players)` is a set with one element, the
+collection. The capacity overload becomes the constructor, and the `Iterable` overload becomes a
+conversion. The last row is the related helper `mutableObjectListOfNotNull`:
+
+| Removed overload | Write instead |
+|---|---|
+| `mutableObjectSetOf(16)` | `HashSet<T>(16)` |
+| `mutableObjectListOf(16)` | `ArrayList<T>(16)` |
+| `mutableObject2ObjectMapOf(16)` | `HashMap<K, V>(16)` |
+| `mutableObjectSetOf(iterable)` | `iterable.toMutableSet()` |
+| `mutableObjectListOf(iterable)` | `iterable.toMutableList()` |
+| `objectSetOf(iterable)` | `iterable.toSet()` |
+| `objectListOfNotNull(iterable)` | `iterable.filterNotNull()` |
+| `mutableObjectListOfNotNull(iterable)` | `iterable.filterNotNull().toMutableList()` |
+
+The primitive variants map to the same stdlib factories, which box the values. A JDK map returns
+`null` for a missing key where fastutil returned the default (`0`, `false`), and it has no
+`getInt`, `getBoolean` or `addTo`: write `map[key] ?: 0`, `getOrDefault` or `merge` instead. The
+overloads above map the same way, so `mutableLongListOf(iterable)` becomes
+`iterable.toMutableList()`:
+
+| Removed helper | Write instead |
+|---|---|
+| `mutableObject2IntMapOf(a to 1)` | `mutableMapOf(a to 1)` |
+| `mutableObject2BooleanMapOf(a to true)` | `mutableMapOf(a to true)` |
+| `object2IntMapOf(a to 1)` | `mapOf(a to 1)` |
+| `object2FloatMapOf(a to 1f)` | `mapOf(a to 1f)` |
+| `mutableDoubleListOf(1.0, 2.0)` | `mutableListOf(1.0, 2.0)` |
+| `mutableLongListOf(1L, 2L)` | `mutableListOf(1L, 2L)` |
+
+To keep the unboxed type, declare fastutil in your module as described above and construct it
+directly: `Object2IntOpenHashMap`, `Object2BooleanOpenHashMap`, `DoubleArrayList` or
+`LongArrayList`. Each constructor accepts a map, collection or array to copy from.
+
+`freeze()` returned an unmodifiable view of a set, list or map. A view keeps showing later changes
+of the source, and so does a `Collections.unmodifiable*` view. Take a copy when nobody should see
+those changes:
+
+| `freeze()` on a | As a view | As a copy |
+|---|---|---|
+| `Set` | `Collections.unmodifiableSet(set)` | `set.toSet()` |
+| `List` | `Collections.unmodifiableList(list)` | `list.toList()` |
+| `Map` | `Collections.unmodifiableMap(map)` | `map.toMap()` |
 
 ### The one feature that is removed, not translated
 
