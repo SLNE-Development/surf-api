@@ -143,7 +143,13 @@ both funnelling into a private inline `handlePacket` that:
    `packetBridgeHandler.wrap…Packet`, passes the API wrapper through
    `InternalNmsBridge.handle…Packet`, and unwraps the result; an unwrappable packet is passed through
    unchanged, a `null` result cancels,
-5. rethrows `OutOfMemoryError`, logs any other `Throwable` and passes the packet through.
+5. rethrows `OutOfMemoryError` and logs any other `Throwable`, for example one thrown by a packet
+   wrapper. A serverbound packet is then cancelled and a clientbound packet passes through.
+
+Both handlers of steps 3 and 4 fail closed for serverbound packets: a listener that throws cancels
+the packet and skips the listeners after it. `V<prefix>PacketListenerFailureLog` logs the failure
+at SEVERE once per listener and packet type. Clientbound listeners that throw still let the packet
+through.
 
 The abstract hooks a version module must implement are `registerChannelInitializeListener`,
 `unregisterChannelInitializeListener`, `createPacketHandler`, `getNmsChannelHandlerName`, and on the

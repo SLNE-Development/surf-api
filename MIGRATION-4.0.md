@@ -1753,6 +1753,14 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
   received packets, because the packet type is resolved from the type argument of the implementing
   class. Implement the interface in a class or `object` instead. The internal `getPacketClass()`
   member is gone.
+- **A serverbound packet listener that throws cancels the packet.** This holds for
+  `@ServerboundListener` methods and for `NmsServerboundPacketListener`. Both used to log the
+  exception and let the packet through, so a crashing listener turned into a bypass. Now the
+  packet is dropped, the listeners registered after the failing one do not run, and the failure is
+  logged at SEVERE once per listener and packet type instead of once per packet. A listener that
+  must not drop a packet catches its own exceptions. Clientbound listeners are unchanged: a
+  throwing one still lets the packet through. An internal failure while the channel injector wraps
+  or unwraps a serverbound packet drops that packet in the same way.
 - **`@SurfConfig.versionKey` defaults to empty.** Empty leaves the key to a `ConfigMigrations<C>`
   bean, or to `_config_version`. A version key declared both in `@SurfConfig` and in the bean's
   builder now fails the plugin's start instead of letting the bean win.

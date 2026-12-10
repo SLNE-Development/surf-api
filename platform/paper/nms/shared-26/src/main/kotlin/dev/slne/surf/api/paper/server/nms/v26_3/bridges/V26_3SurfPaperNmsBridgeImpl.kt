@@ -18,7 +18,9 @@ import java.util.concurrent.CopyOnWriteArraySet
 @NmsUseWithCaution
 @Suppress("ClassName")
 @NmsComponent
-class V26_3SurfPaperNmsBridgeImpl : InternalNmsBridge {
+class V26_3SurfPaperNmsBridgeImpl(
+    private val failureLog: V26_3PacketListenerFailureLog,
+) : InternalNmsBridge {
     private typealias PacketListenerMap<T> = ConcurrentHashMap<Class<*>, CopyOnWriteArraySet<T>>
 
     private val log = logger()
@@ -43,6 +45,7 @@ class V26_3SurfPaperNmsBridgeImpl : InternalNmsBridge {
     override fun unregisterServerboundPacketListener(listener: NmsServerboundPacketListener<*>) {
         val packetClass = listener.resolvePacketClass()
         val removed = serverboundPacketListeners[packetClass]?.remove(listener) == true
+        failureLog.forget(listener)
 
         if (!removed) {
             log.atWarning()
@@ -82,19 +85,18 @@ class V26_3SurfPaperNmsBridgeImpl : InternalNmsBridge {
         player: Player?,
     ): Packet? {
         val clazz = packet.packetClass
-        val listener = serverboundPacketListeners[clazz] ?: return packet
+        val listeners = serverboundPacketListeners[clazz] ?: return packet
 
         var cancel = false
 
-        for (listener in listener) {
+        for (listener in listeners) {
             listener as NmsServerboundPacketListener<Packet>
             val result = try {
                 listener.handleEarlyServerboundPacket(packet, player)
             } catch (e: Throwable) {
-                log.atSevere()
-                    .withCause(e)
-                    .log("Failed to handle serverbound packet $clazz for listener $listener")
-                PacketListenerResult.CONTINUE
+                failureLog.report(listener, clazz, e)
+
+                return null
             }
 
             if (result == PacketListenerResult.CANCEL) {

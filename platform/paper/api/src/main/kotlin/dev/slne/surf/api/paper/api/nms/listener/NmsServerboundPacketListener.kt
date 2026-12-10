@@ -15,6 +15,9 @@ interface NmsServerboundPacketListener<Packet : NmsPacket> : NmsPacketListener<P
     /**
      * Handles [packet] received from [player].
      *
+     * A listener that throws cancels the packet and the listeners after it do not run. The failure
+     * is logged once per listener and packet type.
+     *
      * @return [PacketListenerResult.CANCEL] to drop the packet.
      */
     @ApiStatus.OverrideOnly

@@ -117,6 +117,7 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
                 passthrough = { super.write(ctx, it, promise) },
                 nmsHandler = packetListenerApi::handleClientboundPacket,
                 bridgeHandler = ::handleClientboundPacketFromBridge,
+                isFailClosed = false,
             )
         }
 
@@ -127,6 +128,7 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
                 passthrough = { super.channelRead(ctx, it) },
                 nmsHandler = packetListenerApi::handleServerboundPacket,
                 bridgeHandler = ::handleServerboundPacketFromBridge,
+                isFailClosed = true,
             )
         }
 
@@ -134,11 +136,18 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
         protected abstract fun getPlayerFromConnection(): Any?
         protected abstract fun getBukkitPlayer(player: Any?): Player?
 
+        /**
+         * Runs the listeners on [originalMsg] and passes the surviving packet on.
+         *
+         * A handler that returns `null` cancels the packet. When a handler throws, the failure is
+         * logged and the packet is cancelled if [isFailClosed] is set, and passed on otherwise.
+         */
         private inline fun handlePacket(
             originalMsg: Any,
             passthrough: (Any) -> Unit,
             nmsHandler: (packet: Any, serverPlayer: Any?) -> Any?,
             bridgeHandler: (player: Player?, packet: Any) -> Any?,
+            isFailClosed: Boolean,
         ) {
             var msg = originalMsg
 
@@ -166,7 +175,10 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
                 log.atSevere()
                     .withCause(t)
                     .log("Failed to handle packet")
-                passthrough(msg)
+
+                if (!isFailClosed) {
+                    passthrough(msg)
+                }
             }
         }
 

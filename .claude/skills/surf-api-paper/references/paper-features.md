@@ -138,6 +138,12 @@ class ChatBlocker(private val packetListeners: SurfPaperPacketListenerApi) : Sur
 }
 ```
 
+A serverbound listener that throws cancels the packet, whichever API it uses (`@ServerboundListener`
+methods and `NmsServerboundPacketListener`). The listeners registered after it do not run, and the
+failure is logged at SEVERE once per listener and packet type, not once per packet. A clientbound
+listener that throws still lets the packet through. A listener that must not cancel a packet
+catches its own exceptions.
+
 See the `surf-api-nms` skill before touching anything here.
 
 **Packet lore** (`packet/lore/`) rewrites the lore a client is shown without changing the item.

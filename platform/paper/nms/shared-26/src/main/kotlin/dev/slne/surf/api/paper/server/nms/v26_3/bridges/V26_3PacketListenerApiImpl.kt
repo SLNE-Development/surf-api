@@ -22,7 +22,9 @@ import java.util.concurrent.CopyOnWriteArraySet
 
 @NmsUseWithCaution
 @NmsComponent
-class V26_3PacketListenerApiImpl : InternalPacketListenerApiBridge {
+class V26_3PacketListenerApiImpl(
+    private val failureLog: V26_3PacketListenerFailureLog,
+) : InternalPacketListenerApiBridge {
     private typealias ListenerMethodsMap =
         ConcurrentHashMap<Class<*>, CopyOnWriteArraySet<ListenerMethod>>
 
@@ -188,6 +190,8 @@ class V26_3PacketListenerApiImpl : InternalPacketListenerApiBridge {
         for (methods in serverboundListenerMethods.values) {
             methods.removeIf { it.listener == listener }
         }
+
+        failureLog.forget(listener)
     }
 
     override fun handleClientboundPacket(packet: Any, serverPlayer: Any?): Any? {
@@ -218,17 +222,18 @@ class V26_3PacketListenerApiImpl : InternalPacketListenerApiBridge {
 
         val methods = serverboundListenerMethods[packet.javaClass] ?: return packet
 
-        var result: Packet<*>? = packet
+        var result: Packet<*> = packet
 
-        try {
-            for (listenerMethod in methods) {
-                result = listenerMethod.invoker.invoke(result ?: break, serverPlayer)
-                if (result == null) break
+        for (listenerMethod in methods) {
+            val listenerResult = try {
+                listenerMethod.invoker.invoke(result, serverPlayer)
+            } catch (t: Throwable) {
+                failureLog.report(listenerMethod.listener, packet.javaClass, t)
+
+                return null
             }
-        } catch (t: Throwable) {
-            log.atSevere()
-                .withCause(t)
-                .log("Failed to handle serverbound packet")
+
+            result = listenerResult ?: return null
         }
 
         return result
