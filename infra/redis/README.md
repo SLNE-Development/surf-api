@@ -105,10 +105,11 @@ root context, so it works only once that context exists: not in a Paper plugin's
 
 ## Usage in a surf-api plugin (recommended)
 
-surf-api bundles surf-redis into its plugin on Paper, Velocity and Minestom. To compile against it, call
-`withSurfRedis()` in the extension of the surf-api Gradle plugin, for example
-`surfPaperPluginApi { withSurfRedis() }`. It adds `dev.slne.surf.api:surf-api-redis-api:+` to `compileOnly`, which
-resolves to the newest release, like the surf-api platform dependency. Your plugin jar neither bundles nor relocates
+surf-api bundles surf-redis into its plugin on Paper, Velocity and Minestom. To compile against it,
+call `withSurfRedis()` in the extension of the surf-api Gradle plugin, for example
+`surfPaperPluginApi { withSurfRedis() }`. It adds
+`dev.slne.surf.api:surf-api-redis-api:<plugin version>` to `compileOnly`, at the version of the
+Gradle plugin like the surf-api platform dependency. Your plugin jar neither bundles nor relocates
 surf-redis.
 
 `surf-api-redis-api` is published as a shaded jar. Redisson and Netty are relocated, so import them from the

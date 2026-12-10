@@ -39,6 +39,29 @@ export the parts:
 
 If your build file names one of these six, it needs no change for the rename.
 
+The surf Gradle plugins add these coordinates at their own version: plugin `4.0.0` adds
+`surf-api-paper:4.0.0`, never a range, so plugin and api move together. Published surf-api modules
+likewise declare fixed versions, never `+` or `4.+`.
+
+**Pin every build that is not migrated yet.** The 3.x plugins request the api with the dynamic
+version `+`, which resolves the newest release, and they do so in more than one place: the platform
+dependency, and `surf-api-standalone` on the test runtime of the core plugin. Such a build
+therefore compiles against 4.0.0, even with the plugin pinned. For a build that is not migrated
+yet, apply each surf Gradle plugin at an exact 3.x version instead of `+`, and give every dynamic
+request a fixed version in the build script:
+
+```kotlin
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "dev.slne.surf.api" && requested.version == "+") {
+            useVersion("3.52.3")
+        }
+    }
+}
+```
+
+Use the 3.x release you build against, and remove the block when the project moves to 4.x.
+
 The four `-api` aggregates export only the api part. Code that loads an implementation class at
 runtime, by reflection or in a test, needs the matching `-impl` coordinate on its classpath.
 
@@ -485,9 +508,9 @@ were removed, which no rename fixes.
 
 **`withSurfRedis()`.** The overload `withSurfRedis(version, relocation)` of the Paper, Velocity,
 Minestom and Minestom server plugins is removed; call `withSurfRedis()`. It adds
-`dev.slne.surf.api:surf-api-redis-api` at the surf-api version as a `compileOnly` dependency.
-surf-redis is not shaded into plugins and not relocated, also not when it comes in as a project
-dependency: surf-api ships the Redis integration.
+`dev.slne.surf.api:surf-api-redis-api` at the Gradle plugin's own version as a `compileOnly`
+dependency. surf-redis is not shaded into plugins and not relocated, also not when it comes in as a
+project dependency: surf-api ships the Redis integration.
 
 **`withSurfDatabaseR2dbc` is removed.** The `withSurfDatabaseR2dbc(version, relocation)` call of the
 Paper, Velocity, Minestom and Minestom server plugins is gone, and so is the relocation of
@@ -822,6 +845,12 @@ surf-api registers three beans that 3.x did not have:
 
 ### Build checks and compiler settings
 
+- **The platform plugins add surf-api at their own version.** The Paper, Velocity, Minestom,
+  Minestom server, standalone and core plugins add the platform api, `withSurfRedis()` and the
+  Minestom server features at the version of the plugin, so `4.0.0` of the plugin compiles against
+  `4.0.0` of the api and not against whatever release is newest. Raise the plugin version to move
+  to a newer api. The microservice plugin keeps the major version followed by `.+` for its own
+  modules (section 14). Section 2 explains how to pin a build that is not migrated yet.
 - **Spring ships inside surf-api.** A Paper, Velocity or Minestom plugin compiles against it with
   `compileOnly` and must not bundle it. `checkNoBundledSpring` runs with `check` and before the
   shadow jar tasks. It fails when the shadow jar would bundle unrelocated `org/springframework/`

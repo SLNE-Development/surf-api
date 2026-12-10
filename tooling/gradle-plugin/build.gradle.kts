@@ -310,7 +310,7 @@ val generateConstants = tasks.register("generateConstants") {
             |
             |    const val JAVA_VERSION = $javaVersion
             |    const val MINECRAFT_VERSION = "$mcVersion"
-            |    const val SURF_API_VERSION = "+"
+            |    const val SURF_API_VERSION = "$fullVersion"
             |
             |    const val COMMAND_API_VERSION = "${libs.versions.commandapiplugin.get()}"
             |    const val PLACEHOLDER_API_VERSION = "${libs.versions.placeholder.api.get()}"
@@ -327,8 +327,6 @@ val generateConstants = tasks.register("generateConstants") {
             |    const val MINESTOM = "${libs.minestom.server.get()}"
             |    const val LOG4J_VERSION = "${libs.versions.log4j.get()}"
             |    const val ASM_VERSION = "${libs.versions.asm.get()}"
-            |
-            |    const val SURF_API_FULL_VERSION = "$fullVersion"
             |
             $runtimeTestLibraryConstants
             |}

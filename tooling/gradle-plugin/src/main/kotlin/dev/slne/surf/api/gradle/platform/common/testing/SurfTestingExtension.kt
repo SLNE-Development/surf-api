@@ -10,8 +10,8 @@ import javax.inject.Inject
  * Configures the default-on testing support.
  *
  * All toggles default to enabled; versions default to the values baked into the
- * plugin at build time. Surf-internal dependencies mirrored onto the test
- * classpath keep their dynamic `+` version.
+ * plugin at build time. The surf-api dependencies mirrored onto the test classpath use the
+ * version of the plugin; surf-core dependencies keep their dynamic `+` version.
  */
 open class SurfTestingExtension @Inject constructor(objects: ObjectFactory) {
     val enabled: Property<Boolean> = objects.property<Boolean>().convention(true)

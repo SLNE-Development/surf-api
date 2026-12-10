@@ -35,7 +35,7 @@ Minestom specifics on top of the common setup:
 
 - the repository `https://central.sonatype.com/repository/maven-snapshots/` is added, restricted to
   snapshots of group `net.minestom`
-- `dev.slne.surf.api:surf-api-minestom:+` is added at `compileOnly`
+- `dev.slne.surf.api:surf-api-minestom:<plugin version>` is added at `compileOnly`
 - with testing on (the default), the libraries the surf-api Minestom runtime ships
   (`Constants.COMMON_RUNTIME_TEST_LIBRARIES` and `MINESTOM_RUNTIME_TEST_LIBRARIES`) go on
   `testRuntimeOnly`, and `net.minestom:testing:<version>` goes on `testImplementation`

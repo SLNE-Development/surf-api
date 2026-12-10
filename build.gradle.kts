@@ -77,8 +77,9 @@ fun publishesShadedJar(path: String): Boolean {
 
 allprojects {
     // The surf Gradle plugins and the infra builds request this build's modules by coordinate, as a
-    // downstream project would (`dev.slne.surf.api:surf-api-paper:+`). Inside this build those
-    // resolve to the projects instead of a published release, in the variant that release has.
+    // downstream project would (`dev.slne.surf.api:surf-api-paper:<version>`). Inside this build
+    // those resolve to the projects instead of a published release, in the variant that release
+    // has.
     configurations.configureEach {
         resolutionStrategy.dependencySubstitution {
             val substitutions = this
@@ -127,6 +128,22 @@ val infraDir = file("infra")
 subprojects.filter { it.projectDir.startsWith(infraDir) }.forEach { infraProject ->
     infraProject.group = surfGroup
     infraProject.version = surfVersion
+}
+
+// The microservice plugin requests the microservice modules as `<major>.+`. A module of this build
+// that applies it publishes the versions it resolved to, which are those of this build.
+subprojects {
+    plugins.withId("dev.slne.surf.api.gradle.microservice") {
+        pluginManager.withPlugin("maven-publish") {
+            extensions.configure<PublishingExtension> {
+                publications.withType<MavenPublication>().configureEach {
+                    versionMapping {
+                        allVariants { fromResolutionResult() }
+                    }
+                }
+            }
+        }
+    }
 }
 
 subprojects {

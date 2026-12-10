@@ -179,10 +179,10 @@ type does not. That is the line to check when deciding whether code belongs in
 
 ## Tests
 
-`CoreSurfPlugin` adds `dev.slne.surf.api:surf-api-standalone:+` to `testRuntimeOnly` of every
-project using `dev.slne.surf.api.gradle.core` as long as testing is enabled. `CoreSurfPluginTest`
-asserts exactly that, and the opposite for `testing { enabled.set(false) }`. That puts the runtime
-on the classpath; it does not start it.
+`CoreSurfPlugin` adds `dev.slne.surf.api:surf-api-standalone:<plugin version>` to
+`testRuntimeOnly` of every project using `dev.slne.surf.api.gradle.core` as long as testing is
+enabled. `CoreSurfPluginTest` asserts exactly that, and the opposite for
+`testing { enabled.set(false) }`. That puts the runtime on the classpath; it does not start it.
 
 To start it, put `surf-api-standalone-testing` on the test runtime classpath:
 
@@ -256,10 +256,10 @@ relocations and the `testing { }` block described in
 `checkSurfPluginClasses` nor `checkNoBundledSpring`: a standalone process carries Spring itself.
 
 The one standalone-specific detail is the scope. `SurfApiPlatform.STANDALONE` declares
-`dev.slne.surf.api:surf-api-standalone:+` with scope **`api`**, not `compileOnly` as the server
-platforms use - correctly so, since there is no plugin to supply the implementation at runtime; the
-process has to carry it. `addSurfApiToClasspath(false)` or `surfApiScope("implementation")` change
-that if the project assembles the dependency itself.
+`dev.slne.surf.api:surf-api-standalone:<plugin version>` with scope **`api`**, not `compileOnly` as
+the server platforms use - correctly so, since there is no plugin to supply the implementation at
+runtime; the process has to carry it. `addSurfApiToClasspath(false)` or
+`surfApiScope("implementation")` change that if the project assembles the dependency itself.
 
 Because the extension name follows `surf<PlatformName>Api`, the block is `surfStandaloneApi { }`.
 

@@ -50,16 +50,18 @@ Kotlin and Java configuration:
 
 Dependencies added in `afterEvaluate`:
 
-- `dev.slne.surf.api:surf-api-paper:+` at `compileOnly` (`SurfApiPlatform.PAPER`). The version is
-  the literal `+`: `Constants.SURF_API_VERSION` is `"+"`, so the newest published api is resolved.
+- `dev.slne.surf.api:surf-api-paper:<plugin version>` at `compileOnly` (`SurfApiPlatform.PAPER`).
+  The version is the Gradle plugin's own: `Constants.SURF_API_VERSION` is generated from the
+  plugin's version, so plugin `4.0.0` compiles against api `4.0.0` and never against a newer
+  release.
   `addSurfApiToClasspath(false)` suppresses it, `surfApiScope("api")` changes the scope.
 - `io.papermc.paper:paper-api` (`Constants.PAPER_API`), or `io.canvasmc.canvas:canvas-api` with
   `useCanvasMc()`, at `compileOnly`.
 - When `withCorePaper()` was called: `dev.slne.surf.core:surf-core-api-paper:+` at `compileOnly`.
   The sibling calls are `withCoreCommon()`, `withCoreVelocity()`, `withCoreMinestom()`.
-- `withSurfRedis()` adds `dev.slne.surf.api:surf-api-redis-api:+` at `compileOnly`. Redis ships
-  inside surf-api's own jar, so nothing is shaded or relocated into the plugin. There is no database
-  call: the database library serves microservices only.
+- `withSurfRedis()` adds `dev.slne.surf.api:surf-api-redis-api:<plugin version>` at `compileOnly`.
+  Redis ships inside surf-api's own jar, so nothing is shaded or relocated into the plugin. There is
+  no database call: the database library serves microservices only.
 - `withSurfNpc()` adds `dev.slne.surf.npc:surf-npc-api:+` at `compileOnly` and registers
   `surf-npc-paper` as a required server dependency.
 

@@ -3,6 +3,7 @@ package dev.slne.surf.api.gradle.platform
 import dev.slne.surf.api.gradle.generated.Constants
 import dev.slne.surf.api.gradle.platform.core.CoreSurfExtension
 import dev.slne.surf.api.gradle.platform.core.CoreSurfPlugin
+import dev.slne.surf.nats.gradle.SurfNatsPluginVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.internal.project.ProjectInternal
@@ -83,6 +84,22 @@ class CoreSurfPluginTest {
         }
 
         assertEquals(setOf("com.example.InternalExampleApi"), project.abiExcludedAnnotations())
+    }
+
+    @Test
+    fun `surf api version is the version of the plugin`() {
+        assertEquals(SurfNatsPluginVersion.VERSION, Constants.SURF_API_VERSION)
+    }
+
+    @Test
+    fun `core adds surf api at the version of the plugin`() {
+        val project = evaluatedProject<CoreSurfExtension>(CoreSurfPlugin::class.java)
+
+        val coreApi = "dev.slne.surf.api:surf-api-core:${SurfNatsPluginVersion.VERSION}"
+        val standalone = "dev.slne.surf.api:surf-api-standalone:${SurfNatsPluginVersion.VERSION}"
+
+        assertTrue(coreApi in project.dependencyNotations("compileOnly"))
+        assertTrue(standalone in project.dependencyNotations("testRuntimeOnly"))
     }
 
     @Test
