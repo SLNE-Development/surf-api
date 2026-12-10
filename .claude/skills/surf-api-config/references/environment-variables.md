@@ -112,7 +112,9 @@ val port by env.int(default = 5432) {
 }
 ```
 
-A predicate that throws is wrapped into the validation failure rather than escaping raw.
+A predicate that throws is wrapped into the validation failure rather than escaping raw. Its
+message becomes the `reason`; for a `sensitive` variable the reason names only the exception type,
+because such messages often contain the value.
 
 Validation also runs for **defaulted** reads when the variable is missing - the default value itself
 is validated. A default outside your own `requireIn` range throws even though nothing was
@@ -132,9 +134,9 @@ carries `variableName`. `InvalidEnvironmentVariableException` adds `expectedType
 `EnvironmentVariableValidationException` adds `reason` and `rawValue`.
 
 `sensitive = true` (and `requiredSecret`) keeps the raw value **and the causing exception** out of
-the thrown exception, because parser messages often echo their input. The message then says the
-value was not included. Non-sensitive values are escaped and truncated at 128 characters in the
-message.
+the thrown exception, because parser and rule messages often echo their input. The message then
+says the value was not included. Non-sensitive values are escaped and truncated at 128 characters
+in the message.
 
 The name itself is validated on every read: empty, or containing `=` or a NUL character, throws
 `IllegalArgumentException`.

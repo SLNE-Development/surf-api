@@ -26,10 +26,7 @@ class EnvironmentVariableValidation<T> internal constructor(
         val accepted = try {
             predicate(value)
         } catch (exception: Exception) {
-            throw failure(
-                exception.message ?: "the validation rule threw ${exception::class.simpleName}",
-                exception,
-            )
+            throw ruleFailure(exception)
         }
 
         if (!accepted) {
@@ -37,7 +34,21 @@ class EnvironmentVariableValidation<T> internal constructor(
         }
     }
 
-    internal fun failure(
+    /**
+     * Wraps an [exception] thrown by a validation rule.
+     *
+     * The exception message becomes the reason only for non-sensitive variables, because rules
+     * such as `toInt` or `error("... $it")` often put the value into their messages.
+     */
+    internal fun ruleFailure(exception: Exception): EnvironmentVariableValidationException {
+        val typeOnlyReason =
+            "the validation rule threw ${exception::class.simpleName ?: "an exception"}"
+        val reason = if (sensitive) typeOnlyReason else exception.message ?: typeOnlyReason
+
+        return failure(reason, exception)
+    }
+
+    private fun failure(
         message: String,
         cause: Throwable? = null,
     ): EnvironmentVariableValidationException {

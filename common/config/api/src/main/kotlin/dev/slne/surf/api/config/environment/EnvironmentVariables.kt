@@ -758,10 +758,7 @@ class EnvironmentVariables private constructor(
         } catch (exception: EnvironmentVariableException) {
             throw exception
         } catch (exception: Exception) {
-            throw scope.failure(
-                exception.message ?: "validation threw ${exception::class.simpleName}",
-                exception,
-            )
+            throw scope.ruleFailure(exception)
         }
     }
 
