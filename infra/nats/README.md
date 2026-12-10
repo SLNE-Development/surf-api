@@ -911,11 +911,13 @@ surfNats {
 }
 ```
 
-The check runs for modules that publish to a Maven repository, and for modules that set a baseline. It is skipped
-when the module has no release in weaver yet, and under `--offline` with a warning. It writes its report to
-`build/reports/surf-nats/compatibility.txt`. A new field with a number lower than the current maximum is
-wire-compatible but shifts the Kotlin parameters, so the check reports it as a warning. The release that removes
-version 1 reports every element of version 1 as removed and needs `compatibilityCheck = false`.
+The check runs for modules with `.proto` files that publish to a Maven repository, and for
+modules that set a baseline. It is skipped when the module has no release in weaver yet, and
+under `--offline` with a warning. It writes its report to
+`build/reports/surf-nats/compatibility.txt`. A new field with a number lower than the current
+maximum is wire-compatible but shifts the Kotlin parameters, so the check reports it as a
+warning. The release that removes version 1 reports every element of version 1 as removed and
+needs `compatibilityCheck = false`.
 
 ## Persistent methods
 

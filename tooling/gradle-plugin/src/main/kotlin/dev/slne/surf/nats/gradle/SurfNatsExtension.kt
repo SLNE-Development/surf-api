@@ -62,8 +62,8 @@ abstract class SurfNatsExtension {
      *
      * When unset, the baseline is the highest release below `project.version`, without its
      * `-SNAPSHOT` suffix. Setting it also enables the check for modules without a publishing
-     * repository. A version that does not exist in the registry fails the `fetchSurfNatsBaseline`
-     * task.
+     * repository or without `.proto` sources. A version that does not exist in the registry fails
+     * the `fetchSurfNatsBaseline` task.
      */
     abstract val compatibilityBaseline: Property<String>
 

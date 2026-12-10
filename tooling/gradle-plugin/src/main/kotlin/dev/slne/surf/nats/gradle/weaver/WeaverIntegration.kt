@@ -25,8 +25,8 @@ import java.util.concurrent.Callable
  *
  * A project is a *published module* when `maven-publish` is applied and at least one publishing
  * repository is configured ([isPublishedModule]). Only published modules publish their protos with
- * `publish`, validate their weaver coordinates and run the compatibility check against weaver by
- * default.
+ * `publish`, validate their weaver coordinates and, when they have `.proto` sources, run the
+ * compatibility check against weaver by default.
  */
 internal object WeaverIntegration {
 
@@ -260,6 +260,17 @@ internal object WeaverIntegration {
      * Returns [isPublishedModule] as a provider evaluated when it is queried.
      */
     fun Project.publishedModule(): Provider<Boolean> = provider { isPublishedModule() }
+
+    /**
+     * Returns whether the compatibility check applies to this project when no baseline is set,
+     * evaluated when queried: a published module with `.proto` sources.
+     *
+     * A published module without contracts shares `rootProject.name` with its siblings, so
+     * checking it would compare it with another module's release.
+     */
+    fun Project.publishedModuleWithProtos(extension: SurfNatsExtension): Provider<Boolean> {
+        return provider { isPublishedModule() && hasProtoSources(extension) }
+    }
 
     private fun publishTaskPath(projectPath: String): String {
         return if (projectPath == ":") ":$PUBLISH_TASK" else "$projectPath:$PUBLISH_TASK"

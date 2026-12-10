@@ -11,7 +11,7 @@ import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.addTypeDependenciesToP
 import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.applyWeaver
 import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.baselineName
 import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.guardOfflineFetch
-import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.publishedModule
+import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.publishedModuleWithProtos
 import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.stageWeaverSource
 import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.validateWeaverCoordinates
 import dev.slne.surf.nats.gradle.weaver.WeaverIntegration.weaverImportPath
@@ -73,9 +73,10 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  * For published modules `publish` first runs weaver's `publishProtos`, after code generation and
  * the compatibility check, and the Maven publications run after it. The plugin validates their
  * weaver coordinates after all projects are evaluated and fails when two projects of the build
- * publish the same `group:name`. For other modules `publish` does not run `publishProtos`, and the
- * compatibility check runs only with [SurfNatsExtension.compatibilityBaseline] set. Dependencies in
- * the `weaver` configuration are import paths for generation and are not generated themselves.
+ * publish the same `group:name`. For other modules `publish` does not run `publishProtos`. The
+ * compatibility check runs for published modules with `.proto` sources, and for any module with
+ * [SurfNatsExtension.compatibilityBaseline] set. Dependencies in the `weaver` configuration are
+ * import paths for generation and are not generated themselves.
  *
  * When a surf-api Gradle plugin (`core`, `paper-plugin`, `paper-raw`, `velocity`, `minestom`,
  * `minestom-server` or `standalone`) is applied, the plugin adds `surf-api-nats-api`,
@@ -104,7 +105,9 @@ class SurfNatsPlugin : Plugin<Project> {
             addTypeDependenciesToPublish(typeModules)
             validateWeaverCoordinates(extension, weaver)
 
-            val active = extension.compatibilityBaseline.map { true }.orElse(publishedModule())
+            val active = extension.compatibilityBaseline
+                .map { true }
+                .orElse(publishedModuleWithProtos(extension))
 
             val generateTask = registerGenerateTask(extension, weaver, defaultTypeMappings)
             val baselineTask = registerBaselineTask(extension, weaver, active)

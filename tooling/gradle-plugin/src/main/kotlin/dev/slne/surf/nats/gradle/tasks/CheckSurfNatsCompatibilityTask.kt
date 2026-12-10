@@ -62,7 +62,8 @@ abstract class CheckSurfNatsCompatibilityTask : ProtoInputsTask() {
     abstract val baselineVersionFile: RegularFileProperty
 
     /**
-     * Whether the module is published or has an explicit `surfNats.compatibilityBaseline`.
+     * Whether the module is published and has `.proto` sources, or has an explicit
+     * `surfNats.compatibilityBaseline`.
      */
     @get:Internal
     abstract val active: Property<Boolean>
@@ -85,7 +86,7 @@ abstract class CheckSurfNatsCompatibilityTask : ProtoInputsTask() {
     init {
         onlyIf("surfNats.compatibilityCheck is enabled", CheckEnabled())
         onlyIf(
-            "the module is published or surfNats.compatibilityBaseline is set",
+            "the module is published with .proto sources or surfNats.compatibilityBaseline is set",
             Active(),
         )
         onlyIf("a released compatibility baseline exists in weaver", BaselineAvailable())
