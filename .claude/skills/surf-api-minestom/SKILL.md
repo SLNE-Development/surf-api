@@ -64,13 +64,18 @@ class ExamplePlugin : SurfMinestomPlugin()
 @Service
 class Greeting(private val plugin: ExamplePlugin) : SurfLifecycle {
 
-    lateinit var text: String
-        private set
+    private lateinit var loaded: String
+
+    val text: String get() = loaded
 
     override suspend fun onLoad() {
         val file = plugin.dataDirectory.createDirectories().resolve("greeting.txt")
-        if (!file.exists()) file.writeText("Welcome!")
-        text = file.readText().trim()
+
+        if (!file.exists()) {
+            file.writeText("Welcome!")
+        }
+
+        loaded = file.readText().trim()
     }
 }
 
@@ -84,6 +89,11 @@ class ExampleEvents {
         }
 }
 ```
+
+The surf-api Gradle plugin applies Kotlin's Spring plugin, which opens `@Service` classes and their
+members, and Kotlin rejects a private setter on an open property. A bean therefore keeps a
+late-initialised value in a private `lateinit var` and exposes it through a getter, as
+`Greeting.text` does.
 
 `meta`, `eventNode`, `dataDirectory` (`plugins/<id>`), `logger` and `scope` come from the base
 class, and the plugin instance is a bean of its own context: a bean injects it by its concrete type,

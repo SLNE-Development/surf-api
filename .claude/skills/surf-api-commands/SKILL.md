@@ -104,13 +104,20 @@ the trailing block configures the created `Argument`. Nesting on an `Argument` i
 commandTree("warp") {
     stringArgument("name") {
         replaceSuggestionsAsync { warpNames() }
-        playerExecutor { player, args -> teleport(player, args.get<String>("name")) }
         booleanArgument("silent", optional = true) {
-            playerExecutor { player, args -> /* … */ }
+            playerExecutor { player, args ->
+                val silent = args.getOptional<Boolean>("silent") ?: false
+                teleport(player, args.get<String>("name"), silent)
+            }
         }
     }
 }
 ```
+
+Because `silent` is optional, its executor also ends a path at `name`, so this one executor
+answers `/warp spawn` and `/warp spawn true`. A second executor on `name` would end a second
+executable path at the same node, and registration would fail with
+`declares more than one executable path`.
 
 ## Arguments
 

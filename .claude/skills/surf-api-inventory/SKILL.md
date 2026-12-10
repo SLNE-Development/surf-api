@@ -181,8 +181,9 @@ val shopView = paginatedSurfView("Shop") {
 }
 ```
 
-`layoutTarget` and `pagination { }` are both mandatory - missing either throws at view construction
-("Missing layout target for paginated view" / "Missing pagination configuration"). **The layout is
+`layoutTarget` and `pagination { }` are both mandatory. A missing `layoutTarget` fails at the
+`paginatedSurfView(...)` call ("Missing layout target for paginated view"), a missing pagination
+when the framework initialises the view ("Missing pagination configuration"). **The layout is
 generated, not yours**: content rows get `" IIIIIII "`, so a page holds **7 items per row**, and any
 `onInit { layout { } }` is overwritten.
 

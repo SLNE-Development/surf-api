@@ -119,7 +119,7 @@ serializers: `references/component-builder.md`.
 | --- | --- |
 | `<primary>` `<secondary>` `<info>` `<note>` `<success>` `<warning>` `<error>` `<variable_key>` `<variable_value>` `<spacer>` `<dark_spacer>` `<prefix_color>` | styling tag setting that `Colors` colour |
 | `<prefix>` | self-closing, inserts `Colors.PREFIX`. Takes a type: `<prefix:info>`, `<prefix:success>`, `<prefix:warning>`, `<prefix:error>`. Any other value throws a parsing exception |
-| `<small>` | modifying tag running `toSmallCaps()` over the text and **dropping the children** of what it wraps |
+| `<small>` | modifying tag running `toSmallCaps()` over all text it wraps, nested tags included |
 
 There are no `TagResolver`s registered beyond those, and no restricted-tag variant anywhere in the
 repository.
@@ -222,7 +222,7 @@ Paper consumer of this layer.
   claims. Digits, punctuation and non-Latin characters pass through; `s` and `x` have no small-caps
   code point and stay as themselves, so mixed text looks slightly uneven. This is **not** a font: it
   substitutes characters, works in vanilla clients, and survives serialization. The `<small>`
-  MiniMessage tag is the same function, and it drops its children.
+  MiniMessage tag is the same function and converts nested text as well.
 - `builder.font(key: Key?)` is Adventure's font passthrough. It only matters with a resource pack: a
   custom font is how the inventory framework draws shift glyphs and row-aligned header text. No
   message in this layer sets a font.

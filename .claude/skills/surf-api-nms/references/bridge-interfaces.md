@@ -163,8 +163,10 @@ handler `isPacket`, `getPlayerFromConnection`, `getBukkitPlayer`.
    enough.
 2. Implement `V<prefix>SurfPaperNmsXBridgeImpl` as an `@NmsComponent` class with a constructor
    Spring can call, in `shared-26` (plus an override in any 26.x module that differs).
-3. A Kotlin `object` implementation is published through a `@Bean` method of
-   `V<prefix>NmsConfiguration` instead.
+3. Never make the implementation a Kotlin `object`: Spring cannot scan one, and other code would
+   reach it statically instead of injecting it. When Spring cannot call the constructor, build the
+   instance in a `@Bean` method of `V<prefix>NmsConfiguration`, as `nmsPlayerScoreboardFactory`
+   does.
 4. If it needs reflective access, add the member to the `@ReflectionProxy` interface of its
    target class in that module's `V<prefix>NmsReflections.kt` rather than hand-rolling
    `Field.setAccessible`.

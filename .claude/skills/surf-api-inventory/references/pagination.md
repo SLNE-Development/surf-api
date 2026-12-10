@@ -38,9 +38,13 @@ val listView = paginatedSurfView("Einträge") {
 `PaginatedSurfViewContext` stores three things the DSL must fill: `layoutTarget`, the
 `paginationStateBuilder` factory, and `settings`. `getRegisteredLayoutTarget()` and
 `getRegisteredPaginationStateBuilder()` throw `IllegalStateException` ("Missing layout target for
-paginated view." / "Missing pagination configuration for paginated view.") when they are not, and
-that happens while `PaginatedSurfViewDSLImpl` is being constructed - i.e. at the
-`paginatedSurfView(...)` call, not on open.
+paginated view." / "Missing pagination configuration for paginated view.") when they are not, but
+at different moments:
+
+- A missing `layoutTarget` fails while `PaginatedSurfViewDSLImpl` is being constructed, so at the
+  `paginatedSurfView(...)` call.
+- A missing pagination fails when the framework initialises the view, not at the call: the
+  pagination state is created lazily and first read in `onViewInit`.
 
 `pagination<T> { }` itself throws `"Pagination source must be configured."` if no source was set,
 and `PaginationDslBuilder.applyTo` throws `"Pagination item factory must be configured."` if neither

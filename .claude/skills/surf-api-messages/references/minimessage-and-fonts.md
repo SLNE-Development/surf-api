@@ -34,14 +34,13 @@ added on top:
 | `<prefix>` | self-closing inserting | `Colors.PREFIX`. With an argument: `info`, `success`, `warning`, `error` insert the matching prefix. Anything else throws `context.newException("Unknown prefix type: …")` |
 | `<small>` | modifying | runs `toSmallCaps()` over the content |
 
-The holder's own KDoc lists `<note>` only in the code, not in the doc block - the tag is there.
+### `<small>` converts everything it wraps
 
-### `<small>` drops children
-
-`SmallCapsTag.apply` returns `current.content(current.content().toSmallCaps()).children(emptyList())`
-for a `TextComponent`, and `current.children(emptyList())` for anything else. So
-`<small>abc<red>def</red></small>` loses `def` entirely, and `<small>` around a non-text component
-empties it. Keep `<small>` around plain text only.
+`SmallCapsTag.apply` converts the text of one node and clears that node's own children. MiniMessage
+applies a modifying tag to every node under the tag and appends the modified children itself, so
+nothing is lost: `<small>abc<red>def</red></small>` renders `ᴀʙᴄᴅᴇғ`, with `ᴅᴇғ` still red. A
+non-text component inside the tag, such as `<key:key.jump>`, stays as it is. Capitals fold into
+small caps like all text that passes `toSmallCaps()`. `SmallTagTest` pins this.
 
 ### Adding a tag
 

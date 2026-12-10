@@ -133,9 +133,9 @@ extending `SurfApiCoreImpl`, and is deliberately thin:
 | `getPlayer(uuid)` | throws `UnsupportedOperationException("getPlayer is not supported in standalone mode")` |
 | `isPlayer(audience)` | always `false` |
 
-It also declares `dataFolder = Path.of("api-data")` (relative to the working directory). That
-property is on the implementation class only, not on `SurfApiCore`, so a bean that needs it injects
-`SurfStandaloneApiImpl`.
+It declares no data directory, and neither does `SurfApiCore`. A program picks its own data
+directory and passes that `Path` where one is needed, for example as the `dataFolder` of a
+`SurfMessageBundle`.
 
 **Available**, because it is all platform-independent and the implementations ship in
 `surf-api-core-impl`, which `surf-api-standalone-impl` depends on at `api` scope:
