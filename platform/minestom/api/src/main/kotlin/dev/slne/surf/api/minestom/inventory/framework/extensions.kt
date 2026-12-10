@@ -2,6 +2,7 @@
 
 package dev.slne.surf.api.minestom.inventory.framework
 
+import dev.slne.surf.api.inventory.framework.internal.ViewRegistrationRules
 import dev.slne.surf.api.inventory.framework.view.InventoryFrameworkDSL
 import dev.slne.surf.api.messages.builder.SurfComponentBuilder
 import dev.slne.surf.api.minestom.builder.buildItem
@@ -15,18 +16,38 @@ import net.minestom.server.item.Material
 /**
  * Registers this [View] with the active [ViewFrame].
  *
- * After registration, the view can be opened for players via [open].
+ * The frame finds a view by its class: one registered instance per class; vary content through
+ * `open(player, data)`.
+ *
+ * Register in `SurfLifecycle.onLoad`. The frame initialises its views once, when surf-api enables,
+ * and cannot initialise a view that arrives later, so a registration after that point fails.
  *
  * ```kotlin
  * class MyView : View() { ... }
- * MyView().register()
+ *
+ * override suspend fun onLoad() {
+ *     MyView().register()
+ * }
  * ```
  *
+ * The check and the registration run under the frame's monitor, so concurrent `register()` calls
+ * cannot register two instances of one class.
+ *
  * @receiver the [View] to register
+ * @throws IllegalStateException if surf-api enabled already, or a view of this class is registered
  * @see unregister
  */
 fun View.register() {
-    ViewFrameAccessor.viewFrame.with(this)
+    val frame = ViewFrameAccessor.viewFrame
+
+    synchronized(frame) {
+        ViewRegistrationRules.checkRegistrable(
+            view = this,
+            isFrameRegistered = frame.isRegistered,
+            findRegisteredByType = frame::getRegisteredViewByType,
+        )
+        frame.with(this)
+    }
 }
 
 /**
@@ -44,6 +65,9 @@ fun View.unregister() {
 
 /**
  * Opens this [View] for the given [player] without any initial data.
+ *
+ * The player gets a session of their own. To open the view for several players, call this once per
+ * player.
  *
  * ```kotlin
  * myView.open(player)
@@ -74,37 +98,6 @@ fun View.open(player: Player) {
  */
 fun View.open(player: Player, data: Any) {
     ViewFrameAccessor.viewFrame.open(javaClass, player, data)
-}
-
-/**
- * Opens this [View] for each [Player] in [players] without any initial data.
- *
- * ```kotlin
- * myView.open(onlinePlayers)
- * ```
- *
- * @receiver the [View] to open
- * @param players the collection of [Player]s to open the view for
- * @see open
- */
-fun View.open(players: Collection<Player>) {
-    ViewFrameAccessor.viewFrame.open(javaClass, players)
-}
-
-/**
- * Opens this [View] for each [Player] in [players] with shared initial [data].
- *
- * ```kotlin
- * myView.open(teamPlayers, teamData)
- * ```
- *
- * @receiver the [View] to open
- * @param players the collection of [Player]s to open the view for
- * @param data arbitrary shared data to associate with each view session
- * @see open
- */
-fun View.open(players: Collection<Player>, data: Any) {
-    ViewFrameAccessor.viewFrame.open(javaClass, players, data)
 }
 
 /**

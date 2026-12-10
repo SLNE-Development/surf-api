@@ -1,7 +1,5 @@
 package dev.slne.surf.api.paper.inventory.framework.view
 
-import dev.slne.surf.api.inventory.framework.view.settings.PaginationViewRows
-import dev.slne.surf.api.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPaginatedSurfView
 
 /**
@@ -21,9 +19,13 @@ import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPagin
  *         click.cancel()
  *     }
  * }
- * myView.register() // Called in JavaPlugin#onLoad
+ * myView.register() // in SurfLifecycle.onLoad
  * myView.open(player)
  * ```
+ *
+ * Every call site of this function creates its own view class. One registered instance per class;
+ * vary content through `open(player, data)`, not by calling this function for each variation from
+ * a shared helper.
  *
  * @param header the plain-text title rendered in the inventory header
  * @param block DSL configuration block with [SurfViewContext] as its context receiver
@@ -64,9 +66,11 @@ inline fun surfView(header: String, block: context(SurfViewContext) () -> Unit):
  *         }
  *     }
  * }
- * listView.register()
+ * listView.register() // in SurfLifecycle.onLoad
  * listView.open(player)
  * ```
+ *
+ * Like [surfView], every call site creates its own view class; one registered instance per class.
  *
  * @param header the plain-text title rendered in the inventory header
  * @param block DSL configuration block with [PaginatedSurfViewContext] as its context receiver

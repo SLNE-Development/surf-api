@@ -95,14 +95,18 @@ class StatsMenu : SurfLifecycle {
 }
 ```
 
-`open` also takes `(player, data)`, `(players)` and `(players, data)`.
+`open` also takes `(player, data)`. There is no `open(players)`: open the view once per player.
 
-`register()` is `viewFrame.with(this)` and `open` is `viewFrame.open(javaClass, player[, data])`
-(`extensions.kt`). The `ViewFrame` is a bean of surf-api's root context
+`register()` is `viewFrame.with(this)` behind two checks, and `open` is
+`viewFrame.open(javaClass, player[, data])` (`extensions.kt`). The `ViewFrame` is a bean of
+surf-api's root context
 (`platform/*/impl/.../inventory/framework/InventoryFrameworkConfiguration.kt`), created and
 registered with the server by surf-api; the extensions read it from there on first use. Register
 views in a load hook - `SurfLifecycle.onLoad` - so they are known before the first open; opening an
-unregistered view fails in IF.
+unregistered view fails in IF. The frame finds a view by its class, so only **one instance per
+class** can be registered and a second one throws; vary content through `open(player, data)`.
+`register()` also throws once surf-api has enabled, because the frame initialises its views only
+then.
 
 A bean that needs the frame itself injects `me.devnatan.inventoryframework.ViewFrame` directly, or
 the `ViewFrameAccessor` bean, whose `viewFrame()` returns the same frame. Both platforms ship

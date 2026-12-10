@@ -2075,8 +2075,6 @@ public final class dev/slne/surf/api/minestom/highlight/BlockHighlights {
 public final class dev/slne/surf/api/minestom/inventory/framework/InventoryFrameworkExtensions {
 	public static final fun getOutlineItem (Lme/devnatan/inventoryframework/View;)Lnet/minestom/server/item/ItemStack;
 	public static final fun modifyConfig (Lme/devnatan/inventoryframework/context/OpenContext;Lkotlin/jvm/functions/Function1;)Lme/devnatan/inventoryframework/ViewConfigBuilder;
-	public static final fun open (Lme/devnatan/inventoryframework/View;Ljava/util/Collection;)V
-	public static final fun open (Lme/devnatan/inventoryframework/View;Ljava/util/Collection;Ljava/lang/Object;)V
 	public static final fun open (Lme/devnatan/inventoryframework/View;Lnet/minestom/server/entity/Player;)V
 	public static final fun open (Lme/devnatan/inventoryframework/View;Lnet/minestom/server/entity/Player;Ljava/lang/Object;)V
 	public static final fun register (Lme/devnatan/inventoryframework/View;)V

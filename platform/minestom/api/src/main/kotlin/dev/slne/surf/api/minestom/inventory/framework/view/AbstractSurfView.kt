@@ -1,8 +1,6 @@
 package dev.slne.surf.api.minestom.inventory.framework.view
 
-import dev.slne.surf.api.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.inventory.framework.view.settings.align.TextAlignment
-import dev.slne.surf.api.inventory.framework.view.util.shift
 import dev.slne.surf.api.minestom.inventory.framework.modifyConfig
 import dev.slne.surf.api.minestom.inventory.framework.view.container.ViewContainer
 import dev.slne.surf.api.minestom.inventory.framework.view.container.component.components.ViewContainerGlyphComponent
@@ -47,9 +45,12 @@ import net.kyori.adventure.text.Component
  *         slot(4, 1) { withItem(Material.DIAMOND) }
  *     }
  * }
- * view.register() // Called in JavaPlugin#onLoad
+ * view.register() // in SurfLifecycle.onLoad
  * view.open(player)
  * ```
+ *
+ * One registered instance per class; vary content through `open(player, data)`. Registering a
+ * second instance of the same class throws.
  *
  * @param defaultHeader the plain-text title string rendered in the inventory's title bar
  * @see surfView

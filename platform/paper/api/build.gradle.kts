@@ -17,6 +17,7 @@ dependencies {
     compileOnlyApi(libs.wyck)
 
     testImplementation(libs.paper.api)
+    testImplementation(libs.glm)
     testImplementation(libs.bundles.kotlin.serialization)
     testImplementation(projects.surfApiSpringImpl)
 }

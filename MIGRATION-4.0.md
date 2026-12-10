@@ -442,6 +442,29 @@ three settings types (`SurfViewSettings`, `SimpleViewSettings`, `PaginatedViewSe
 defaults and builders. Those keep their `…paper.inventory…` and `…minestom.inventory…` packages, so
 an import of `AbstractSurfView` or `surfView` does not change.
 
+### Registering and opening views
+
+`View.register()` follows the same rules on Paper and Minestom:
+
+- **One registered instance per class.** The framework finds a view to open by its class, so a
+  second instance of the same class used to open an arbitrary one. `register()` now throws an
+  `IllegalStateException` when an instance of the class is registered already. Vary a view's content
+  through `open(player, data)`, not through several instances. `surfView { }` and
+  `paginatedSurfView { }` create one class per call site, so a factory function that builds the
+  same view for several arguments has to register one view and pass the argument as data.
+- **Register in `SurfLifecycle.onLoad`.** The fork's frame initialises its views once, when surf-api
+  enables, and cannot initialise a view that arrives later. `register()` therefore throws an
+  `IllegalStateException` that names `SurfLifecycle.onLoad` once surf-api has enabled, instead of
+  registering a view that can never open.
+- **`open(players)` and `open(players, data)` were removed.** The framework opened all players in
+  one shared context, in which every surf view failed on `open`. Call `open(player)` or
+  `open(player, data)` once per player, so each player gets a context of their own.
+
+| Removed | Replacement |
+|---|---|
+| `View.open(players: Collection<Player>)` | `for (player in players) view.open(player)` |
+| `View.open(players: Collection<Player>, data: Any)` | `for (player in players) view.open(player, data)` |
+
 ## 13. surf-nats, surf-redis, surf-database-r2dbc and surf-microservice moved into this repository
 
 The four libraries live under `infra/`, with their history, and release with surf-api: one

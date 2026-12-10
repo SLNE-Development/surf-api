@@ -875,8 +875,6 @@ public abstract class dev/slne/surf/api/paper/hook/papi/expansion/PapiPlaceholde
 public final class dev/slne/surf/api/paper/inventory/framework/InventoryFrameworkExtensions {
 	public static final fun getOutlineItem (Lme/devnatan/inventoryframework/View;)Lorg/bukkit/inventory/ItemStack;
 	public static final fun modifyConfig (Lme/devnatan/inventoryframework/context/OpenContext;Lkotlin/jvm/functions/Function1;)Lme/devnatan/inventoryframework/ViewConfigBuilder;
-	public static final fun open (Lme/devnatan/inventoryframework/View;Ljava/util/Collection;)V
-	public static final fun open (Lme/devnatan/inventoryframework/View;Ljava/util/Collection;Ljava/lang/Object;)V
 	public static final fun open (Lme/devnatan/inventoryframework/View;Lorg/bukkit/entity/Player;)V
 	public static final fun open (Lme/devnatan/inventoryframework/View;Lorg/bukkit/entity/Player;Ljava/lang/Object;)V
 	public static final fun register (Lme/devnatan/inventoryframework/View;)V
