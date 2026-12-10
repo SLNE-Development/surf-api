@@ -298,8 +298,14 @@ internal class NatsClientImpl(
 
     /**
      * Stops inbound work: rejects new registrations, waits for the registrations in progress,
-     * closes all registrations and drains the listener subscriptions. Returns once the handlers
-     * that were running have finished or were cancelled after the drain timeout.
+     * closes the service registrations, drains the listener subscriptions and closes the remaining
+     * registrations. Returns once the handlers that were running have finished or were cancelled
+     * after the drain timeout.
+     *
+     * Services stop taking requests first, so a long drain does not extend their request window.
+     * The listener registrations stay open until the drain ends, so the events the client already
+     * received still reach their listeners. When the drain returns, no listener receives another
+     * event.
      *
      * Publishing, service calls and new service proxies keep working until [close]. The reply and
      * presence subscriptions of service proxies stay active as well. The steps run in turn, each
@@ -317,8 +323,9 @@ internal class NatsClientImpl(
         drainInboundOnce {
             val timeout = natsConfig.drainTimeout.seconds
             awaitRegistrationsInProgress(timeout)
-            closeRegistrations()
+            closeRegistrations { it is ServiceRegistration }
             eventSubscriptions.drain(timeout)
+            closeRegistrations()
         }
     }
 

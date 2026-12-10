@@ -14,13 +14,7 @@ import io.nats.client.Dispatcher
 import io.nats.client.Message
 import io.nats.client.MessageHandler
 import io.nats.client.Subscription
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.plus
+import kotlinx.coroutines.*
 import org.jetbrains.annotations.Blocking
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.cancellation.CancellationException
@@ -132,6 +126,9 @@ internal class EventSubscriptions(private val client: NatsClientImpl) {
      * for the running handlers until [timeout] passes and cancels those still running. Later
      * listeners are rejected, handlers launched after the drain never run and [close] has nothing
      * left to do.
+     *
+     * [remove] keeps working during the drain: a listener removed meanwhile receives none of the
+     * messages that are still waiting to be dispatched.
      */
     @Blocking
     fun drain(timeout: Duration) {
@@ -140,7 +137,6 @@ internal class EventSubscriptions(private val client: NatsClientImpl) {
             if (closed) return
 
             closed = true
-            entries.clear()
             dispatcher.also { dispatcher = null }
         }
 
@@ -153,11 +149,12 @@ internal class EventSubscriptions(private val client: NatsClientImpl) {
 
             if (stillActive != null) {
                 client.logger.warn(
-                    "$stillActive listener handlers did not finish within the drain timeout of $timeout " +
-                        "and are cancelled",
+                    "$stillActive listener handlers did not finish within the drain timeout " +
+                        "of $timeout and are cancelled",
                 )
             }
         } finally {
+            synchronized(lock) { entries.clear() }
             handlerScope.cancel("Listener handlers of NatsClient[${client.name}] drained")
         }
     }

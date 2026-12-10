@@ -47,10 +47,13 @@ internal abstract class AbstractNatsClient<R : Any>(val name: String) {
     protected abstract fun closeRegistration(registration: R)
 
     /**
-     * Closes every tracked registration. Failures are logged and do not stop the remaining closes.
+     * Closes every tracked registration that [selector] accepts. Failures are logged and do not
+     * stop the remaining closes.
      */
-    protected fun closeRegistrations() {
+    protected fun closeRegistrations(selector: (R) -> Boolean = { true }) {
         for (registration in registrations.toList()) {
+            if (!selector(registration)) continue
+
             try {
                 closeRegistration(registration)
             } catch (e: Exception) {
@@ -58,10 +61,10 @@ internal abstract class AbstractNatsClient<R : Any>(val name: String) {
             }
         }
 
-        if (registrations.isNotEmpty()) {
-            logger.warn(
-                "Some registrations were not closed properly: ${registrations.size} remaining",
-            )
+        val remaining = registrations.count(selector)
+
+        if (remaining > 0) {
+            logger.warn("Some registrations were not closed properly: $remaining remaining")
         }
     }
 
