@@ -492,8 +492,9 @@ an import of `AbstractSurfView` or `surfView` does not change.
 
 The four libraries live under `infra/`, with their history, and release with surf-api: one
 group, one version, one BOM. Their Kotlin packages did not change, so no `import` line does. What
-changed are the names a build file or a server sees. Section 14 covers the microservice types that
-were removed, which no rename fixes.
+changed are the names a build file or a server sees, and the defaults of surf-database-r2dbc, which
+change how a service behaves against an existing database. Section 14 covers the microservice
+types that were removed, which no rename fixes, and the upgrade steps for persisted data.
 
 **Coordinates.** Every artifact moved to the group `dev.slne.surf.api`, and its name gained the
 `surf-api-` prefix. None of the old coordinates is aliased.
@@ -636,7 +637,7 @@ minutes or 7 days.
 ## 14. Microservices became Spring Boot applications
 
 A surf microservice is a Spring Boot application. The `Microservice` base class, its launcher and
-its integration SPI are gone, together with `DatabaseApi`. Section 13 only renames coordinates. The
+its integration SPI are gone, together with `DatabaseApi`. Section 13 renames the coordinates. The
 types below were removed, so code that used them does not compile. The runtime and the other
 modules are documented in the surf-microservice README.
 
@@ -711,6 +712,61 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
   `MicroserviceCommand` bean that reuses the label of a built-in fails the start.
 - A bean that closes the context with `SpringApplication.exit` sets the exit code of the process.
   The `exit` command exits with `0`, a failed start with `1`.
+
+**Database defaults and persisted data.** surf-database-r2dbc 4.0 sets four defaults that change
+how a service behaves against an existing database. The README of the library has the SQL and the
+table of affected column types: [Upgrading data from surf-database-r2dbc before
+2.4.0](infra/database-r2dbc/README.md#upgrading-data-from-surf-database-r2dbc-before-240).
+
+- **UTC session time zone.** Every R2DBC and Flyway connection runs with the session time zone
+  `UTC`, whatever the JVM zone and the server zone are. Exposed's `timestamp()` and `datetime()`
+  columns and `CURRENT_TIMESTAMP` defaults are read and written as UTC. Rows that an older version
+  wrote are not converted: its PostgreSQL sessions used the JVM zone, its MariaDB sessions the
+  server zone. If both were UTC, no row changes. Otherwise the README names the fix per column type.
+- **`READ COMMITTED` isolation.** Transactions default to `READ COMMITTED`, no longer to
+  `READ UNCOMMITTED`. On MariaDB a transaction no longer sees rows that others wrote and did not
+  commit; PostgreSQL never allowed that. No stored data changes. To keep the old level, add a
+  `SurfDatabaseConfigurer` bean that sets
+  `defaultR2dbcIsolationLevel = IsolationLevel.READ_UNCOMMITTED`.
+- **Lock timeout of 10 s.** A pooled connection waits at most `pool.timeouts.lock-timeout-millis`
+  for a row lock, `10000` ms by default: MariaDB gets `innodb_lock_wait_timeout` in whole seconds,
+  rounded up, and PostgreSQL gets `lock_timeout`. The environment variable is
+  `SURF_DATABASE_POOL_LOCK_TIMEOUT_MILLIS`, and the value must lie in `1..2147483647`. Before, a
+  statement waited as long as the server setting allowed: 50 s by default on MariaDB, without limit
+  on PostgreSQL. Now it fails once the timeout has passed. The Flyway connections keep the server
+  settings, so a migration still waits for running transactions.
+- **`updated_at` trigger on PostgreSQL.** A table of `AuditableTable` or `AuditableLongIdTable` gets
+  a `BEFORE UPDATE` trigger `<table>_set_updated_at`, which calls `surf_set_updated_at()`. Before
+  2.4.0 the library dropped the trigger right after it created it, so `updated_at` never changed on
+  an update. Tables that exist already do not get the trigger.
+
+For every service that keeps its database:
+
+1. Back up the database. The fixes below rewrite rows, and the library cannot undo them.
+2. Find the surf-database-r2dbc version that wrote the data. `withSurfDatabaseR2dbc(…)` ignored
+   its version argument and resolved the newest release, so read the version from the dependency
+   report of the build that produced the deployed jar, or from the pin in
+   `surfMicroservice { database { version = … } }`. The 3.x services usually ran 2.3.x, so trust
+   the resolved version. From 2.4.0 on, the UTC session, `READ COMMITTED` and the trigger already
+   applied, so skip steps 3 and 4.
+3. Convert the time columns that the README table lists, once per column, in a session with the
+   time zone `UTC`. Do it before 4.0 writes to the table, or limit it with a `WHERE` clause to the
+   rows of the old version, so that it does not shift the new values. On MariaDB, check first that
+   `CONVERT_TZ` knows the named zones and which columns carry `ON UPDATE CURRENT_TIMESTAMP`: the
+   README explains both, and a fix that ignores them loses values or changes `updated_at`.
+4. On PostgreSQL, create the missing trigger on every audit table after step 3. Created before it,
+   the trigger sets `updated_at` on every fixed row:
+
+   ```sql
+   CREATE TRIGGER <table>_set_updated_at BEFORE UPDATE ON <table>
+       FOR EACH ROW EXECUTE FUNCTION surf_set_updated_at();
+   ```
+
+5. If a MariaDB service from before 2.4.0 relied on reading uncommitted rows, restore
+   `READ UNCOMMITTED` as above. Otherwise keep `READ COMMITTED`.
+6. Look for transactions that hold a row lock for longer than 10 s, such as batch jobs and manual
+   sessions. Shorten them, or raise `pool.timeouts.lock-timeout-millis` in `database.yml` or the
+   environment variable above.
 
 **The NATS client name.** At 3.x a microservice created its own client, for example
 `NatsClient.create("punish-service")`. In 4.0 the context names the client after the microservice,
@@ -1481,6 +1537,10 @@ import io.r2dbc.spi.IsolationLevel
 itself shares the library's copy; Gradle picks one version. Do not add
 `org.postgresql:r2dbc-postgresql`: the bundled copy conflicts with a second one.
 
+A service that keeps `READ UNCOMMITTED` imports `io.r2dbc.spi.IsolationLevel` for its
+`SurfDatabaseConfigurer`. Section 14 lists the database defaults that change in 4.0 and the steps
+for an existing database.
+
 **Relocation helpers of the Gradle plugin.** `CommonSurfPlugin.addRelocationsForDependency` is
 removed without replacement; add relocations on the `shadowJar` task. The plugins' shadow jar tasks
 no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
@@ -1784,7 +1844,7 @@ Minestom dialog change.
     plugin id, delete every `withSurfDatabaseR2dbc(…)` call, replace `withSurfRedis(version,
     relocation)` with `withSurfRedis()`, and remove the surf-redis and surf-nats plugin
     dependencies and jars from the servers; surf-api copies their config on first start
-    (section 13).
+    (section 13). Item 24 covers the data of the database.
 17. Turn every microservice into a Spring Boot application, and check its NATS client name if a
     rolling deploy mixes old and new instances (section 14). If a service relied on Exposed's
     implicit retries, call `retryingTransaction` or restore them in a `SurfDatabaseConfigurer`.
@@ -1801,7 +1861,12 @@ Minestom dialog change.
 22. Run `./gradlew check` and replace every internal API use that `checkInternalApiUsage` reports;
     pass your own internal markers to `withApiValidation(...)` (section 15).
 23. Run Paper servers on Minecraft 26.1 or newer (section 3).
-24. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
+24. Before the first start of 4.0 against an existing database, work through the persisted-data
+    steps of section 14: back up, convert the time columns that an older surf-database-r2dbc wrote
+    in a session zone other than UTC, create the missing PostgreSQL `updated_at` triggers, decide
+    between `READ COMMITTED` and `READ UNCOMMITTED`, and check long transactions against the 10 s
+    lock timeout. Section 14 links the README with the SQL.
+25. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
     event or packet handler that asks Redis, a database or another server whether a key exists.
     Measure the lookup first. Often a short-lived exact negative cache is the simpler fix: a lookup
     whose "not found" is not cached repeats the remote call every time. A Bloom filter pays off

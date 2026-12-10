@@ -733,7 +733,9 @@ pools count against the connection limit of the server, and `max-size` no longer
 ## Upgrading data from surf-database-r2dbc before 2.4.0
 
 This section applies to databases that the standalone library `surf-database-r2dbc` wrote before
-its version 2.4.0. For the move from surf-api 3.x to 4.0, including the removed `DatabaseApi`, see
+its version 2.4.0. The services of surf-api 3.x ran 2.3.x, so their data falls under it too, unless
+the deployed build already resolved 2.4.0 or later. For the move from surf-api 3.x to 4.0, including
+the removed `DatabaseApi`, see
 [MIGRATION-4.0.md](../../MIGRATION-4.0.md#14-microservices-became-spring-boot-applications).
 
 The shaded jar merges the `META-INF/services` files of all bundled libraries (Flyway needs this to
