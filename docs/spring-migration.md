@@ -619,14 +619,18 @@ data class ShopConfig(val discount: Double = 0.0)
   before a context exists go through `ConfigHandles.open(path, format, migrations)`. The caller
   owns and closes that handle.
 - Serializers are beans annotated with `@SurfConfigSerializer`, never a shared registry that
-  plugins write into. Each `@SurfConfig` file gets its own `TypeSerializerCollection` with three
-  levels, the first match winning: the serializers its `@SurfConfig(serializers)` names, the
-  plugin's `applyToAll` serializers, and the `applyToAll` serializers of the root context, which
-  hold surf-api's defaults for core and platform types. A plugin's level reads only beans its own
-  bean factory declares, never those of its import context, so no plugin's serializer reaches
-  another plugin. Within one level, a serializer for a subtype is registered before one for its
-  supertype; two serializers for the same type fail the start. Configurate's object mapper and its
-  own defaults come last.
+  plugins write into. Each `@SurfConfig` file gets its own `TypeSerializerCollection`, the first
+  match winning: the serializers its `@SurfConfig(serializers)` names, the plugin's `applyToAll`
+  serializers, Configurate's object mapper for `@ConfigSerializable` types, and the `applyToAll`
+  serializers of the root context, which hold surf-api's defaults for core and platform types. The
+  object mapper sits before the root level so that a `@ConfigSerializable` class keeps the 3.x
+  object-mapper format when a root default matches a supertype, as Paper's
+  `ConfigurationSerializable` catch-all does; Bukkit serialization applies only to types without
+  `@ConfigSerializable`. An annotated enum skips the object mapper, which cannot build one, and
+  goes to the root enum serializer. A plugin's level reads only beans its own bean factory
+  declares, never those of its import context, so no plugin's serializer reaches another plugin.
+  Within one level, a serializer for a subtype is registered before one for its supertype; two
+  serializers for the same type fail the start. Configurate's own defaults come last.
 - The type of a serializer is the type argument of its `TypeSerializer` supertype, resolved with
   geantyref so generic arguments survive, or `ScalarSerializer.type()`. Paper's registry
   serializers are built per registry and supplied through the internal
@@ -636,7 +640,8 @@ data class ShopConfig(val discount: Double = 0.0)
   during the bootstrap phase.
 - `ConfigHandles.open` takes serializers of its own, then the root level; plugin serializers never
   apply. In an application hosted by the root context, its `applyToAll` serializers join the root
-  level, so overriding a default there goes through `@SurfConfig(serializers)`.
+  level, so overriding a default there, or serializing a `@ConfigSerializable` class of the
+  application differently, goes through `@SurfConfig(serializers)`.
 
 Microservices use the same mechanism for their own configuration. surf-database-r2dbc, surf-nats
 and surf-redis read their files once through `ConfigHandles.open` and close the handle again.

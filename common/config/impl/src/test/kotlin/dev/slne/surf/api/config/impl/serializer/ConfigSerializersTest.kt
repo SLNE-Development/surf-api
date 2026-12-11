@@ -23,6 +23,7 @@ import java.nio.file.Path
 import java.util.*
 import java.util.function.Predicate
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.*
 import kotlin.time.Duration.Companion.seconds
 
@@ -68,6 +69,40 @@ class ConfigSerializersTest {
 
         assertContains(file.readText(), FIXED_ID.toString().uppercase())
         assertContains(file.readText(), "price: 3c")
+    }
+
+    @Test
+    fun `an annotated class goes through the object mapper, not a root default of its supertype`() {
+        root = startConfigRoot(TaggedRootSerializer::class.java)
+        val file = folder.resolve("tags.yml")
+
+        ConfigHandles.open<Tags>(file).close()
+        val reloaded = ConfigHandles.open<Tags>(file).use { handle -> handle.value }
+
+        assertContains(file.readText(), "name: annotated")
+        assertContains(file.readText(), "plain: tagged:plain")
+        assertEquals(Tags(), reloaded)
+    }
+
+    @Test
+    fun `a serializer passed to open still beats the object mapper`() {
+        root = startConfigRoot(TaggedRootSerializer::class.java)
+        val file = folder.resolve("tags.yml")
+
+        ConfigHandles.open<Tags>(file, serializers = listOf(AnnotatedTagSerializer())).close()
+
+        assertContains(file.readText(), "annotated: tagged:annotated")
+    }
+
+    @Test
+    fun `an annotated enum is read from a scalar by the root enum serializer`() {
+        root = startConfigRoot()
+        val file = folder.resolve("modes.yml")
+        file.writeText("mode: SLOW\n")
+
+        val reloaded = ConfigHandles.open<Modes>(file).use { handle -> handle.value }
+
+        assertEquals(Modes(Mode.SLOW), reloaded)
     }
 
     @Test
@@ -147,6 +182,53 @@ class ConfigSerializersTest {
 
     @ConfigSerializable
     data class Price(val cents: Long = 0)
+
+    interface Tagged {
+        val name: String
+    }
+
+    @ConfigSerializable
+    data class AnnotatedTag(override val name: String = "annotated") : Tagged
+
+    data class PlainTag(override val name: String = "plain") : Tagged
+
+    @ConfigSerializable
+    data class Tags(
+        val annotated: AnnotatedTag = AnnotatedTag(),
+        val plain: PlainTag = PlainTag(),
+    )
+
+    @ConfigSerializable
+    enum class Mode(val ticks: Int) {
+        FAST(1),
+        SLOW(20),
+    }
+
+    @ConfigSerializable
+    data class Modes(val mode: Mode = Mode.FAST)
+
+    @SurfConfigSerializer
+    class TaggedRootSerializer : TypeSerializer<Tagged> {
+
+        override fun deserialize(type: Type, node: ConfigurationNode): Tagged {
+            return PlainTag(node.string.orEmpty().removePrefix("tagged:"))
+        }
+
+        override fun serialize(type: Type, obj: Tagged?, node: ConfigurationNode) {
+            node.set("tagged:${obj?.name}")
+        }
+    }
+
+    class AnnotatedTagSerializer : TypeSerializer<AnnotatedTag> {
+
+        override fun deserialize(type: Type, node: ConfigurationNode): AnnotatedTag {
+            return AnnotatedTag(node.string.orEmpty().removePrefix("tagged:"))
+        }
+
+        override fun serialize(type: Type, obj: AnnotatedTag?, node: ConfigurationNode) {
+            node.set("tagged:${obj?.name}")
+        }
+    }
 
     open class CentsSerializer : ScalarSerializer<Price>(Price::class.java) {
 

@@ -16,11 +16,17 @@ the collection registers, in this order:
    passed to `ConfigHandles.open`
 2. the plugin's `applyToAll` serializers - only beans the plugin context declares itself, never
    those of its import context or of other plugins (`PluginConfigSerializers`)
-3. the root defaults - the `applyToAll` serializer beans of surf-api's root context and the
+3. `ConfigObjectMappers.createFactory().asTypeSerializer()` - the object mapper for non-enum types
+   annotated `@ConfigSerializable`, with the Kotlin data-class field discoverer and every
+   constraint from `config/constraints/`
+4. the root defaults - the `applyToAll` serializer beans of surf-api's root context and the
    serializers of every `DefaultConfigSerializerSource` bean there (Paper's registry serializers)
-4. `registerAnnotatedObjects(ConfigObjectMappers.createFactory())` - the object mapper with the
-   Kotlin data-class field discoverer and every constraint from `config/constraints/`
 5. Configurate's own defaults, as the parent collection
+
+The object mapper comes before the root defaults, so a `@ConfigSerializable` class keeps the
+object-mapper format even when a root default matches its supertype: a class that is also a Bukkit
+`ConfigurationSerializable` is not written by the Bukkit catch-all. An annotated enum is not taken
+by the object mapper, which cannot build one, so the root enum serializer reads it.
 
 `ConfigHandles.open` skips level 2: plugin serializers never apply to files opened that way.
 
@@ -84,7 +90,7 @@ Each of these throws `SerializationException` on a value it cannot read, which t
 Paper's root adds `NamespacedKeySerializer`, `MaterialSerializer`, `ItemStackSerializer` and
 `BukkitConfigurationSerializableSerializer`, a catch-all for anything implementing Bukkit's
 `ConfigurationSerializable`, such as `Location`. The specificity order keeps the catch-all behind
-`ItemStack`.
+`ItemStack`, and the object mapper keeps it away from `@ConfigSerializable` classes.
 
 `RegistryConfigSerializers` (`DefaultConfigSerializerSource`) supplies a `RegistryValueSerializer`
 for every Bukkit/Paper registry it can resolve: block, item, biome, structure, enchantment,

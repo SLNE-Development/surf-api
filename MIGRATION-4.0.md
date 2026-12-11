@@ -1357,12 +1357,15 @@ Behaviour changes:
   field is now read by the `NamespacedKey` serializer instead of the `Key` serializer, and a
   `Material` field by the `Material` serializer, which writes the namespaced key such as
   `minecraft:stone` and reads legacy names as well.
-- On Paper, a `@ConfigSerializable` class that also implements Bukkit's `ConfigurationSerializable`
-  is now written through Bukkit's serialization instead of Configurate's object mapper, because
-  every root default, the `ConfigurationSerializable` one included, is asked before the object
-  mapper. Its file format changes accordingly. To keep the object-mapper format, name a serializer
-  for the class in `@SurfConfig(serializers = [...])` or drop the `ConfigurationSerializable`
-  interface.
+- A config file asks its serializers in this order: the ones it names, the plugin's `applyToAll`
+  serializers, Configurate's object mapper for a `@ConfigSerializable` class, then surf-api's root
+  defaults. A serializer you name for a `@ConfigSerializable` class still wins.
+  - On Paper, a `@ConfigSerializable` class that also implements Bukkit's
+    `ConfigurationSerializable` goes through the object mapper, as in 3.x, and reads a 3.x file
+    unchanged. Bukkit's serialization applies only to a `ConfigurationSerializable` type without
+    `@ConfigSerializable`, such as `Location`.
+  - A `@ConfigSerializable` enum is read by the root enum serializer, as in 3.x, because the object
+    mapper cannot build an enum.
 - `ConfigHandle` gained `load()`. A class that implements `ConfigHandle` itself implements it too.
 
 #### Recipe 1: static access through a companion

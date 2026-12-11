@@ -183,15 +183,18 @@ class PriceSerializer : ScalarSerializer<Price>(Price::class.java) {
   to `ConfigHandles.open`. `applyToAll = false`: only to configs that list it in
   `@SurfConfig(serializers = [...])`.
 - Priority per file, first match wins: `@SurfConfig(serializers)` > the plugin's `applyToAll`
-  serializers > the root defaults. A plugin serializer for `UUID` replaces surf-api's within that
-  plugin. A plugin's serializers never reach another plugin.
+  serializers > the object mapper for `@ConfigSerializable` classes > the root defaults. A plugin
+  serializer for `UUID` replaces surf-api's within that plugin. A plugin's serializers never reach
+  another plugin.
 - Two serializers for the same type on one level fail the start, naming both classes. Within a
   level the serializer for a subtype is asked before one for its supertype.
 
 The root defaults cover Adventure `Component` (MiniMessage), `Key`, `TextColor`, enums, `UUID`,
 `Regex`, `Pattern`, `URI`, `URL`, `Path`, `File`, `LinkedList`, maps (fault-tolerant) and the surf
 helper types. Paper adds `NamespacedKey`, `Material`, `ItemStack`, every Bukkit registry type and a
-`ConfigurationSerializable` catch-all (`Location` and friends).
+`ConfigurationSerializable` catch-all (`Location` and friends). A class that is both
+`@ConfigSerializable` and `ConfigurationSerializable` goes through the object mapper, not the
+catch-all. A `@ConfigSerializable` enum skips the object mapper and is read by the enum serializer.
 
 Full list, type resolution, generic types and how surf-api adds a root default:
 `references/serializers.md`.

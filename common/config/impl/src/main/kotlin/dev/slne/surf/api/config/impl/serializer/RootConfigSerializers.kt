@@ -3,6 +3,8 @@ package dev.slne.surf.api.config.impl.serializer
 import dev.slne.surf.api.config.serializer.ConfigObjectMappers
 import dev.slne.surf.api.config.serializer.ConfigSerializerCollections
 import dev.slne.surf.api.config.serializer.DefaultConfigSerializerSource
+import io.leangen.geantyref.GenericTypeReflector
+import org.spongepowered.configurate.objectmapping.ConfigSerializable
 import org.spongepowered.configurate.serialize.TypeSerializer
 import org.spongepowered.configurate.serialize.TypeSerializerCollection
 import org.springframework.beans.factory.ListableBeanFactory
@@ -10,6 +12,7 @@ import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory
 import org.springframework.beans.factory.getBeansOfType
 import org.springframework.stereotype.Component
+import java.lang.reflect.Type
 
 /**
  * Builds the serializer collections of config files, ending with the root defaults: the
@@ -42,15 +45,25 @@ internal class RootConfigSerializers(
     }
 
     /**
-     * Returns a collection that asks [levels] in order, then the root defaults, then
-     * Configurate's object mapper and its own defaults.
+     * Returns a collection that asks [levels] in order, then Configurate's object mapper, then the
+     * root defaults and Configurate's own defaults.
+     *
+     * The object mapper only takes non-enum types annotated with `@ConfigSerializable`. It sits
+     * before the root defaults so that such a type keeps the object mapper's file format even when
+     * a root default matches its supertype, as Paper's catch-all does for
+     * `ConfigurationSerializable`. An annotated enum is left to the root enum serializer, because
+     * the object mapper cannot build one.
      */
     fun collection(levels: List<ConfigSerializerLevel>): TypeSerializerCollection {
         val builder = TypeSerializerCollection.defaults().childBuilder()
-        for (level in levels + rootLevel()) {
+        for (level in levels) {
             level.registerTo(builder)
         }
-        builder.registerAnnotatedObjects(ConfigObjectMappers.createFactory())
+        builder.register(
+            { type -> isObjectMapped(type) },
+            ConfigObjectMappers.createFactory().asTypeSerializer(),
+        )
+        rootLevel().registerTo(builder)
 
         return builder.build()
     }
@@ -60,6 +73,12 @@ internal class RootConfigSerializers(
      * of an application that the root hosts.
      */
     fun isRoot(factory: ListableBeanFactory): Boolean = factory === beanFactory
+
+    private fun isObjectMapped(type: Type): Boolean {
+        val rawType = GenericTypeReflector.erase(type)
+
+        return rawType.isAnnotationPresent(ConfigSerializable::class.java) && !rawType.isEnum
+    }
 
     private fun rootLevel(): ConfigSerializerLevel {
         val annotated = SurfConfigSerializerBeans.applyToAll(beanFactory)
