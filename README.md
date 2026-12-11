@@ -303,7 +303,7 @@ immediately:
 
 ```kotlin
 val DATABASE_HOST: String = env.required("DATABASE_HOST")
-val DATABASE_PORT: Int = env.int("DATABASE_PORT", default = 5432) {
+val DATABASE_PORT: Int = env.intOr("DATABASE_PORT", 5432) {
     requireIn(1..65535)
 }
 val INSTANCE_ID: UUID? = env.optionalUuid("INSTANCE_ID")
@@ -315,19 +315,20 @@ cache the parsed value thread-safely:
 ```kotlin
 object ServiceEnvironment {
     val DATABASE_HOST by env.requiredNonBlank()
-    val DATABASE_PORT by env.int(default = 5432) {
+    val DATABASE_PORT by env.intOr(5432) {
         requireIn(1..65535)
     }
     val DATABASE_PASSWORD by env.requiredSecret()
-    val DEBUG by env.boolean(default = false)
+    val DEBUG by env.booleanOr(false)
 }
 ```
 
-Use `env.required().named("DATABASE_HOST")` for an explicitly named delegate. Required values are
-non-null, optional values are nullable, and defaulted values are non-null. Missing required values,
-conversion failures and validation failures throw dedicated exceptions containing the variable
-name. Mark values as sensitive, or use `requiredSecret`, to keep raw values and parser causes out of
-error details. Required strings preserve present blank values; `requiredNonBlank` rejects them.
+Use `env.required().named("DATABASE_HOST")` for an explicitly named delegate. Required values
+(`int`) are non-null, optional values (`optionalInt`) are nullable, and defaulted values (`intOr`)
+are non-null. Missing required values, conversion failures and validation failures throw dedicated
+exceptions containing the variable name. Mark values as sensitive, or use `requiredSecret`, to keep
+raw values and parser causes out of error details; every typed read takes `sensitive` except the
+boolean family. Required strings preserve present blank values; `requiredNonBlank` rejects them.
 Built-in converters cover strings, numeric types, strict booleans, UUIDs, enums and Kotlin
 durations. Custom converters can be passed directly, for example
 `env.required("ID", UUID::fromString)`.

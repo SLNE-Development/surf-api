@@ -56,7 +56,7 @@ internal class MicroserviceSpark(private val dataPath: Path) : SparkPlugin, Runt
         get() = platform != null
 
     override suspend fun start() {
-        val profileOnStart = env.boolean(PROFILER_ENVIRONMENT_VARIABLE, default = false)
+        val profileOnStart = env.booleanOr(PROFILER_ENVIRONMENT_VARIABLE, default = false)
 
         if (!SparkStaticLogging.redirectTo(this)) {
             log.atWarning()

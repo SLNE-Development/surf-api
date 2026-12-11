@@ -56,7 +56,7 @@ class SensitiveValidationFailureTest {
     @Test
     fun `a throwing rule on a sensitive defaulted variable does not leak the default`() {
         val failure = assertFailsWith<EnvironmentVariableValidationException> {
-            environment.string("MISSING", default = secret, sensitive = true) {
+            environment.stringOr("MISSING", default = secret, sensitive = true) {
                 require { error("rejected $secret") }
             }
         }

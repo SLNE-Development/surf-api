@@ -29,19 +29,20 @@ mutating the process environment.
 ## Direct reads
 
 Every function takes `name` first, and optionally `sensitive: Boolean = false` and a trailing
-`validation` block.
+`validation` block. The boolean family has no `sensitive` parameter. A defaulted read has its own
+name, `xxxOr`, so a default can never be mistaken for the `sensitive` flag.
 
 | Shape | Required | Optional (`null` when missing) | Defaulted |
 | --- | --- | --- | --- |
-| String | `required(name)` | `optional(name)` | `string(name, default)` |
-| Int | `int(name)` | `optionalInt(name)` | `int(name, default)` |
-| Long | `long(name)` | `optionalLong(name)` | `long(name, default)` |
-| Double | `double(name)` | `optionalDouble(name)` | `double(name, default)` |
-| Float | `float(name)` | `optionalFloat(name)` | `float(name, default)` |
-| Boolean | `boolean(name)` | `optionalBoolean(name)` | `boolean(name, default)` |
-| UUID | `uuid(name)` | `optionalUuid(name)` | `uuid(name, default)` |
-| Duration | `duration(name)` | `optionalDuration(name)` | `duration(name, default)` |
-| enum | `enum<T>(name)` | `optionalEnum<T>(name)` | `enum(name, default)` |
+| String | `required(name)` | `optional(name)` | `stringOr(name, default)` |
+| Int | `int(name)` | `optionalInt(name)` | `intOr(name, default)` |
+| Long | `long(name)` | `optionalLong(name)` | `longOr(name, default)` |
+| Double | `double(name)` | `optionalDouble(name)` | `doubleOr(name, default)` |
+| Float | `float(name)` | `optionalFloat(name)` | `floatOr(name, default)` |
+| Boolean | `boolean(name)` | `optionalBoolean(name)` | `booleanOr(name, default)` |
+| UUID | `uuid(name)` | `optionalUuid(name)` | `uuidOr(name, default)` |
+| Duration | `duration(name)` | `optionalDuration(name)` | `durationOr(name, default)` |
+| enum | `enum<T>(name)` | `optionalEnum<T>(name)` | `enumOr(name, default)` |
 | anything | `required(name, converter)` | `optional(name, converter)` | - |
 
 Two extras on top of `required`:
@@ -52,10 +53,10 @@ Two extras on top of `required`:
 
 ```kotlin
 val host: String = env.required("DATABASE_HOST")
-val port: Int = env.int("DATABASE_PORT", default = 5432) { requireIn(1..65535) }
+val port: Int = env.intOr("DATABASE_PORT", 5432) { requireIn(1..65535) }
 val instance: UUID? = env.optionalUuid("INSTANCE_ID")
 val id: UUID = env.required("ID", UUID::fromString)
-val mode: Mode = env.enum("MODE", default = Mode.LOBBY)
+val mode: Mode = env.enumOr("MODE", default = Mode.LOBBY)
 ```
 
 Conversions worth knowing:
@@ -69,17 +70,17 @@ Conversions worth knowing:
 
 ## Property delegates
 
-Call the same function **without** a name. The delegate is lazy
-(`lazy(LazyThreadSafetyMode.SYNCHRONIZED)`), caches the parsed result including `null`, and takes
-the variable name from the property name **exactly as written** - so the property has to be spelled
-like the variable.
+Call the same function **without** a name; `intOr(name, default)` becomes `intOr(default)`. The
+delegate is lazy (`lazy(LazyThreadSafetyMode.SYNCHRONIZED)`), caches the parsed result including
+`null`, and takes the variable name from the property name **exactly as written** - so the property
+has to be spelled like the variable.
 
 ```kotlin
 object ServiceEnvironment {
     val DATABASE_HOST by env.requiredNonBlank()
-    val DATABASE_PORT by env.int(default = 5432) { requireIn(1..65535) }
+    val DATABASE_PORT by env.intOr(5432) { requireIn(1..65535) }
     val DATABASE_PASSWORD by env.requiredSecret()
-    val DEBUG by env.boolean(default = false)
+    val DEBUG by env.booleanOr(false)
     val INSTANCE_ID by env.optionalUuid()
     val MODE by env.enum<Mode>()
     val apiBase by env.required().named("API_BASE_URL")
@@ -89,10 +90,9 @@ object ServiceEnvironment {
 `named(name)` returns an equivalent delegate with an explicit variable name; it validates the name
 immediately.
 
-One asymmetry to watch: the delegate overloads of `int`, `long`, `double`, `float`, `boolean`,
-`uuid`, `duration` and `enum` take **only** `validation` - no `sensitive` parameter. Only
-`required`, `optional`, `requiredNonBlank`, `requiredSecret` and `string` have a `sensitive`
-delegate form. `env.int(sensitive = true)` does not compile.
+Every delegate takes `sensitive` and `validation`, like its direct read, except the boolean family:
+`boolean`, `optionalBoolean` and `booleanOr` take only `validation`, because a boolean is not a
+secret. `env.int(sensitive = true)` compiles; `env.boolean(sensitive = true)` does not.
 
 Because resolution is lazy, a missing required variable throws at the **first property read**, not
 at class initialization. Touch the object during startup if you want to fail early.
@@ -106,7 +106,7 @@ The trailing block runs with an `EnvironmentVariableValidation<T>` receiver, aft
 - `requireIn(range)` - extension for `Comparable`, inclusive `ClosedRange`
 
 ```kotlin
-val port by env.int(default = 5432) {
+val port by env.intOr(5432) {
     requireIn(1..65535)
     require("must not be the admin port") { it != 8080 }
 }

@@ -1534,6 +1534,51 @@ class PriceSerializer : ScalarSerializer<Price>(Price::class.java) {
 - For `ConfigHandles.open`, pass the instances:
   `ConfigHandles.open<ShopConfig>(path, serializers = listOf(PriceSerializer()))`.
 
+### Environment variables
+
+Every typed family of `EnvironmentVariables` now has three reads with distinct names, so a
+defaulted read can no longer bind to the required overload by mistake. Before,
+`env.boolean("DEBUG", false)` compiled as the required read with `sensitive = false` and threw when
+`DEBUG` was missing.
+
+| Read | Direct | Delegate |
+|---|---|---|
+| Required | `xxx(name, sensitive, validation)` | `xxx(sensitive, validation)` |
+| Optional, `null` when missing | `optionalXxx(name, sensitive, validation)` | `optionalXxx(sensitive, validation)` |
+| Defaulted | `xxxOr(name, default, sensitive, validation)` | `xxxOr(default, sensitive, validation)` |
+
+`Xxx` is `Int`, `Long`, `Double`, `Float`, `Uuid`, `Duration` or `Enum`; the string family is
+`required`, `optional` and `stringOr`. The boolean family takes no `sensitive`. Its reads are
+`boolean(name, validation)`, `optionalBoolean(name, validation)` and
+`booleanOr(name, default, validation)`, and the same three without `name` as delegates.
+
+| Removed | Replacement |
+|---|---|
+| `string(name, default, sensitive, validation)` | `stringOr(name, default, sensitive, validation)` |
+| `int(name, default, sensitive, validation)` | `intOr(name, default, sensitive, validation)` |
+| `long(name, default, sensitive, validation)` | `longOr(name, default, sensitive, validation)` |
+| `double(name, default, sensitive, validation)` | `doubleOr(name, default, sensitive, validation)` |
+| `float(name, default, sensitive, validation)` | `floatOr(name, default, sensitive, validation)` |
+| `uuid(name, default, sensitive, validation)` | `uuidOr(name, default, sensitive, validation)` |
+| `duration(name, default, sensitive, validation)` | `durationOr(name, default, sensitive, validation)` |
+| `enum(name, default, sensitive, validation)` | `enumOr(name, default, sensitive, validation)` |
+| `boolean(name, default, sensitive, validation)` | `booleanOr(name, default, validation)` |
+| `boolean(name, sensitive, validation)`, `optionalBoolean(name, sensitive, validation)` | `boolean(name, validation)`, `optionalBoolean(name, validation)` |
+| Delegate `string(default, sensitive, validation)` | `stringOr(default, sensitive, validation)` |
+| Delegate `int(default, validation)`, and `long`, `double`, `float`, `uuid`, `duration`, `enum` alike | `intOr(default, sensitive, validation)`, and `longOr`, `doubleOr`, `floatOr`, `uuidOr`, `durationOr`, `enumOr` alike |
+| Delegate `boolean(default, validation)` | `booleanOr(default, validation)` |
+| Delegate `int(validation)`, `optionalInt(validation)`, and `long`, `double`, `float`, `uuid`, `duration`, `enum` alike, with their `optionalXxx` | `int(sensitive, validation)`, `optionalInt(sensitive, validation)`, and so on. A trailing lambda compiles unchanged; pass `validation` by name when it is not trailing. |
+
+Behaviour changes:
+
+- The typed delegates of `int`, `long`, `double`, `float`, `uuid`, `duration` and `enum`, in all
+  three forms, take `sensitive`. A sensitive value that fails conversion or validation stays out of
+  the exception message, its `rawValue` and its cause, as it already did for the direct reads.
+- `env.int("PORT", 5432)` and `env.int("PORT", default = 5432)` no longer compile; write
+  `env.intOr("PORT", 5432)`. `env.boolean("DEBUG", false)` no longer compiles either; write
+  `env.booleanOr("DEBUG", false)`.
+- Passing `sensitive` to a boolean read or delegate no longer compiles.
+
 ### Listeners and commands
 
 In the enable phase, surf-api registers the listener and command beans of a plugin context, before

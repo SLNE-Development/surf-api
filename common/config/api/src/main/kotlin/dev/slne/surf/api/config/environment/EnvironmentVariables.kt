@@ -6,9 +6,16 @@ import kotlin.time.Duration
 /**
  * Resolves, converts, and validates environment variables without a separate configuration schema.
  *
+ * Every typed family has three reads: a required read `xxx(name)` that throws when the variable is
+ * missing, an optional read `optionalXxx(name)` that returns `null` when it is missing, and a
+ * defaulted read `xxxOr(name, default)` that returns the default when it is missing. Every typed
+ * read takes `sensitive` to keep the value out of failures, except the boolean family, whose
+ * values are not secrets.
+ *
  * Direct functions resolve immediately. Overloads without a variable name return lazy, thread-safe
- * delegates that infer the name from the property. Use [EnvironmentVariableDelegate.named] when a
- * delegated property's environment-variable name differs from its Kotlin property name.
+ * delegates that mirror the direct reads and infer the name from the property. Use
+ * [EnvironmentVariableDelegate.named] when a delegated property's environment-variable name
+ * differs from its Kotlin property name.
  */
 class EnvironmentVariables private constructor(
     private val source: EnvironmentSource,
@@ -80,7 +87,7 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves a string or returns [default] when it is missing.
      */
-    fun string(
+    fun stringOr(
         name: String,
         default: String,
         sensitive: Boolean = false,
@@ -108,7 +115,7 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves an [Int] or returns [default] when it is missing.
      */
-    fun int(
+    fun intOr(
         name: String,
         default: Int,
         sensitive: Boolean = false,
@@ -136,7 +143,7 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves a [Long] or returns [default] when it is missing.
      */
-    fun long(
+    fun longOr(
         name: String,
         default: Long,
         sensitive: Boolean = false,
@@ -164,12 +171,14 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves a [Double] or returns [default] when it is missing.
      */
-    fun double(
+    fun doubleOr(
         name: String,
         default: Double,
         sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Double>.() -> Unit = {},
-    ): Double = defaultedConverted(name, default, "Double", sensitive, String::toDouble, validation)
+    ): Double {
+        return defaultedConverted(name, default, "Double", sensitive, String::toDouble, validation)
+    }
 
     /**
      * Resolves a required [Float].
@@ -192,42 +201,55 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves a [Float] or returns [default] when it is missing.
      */
-    fun float(
+    fun floatOr(
         name: String,
         default: Float,
         sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Float>.() -> Unit = {},
-    ): Float = defaultedConverted(name, default, "Float", sensitive, String::toFloat, validation)
+    ): Float {
+        return defaultedConverted(name, default, "Float", sensitive, String::toFloat, validation)
+    }
 
     /**
      * Resolves a required strict boolean.
      *
-     * Only `true` and `false` are accepted, case-insensitively.
+     * Only `true` and `false` are accepted, case-insensitively. Boolean reads take no `sensitive`
+     * flag.
      */
     fun boolean(
         name: String,
-        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Boolean>.() -> Unit = {},
-    ): Boolean = requiredConverted(name, "Boolean", sensitive, ::parseBoolean, validation)
+    ): Boolean {
+        return requiredConverted(name, "Boolean", sensitive = false, ::parseBoolean, validation)
+    }
 
     /**
      * Resolves an optional strict boolean.
      */
     fun optionalBoolean(
         name: String,
-        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Boolean>.() -> Unit = {},
-    ): Boolean? = optionalConverted(name, "Boolean", sensitive, ::parseBoolean, validation)
+    ): Boolean? {
+        return optionalConverted(name, "Boolean", sensitive = false, ::parseBoolean, validation)
+    }
 
     /**
      * Resolves a strict boolean or returns [default] when it is missing.
      */
-    fun boolean(
+    fun booleanOr(
         name: String,
         default: Boolean,
-        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Boolean>.() -> Unit = {},
-    ): Boolean = defaultedConverted(name, default, "Boolean", sensitive, ::parseBoolean, validation)
+    ): Boolean {
+        return defaultedConverted(
+            name,
+            default,
+            "Boolean",
+            sensitive = false,
+            ::parseBoolean,
+            validation,
+        )
+    }
 
     /**
      * Resolves a required [UUID].
@@ -250,7 +272,7 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves a [UUID] or returns [default] when it is missing.
      */
-    fun uuid(
+    fun uuidOr(
         name: String,
         default: UUID,
         sensitive: Boolean = false,
@@ -278,7 +300,7 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves a Kotlin [Duration] or returns [default] when it is missing.
      */
-    fun duration(
+    fun durationOr(
         name: String,
         default: Duration,
         sensitive: Boolean = false,
@@ -308,7 +330,7 @@ class EnvironmentVariables private constructor(
     /**
      * Resolves an enum constant or returns [default] when it is missing.
      */
-    inline fun <reified T : Enum<T>> enum(
+    inline fun <reified T : Enum<T>> enumOr(
         name: String,
         default: T,
         sensitive: Boolean = false,
@@ -331,9 +353,7 @@ class EnvironmentVariables private constructor(
         sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<String>.() -> Unit = {},
     ): EnvironmentVariableDelegate<String> {
-        return delegate { name ->
-            required(name, sensitive, validation)
-        }
+        return delegate { name -> required(name, sensitive, validation) }
     }
 
     /**
@@ -344,9 +364,7 @@ class EnvironmentVariables private constructor(
         sensitive: Boolean = false,
         noinline validation: EnvironmentVariableValidation<T>.() -> Unit = {},
     ): EnvironmentVariableDelegate<T> {
-        return delegate { name ->
-            required(name, converter, sensitive, validation)
-        }
+        return delegate { name -> required(name, converter, sensitive, validation) }
     }
 
     /**
@@ -356,9 +374,7 @@ class EnvironmentVariables private constructor(
         sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<String>.() -> Unit = {},
     ): EnvironmentVariableDelegate<String?> {
-        return delegate { name ->
-            optional(name, sensitive, validation)
-        }
+        return delegate { name -> optional(name, sensitive, validation) }
     }
 
     /**
@@ -369,9 +385,7 @@ class EnvironmentVariables private constructor(
         sensitive: Boolean = false,
         noinline validation: EnvironmentVariableValidation<T>.() -> Unit = {},
     ): EnvironmentVariableDelegate<T?> {
-        return delegate { name ->
-            optional(name, converter, sensitive, validation)
-        }
+        return delegate { name -> optional(name, converter, sensitive, validation) }
     }
 
     /**
@@ -381,9 +395,7 @@ class EnvironmentVariables private constructor(
         sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<String>.() -> Unit = {},
     ): EnvironmentVariableDelegate<String> {
-        return delegate { name ->
-            requiredNonBlank(name, sensitive, validation)
-        }
+        return delegate { name -> requiredNonBlank(name, sensitive, validation) }
     }
 
     /**
@@ -396,136 +408,132 @@ class EnvironmentVariables private constructor(
     /**
      * Creates a defaulted string delegate.
      */
-    fun string(
+    fun stringOr(
         default: String,
         sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<String>.() -> Unit = {},
     ): EnvironmentVariableDelegate<String> {
-        return delegate { name ->
-            string(name, default, sensitive, validation)
-        }
+        return delegate { name -> stringOr(name, default, sensitive, validation) }
     }
 
     /**
      * Creates a required [Int] delegate.
      */
     fun int(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Int>.() -> Unit = {},
-    ): EnvironmentVariableDelegate<Int> = delegate { name -> int(name, validation = validation) }
+    ): EnvironmentVariableDelegate<Int> = delegate { name -> int(name, sensitive, validation) }
 
     /**
      * Creates an optional [Int] delegate.
      */
     fun optionalInt(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Int>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Int?> {
-        return delegate { name ->
-            optionalInt(name, validation = validation)
-        }
+        return delegate { name -> optionalInt(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted [Int] delegate.
      */
-    fun int(
+    fun intOr(
         default: Int,
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Int>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Int> {
-        return delegate { name -> int(name, default, validation = validation) }
+        return delegate { name -> intOr(name, default, sensitive, validation) }
     }
 
     /**
      * Creates a required [Long] delegate.
      */
     fun long(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Long>.() -> Unit = {},
-    ): EnvironmentVariableDelegate<Long> = delegate { name -> long(name, validation = validation) }
+    ): EnvironmentVariableDelegate<Long> = delegate { name -> long(name, sensitive, validation) }
 
     /**
      * Creates an optional [Long] delegate.
      */
     fun optionalLong(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Long>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Long?> {
-        return delegate { name ->
-            optionalLong(name, validation = validation)
-        }
+        return delegate { name -> optionalLong(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted [Long] delegate.
      */
-    fun long(
+    fun longOr(
         default: Long,
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Long>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Long> {
-        return delegate { name ->
-            long(name, default, validation = validation)
-        }
+        return delegate { name -> longOr(name, default, sensitive, validation) }
     }
 
     /**
      * Creates a required [Double] delegate.
      */
     fun double(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Double>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Double> {
-        return delegate { name -> double(name, validation = validation) }
+        return delegate { name -> double(name, sensitive, validation) }
     }
 
     /**
      * Creates an optional [Double] delegate.
      */
     fun optionalDouble(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Double>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Double?> {
-        return delegate { name ->
-            optionalDouble(name, validation = validation)
-        }
+        return delegate { name -> optionalDouble(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted [Double] delegate.
      */
-    fun double(
+    fun doubleOr(
         default: Double,
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Double>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Double> {
-        return delegate { name ->
-            double(name, default, validation = validation)
-        }
+        return delegate { name -> doubleOr(name, default, sensitive, validation) }
     }
 
     /**
      * Creates a required [Float] delegate.
      */
     fun float(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Float>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Float> {
-        return delegate { name -> float(name, validation = validation) }
+        return delegate { name -> float(name, sensitive, validation) }
     }
 
     /**
      * Creates an optional [Float] delegate.
      */
     fun optionalFloat(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Float>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Float?> {
-        return delegate { name ->
-            optionalFloat(name, validation = validation)
-        }
+        return delegate { name -> optionalFloat(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted [Float] delegate.
      */
-    fun float(
+    fun floatOr(
         default: Float,
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Float>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Float> {
-        return delegate { name ->
-            float(name, default, validation = validation)
-        }
+        return delegate { name -> floatOr(name, default, sensitive, validation) }
     }
 
     /**
@@ -533,11 +541,7 @@ class EnvironmentVariables private constructor(
      */
     fun boolean(
         validation: EnvironmentVariableValidation<Boolean>.() -> Unit = {},
-    ): EnvironmentVariableDelegate<Boolean> {
-        return delegate { name ->
-            boolean(name, validation = validation)
-        }
-    }
+    ): EnvironmentVariableDelegate<Boolean> = delegate { name -> boolean(name, validation) }
 
     /**
      * Creates an optional strict-boolean delegate.
@@ -545,115 +549,106 @@ class EnvironmentVariables private constructor(
     fun optionalBoolean(
         validation: EnvironmentVariableValidation<Boolean>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Boolean?> {
-        return delegate { name ->
-            optionalBoolean(name, validation = validation)
-        }
+        return delegate { name -> optionalBoolean(name, validation) }
     }
 
     /**
      * Creates a defaulted strict-boolean delegate.
      */
-    fun boolean(
+    fun booleanOr(
         default: Boolean,
         validation: EnvironmentVariableValidation<Boolean>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Boolean> {
-        return delegate { name ->
-            boolean(name, default, validation = validation)
-        }
+        return delegate { name -> booleanOr(name, default, validation) }
     }
 
     /**
      * Creates a required [UUID] delegate.
      */
     fun uuid(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<UUID>.() -> Unit = {},
-    ): EnvironmentVariableDelegate<UUID> = delegate { name -> uuid(name, validation = validation) }
+    ): EnvironmentVariableDelegate<UUID> = delegate { name -> uuid(name, sensitive, validation) }
 
     /**
      * Creates an optional [UUID] delegate.
      */
     fun optionalUuid(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<UUID>.() -> Unit = {},
     ): EnvironmentVariableDelegate<UUID?> {
-        return delegate { name ->
-            optionalUuid(name, validation = validation)
-        }
+        return delegate { name -> optionalUuid(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted [UUID] delegate.
      */
-    fun uuid(
+    fun uuidOr(
         default: UUID,
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<UUID>.() -> Unit = {},
     ): EnvironmentVariableDelegate<UUID> {
-        return delegate { name ->
-            uuid(name, default, validation = validation)
-        }
+        return delegate { name -> uuidOr(name, default, sensitive, validation) }
     }
 
     /**
      * Creates a required Kotlin [Duration] delegate.
      */
     fun duration(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Duration>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Duration> {
-        return delegate { name ->
-            duration(name, validation = validation)
-        }
+        return delegate { name -> duration(name, sensitive, validation) }
     }
 
     /**
      * Creates an optional Kotlin [Duration] delegate.
      */
     fun optionalDuration(
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Duration>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Duration?> {
-        return delegate { name ->
-            optionalDuration(name, validation = validation)
-        }
+        return delegate { name -> optionalDuration(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted Kotlin [Duration] delegate.
      */
-    fun duration(
+    fun durationOr(
         default: Duration,
+        sensitive: Boolean = false,
         validation: EnvironmentVariableValidation<Duration>.() -> Unit = {},
     ): EnvironmentVariableDelegate<Duration> {
-        return delegate { name ->
-            duration(name, default, validation = validation)
-        }
+        return delegate { name -> durationOr(name, default, sensitive, validation) }
     }
 
     /**
      * Creates a required exact-name enum delegate.
      */
     inline fun <reified T : Enum<T>> enum(
+        sensitive: Boolean = false,
         noinline validation: EnvironmentVariableValidation<T>.() -> Unit = {},
-    ): EnvironmentVariableDelegate<T> = delegate { name -> enum<T>(name, validation = validation) }
+    ): EnvironmentVariableDelegate<T> = delegate { name -> enum(name, sensitive, validation) }
 
     /**
      * Creates an optional exact-name enum delegate.
      */
     inline fun <reified T : Enum<T>> optionalEnum(
+        sensitive: Boolean = false,
         noinline validation: EnvironmentVariableValidation<T>.() -> Unit = {},
     ): EnvironmentVariableDelegate<T?> {
-        return delegate { name ->
-            optionalEnum<T>(name, validation = validation)
-        }
+        return delegate { name -> optionalEnum(name, sensitive, validation) }
     }
 
     /**
      * Creates a defaulted exact-name enum delegate.
      */
-    inline fun <reified T : Enum<T>> enum(
+    inline fun <reified T : Enum<T>> enumOr(
         default: T,
+        sensitive: Boolean = false,
         noinline validation: EnvironmentVariableValidation<T>.() -> Unit = {},
     ): EnvironmentVariableDelegate<T> {
-        return delegate { name ->
-            enum(name, default, validation = validation)
-        }
+        return delegate { name -> enumOr(name, default, sensitive, validation) }
     }
 
     @PublishedApi

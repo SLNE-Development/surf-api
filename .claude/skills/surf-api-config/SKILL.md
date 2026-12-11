@@ -245,11 +245,15 @@ the variable name from the property name as written:
 ```kotlin
 object ServiceEnvironment {
     val DATABASE_HOST by env.requiredNonBlank()
-    val DATABASE_PORT by env.int(default = 5432) { requireIn(1..65535) }
+    val DATABASE_PORT by env.intOr(5432) { requireIn(1..65535) }
     val DATABASE_PASSWORD by env.requiredSecret()
     val API_BASE by env.required().named("API_BASE_URL")
 }
 ```
+
+Each typed family reads three ways: required `int(name)`, optional `optionalInt(name)` and
+defaulted `intOr(name, default)`; the delegates drop the name. Every typed read and delegate takes
+`sensitive`, except the boolean family.
 
 Missing required value, unparsable value and failed validation each throw their own subclass of
 `EnvironmentVariableException`. `env` reads **only** `System.getenv`, never a `.env` file.
