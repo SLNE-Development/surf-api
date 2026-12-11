@@ -1076,8 +1076,11 @@ Run the steps one after another, never two Gradle invocations in parallel:
    `Example server stopped` with no `ERROR` line and no exception in the log.
 
 7. Check the dumps and the plugin jars:
-   - Every deletion in `git diff HEAD -- '*.api'` is intended and has an entry in
-     `MIGRATION-4.0.md`.
+   - Read every deletion in `git diff HEAD -- '*.api'` and confirm that it is intended and has an
+     entry in `MIGRATION-4.0.md`. This is a manual review: `checkKotlinAbi` compares the dumps with
+     the compiled API, and no task reads `MIGRATION-4.0.md`.
+   - Search `MIGRATION-4.0.md` by name for every removal the dumps cannot show, such as a
+     declaration in a module without a dump or a reified `inline` function.
    - The `-all` jars of `surf-api-paper-impl` and `surf-api-velocity-impl` contain no entry under
      `io/netty/`, `reactor/netty/`, `net/megavex/`, `io/nats/` or `org/bouncycastle/`; the
      relocated copies live below `dev/slne/`.
