@@ -206,7 +206,6 @@ Details and examples: **`references/paper-features.md`**.
 | `inventory/temporary/` | temporary inventory sessions: `Player.beginTemporaryInventorySession(plugin, key) { inventory, state -> }` stores the original inventory (all 43 slots and the selected hotbar slot) in the player's persistent data container and lets the block hand out the temporary inventory, in the player's next tick; it returns started, already active, unstorable or unavailable. `end()` on the player's thread or `endAsync()` puts the original back and fires `TemporaryInventoryEndEvent` with the cause, the plugin's stored state and the discarded temporary items. `Player.temporaryInventorySession` answers from any thread. Ender chest, experience, effects, game mode, flight and keeping temporary items contained stay with the owning plugin. |
 | `region/` | the injected `TickThreadGuard`'s `ensureTickThread(...)` - asserts the current thread owns a position, chunk, entity, bounding box or the global tick, for code that has to be correct on Folia. |
 | `hook/` | the PlaceholderAPI bridge: a `@PapiExpansion` bean with `@Placeholder` methods, registered with its plugin and present only while PlaceholderAPI is installed; hand-built expansions still register through `SurfPaperPapiHook`. |
-| `permission/` | `PermissionRegistry` - an abstract class whose `create(permission)` registers a Bukkit `Permission` with the plugin manager and returns the node string, so permission constants are declared and registered in one place. |
 | `time/` | smooth time skipping: `SkipOperations` (NEXT_SUNRISE, NEXT_SUNSET, NEXT_DAY, NEXT_NOON, NEXT_NIGHT, NEXT_MIDNIGHT) and `TimeSkipResult`, driven through `skipTimeSmoothly` on the injected `SurfApiPaper`. |
 | `coroutine/` | `PaperDispatchers`, `entity.withEntity { }` and `Int.ticks` - see Folia in `references/project-setup.md`. |
 
@@ -229,4 +228,6 @@ Paper packages:
 - the surf event bus and `@SurfEventHandler` → **`surf-api-events`**
 - beans, `SurfLifecycle`, `@PluginApi`, `@ConditionalOnPlugin` → **`surf-api-components`**
 - `nms/` and the version bridges → **`surf-api-nms`**
+- `PermissionRegistry` (shared, `surf-api-core-api`) → section `PermissionRegistry` of
+  `references/paper-features.md`
 - module layout, Gradle paths, `surf.module-*` plugins → **`surf-api-build`**

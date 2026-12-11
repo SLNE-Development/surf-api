@@ -2459,11 +2459,6 @@ public abstract interface class dev/slne/surf/api/paper/pdc/block/CustomBlockPer
 	public abstract fun getChunk ()Lorg/bukkit/Chunk;
 }
 
-public abstract class dev/slne/surf/api/paper/permission/PermissionRegistry {
-	public fun <init> ()V
-	public final fun create (Ljava/lang/String;)Ljava/lang/String;
-}
-
 public abstract class dev/slne/surf/api/paper/plugin/SurfPaperBootstrapper : io/papermc/paper/plugin/bootstrap/PluginBootstrap {
 	public fun <init> ()V
 	public final fun bootstrap (Lio/papermc/paper/plugin/bootstrap/BootstrapContext;)V

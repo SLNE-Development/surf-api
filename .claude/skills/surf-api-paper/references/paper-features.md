@@ -508,20 +508,32 @@ Two root beans provide it (`server/hook/papi/ExpansionHolderFactories.kt`):
 `PlaceholderExpansion`s; `NoopExpansionHolderFactory` is the `@Fallback` whose holders do nothing.
 No PlaceholderAPI type loads without PlaceholderAPI.
 
-## `permission/` - permission nodes
+## `PermissionRegistry` - permission nodes
 
-`PermissionRegistry` is an abstract class; subclass it as an `object` so nodes are declared and
-registered in one place. `create(permission)` registers a Bukkit `Permission` with the plugin
-manager and returns the node string:
+`PermissionRegistry` (`dev.slne.surf.api.core.permission`, `surf-api-core-api`) is an abstract class
+that Paper, Minestom and Velocity share. Subclass it as an `object` so nodes are declared and
+registered in one place. `create(permission, default, description)` registers the node and returns
+the node string; `default` is a `PermissionDefault` (`TRUE`, `FALSE`, `OP` by default, `NOT_OP`):
 
 ```kotlin
 object LobbyPermissions : PermissionRegistry() {
     val BUILD = create("lobby.build")
-    val FLY = create("lobby.fly")
+    val FLY = create(
+        "lobby.fly",
+        PermissionDefault.TRUE,
+        description = "Allows flying in the lobby",
+    )
 }
 ```
 
-The registration happens when the object is initialised, so touch it during enable.
+On Paper each node becomes a Bukkit `Permission` in the plugin manager. A node that the plugin
+manager already holds - from the same registry, another registry, another plugin or
+`paper-plugin.yml` - stays as it is, so creating a node twice is safe and the first registration
+decides its default and description. Minestom, Velocity and standalone register nothing.
+
+The node registers when `create` runs, which is when the object is first touched. Touch it in the
+load phase or later: in a bootstrapper or a `@BootstrapComponent`, surf-api's runtime has not loaded
+and `create` throws `IllegalStateException`.
 
 ## `time/` - smooth time skipping
 

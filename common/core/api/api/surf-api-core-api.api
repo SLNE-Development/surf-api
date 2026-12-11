@@ -7,6 +7,22 @@ public final class dev/slne/surf/api/core/extensions/Packet_eventsKt {
 	public static final fun sendPacket (Lcom/github/retrooper/packetevents/wrapper/PacketWrapper;Ljava/util/UUID;)V
 }
 
+public final class dev/slne/surf/api/core/permission/PermissionDefault : java/lang/Enum {
+	public static final field FALSE Ldev/slne/surf/api/core/permission/PermissionDefault;
+	public static final field NOT_OP Ldev/slne/surf/api/core/permission/PermissionDefault;
+	public static final field OP Ldev/slne/surf/api/core/permission/PermissionDefault;
+	public static final field TRUE Ldev/slne/surf/api/core/permission/PermissionDefault;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/core/permission/PermissionDefault;
+	public static fun values ()[Ldev/slne/surf/api/core/permission/PermissionDefault;
+}
+
+public abstract class dev/slne/surf/api/core/permission/PermissionRegistry {
+	public fun <init> ()V
+	public final fun create (Ljava/lang/String;Ldev/slne/surf/api/core/permission/PermissionDefault;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun create$default (Ldev/slne/surf/api/core/permission/PermissionRegistry;Ljava/lang/String;Ldev/slne/surf/api/core/permission/PermissionDefault;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
 public abstract interface class dev/slne/surf/api/core/service/PlayerLookupResult {
 }
 

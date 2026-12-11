@@ -174,6 +174,8 @@ Details and examples: **`references/minestom-features.md`**.
 Also Minestom-side: `extension/` (`addListener<T>`, `buildInstance`, and properties for every
 `MinecraftServer` manager and registry), `permission/MinestomPermissions` with
 `CommandSender.hasPermission(...)`, and `event/EventRegistrar` for grouping listeners.
+`PermissionRegistry` (`dev.slne.surf.api.core.permission`) compiles on Minestom for plugin code
+shared with Paper; it registers nothing here, because Minestom has no permission registry.
 
 ## Where not to look here
 
