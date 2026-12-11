@@ -97,13 +97,14 @@ out declarations annotated with one of `excludedMarkers`. It excludes nothing by
 
 `checkInternalApiUsage` runs with `check` and fails when the plugin's main classes reference a
 dependency's internal API: a declaration, or a class enclosing it, annotated with an annotation that
-carries `@InternalAPIMarker`, such as `@InternalSurfApi`, `@InternalRedisAPI` or another plugin's
-own marker. An inherited member is checked where it is declared, and a default-argument call where
-its function or constructor is declared. `@PublishedSurfApi` declarations pass, because inlined
-surf-api code references them. References between the plugin's own classes pass too.
-`@InternalNatsApi` carries no `@InternalAPIMarker`, so the check does not cover it. A surf library built against that internal API allows
-the marker with `allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")`; an
-`@OptIn` in the source does not exempt a reference.
+carries `@InternalAPIMarker`, such as `@InternalSurfApi`, `@InternalRedisAPI`, `@InternalNatsApi` or
+another plugin's own marker. An inherited member is checked where it is declared, and a
+default-argument call where its function or constructor is declared. `@PublishedSurfApi`
+declarations pass, because inlined surf-api code references them. References between the plugin's
+own classes pass too. A surf library built against that internal API allows the marker with
+`allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")`, or
+`allowInternalApi("dev.slne.surf.nats.InternalNatsApi")` for the NATS marker; an `@OptIn` in the
+source does not exempt a reference.
 
 ## The generated plugin classes
 
