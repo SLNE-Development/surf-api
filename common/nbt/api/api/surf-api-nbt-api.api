@@ -39,8 +39,8 @@ public abstract interface class dev/slne/surf/api/nbt/FastCompoundBinaryTag : ne
 	public static synthetic fun getByte$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;BILjava/lang/Object;)B
 	public abstract fun getByteArray (Ljava/lang/String;)[B
 	public abstract fun getByteArray (Ljava/lang/String;[B)[B
+	public abstract fun getCompound (Ljava/lang/String;)Lnet/kyori/adventure/nbt/CompoundBinaryTag;
 	public abstract fun getCompound (Ljava/lang/String;Lnet/kyori/adventure/nbt/CompoundBinaryTag;)Lnet/kyori/adventure/nbt/CompoundBinaryTag;
-	public static synthetic fun getCompound$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Lnet/kyori/adventure/nbt/CompoundBinaryTag;ILjava/lang/Object;)Lnet/kyori/adventure/nbt/CompoundBinaryTag;
 	public abstract fun getDouble (Ljava/lang/String;D)D
 	public static synthetic fun getDouble$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;DILjava/lang/Object;)D
 	public abstract fun getFloat (Ljava/lang/String;F)F
@@ -49,18 +49,18 @@ public abstract interface class dev/slne/surf/api/nbt/FastCompoundBinaryTag : ne
 	public static synthetic fun getInt$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;IILjava/lang/Object;)I
 	public abstract fun getIntArray (Ljava/lang/String;)[I
 	public abstract fun getIntArray (Ljava/lang/String;[I)[I
+	public abstract fun getList (Ljava/lang/String;)Lnet/kyori/adventure/nbt/ListBinaryTag;
+	public abstract fun getList (Ljava/lang/String;Lnet/kyori/adventure/nbt/BinaryTagType;)Lnet/kyori/adventure/nbt/ListBinaryTag;
 	public abstract fun getList (Ljava/lang/String;Lnet/kyori/adventure/nbt/BinaryTagType;Lnet/kyori/adventure/nbt/ListBinaryTag;)Lnet/kyori/adventure/nbt/ListBinaryTag;
 	public abstract fun getList (Ljava/lang/String;Lnet/kyori/adventure/nbt/ListBinaryTag;)Lnet/kyori/adventure/nbt/ListBinaryTag;
-	public static synthetic fun getList$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Lnet/kyori/adventure/nbt/BinaryTagType;Lnet/kyori/adventure/nbt/ListBinaryTag;ILjava/lang/Object;)Lnet/kyori/adventure/nbt/ListBinaryTag;
-	public static synthetic fun getList$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Lnet/kyori/adventure/nbt/ListBinaryTag;ILjava/lang/Object;)Lnet/kyori/adventure/nbt/ListBinaryTag;
 	public abstract fun getLong (Ljava/lang/String;J)J
 	public static synthetic fun getLong$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;JILjava/lang/Object;)J
 	public abstract fun getLongArray (Ljava/lang/String;)[J
 	public abstract fun getLongArray (Ljava/lang/String;[J)[J
 	public abstract fun getShort (Ljava/lang/String;S)S
 	public static synthetic fun getShort$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;SILjava/lang/Object;)S
+	public abstract fun getString (Ljava/lang/String;)Ljava/lang/String;
 	public abstract fun getString (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-	public static synthetic fun getString$default (Ldev/slne/surf/api/nbt/FastCompoundBinaryTag;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public abstract fun isEmpty ()Z
 	public abstract fun iterator ()Ljava/util/Iterator;
 	public abstract fun keySet ()Ljava/util/Set;

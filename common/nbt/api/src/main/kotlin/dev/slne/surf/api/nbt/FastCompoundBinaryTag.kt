@@ -12,6 +12,10 @@ import java.util.stream.Stream
  * became sealed in Adventure 5.1.1. All operations (put, remove, etc.) mutate the tag directly,
  * unlike the standard CompoundBinaryTag which is immutable.
  *
+ * The string, list and compound getters follow CompoundBinaryTag: a getter without a default
+ * returns an empty value when the key is missing or holds another tag type, and an overload with a
+ * nullable default returns that default, `null` included.
+ *
  * A tag from `fast()` or `buildFast()` is not thread-safe unless it was created with
  * `concurrent = true`. A concurrent tag allows concurrent reads and writes; its iteration,
  * [stream] and [keySet] are weakly consistent views, and [asBinaryTag] takes a snapshot that may
@@ -45,15 +49,19 @@ interface FastCompoundBinaryTag : BinaryTagLike {
     fun getDouble(key: String, defaultValue: Double = 0.0): Double
     fun getByteArray(key: String): ByteArray
     fun getByteArray(key: String, defaultValue: ByteArray?): ByteArray?
-    fun getString(key: String, defaultValue: String? = null): String?
-    fun getList(key: String, defaultValue: ListBinaryTag? = null): ListBinaryTag?
+    fun getString(key: String): String
+    fun getString(key: String, defaultValue: String?): String?
+    fun getList(key: String): ListBinaryTag
+    fun getList(key: String, defaultValue: ListBinaryTag?): ListBinaryTag?
+    fun getList(key: String, expectedType: BinaryTagType<out BinaryTag>): ListBinaryTag
     fun getList(
         key: String,
         expectedType: BinaryTagType<out BinaryTag>,
-        defaultValue: ListBinaryTag? = null,
+        defaultValue: ListBinaryTag?,
     ): ListBinaryTag?
 
-    fun getCompound(key: String, defaultValue: CompoundBinaryTag? = null): CompoundBinaryTag?
+    fun getCompound(key: String): CompoundBinaryTag
+    fun getCompound(key: String, defaultValue: CompoundBinaryTag?): CompoundBinaryTag?
     fun getIntArray(key: String): IntArray
     fun getIntArray(key: String, defaultValue: IntArray?): IntArray?
     fun getLongArray(key: String): LongArray

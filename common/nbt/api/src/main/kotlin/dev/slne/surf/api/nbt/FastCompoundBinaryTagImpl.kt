@@ -113,16 +113,30 @@ internal class FastCompoundBinaryTagImpl(concurrent: Boolean) : FastCompoundBina
         return tag.value()
     }
 
+    override fun getString(key: String): String {
+        val tag = tags[key] as? StringBinaryTag ?: return ""
+
+        return tag.value()
+    }
+
     override fun getString(key: String, defaultValue: String?): String? {
         val tag = tags[key] as? StringBinaryTag ?: return defaultValue
 
         return tag.value()
     }
 
-    override fun getList(key: String, defaultValue: ListBinaryTag?): ListBinaryTag? {
-        val tag = tags[key] as? ListBinaryTag ?: return defaultValue
+    override fun getList(key: String): ListBinaryTag {
+        return tags[key] as? ListBinaryTag ?: ListBinaryTag.empty()
+    }
 
-        return tag
+    override fun getList(key: String, defaultValue: ListBinaryTag?): ListBinaryTag? {
+        return tags[key] as? ListBinaryTag ?: defaultValue
+    }
+
+    override fun getList(key: String, expectedType: BinaryTagType<out BinaryTag>): ListBinaryTag {
+        val tag = tags[key] as? ListBinaryTag ?: return ListBinaryTag.empty()
+
+        return if (expectedType.test(tag.elementType())) tag else ListBinaryTag.empty()
     }
 
     override fun getList(
@@ -135,10 +149,12 @@ internal class FastCompoundBinaryTagImpl(concurrent: Boolean) : FastCompoundBina
         return if (expectedType.test(tag.elementType())) tag else defaultValue
     }
 
-    override fun getCompound(key: String, defaultValue: CompoundBinaryTag?): CompoundBinaryTag? {
-        val tag = tags[key] as? CompoundBinaryTag ?: return defaultValue
+    override fun getCompound(key: String): CompoundBinaryTag {
+        return tags[key] as? CompoundBinaryTag ?: CompoundBinaryTag.empty()
+    }
 
-        return tag
+    override fun getCompound(key: String, defaultValue: CompoundBinaryTag?): CompoundBinaryTag? {
+        return tags[key] as? CompoundBinaryTag ?: defaultValue
     }
 
     override fun getIntArray(key: String): IntArray {
