@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.github.benmanes.caffeine.cache.Expiry
 import com.sksamuel.aedile.core.asLoadingCache
 import dev.slne.surf.api.common.util.logger
+import dev.slne.surf.api.core.service.PlayerLookupResult
 import dev.slne.surf.api.core.service.PlayerLookupService
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -24,17 +25,31 @@ internal class PlayerLookupServiceImpl(
         .expireAfter(LookupExpiry<String, UUID>())
         .recordStats()
         .maximumSize(CACHE_SIZE)
-        .asLoadingCache { name -> lookupUuid(name) }
+        .asLoadingCache { name -> fetchUuid(name) }
 
     private val uuidToName = Caffeine.newBuilder()
         .expireAfter(LookupExpiry<UUID, String>())
         .recordStats()
         .maximumSize(CACHE_SIZE)
-        .asLoadingCache { uuid -> lookupUsername(uuid) }
+        .asLoadingCache { uuid -> fetchUsername(uuid) }
 
-    override suspend fun getUsername(uuid: UUID): String? = uuidToName.get(uuid).valueOrNull()
+    override suspend fun lookupUsername(uuid: UUID): PlayerLookupResult<String> {
+        val result = uuidToName.get(uuid)
+        if (result is PlayerLookupResult.Unavailable) uuidToName.invalidate(uuid)
 
-    override suspend fun getUuid(username: String): UUID? = nameToUuid.get(username).valueOrNull()
+        return result
+    }
+
+    override suspend fun lookupUuid(username: String): PlayerLookupResult<UUID> {
+        val result = nameToUuid.get(username)
+        if (result is PlayerLookupResult.Unavailable) nameToUuid.invalidate(username)
+
+        return result
+    }
+
+    override suspend fun getUsername(uuid: UUID): String? = lookupUsername(uuid).valueOrNull()
+
+    override suspend fun getUuid(username: String): UUID? = lookupUuid(username).valueOrNull()
 
     override fun getCacheStats(): PlayerLookupService.CacheStats {
         val names = nameToUuid.underlying().synchronous()
@@ -48,8 +63,8 @@ internal class PlayerLookupServiceImpl(
         )
     }
 
-    private suspend fun lookupUuid(name: String): LookupResult<UUID> {
-        return lookup("UUID for username $name") {
+    private suspend fun fetchUuid(name: String): PlayerLookupResult<UUID> {
+        return fetch("UUID for username $name") {
             val segment = JsonHttp.pathSegment(name)
             firstFound(
                 {
@@ -67,8 +82,8 @@ internal class PlayerLookupServiceImpl(
         }
     }
 
-    private suspend fun lookupUsername(uuid: UUID): LookupResult<String> {
-        return lookup("username for UUID $uuid") {
+    private suspend fun fetchUsername(uuid: UUID): PlayerLookupResult<String> {
+        return fetch("username for UUID $uuid") {
             val compact = UndashedUuidSerializer.format(uuid)
             firstFound(
                 { http.get<ProfileResponse>("https://api.mojang.com/user/profile/$compact") },
@@ -89,14 +104,14 @@ internal class PlayerLookupServiceImpl(
     private suspend inline fun <T> firstFound(
         vararg sources: suspend () -> JsonHttp.Response<ProfileResponse>,
         extract: (ProfileResponse) -> T,
-    ): LookupResult<T> {
+    ): PlayerLookupResult<T> {
         var last: JsonHttp.Response<ProfileResponse>? = null
 
         for ((index, source) in sources.withIndex()) {
             val response = source()
             response.body?.takeIf { response.isSuccess }
-                ?.let { return LookupResult.Found(extract(it)) }
-            if (index == 0 && response.status == HTTP_NOT_FOUND) return LookupResult.NotFound
+                ?.let { return PlayerLookupResult.Found(extract(it)) }
+            if (index == 0 && response.status == HTTP_NOT_FOUND) return PlayerLookupResult.NotFound
 
             last = response
         }
@@ -104,62 +119,61 @@ internal class PlayerLookupServiceImpl(
         return failureOf(checkNotNull(last).status)
     }
 
-    private inline fun <T> lookup(subject: String, block: () -> LookupResult<T>): LookupResult<T> {
+    private inline fun <T> fetch(
+        subject: String,
+        block: () -> PlayerLookupResult<T>,
+    ): PlayerLookupResult<T> {
         return try {
             block()
         } catch (exception: Exception) {
             log.atWarning()
                 .withCause(exception)
                 .log("Failed to look up the %s", subject)
-            LookupResult.Failed(exception)
+            PlayerLookupResult.Unavailable
         }
     }
 
-    private fun <T> failureOf(status: Int): LookupResult<T> {
-        return when (status) {
-            HTTP_NOT_FOUND -> LookupResult.NotFound
-            HTTP_TOO_MANY_REQUESTS -> LookupResult.RateLimited("Rate limit exceeded")
-            HTTP_UNAVAILABLE -> LookupResult.RateLimited("Service unavailable")
-            HTTP_GATEWAY_TIMEOUT -> LookupResult.RateLimited("Timeout")
-            else -> LookupResult.RateLimited("API error: $status")
+    private fun failureOf(status: Int): PlayerLookupResult<Nothing> {
+        return if (status == HTTP_NOT_FOUND) {
+            PlayerLookupResult.NotFound
+        } else {
+            PlayerLookupResult.Unavailable
         }
     }
 
-    /**
-     * The outcome of one lookup, cached as is so that a missing player or a failure is not asked
-     * for again until its entry expires.
-     */
-    private sealed interface LookupResult<out T> {
-        data class Found<T>(val value: T) : LookupResult<T>
-        data object NotFound : LookupResult<Nothing>
-        data class RateLimited(val reason: String) : LookupResult<Nothing>
-        data class Failed(val error: Throwable) : LookupResult<Nothing>
+    private fun <T> PlayerLookupResult<T>.valueOrNull(): T? {
+        return (this as? PlayerLookupResult.Found)?.value
     }
 
-    private fun <T> LookupResult<T>.valueOrNull(): T? = (this as? LookupResult.Found)?.value
-
     /**
-     * Keeps found players for 15 minutes, unknown ones for 5 and failures for 1.
+     * Keeps found players for 15 minutes and unknown ones for 5.
+     *
+     * An unavailable result expires on creation. Caffeine applies that expiry only after the
+     * loading future's waiters have resumed, so the lookup functions also invalidate the key.
      */
-    private class LookupExpiry<K : Any, V> : Expiry<K, LookupResult<V>> {
-        override fun expireAfterCreate(key: K, value: LookupResult<V>, currentTime: Long): Long {
+    private class LookupExpiry<K : Any, V> : Expiry<K, PlayerLookupResult<V>> {
+        override fun expireAfterCreate(
+            key: K,
+            value: PlayerLookupResult<V>,
+            currentTime: Long,
+        ): Long {
             return when (value) {
-                is LookupResult.Found -> 15.minutes.inWholeNanoseconds
-                is LookupResult.NotFound -> 5.minutes.inWholeNanoseconds
-                is LookupResult.RateLimited, is LookupResult.Failed -> 1.minutes.inWholeNanoseconds
+                is PlayerLookupResult.Found -> 15.minutes.inWholeNanoseconds
+                is PlayerLookupResult.NotFound -> 5.minutes.inWholeNanoseconds
+                is PlayerLookupResult.Unavailable -> 0
             }
         }
 
         override fun expireAfterUpdate(
             key: K,
-            value: LookupResult<V>,
+            value: PlayerLookupResult<V>,
             currentTime: Long,
             currentDuration: Long,
         ): Long = expireAfterCreate(key, value, currentTime)
 
         override fun expireAfterRead(
             key: K,
-            value: LookupResult<V>,
+            value: PlayerLookupResult<V>,
             currentTime: Long,
             currentDuration: Long,
         ): Long = currentDuration
@@ -211,8 +225,5 @@ internal class PlayerLookupServiceImpl(
 
         const val CACHE_SIZE = 10_000L
         const val HTTP_NOT_FOUND = 404
-        const val HTTP_TOO_MANY_REQUESTS = 429
-        const val HTTP_UNAVAILABLE = 503
-        const val HTTP_GATEWAY_TIMEOUT = 504
     }
 }
