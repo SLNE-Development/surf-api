@@ -9,10 +9,9 @@ import kotlinx.coroutines.withContext
  *
  * The handler receives [key] as [NatsPersistentContext.messageId] instead of an identity per call.
  * A call repeated with the same key, for example after a timeout or a lost reply, reaches a
- * responder that deduplicates by message ID, such as one with a [NatsPersistentInterceptor] that
- * stores replies, as the same operation, and receives the stored reply. Every repeat is stored as a
- * new message, so it reaches the responder also after the two-minute duplicate window of the
- * stream.
+ * responder that deduplicates by message ID, such as a `@NatsTransactional` service, as the same
+ * operation, and receives the stored reply. Every repeat is stored as a new message, so it reaches
+ * the responder also after the two-minute duplicate window of the stream.
  *
  * Use a key that is unique per logical action, such as one submitted form, and send an equal
  * request with every repeat. A responder may reject a reused key that arrives with a different

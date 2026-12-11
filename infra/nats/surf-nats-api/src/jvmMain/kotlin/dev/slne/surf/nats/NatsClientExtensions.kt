@@ -24,6 +24,7 @@ public suspend inline fun <reified S : Any> NatsClient.registerService(
 /**
  * Registers [implementation] as service [S] with [interceptor] using [NatsClient.registerService].
  */
+@InternalNatsApi
 @IgnorableReturnValue
 public suspend inline fun <reified S : Any> NatsClient.registerService(
     implementation: S,

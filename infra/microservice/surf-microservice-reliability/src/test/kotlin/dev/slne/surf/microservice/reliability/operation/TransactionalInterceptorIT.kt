@@ -1,3 +1,5 @@
+@file:OptIn(InternalNatsApi::class)
+
 package dev.slne.surf.microservice.reliability.operation
 
 import dev.slne.surf.database.reliability.operation.AtomicOperationConflictException
@@ -9,6 +11,7 @@ import dev.slne.surf.microservice.reliability.support.FakePersistentCall
 import dev.slne.surf.microservice.reliability.support.FakePersistentCall.Companion.valueReply
 import dev.slne.surf.microservice.reliability.support.TestDatabase
 import dev.slne.surf.microservice.reliability.support.TestVendor
+import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.NatsClient
 import dev.slne.surf.nats.descriptor.NatsEvent
 import dev.slne.surf.nats.rpc.NatsPersistentReply

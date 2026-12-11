@@ -1,5 +1,6 @@
 package dev.slne.surf.nats.rpc
 
+import dev.slne.surf.nats.InternalNatsApi
 import org.jetbrains.annotations.ApiStatus
 
 /**
@@ -20,6 +21,7 @@ import org.jetbrains.annotations.ApiStatus
  * before decoding. Redeliveries carry the same bytes. Requests encoded separately from equal values
  * may differ.
  */
+@InternalNatsApi
 @ApiStatus.NonExtendable
 public interface NatsPersistentCall {
     public val serviceName: String

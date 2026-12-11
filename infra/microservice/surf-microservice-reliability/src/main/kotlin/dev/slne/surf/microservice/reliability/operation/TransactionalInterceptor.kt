@@ -2,6 +2,7 @@ package dev.slne.surf.microservice.reliability.operation
 
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.database.reliability.operation.*
+import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.NatsClient
 import dev.slne.surf.nats.rpc.NatsPersistentCall
 import dev.slne.surf.nats.rpc.NatsPersistentInterceptor
@@ -37,6 +38,7 @@ private val log = logger()
  * - A deadlock or serialization failure after the handler ran also becomes a redelivery, because a
  *   delivery can run its handler only once.
  */
+@OptIn(InternalNatsApi::class)
 internal class TransactionalInterceptor(
     private val owner: String,
     private val operations: AtomicOperations,

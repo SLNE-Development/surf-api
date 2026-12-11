@@ -1,5 +1,8 @@
+@file:OptIn(InternalNatsApi::class)
+
 package dev.slne.surf.microservice.reliability.support
 
+import dev.slne.surf.nats.InternalNatsApi
 import dev.slne.surf.nats.rpc.NatsPersistentCall
 import dev.slne.surf.nats.rpc.NatsPersistentReply
 import java.security.MessageDigest

@@ -8,7 +8,6 @@ public abstract interface class dev/slne/surf/nats/NatsClient : java/lang/AutoCl
 	public abstract fun isClosed ()Z
 	public abstract fun publish (Ldev/slne/surf/nats/descriptor/NatsEvent;)V
 	public abstract fun registerListener (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun registerService (Lkotlin/reflect/KClass;Ljava/lang/Object;Ldev/slne/surf/nats/rpc/NatsPersistentInterceptor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun registerService (Lkotlin/reflect/KClass;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun service (Lkotlin/reflect/KClass;)Ljava/lang/Object;
 }
@@ -159,15 +158,6 @@ public final class dev/slne/surf/nats/rpc/NatsNoRespondersException : dev/slne/s
 	public final fun getSubject ()Ljava/lang/String;
 }
 
-public abstract interface class dev/slne/surf/nats/rpc/NatsPersistentCall {
-	public abstract fun getDeliveryCount ()J
-	public abstract fun getMessageId ()Ljava/lang/String;
-	public abstract fun getMethodName ()Ljava/lang/String;
-	public abstract fun getRequestFingerprint ()Ljava/lang/String;
-	public abstract fun getServiceName ()Ljava/lang/String;
-	public abstract fun proceed (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
 public final class dev/slne/surf/nats/rpc/NatsPersistentContext : kotlin/coroutines/AbstractCoroutineContextElement {
 	public static final field Key Ldev/slne/surf/nats/rpc/NatsPersistentContext$Key;
 	public final fun getDeliveryCount ()J
@@ -182,27 +172,11 @@ public final class dev/slne/surf/nats/rpc/NatsPersistentContextKt {
 	public static final fun natsPersistentContextOrNull (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public abstract interface class dev/slne/surf/nats/rpc/NatsPersistentInterceptor {
-	public abstract fun intercept (Ldev/slne/surf/nats/rpc/NatsPersistentCall;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
 public final class dev/slne/surf/nats/rpc/NatsPersistentLimits {
 	public static final field INSTANCE Ldev/slne/surf/nats/rpc/NatsPersistentLimits;
 	public final fun getDEAD_LETTER_MAX_AGE-UwyO8pc ()J
 	public final fun getMESSAGE_MAX_AGE-UwyO8pc ()J
 	public final fun getREDELIVERY_HORIZON-UwyO8pc ()J
-}
-
-public final class dev/slne/surf/nats/rpc/NatsPersistentReply {
-	public static final field Companion Ldev/slne/surf/nats/rpc/NatsPersistentReply$Companion;
-	public final fun getBytes ()[B
-	public final fun getFormat ()Ljava/lang/String;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/nats/rpc/NatsPersistentReply$Companion {
-	public final fun error (Ljava/lang/Throwable;)Ldev/slne/surf/nats/rpc/NatsPersistentReply;
-	public final fun restore (Ljava/lang/String;[B)Ldev/slne/surf/nats/rpc/NatsPersistentReply;
 }
 
 public final class dev/slne/surf/nats/rpc/NatsRedeliveryException : java/lang/RuntimeException {

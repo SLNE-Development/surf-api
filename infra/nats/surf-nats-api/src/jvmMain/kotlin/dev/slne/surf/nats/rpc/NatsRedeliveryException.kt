@@ -6,8 +6,8 @@ import java.io.Serial
  * Requests that a persistent message is delivered again instead of being answered with a final
  * error.
  *
- * Throw it from a persistent handler or a [NatsPersistentInterceptor] for transient infrastructure
- * failures, such as an unavailable database. Throw other exceptions for domain failures.
+ * Throw it from a persistent handler for transient infrastructure failures, such as an unavailable
+ * database. Throw other exceptions for domain failures.
  *
  * - Persistent RPC: no reply is sent and the message is redelivered after the backoff of its
  *   delivery. On the last allowed delivery, or when the backoff would end after the caller's

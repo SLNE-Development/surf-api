@@ -16,6 +16,7 @@ import dev.slne.surf.nats.InternalNatsApi
  * @property bytes the encoded response as sent to the caller. Neither the reply nor [restore]
  * copies the array, so do not modify it.
  */
+@InternalNatsApi
 public class NatsPersistentReply private constructor(
     public val format: String,
     public val bytes: ByteArray,
@@ -35,13 +36,11 @@ public class NatsPersistentReply private constructor(
         }
     }
 
-    @InternalNatsApi
     public val kind: Kind = Kind.byFormat.getValue(format)
 
     /**
      * The remote exception type of an error reply, or `null` for other replies.
      */
-    @InternalNatsApi
     public val errorType: String?
         get() = if (kind == Kind.ERROR) bytes.decodeToString()
             .substringBefore(ERROR_SEPARATOR) else null
@@ -49,13 +48,13 @@ public class NatsPersistentReply private constructor(
     /**
      * The remote exception message of an error reply, or `null` for other replies.
      */
-    @InternalNatsApi
     public val errorMessage: String?
         get() = if (kind == Kind.ERROR) bytes.decodeToString()
             .substringAfter(ERROR_SEPARATOR) else null
 
     override fun toString(): String = "NatsPersistentReply(format=$format, size=${bytes.size})"
 
+    @InternalNatsApi
     public companion object {
         private const val ERROR_SEPARATOR = '\n'
         private const val MAX_ERROR_MESSAGE_LENGTH = 4096
@@ -98,17 +97,14 @@ public class NatsPersistentReply private constructor(
             return NatsPersistentReply(Kind.ERROR.format, text.encodeToByteArray())
         }
 
-        @InternalNatsApi
         public fun empty(): NatsPersistentReply {
             return NatsPersistentReply(Kind.EMPTY.format, ByteArray(0))
         }
 
-        @InternalNatsApi
         public fun value(bytes: ByteArray): NatsPersistentReply {
             return NatsPersistentReply(Kind.VALUE.format, bytes)
         }
 
-        @InternalNatsApi
         public fun unknownAnswer(): NatsPersistentReply {
             return NatsPersistentReply(Kind.UNKNOWN_ANSWER.format, ByteArray(0))
         }

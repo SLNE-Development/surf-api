@@ -9,9 +9,9 @@ import kotlin.coroutines.CoroutineContext
  * Provides delivery metadata of a persistent message to its service handler.
  *
  * Present in the coroutine context of handlers of persistent methods, both fire calls and
- * persistent RPC, and of a [NatsPersistentInterceptor] wrapping them. Read it with
- * [natsPersistentContext] or [natsPersistentContextOrNull]. Persistent messages can be delivered
- * more than once, so handlers use [messageId] or a domain key to make repeated deliveries harmless.
+ * persistent RPC. Read it with [natsPersistentContext] or [natsPersistentContextOrNull]. Persistent
+ * messages can be delivered more than once, so handlers use [messageId] or a domain key to make
+ * repeated deliveries harmless.
  *
  * ```kotlin
  * override suspend fun place(request: PlaceRequest) {

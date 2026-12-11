@@ -985,16 +985,6 @@ database:
 - A call without a result is retried and dead-lettered like after any other exception.
 - A non-persistent call has no redelivery. The caller receives the exception as a `NatsRemoteException`.
 
-### Intercepting persistent calls
-
-`client.registerService<T>(implementation, interceptor)` runs every persistent call of the registration through a
-`NatsPersistentInterceptor`. The interceptor runs in the coroutine of the call, after the request is decoded, and
-calls `call.proceed()` to run the method. It can install context elements, such as a database transaction, or return
-a stored `NatsPersistentReply` without running the method. Methods that are not persistent bypass it. The
-transactional services of surf-microservice-reliability are built on it. `NatsPersistentLimits` gives the retention
-times to size a store of message ids: `REDELIVERY_HORIZON` (14 days) is the latest time after the first publish at
-which one call can reach a method again, through redeliveries and one replay from the dead-letter stream.
-
 ### Running a call more than once
 
 JetStream delivers each call at least once. If an instance crashes before it confirms a call, JetStream delivers
@@ -1012,6 +1002,10 @@ override suspend fun rename(request: RenameRequest) {
 `Surf-Message-Id` header. Two calls with the same request get different ids, so by default `messageId` cannot detect
 an operation that a caller sends twice. `deliveryCount` starts at 1. `natsPersistentContext()` throws an
 `IllegalStateException` outside a persistent method, and `natsPersistentContextOrNull()` returns `null` there.
+
+A store of message ids has to keep each id for `NatsPersistentLimits.REDELIVERY_HORIZON` (14 days).
+That is the latest time after the first publish at which one call can reach a method again,
+through redeliveries and one replay from the dead-letter stream.
 
 ### Repeating a call safely
 

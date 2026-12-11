@@ -696,6 +696,22 @@ and shuts it down after the last test.
 test too, and a `surfContextRunner` context that uses NATS fails its refresh. A test that needs a
 connected client runs on a real plugin server or in a microservice (Spring Boot) context.
 
+**The persistent interceptor SPI is internal.** These declarations are `@InternalNatsApi` and left
+the public API dump:
+
+- `NatsPersistentInterceptor` with `intercept`.
+- `NatsPersistentCall` with `serviceName`, `methodName`, `messageId`, `deliveryCount`,
+  `requestFingerprint` and `proceed`.
+- `NatsPersistentReply` with `format`, `bytes`, `restore` and `error`.
+- The `NatsClient.registerService` overload that takes an interceptor, and its extension
+  `registerService(implementation, interceptor)`.
+
+Only the reliability module of surf-microservice uses them, and custom interceptors are not
+supported. For at-most-once handling, put `@NatsTransactional` on the `@NatsService` bean
+(section 14). A handler that has to tolerate a repeated call reads `messageId` from
+`natsPersistentContext()`, and the caller pins that id with `withNatsIdempotencyKey`.
+`NatsRedeliveryException`, `NatsPersistentContext` and `NatsPersistentLimits` stay public.
+
 **Offloaded RPC payloads have a size limit.** A request or result that exceeds the NATS
 `max_payload` travels through a JetStream object store bucket. surf-nats now rejects an object
 above 32 MiB (33554432 bytes) without loading it, so a caller with write access to the bucket can

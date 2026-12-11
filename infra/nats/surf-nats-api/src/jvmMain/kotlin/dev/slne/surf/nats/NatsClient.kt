@@ -159,6 +159,9 @@ public interface NatsClient : AutoCloseable {
      * and persistent RPC of this registration is handled by [NatsPersistentInterceptor.intercept].
      * Methods that are not persistent do not use the interceptor.
      *
+     * Only the surf-nats Spring context calls this overload, with the interceptor that a
+     * [NatsServiceInterceptorProvider] returns for the service bean.
+     *
      * @param type the generated service interface, not the implementation class.
      * @param implementation the object that handles the calls.
      * @param interceptor the interceptor that handles every persistent call of this registration.
@@ -170,6 +173,7 @@ public interface NatsClient : AutoCloseable {
      * @throws java.util.concurrent.TimeoutException if the server does not confirm the
      * subscriptions within 5 seconds. The registration is closed again.
      */
+    @InternalNatsApi
     @IgnorableReturnValue
     public suspend fun <S : Any> registerService(
         type: KClass<S>,
