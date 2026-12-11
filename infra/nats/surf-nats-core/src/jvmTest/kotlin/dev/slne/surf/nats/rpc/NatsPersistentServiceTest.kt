@@ -11,6 +11,7 @@ import dev.slne.surf.nats.jetstream.JetStreamProvisioner
 import dev.slne.surf.nats.protocol.PayloadBucket
 import dev.slne.surf.nats.protocol.ProtocolHeaders
 import dev.slne.surf.nats.protocol.ServiceNames
+import dev.slne.surf.nats.rpc.delivery.ReplySubjectNotAllowedException
 import dev.slne.surf.nats.runtime.RuntimeDefaults
 import dev.slne.surf.nats.test.proto.v1.*
 import dev.slne.surf.nats.test.proto.v1.Number
@@ -766,8 +767,54 @@ class NatsPersistentServiceTest {
         eventually("work queue must be empty after the ack") { messageCount(streams.stream) == 0L }
         delay(500.milliseconds)
         assertEquals(1L, delivered(descriptor) - before, "the request must not be redelivered")
-        assertEquals(0, messageCount(streams.dlqStream), "a persistent rpc is never dead-lettered")
+        assertEquals(
+            0,
+            messageCount(streams.dlqStream),
+            "a call with a missing field must not be dead-lettered",
+        )
         assertEquals(0, impl.totalCalls.get(), "the implementation must not be called")
+    }
+
+    @Test
+    fun `persistent rpc with a reply subject outside the allowed prefixes is dead-lettered without running`() = withClient { client ->
+        val descriptor = client.serviceDescriptor(OrderService::class.java)
+        val streams = descriptor.streams!!
+        val impl = OrderImpl()
+        client.registerService<OrderService>(impl)
+
+        val connection = NatsConnectionManager.connection()
+        val foreignSubject = "foreign.${UUID.randomUUID()}"
+        val replies = connection.subscribe(foreignSubject)
+        connection.flush(java.time.Duration.ofSeconds(5))
+
+        try {
+            publishExternal(
+                descriptor.method("total").subject,
+                NatsCodec.encode(TotalRequest.serializer(), TotalRequest(1)),
+                extraHeaders = mapOf(ProtocolHeaders.REPLY_TO to foreignSubject),
+            )
+
+            eventually("dead letter must be stored") { messageCount(streams.dlqStream) == 1L }
+            eventually("work queue must be empty after term") { messageCount(streams.stream) == 0L }
+
+            val dead = jsm().getLastMessage(streams.dlqStream, streams.dlqSubject)
+            val deadHeaders = assertNotNull(dead.headers)
+            assertEquals(
+                ReplySubjectNotAllowedException::class.java.name,
+                deadHeaders.getFirst(ProtocolHeaders.ERROR),
+            )
+            assertEquals(
+                descriptor.method("total").subject,
+                deadHeaders.getFirst(ProtocolHeaders.DEAD_SUBJECT),
+            )
+            assertNull(
+                replies.nextMessage(java.time.Duration.ofMillis(500)),
+                "nothing may be published to the foreign subject",
+            )
+            assertEquals(0, impl.totalCalls.get(), "the implementation must not be called")
+        } finally {
+            replies.unsubscribe()
+        }
     }
 
     @Test

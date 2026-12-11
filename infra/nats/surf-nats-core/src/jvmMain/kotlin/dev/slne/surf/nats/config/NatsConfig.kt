@@ -23,6 +23,9 @@ import java.nio.file.Path
  * [NatsHandlerLimits] and an offloaded payload limit of
  * [ProtocolDefaults.MAX_OFFLOADED_PAYLOAD_BYTES]. The `*-by-service` maps are keyed by the proto
  * full name of the service.
+ *
+ * [replySubjectPrefixes] restricts the subjects a persistent service publishes its replies to, see
+ * [allowsReplySubject].
  */
 @InternalNatsApi
 @ConfigSerializable
@@ -37,6 +40,7 @@ internal data class NatsConfig(
     val maxConcurrentLongHandlers: IntOr.Default = IntOr.Default.USE_DEFAULT,
     val maxConcurrentLongHandlersByService: Map<String, Int> = emptyMap(),
     val maxOffloadedPayloadBytes: IntOr.Default = IntOr.Default.USE_DEFAULT,
+    val replySubjectPrefixes: List<String> = listOf(DEFAULT_REPLY_SUBJECT_PREFIX),
 ) {
 
     val reconnectWait = reconnectWaitMillis or Options.DEFAULT_RECONNECT_WAIT.toMillis().toInt()
@@ -60,6 +64,14 @@ internal data class NatsConfig(
             long = maxConcurrentLongHandlersByService[serviceName]
                 ?: maxConcurrentLongHandlers.value,
         )
+    }
+
+    /**
+     * Returns whether a persistent service may publish a reply to [replySubject], that is, whether
+     * it starts with one of the [replySubjectPrefixes].
+     */
+    fun allowsReplySubject(replySubject: String): Boolean {
+        return replySubjectPrefixes.any { prefix -> replySubject.startsWith(prefix) }
     }
 
     /**
@@ -123,6 +135,12 @@ internal data class NatsConfig(
             "NATS max-offloaded-payload-bytes must be positive, was $maxOffloadedPayload"
         }
         validateHandlerLimits()
+
+        for (prefix in replySubjectPrefixes) {
+            check(prefix.isNotBlank()) {
+                "NATS reply-subject-prefixes must not contain a blank prefix"
+            }
+        }
 
         for (rawServer in servers) {
             try {
@@ -205,6 +223,8 @@ internal data class NatsConfig(
             return loaded.overwriteFromEnv()
                 .also { config -> config.validate() }
         }
+
+        const val DEFAULT_REPLY_SUBJECT_PREFIX = "_INBOX."
 
         private const val FILE_NAME = "config.yml"
     }

@@ -760,6 +760,22 @@ already exists keeps its configuration, and surf-nats logs a warning for it at t
 call. Delete the bucket to apply the limit; its objects are lost, but they expire after 10
 minutes or 7 days.
 
+**A persistent service replies only to allowed reply subjects.** A persistent RPC carries its
+reply subject in `Surf-Reply-To`, and a service used to publish the result to any subject the
+caller named. It now does so only for a subject that starts with one of the prefixes of
+`reply-subject-prefixes` in `nats/config.yml`, by default `_INBOX.`. A call with another reply
+subject does not run: it is dead-lettered with the `Surf-Error`
+`dev.slne.surf.nats.rpc.delivery.ReplySubjectNotAllowedException`, its caller gets no reply, and
+the service logs the subject. Callers that use surf-nats clients or a NATS client with its default
+inbox are unaffected, because their reply subjects start with `_INBOX.`. An external caller that
+replies to another subject, or to an inbox with a custom prefix, adds that prefix:
+
+```yaml
+reply-subject-prefixes:
+  - "_INBOX."
+  - "billing.replies."
+```
+
 ## 14. Microservices became Spring Boot applications
 
 A surf microservice is a Spring Boot application. The `Microservice` base class, its launcher and

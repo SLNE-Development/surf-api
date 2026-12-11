@@ -56,6 +56,8 @@ internal sealed interface DeliveryDisposition {
          * can still happen: another delivery remains and its backoff ends before [timeLeft] has
          * passed. A persistent RPC that met a draining registration is redelivered after
          * [RpcDefaults.DRAIN_REDELIVERY_DELAY] under the same condition and terminated otherwise.
+         * A persistent RPC with a reply subject that is not allowed is dead-lettered without a
+         * reply.
          *
          * [timeLeft] is the time until the caller of a persistent RPC gives up. A fire does not
          * read it. [backoff] holds the redelivery delay after each delivery, and its last entry
@@ -102,6 +104,10 @@ internal sealed interface DeliveryDisposition {
         ): DeliveryDisposition {
             return when (cause) {
                 DeliveryCause.TIMED_OUT, DeliveryCause.NOT_ADMITTED, DeliveryCause.EXPIRED -> Term
+                DeliveryCause.REPLY_SUBJECT_REJECTED -> DeadLetter(
+                    retryDelay = backoff.after(delivered),
+                )
+
                 DeliveryCause.DRAINING -> redeliverOr(
                     Term,
                     RpcDefaults.DRAIN_REDELIVERY_DELAY,

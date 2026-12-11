@@ -69,6 +69,11 @@ internal enum class DeliveryCause(val permanent: Boolean = false) {
     PAYLOAD_LINK(permanent = true),
 
     /**
+     * A persistent RPC named a reply subject outside the configured reply subject prefixes.
+     */
+    REPLY_SUBJECT_REJECTED(permanent = true),
+
+    /**
      * The request could not be decoded.
      */
     UNDECODABLE(permanent = true),

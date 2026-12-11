@@ -534,13 +534,18 @@ Add these headers:
 
 | Header          | Required | Value                                                                                              |
 |-----------------|----------|----------------------------------------------------------------------------------------------------|
-| `Surf-Reply-To` | yes      | A reply subject you subscribed to before publishing                                                |
+| `Surf-Reply-To` | yes      | A reply subject you subscribed to before publishing, such as a `_INBOX.` subject                   |
 | `Surf-Deadline` | no       | The time after which you no longer need the result (see [Deadlines](#deadlines))                   |
 | `Nats-TTL`      | no       | How long JetStream keeps the stored call, for example `60s`. Kotlin callers send their timeout.    |
 
 The instance that runs the call publishes the reply to the subject in `Surf-Reply-To` as a plain NATS message. Read
 it as described under [Reading a reply](#reading-a-reply). JetStream does not store the reply: if you stop
 listening, the reply is lost.
+
+The instance publishes the reply only to a subject that starts with one of the
+`reply-subject-prefixes` of its `config.yml`, by default `_INBOX.`. A call with another reply
+subject does not run: the instance dead-letters it and you get no reply. Use the inbox of your NATS
+client, or ask the operator to add your prefix.
 
 Without `Surf-Reply-To`, the call still runs, but nobody receives the result.
 
@@ -597,6 +602,7 @@ in total, and a full bucket rejects new objects.
 | Deadline passed                                       | not applicable               | dropped                 | dead letter at once          | dropped                   |
 | No free handler in time                               | not applicable               | dropped                 | retried, then dead letter    | dropped                   |
 | Instance shuts down while the call waits              | not applicable               | dropped                 | retried, then dead letter    | retried, else dropped     |
+| `Surf-Reply-To` outside the `reply-subject-prefixes`  | not applicable               | not applicable          | not applicable               | dead letter at once       |
 
 A persistent call with a result to an unknown method is retried until its `Nats-TTL` ends. JetStream then removes it,
 so it reaches the dead letters only when it has no `Nats-TTL` or the retries end first (after about 2.5 minutes).
@@ -608,12 +614,14 @@ with a result is then delivered again after the backoff instead of being answere
 
 ### Dead letters
 
-A dead letter is a persistent call that surf-nats gave up on: one that could not be decoded, a call without a result
-whose deadline had passed, or one that failed every retry. A call without a result also fails a delivery when it gets
-no free handler or meets an instance that is shutting down. surf-nats publishes it to `surf.dlq.<service full name>`,
-which the dead-letter stream of the service stores, and does not touch it again. The stream is named `SURF_DLQ_`
-followed by the encoded service full name (see [Streams and dead letters](../README.md#streams-and-dead-letters)), for
-example `SURF_DLQ_surf_roles_v1_RolesService`. Inspect it with the `nats` CLI:
+A dead letter is a persistent call that surf-nats gave up on: one that could not be decoded, a call
+with a result whose reply subject is not allowed, a call without a result whose deadline had passed,
+or one that failed every retry. A call without a result also fails a delivery when it gets no free
+handler or meets an instance that is shutting down. surf-nats publishes it to
+`surf.dlq.<service full name>`, which the dead-letter stream of the service stores, and does not
+touch it again. The stream is named `SURF_DLQ_` followed by the encoded service full name (see
+[Streams and dead letters](../README.md#streams-and-dead-letters)), for example
+`SURF_DLQ_surf_roles_v1_RolesService`. Inspect it with the `nats` CLI:
 
 ```sh
 nats stream view SURF_DLQ_surf_roles_v1_RolesService

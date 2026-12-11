@@ -170,6 +170,8 @@ max-concurrent-long-handlers: default
 max-concurrent-long-handlers-by-service:
   "surf.profiles.v1.ProfileService": 10
 max-offloaded-payload-bytes: default
+reply-subject-prefixes:
+  - "_INBOX."
 ```
 
 `default` uses the default value from the following table.
@@ -186,6 +188,14 @@ max-offloaded-payload-bytes: default
 | `max-concurrent-long-handlers`            | Handlers of one registered service that may run long calls at the same time. | half of the handlers    |
 | `max-concurrent-long-handlers-by-service` | The same limit for single services, keyed by proto service name.             | none                    |
 | `max-offloaded-payload-bytes`             | Largest body that surf-nats sends or loads through the object store.         | 33554432 (32 MiB)       |
+| `reply-subject-prefixes`                  | Prefixes of the reply subjects a persistent service publishes results to.    | `_INBOX.`               |
+
+A persistent call with a result names its reply subject in `Surf-Reply-To`. A service publishes the
+result only to a subject that starts with one of the `reply-subject-prefixes`. A call with another
+reply subject does not run: it is dead-lettered with the error
+`dev.slne.surf.nats.rpc.delivery.ReplySubjectNotAllowedException`, and the service logs the subject.
+surf-nats clients and NATS clients with a default inbox reply to `_INBOX.` subjects. An external
+caller with its own reply subjects adds their prefix. A prefix must not be blank.
 
 The handler limits apply to each service registration of an instance. Calls beyond `max-concurrent-handlers` wait
 for a free handler, earliest deadline first, and are dropped without running when their deadline passes (see

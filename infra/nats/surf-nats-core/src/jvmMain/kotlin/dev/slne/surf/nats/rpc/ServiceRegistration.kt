@@ -305,9 +305,11 @@ internal class ServiceRegistration(
      * Handles a persistent delivery from the message consumer by launching its handler.
      *
      * A delivery on a subject without a registered persistent method fails like a fire, with an
-     * [IllegalStateException]. A delivery past its deadline (see [persistentDeadline]) does not run
-     * and is settled with [DeliveryCause.EXPIRED]. Otherwise it waits for a handler slot and then
-     * runs as a fire or a persistent RPC.
+     * [IllegalStateException]. A persistent RPC whose `Surf-Reply-To` matches none of the
+     * `reply-subject-prefixes` does not run and is dead-lettered with
+     * [DeliveryCause.REPLY_SUBJECT_REJECTED]. A delivery past its deadline (see
+     * [persistentDeadline]) does not run and is settled with [DeliveryCause.EXPIRED]. Otherwise it
+     * waits for a handler slot and then runs as a fire or a persistent RPC.
      */
     private fun onPersistent(message: Message) {
         val method = persistentBySubject[message.subject]
@@ -327,6 +329,16 @@ internal class ServiceRegistration(
             messageId = message.persistentMessageId(),
             deliveryCount = message.metaData().deliveredCount(),
         )
+
+        val rejectedReplyTo = rejectedReplySubject(method, message)
+
+        if (rejectedReplyTo != null) {
+            scope.launch(context + coroutineNames[method.index]) {
+                rejectReplySubject(method, message, rejectedReplyTo)
+            }
+
+            return
+        }
 
         val deadline = message.persistentDeadline(method)
         val left = deadline?.let(::remaining)
@@ -639,9 +651,10 @@ internal class ServiceRegistration(
      * Runs a persistent RPC delivery with the time left until [deadline] and settles it.
      *
      * The caller is answered only when the delivery is acknowledged, on the `Surf-Reply-To` subject
-     * of the request. A request without that header runs but gets no reply. A handler failure is
-     * answered as an error reply, except a requested redelivery that can still happen before the
-     * deadline. A timed-out handler gets no reply.
+     * of the request, which [onPersistent] has checked against the reply subject prefixes. A
+     * request without that header runs but gets no reply. A handler failure is answered as an error
+     * reply, except a requested redelivery that can still happen before the deadline. A timed-out
+     * handler gets no reply.
      */
     private suspend fun handlePersistentRpc(
         method: MethodDescriptor,
@@ -842,6 +855,38 @@ internal class ServiceRegistration(
             delivered,
             Duration.ZERO,
         )
+        settle(message, disposition, method.flow.bucket, error)
+    }
+
+    /**
+     * Returns the `Surf-Reply-To` of a persistent RPC [message] when it matches none of the
+     * `reply-subject-prefixes`, else `null`.
+     */
+    private fun rejectedReplySubject(method: MethodDescriptor, message: Message): String? {
+        if (method.flow != CallFlow.PERSISTENT_RPC) return null
+        val replyTo = message.header(ProtocolHeaders.REPLY_TO) ?: return null
+
+        return replyTo.takeUnless { natsConfig.allowsReplySubject(it) }
+    }
+
+    private suspend fun rejectReplySubject(
+        method: MethodDescriptor,
+        message: Message,
+        replyTo: String,
+    ) {
+        val delivered = message.metaData().deliveredCount()
+        val error = ReplySubjectNotAllowedException(
+            "The Surf-Reply-To $replyTo of ${message.subject} matches none of the " +
+                "reply-subject-prefixes ${natsConfig.replySubjectPrefixes} (delivery $delivered)",
+        )
+        val disposition = DeliveryDisposition.of(
+            DeliveryCause.REPLY_SUBJECT_REJECTED,
+            method.flow,
+            delivered,
+            Duration.ZERO,
+        )
+
+        client.logger.error("Dead-lettering ${message.subject}", error)
         settle(message, disposition, method.flow.bucket, error)
     }
 

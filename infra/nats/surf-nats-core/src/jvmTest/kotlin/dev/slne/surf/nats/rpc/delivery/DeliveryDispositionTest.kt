@@ -1,10 +1,7 @@
 package dev.slne.surf.nats.rpc.delivery
 
 import dev.slne.surf.nats.rpc.RpcDefaults
-import dev.slne.surf.nats.rpc.delivery.DeliveryDisposition.Ack
-import dev.slne.surf.nats.rpc.delivery.DeliveryDisposition.DeadLetter
-import dev.slne.surf.nats.rpc.delivery.DeliveryDisposition.Nak
-import dev.slne.surf.nats.rpc.delivery.DeliveryDisposition.Term
+import dev.slne.surf.nats.rpc.delivery.DeliveryDisposition.*
 import dev.slne.surf.nats.runtime.rpc.CallFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,8 +108,9 @@ class DeliveryDispositionTest {
     @Test
     fun `persistent rpc is acknowledged after every reply and failure`() {
         val redelivered = setOf(DeliveryCause.REDELIVERY_REQUESTED, DeliveryCause.DRAINING)
+        val deadLettered = setOf(DeliveryCause.REPLY_SUBJECT_REJECTED)
 
-        for (cause in DeliveryCause.entries - callerGaveUp - redelivered) {
+        for (cause in DeliveryCause.entries - callerGaveUp - redelivered - deadLettered) {
             assertEquals(Ack, rpc(cause, 1), "$cause")
             assertEquals(Ack, rpc(cause, last, timeLeft = Duration.ZERO), "$cause")
         }
@@ -124,6 +122,16 @@ class DeliveryDispositionTest {
             assertEquals(Term, rpc(cause, 1), "$cause")
             assertEquals(Term, rpc(cause, last), "$cause")
         }
+    }
+
+    @Test
+    fun `persistent rpc with a rejected reply subject is dead-lettered on every delivery`() {
+        assertEquals(DeadLetter(1.seconds), rpc(DeliveryCause.REPLY_SUBJECT_REJECTED, 1))
+        assertEquals(DeadLetter(5.seconds), rpc(DeliveryCause.REPLY_SUBJECT_REJECTED, 2))
+        assertEquals(
+            DeadLetter(5.seconds),
+            rpc(DeliveryCause.REPLY_SUBJECT_REJECTED, last, timeLeft = Duration.ZERO),
+        )
     }
 
     @Test

@@ -86,6 +86,7 @@ class DeliveryCauseTest {
             DeliveryCause.PAYLOAD_MISSING,
             DeliveryCause.PAYLOAD_TOO_LARGE,
             DeliveryCause.PAYLOAD_LINK,
+            DeliveryCause.REPLY_SUBJECT_REJECTED,
             DeliveryCause.UNDECODABLE,
             DeliveryCause.STORED_ERROR,
             DeliveryCause.REPLY_MISMATCH,
