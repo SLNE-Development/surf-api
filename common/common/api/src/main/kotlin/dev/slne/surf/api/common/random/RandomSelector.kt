@@ -8,9 +8,8 @@ import java.util.random.RandomGenerator
  * and weighted probability distributions.
  *
  * [RandomSelector] provides an efficient and statistically correct implementation for random
- * selection using Apache Commons Math3's [EnumeratedDistribution]. It supports various collection
- * types including [Iterable] and [Flow], with optional custom [RandomGenerator] instances for
- * reproducibility.
+ * selection. It supports various collection types including [Iterable] and [Flow], with optional
+ * custom [RandomGenerator] instances for reproducibility.
  *
  * ## Key Features
  * - **Uniform Selection**: Equal probability for all elements
@@ -89,10 +88,13 @@ import java.util.random.RandomGenerator
  * - **Memory**: O(n) for storing elements and cumulative distribution
  *
  * ## Thread Safety
- * Individual [RandomSelector] instances are NOT thread-safe. For concurrent access, either:
- * - Create separate selectors per thread with different [RandomGenerator] instances
- * - Use external synchronization
- * - Create a new selector from the same source data
+ * A selector keeps no mutable state of its own, so it is as thread-safe as its generator.
+ *
+ * Without a generator, a selector draws from [java.util.concurrent.ThreadLocalRandom] on the
+ * calling thread, and one instance can be shared between threads, for example in a static field.
+ *
+ * A generator passed in must itself be thread-safe for a selector shared between threads.
+ * [java.util.Random] qualifies, [java.util.SplittableRandom] does not.
  *
  * @param E The type of elements to be selected. Can be any type.
  * @see Weighted
@@ -113,7 +115,6 @@ interface RandomSelector<E> {
      * ```
      *
      * @return A randomly selected element according to the probability distribution.
-     * @throws IllegalStateException if the selector is based on an infinite flow.
      */
     fun pick(): E
 
@@ -165,7 +166,6 @@ interface RandomSelector<E> {
      *                    0.0 = always returns null, 1.0 = always returns an element.
      * @return A randomly selected element, or null based on the success rate.
      * @throws IllegalArgumentException if successRate is not in range [0.0, 1.0].
-     * @throws IllegalStateException if the selector is based on an infinite flow.
      */
     fun pickOrNull(successRate: Double): E?
 
@@ -244,7 +244,6 @@ interface RandomSelector<E> {
      * ```
      *
      * @return An infinite [Sequence] of randomly selected elements.
-     * @throws UnsupportedOperationException if the selector is based on an infinite flow.
      */
     fun sequence(): Sequence<E>
 
@@ -269,7 +268,6 @@ interface RandomSelector<E> {
      * @param successRate The probability of generating an element (between 0.0 and 1.0).
      * @return An infinite [Sequence] of randomly selected elements or nulls.
      * @throws IllegalArgumentException if successRate is not in range [0.0, 1.0].
-     * @throws UnsupportedOperationException if the selector is based on an infinite flow.
      */
     fun sequenceOrNull(successRate: Double): Sequence<E?>
 
@@ -290,31 +288,13 @@ interface RandomSelector<E> {
          * @param E The type of elements in the collection.
          * @param iterable The source collection of elements. Must not be empty.
          * @param randomGenerator Optional custom random generator for reproducible results.
-         *                        If null, uses a default instance.
+         *                        If null, draws from [java.util.concurrent.ThreadLocalRandom].
          * @return A [RandomSelector] with uniform selection probability.
          * @throws IllegalArgumentException if the iterable is empty.
          */
         fun <E> fromIterable(
             iterable: Iterable<E>,
             randomGenerator: RandomGenerator? = null,
-        ): RandomSelector<E> = RandomSelectorImpl.fromIterable(iterable, randomGenerator.toApache())
-
-        /**
-         * Creates a [RandomSelector] with uniform probability distribution from an [Iterable].
-         *
-         * This overload accepts an Apache Commons Math
-         * [org.apache.commons.math3.random.RandomGenerator] directly for advanced use cases or
-         * interoperability with existing Apache Commons code.
-         *
-         * @param E The type of elements in the collection.
-         * @param iterable The source collection of elements. Must not be empty.
-         * @param randomGenerator Apache Commons Math random generator instance.
-         * @return A [RandomSelector] with uniform selection probability.
-         * @throws IllegalArgumentException if the iterable is empty.
-         */
-        fun <E> fromIterable(
-            iterable: Iterable<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator,
         ): RandomSelector<E> = RandomSelectorImpl.fromIterable(iterable, randomGenerator)
 
         /**
@@ -355,32 +335,6 @@ interface RandomSelector<E> {
             randomGenerator: RandomGenerator? = null,
             weighter: Weighter<E>,
         ): RandomSelector<E> {
-            return RandomSelectorImpl.fromWeightedIterable(
-                iterable,
-                weighter,
-                randomGenerator.toApache(),
-            )
-        }
-
-        /**
-         * Creates a [RandomSelector] with custom weighted probability distribution from an
-         * [Iterable].
-         *
-         * This overload accepts an Apache Commons Math
-         * [org.apache.commons.math3.random.RandomGenerator] directly for advanced use cases.
-         *
-         * @param E The type of elements in the collection.
-         * @param iterable The source collection of elements. Must not be empty.
-         * @param randomGenerator Apache Commons Math random generator instance.
-         * @param weighter A function that extracts or calculates the weight for each element.
-         * @return A [RandomSelector] with weighted selection probability.
-         * @throws IllegalArgumentException if the iterable is empty or any weight is invalid.
-         */
-        fun <E> fromWeightedIterable(
-            iterable: Iterable<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator,
-            weighter: Weighter<E>,
-        ): RandomSelector<E> {
             return RandomSelectorImpl.fromWeightedIterable(iterable, weighter, randomGenerator)
         }
 
@@ -412,29 +366,6 @@ interface RandomSelector<E> {
         fun <E : Weighted> fromWeightedIterable(
             iterable: Iterable<E>,
             randomGenerator: RandomGenerator? = null,
-        ): RandomSelector<E> {
-            return RandomSelectorImpl.fromWeightedIterable(
-                iterable,
-                { it.weight },
-                randomGenerator.toApache(),
-            )
-        }
-
-        /**
-         * Creates a [RandomSelector] from an [Iterable] of elements implementing [Weighted].
-         *
-         * This overload accepts an Apache Commons Math
-         * [org.apache.commons.math3.random.RandomGenerator] directly.
-         *
-         * @param E The type of elements, which must implement [Weighted].
-         * @param iterable The source collection of weighted elements. Must not be empty.
-         * @param randomGenerator Apache Commons Math random generator instance.
-         * @return A [RandomSelector] with weighted selection probability.
-         * @throws IllegalArgumentException if the iterable is empty or any weight is invalid.
-         */
-        fun <E : Weighted> fromWeightedIterable(
-            iterable: Iterable<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator,
         ): RandomSelector<E> {
             return RandomSelectorImpl.fromWeightedIterable(iterable, { it.weight }, randomGenerator)
         }
@@ -476,26 +407,7 @@ interface RandomSelector<E> {
             randomGenerator: RandomGenerator? = null,
             weighter: Weighter<E>,
         ): RandomSelector<E> {
-            return RandomSelectorImpl.fromFlow(flow, weighter, randomGenerator.toApache())
+            return RandomSelectorImpl.fromFlow(flow, weighter, randomGenerator)
         }
-
-        /**
-         * Creates a [RandomSelector] from a **finite** weighted [Flow].
-         *
-         * This overload accepts an Apache Commons Math
-         * [org.apache.commons.math3.random.RandomGenerator] directly.
-         *
-         * @param E The type of elements in the flow.
-         * @param flow The finite source flow of elements. Must emit at least one element.
-         * @param randomGenerator Apache Commons Math random generator instance.
-         * @param weighter A function that extracts or calculates the weight for each element.
-         * @return A [RandomSelector] with weighted selection probability.
-         * @throws IllegalArgumentException if the flow is empty or any weight is invalid.
-         */
-        suspend fun <E> fromFlow(
-            flow: Flow<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator,
-            weighter: Weighter<E>,
-        ): RandomSelector<E> = RandomSelectorImpl.fromFlow(flow, weighter, randomGenerator)
     }
 }

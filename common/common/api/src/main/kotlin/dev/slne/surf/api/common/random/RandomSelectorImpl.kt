@@ -2,22 +2,23 @@ package dev.slne.surf.api.common.random
 
 import kotlinx.coroutines.flow.Flow
 import org.apache.commons.math3.distribution.EnumeratedDistribution
-import org.apache.commons.math3.random.Well19937c
 import org.apache.commons.math3.util.Pair
 import java.util.AbstractMap.SimpleImmutableEntry
+import java.util.concurrent.ThreadLocalRandom
+import java.util.random.RandomGenerator
 
 internal class RandomSelectorImpl<E>(
-    randomGenerator: org.apache.commons.math3.random.RandomGenerator?,
+    randomGenerator: RandomGenerator?,
     elements: List<Map.Entry<E, Double>>,
 ) : RandomSelector<E> {
     private val distribution: EnumeratedDistribution<E>
-    private val random = randomGenerator ?: Well19937c()
+    private val random = randomGenerator ?: ThreadLocalRandomGenerator
 
     init {
         require(elements.isNotEmpty()) { "RandomSelector must have at least one element." }
 
         val pmf = elements.map { Pair.create(it.key, it.value) }
-        distribution = EnumeratedDistribution(random, pmf)
+        distribution = EnumeratedDistribution(random.toApache(), pmf)
     }
 
     override fun pick(): E {
@@ -75,7 +76,7 @@ internal class RandomSelectorImpl<E>(
     companion object {
         fun <E> fromIterable(
             iterable: Iterable<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator?,
+            randomGenerator: RandomGenerator?,
         ): RandomSelectorImpl<E> {
             val elements = iterable.map { SimpleImmutableEntry(it, 1.0) }
 
@@ -85,7 +86,7 @@ internal class RandomSelectorImpl<E>(
         fun <E> fromWeightedIterable(
             iterable: Iterable<E>,
             weighter: Weighter<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator?,
+            randomGenerator: RandomGenerator?,
         ): RandomSelectorImpl<E> {
             val elements = iterable.map { element ->
                 val weight = weighter(element)
@@ -104,7 +105,7 @@ internal class RandomSelectorImpl<E>(
         suspend fun <E> fromFlow(
             flow: Flow<E>,
             weighter: Weighter<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator?,
+            randomGenerator: RandomGenerator?,
         ): RandomSelectorImpl<E> {
             val elements = mutableListOf<Map.Entry<E, Double>>()
 
@@ -121,74 +122,18 @@ internal class RandomSelectorImpl<E>(
 
             return RandomSelectorImpl(randomGenerator, elements)
         }
-
-        fun <E> fromInfinityFlow(
-            flow: Flow<E>,
-            weighter: Weighter<E>,
-            randomGenerator: org.apache.commons.math3.random.RandomGenerator?,
-        ): RandomSelector<E> {
-            return FlowRandomSelectorImpl(flow, randomGenerator ?: Well19937c(), weighter)
-        }
     }
 }
 
-internal class FlowRandomSelectorImpl<E>(
-    private val flow: Flow<E>,
-    private val randomGenerator: org.apache.commons.math3.random.RandomGenerator,
-    private val weighter: Weighter<E>,
-) : RandomSelector<E> {
-    override fun pick(): E {
-        throw UnsupportedOperationException(
-            "FlowRandomSelector does not support pick operation. Use flow() instead.",
-        )
-    }
-
-    override fun pickOrNull(successRate: Double): E? {
-        throw UnsupportedOperationException(
-            "FlowRandomSelector does not support pickOrNull operation.",
-        )
-    }
-
-    override fun flow(): Flow<E> = createFlow(randomGenerator)
-    override fun flowOrNull(successRate: Double): Flow<E?> {
-        throw UnsupportedOperationException(
-            "FlowRandomSelector does not support flowOrNull operation.",
-        )
-    }
-
-    override fun sequence(): Sequence<E> {
-        throw UnsupportedOperationException(
-            "FlowRandomSelector does not support sequence operation.",
-        )
-    }
-
-    override fun sequenceOrNull(successRate: Double): Sequence<E?> {
-        throw UnsupportedOperationException(
-            "FlowRandomSelector does not support sequenceOrNull operation.",
-        )
-    }
-
-    private fun createFlow(
-        generator: org.apache.commons.math3.random.RandomGenerator,
-    ): Flow<E> {
-        return kotlinx.coroutines.flow.flow {
-            var selectedElement: E? = null
-            var totalWeight = 0.0
-
-            flow.collect { element ->
-                val weight = weighter(element)
-                require(weight > 0.0) { "Weight must be greater than 0, got $weight." }
-                require(weight.isFinite()) { "Weight must be finite, got $weight." }
-
-                totalWeight += weight
-                val threshold = weight / totalWeight
-
-                if (generator.nextDouble() < threshold) {
-                    selectedElement = element
-                }
-
-                emit(selectedElement!!)
-            }
-        }
-    }
+/**
+ * Default generator of [RandomSelector].
+ *
+ * Every call resolves [ThreadLocalRandom.current] on the calling thread, so one instance is safe
+ * to share. Holding the result of a single `ThreadLocalRandom.current()` call instead would give
+ * every thread that never called it the same sequence.
+ */
+internal object ThreadLocalRandomGenerator : RandomGenerator {
+    override fun nextLong(): Long = ThreadLocalRandom.current().nextLong()
+    override fun nextInt(): Int = ThreadLocalRandom.current().nextInt()
+    override fun nextDouble(): Double = ThreadLocalRandom.current().nextDouble()
 }

@@ -22,26 +22,6 @@ public final class dev/slne/surf/api/common/math/VoxelLineTracer {
 	public final fun trace (Lorg/spongepowered/math/vector/Vector3d;Lorg/spongepowered/math/vector/Vector3d;)Lkotlin/sequences/Sequence;
 }
 
-public final class dev/slne/surf/api/common/random/Jdk2ApacheRandomGenerator : org/apache/commons/math3/random/RandomGenerator {
-	public fun <init> (Ljava/util/random/RandomGenerator;)V
-	public fun nextBoolean ()Z
-	public fun nextBytes ([B)V
-	public fun nextDouble ()D
-	public fun nextFloat ()F
-	public fun nextGaussian ()D
-	public fun nextInt ()I
-	public fun nextInt (I)I
-	public fun nextLong ()J
-	public fun setSeed (I)V
-	public fun setSeed (J)V
-	public fun setSeed ([I)V
-}
-
-public final class dev/slne/surf/api/common/random/Jdk2ApacheRandomGeneratorKt {
-	public static final fun toApache (Ljava/util/random/RandomGenerator;)Lorg/apache/commons/math3/random/RandomGenerator;
-	public static final fun toApacheNullable (Ljava/util/random/RandomGenerator;)Lorg/apache/commons/math3/random/RandomGenerator;
-}
-
 public abstract interface class dev/slne/surf/api/common/random/RandomSelector {
 	public static final field Companion Ldev/slne/surf/api/common/random/RandomSelector$Companion;
 	public abstract fun flow ()Lkotlinx/coroutines/flow/Flow;
@@ -54,15 +34,11 @@ public abstract interface class dev/slne/surf/api/common/random/RandomSelector {
 
 public final class dev/slne/surf/api/common/random/RandomSelector$Companion {
 	public final fun fromFlow (Lkotlinx/coroutines/flow/Flow;Ljava/util/random/RandomGenerator;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun fromFlow (Lkotlinx/coroutines/flow/Flow;Lorg/apache/commons/math3/random/RandomGenerator;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun fromFlow$default (Ldev/slne/surf/api/common/random/RandomSelector$Companion;Lkotlinx/coroutines/flow/Flow;Ljava/util/random/RandomGenerator;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun fromIterable (Ljava/lang/Iterable;Ljava/util/random/RandomGenerator;)Ldev/slne/surf/api/common/random/RandomSelector;
-	public final fun fromIterable (Ljava/lang/Iterable;Lorg/apache/commons/math3/random/RandomGenerator;)Ldev/slne/surf/api/common/random/RandomSelector;
 	public static synthetic fun fromIterable$default (Ldev/slne/surf/api/common/random/RandomSelector$Companion;Ljava/lang/Iterable;Ljava/util/random/RandomGenerator;ILjava/lang/Object;)Ldev/slne/surf/api/common/random/RandomSelector;
 	public final fun fromWeightedIterable (Ljava/lang/Iterable;Ljava/util/random/RandomGenerator;)Ldev/slne/surf/api/common/random/RandomSelector;
 	public final fun fromWeightedIterable (Ljava/lang/Iterable;Ljava/util/random/RandomGenerator;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/common/random/RandomSelector;
-	public final fun fromWeightedIterable (Ljava/lang/Iterable;Lorg/apache/commons/math3/random/RandomGenerator;)Ldev/slne/surf/api/common/random/RandomSelector;
-	public final fun fromWeightedIterable (Ljava/lang/Iterable;Lorg/apache/commons/math3/random/RandomGenerator;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/common/random/RandomSelector;
 	public static synthetic fun fromWeightedIterable$default (Ldev/slne/surf/api/common/random/RandomSelector$Companion;Ljava/lang/Iterable;Ljava/util/random/RandomGenerator;ILjava/lang/Object;)Ldev/slne/surf/api/common/random/RandomSelector;
 	public static synthetic fun fromWeightedIterable$default (Ldev/slne/surf/api/common/random/RandomSelector$Companion;Ljava/lang/Iterable;Ljava/util/random/RandomGenerator;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/common/random/RandomSelector;
 }
