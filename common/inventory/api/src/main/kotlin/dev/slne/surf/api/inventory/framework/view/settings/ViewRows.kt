@@ -52,11 +52,10 @@ enum class ViewRows(val glyph: Char) {
          *
          * @param rows the row count to look up (1..6)
          * @return the matching [ViewRows]
-         * @throws IllegalStateException if [rows] is not in the range 1..6
+         * @throws IllegalArgumentException if [rows] is not in the range 1..6
          */
         fun byRows(@Rows rows: Int): ViewRows {
-            return byRowsOrNull(rows)
-                ?: error("Invalid layout value: $rows")
+            return requireNotNull(byRowsOrNull(rows)) { "Invalid row count: $rows" }
         }
     }
 }

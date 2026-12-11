@@ -169,7 +169,7 @@ most of the edits are `logger()`, at `dev.slne.surf.api.common.util.logger`, and
 `surf-api-standalone` no longer carry them. `surf-api-paper`, `surf-api-minestom` and
 `surf-api-minestom-server` still do. Every public declaration in them carries `@InternalSurfApi`.
 `DefaultFontWidths`, `ShiftGlyphs` and `TextAlignmentMath` are pure Adventure text measurement, so a
-Velocity or standalone plugin that opted in could call `DefaultFontWidths.textWidth` or
+Velocity or standalone plugin that opted in could call `DefaultFontWidths.advances` or
 `appendShiftedComponent`; such a call no longer resolves.
 
 There are no deprecated typealiases in the old packages: an import that names one fails to resolve.
@@ -535,6 +535,23 @@ gone. These are the declarations that moved:
   `PaginationViewRows`, `PaginationEmptyRows`, `PaginationButtonPosition`
 - `framework.view.settings.align`: `TextAlignment`, `TextAlignmentOptions`
 - `framework.view.util`: `GlyphShift`, `shift`
+
+Some of these declarations also changed on the way:
+
+| Removed | Replacement |
+|---|---|
+| `TextAlignmentOptions(leftShift, padding, containerWidth, charSize, charSpacing, charWidths)` with its `charSize`, `charSpacing` and `charWidths` properties | `TextAlignmentOptions(leftShift, padding, containerWidth)`; the font data lives in `ViewFontMetrics` |
+| `TextAlignment.calculateTextWidth(text, options)` | `ViewFontMetrics.measure(component, bold)`, which measures what the header components render, `charSpacing`, `uppercase`, `spaceAsShift` and bold included |
+| `ViewHeaderGeometry.titleOptions(charWidths, charSize, charSpacing)`, `columnSpanOptions(columns, charWidths, charSize, charSpacing)` | `titleOptions()`, `columnSpanOptions(columns)` |
+| `PaginationPageIndicator.Default` | `PaginationPageIndicator.DEFAULT` |
+| `DefaultFontWidths.charWidth`, `textWidth`, `componentWidth` (`@InternalSurfApi`) | `ViewFontMetrics.VANILLA.advance(codePoint, bold)` and `.measure(component, bold)` |
+| `DefaultFontWidths.advances` (`@InternalSurfApi`), `ViewFontMetrics.VANILLA.charWidths` as the vanilla width table | `ViewFontMetrics.VANILLA.advance(codePoint)`; `VANILLA` sets `hasVanillaWidths` and an empty `charWidths`, so `VANILLA.copy(charWidths = mapOf(...))` adds overrides on top of the vanilla widths |
+
+`ViewRows.byRows(rows)` throws an `IllegalArgumentException` instead of an `IllegalStateException`
+when `rows` is not in 1..6, like `PaginationEmptyRows.byRows`. The `shift(amount)` function is no
+longer `inline`; calls compile unchanged. `LayoutBuilder.rows`, which was `@PublishedApi internal`
+for the inline `layout { }`, is private; add rows through `row`, `fill`, `empty`, `border` or
+`+"..."`.
 
 **There are no deprecated typealiases in the old packages.** An import of one of the names above
 from `dev.slne.surf.api.paper.inventory` or `dev.slne.surf.api.minestom.inventory` fails to

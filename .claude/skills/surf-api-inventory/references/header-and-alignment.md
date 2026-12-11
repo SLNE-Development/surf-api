@@ -30,20 +30,21 @@ name, and neither is transformed, because what the client draws depends on its l
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `charSize` | `DefaultFontWidths.DEFAULT_ADVANCE` (6) | advance of a glyph with no `charWidths` entry |
+| `charSize` | `DefaultFontWidths.DEFAULT_ADVANCE` (6) | advance of a glyph with no `charWidths` entry, unless `hasVanillaWidths` |
 | `charSpacing` | `0` | pixels inserted *before* every glyph, as a shift glyph inside the text; negative tightens |
 | `uppercase` | `false` | uppercase before rendering, for a capitals-only font |
 | `spaceAsShift` | `false` | render a space as a shift instead of a space glyph |
 | `charWidths` | `emptyMap()` | per-code-point advance overrides |
+| `hasVanillaWidths` | `false` | a glyph without a `charWidths` entry advances as in the vanilla font |
 
-plus `spaceShift` (= `advance(' ')` when `spaceAsShift`, else `null`) and
-`advance(codePoint, bold = false)`.
+plus `spaceShift` (= `advance(' ')` when `spaceAsShift`, else `null`),
+`advance(codePoint, bold = false)` and `measure(component, bold = false)`, the pixel advance of a
+whole component in this font.
 
 Three ready-made instances:
 
-- `ViewFontMetrics.VANILLA` - the client font: `charSize = 6`, `charWidths =
-  DefaultFontWidths.advances`. The client font brings its own space provider, so spaces stay
-  spaces.
+- `ViewFontMetrics.VANILLA` - the client font: `hasVanillaWidths = true`. The client font brings
+  its own space provider, so spaces stay spaces.
 - `ViewFontMetrics.VANILLA_ROW` - `VANILLA.copy(spaceAsShift = true)`, for the per-row fonts, which
   are copies of the client font's glyph sheets and therefore carry no space provider. This is the
   default `rowFontMetrics`.
@@ -51,11 +52,13 @@ Three ready-made instances:
   `charSpacing = MENU_CHAR_SPACING` (-1) → 8px per glyph, `uppercase = true`,
   `spaceAsShift = true`, `charWidths = mapOf(' '.code to MENU_SPACE_SIZE)` (4).
 
-`DefaultFontWidths.advances` (`Map<Int, Int>`) is measured off `ascii.png`, `accented.png` and
-`nonlatin_european.png`, so Latin, Latin Extended, Greek and Cyrillic are exact. Anything outside
-those sheets - CJK from the Unifont fallback, custom pack glyphs - measures as 6 and needs an
-override. It is `@InternalSurfApi`; reach it through `ViewFontMetrics.VANILLA.charWidths` instead of
-importing it.
+The vanilla widths come from `DefaultFontWidths`, a paged byte table over all of Unicode, measured
+off `ascii.png`, `accented.png` and `nonlatin_european.png`, so Latin, Latin Extended, Greek and
+Cyrillic are exact. Anything outside those sheets - CJK from the Unifont fallback, custom pack
+glyphs - measures as 6 and needs a `charWidths` override. `DefaultFontWidths` is
+`@InternalSurfApi`; reach it through `ViewFontMetrics.VANILLA.advance(codePoint)` instead of
+importing it. `charWidths` is only consulted when it is not empty, so `VANILLA` and
+`VANILLA_ROW` measure without boxing.
 
 ## Geometry
 
@@ -102,15 +105,15 @@ centerAlignedShift = leftShift + floorDiv(containerWidth - 2*padding - textWidth
 extra pixel on the right - the way the client centres text itself. With the defaults, a centred
 title is at `-8 + (176 - textWidth) / 2`.
 
-`TextAlignmentOptions(leftShift, padding, containerWidth, charSize, charSpacing, charWidths)` is
-what `calculateShift(textWidth, options)` consumes;
-`TextAlignment.calculateTextWidth(text, options)` measures a plain string that is rendered verbatim.
-Build the options from the geometry rather than by hand:
+`TextAlignmentOptions(leftShift, padding, containerWidth)` is what
+`calculateShift(textWidth, options)` consumes. It carries no font data: measure the text with
+`ViewFontMetrics.measure(component, bold = false)`, which runs the same layout the header components
+render with and so returns the width they shift by. Build the options from the geometry rather than
+by hand:
 
-- `geometry.titleOptions(charWidths, charSize, charSpacing)` - the full inventory width, what the
-  title uses.
-- `geometry.columnSpanOptions(columns, charWidths, charSize, charSpacing)` - a span of slot columns,
-  what row text uses (`require(!columns.isEmpty())`).
+- `geometry.titleOptions()` - the full inventory width, what the title uses.
+- `geometry.columnSpanOptions(columns)` - a span of slot columns, what row text uses
+  (`require(!columns.isEmpty())`).
 
 ## Rows come from fonts
 
@@ -150,7 +153,7 @@ centre.
 settings {
     headerFontMetrics(
         ViewFontMetrics.VANILLA.copy(
-            charWidths = ViewFontMetrics.VANILLA.charWidths + ('ꐱ'.code to 18)
+            charWidths = mapOf('ꐱ'.code to 18),
         )
     )
 }

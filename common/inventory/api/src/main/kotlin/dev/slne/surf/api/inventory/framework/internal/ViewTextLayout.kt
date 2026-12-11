@@ -17,6 +17,14 @@ import net.kyori.adventure.text.format.TextDecoration
 data class LaidOutViewText(val component: Component, val width: Int)
 
 /**
+ * Returns the pixel advance of one code point in the font a header text is rendered in.
+ */
+@InternalSurfApi
+fun interface ViewGlyphAdvance {
+    fun advance(codePoint: Int, bold: Boolean): Int
+}
+
+/**
  * Lays out a header text for the font it is rendered in and measures the result.
  *
  * Both the transformation and the measurement happen per Unicode **code point** and per component
@@ -64,7 +72,7 @@ fun layoutViewText(
     uppercase: Boolean,
     spaceShift: Int? = null,
     bold: Boolean = false,
-    advance: (codePoint: Int, bold: Boolean) -> Int,
+    advance: ViewGlyphAdvance,
 ): LaidOutViewText {
     val effectiveBold = when (component.decoration(TextDecoration.BOLD)) {
         TextDecoration.State.TRUE -> true
@@ -114,7 +122,7 @@ private fun layoutRun(
     charSpacing: Int,
     spaceShift: Int?,
     bold: Boolean,
-    advance: (codePoint: Int, bold: Boolean) -> Int,
+    advance: ViewGlyphAdvance,
 ): LaidOutRun {
     if (text.isEmpty()) return LaidOutRun(text, 0)
 
@@ -139,7 +147,7 @@ private fun layoutRun(
             width += spaceShift
         } else {
             emitted.appendCodePoint(codePoint)
-            width += advance(codePoint, bold)
+            width += advance.advance(codePoint, bold)
         }
     }
 
@@ -161,17 +169,17 @@ private fun ownText(component: Component): String {
 /**
  * Sums the [advance] of every code point in [text].
  */
-private inline fun measure(
+private fun measure(
     text: String,
     bold: Boolean,
-    advance: (codePoint: Int, bold: Boolean) -> Int,
+    advance: ViewGlyphAdvance,
 ): Int {
     var width = 0
     var index = 0
 
     while (index < text.length) {
         val codePoint = text.codePointAt(index)
-        width += advance(codePoint, bold)
+        width += advance.advance(codePoint, bold)
         index += Character.charCount(codePoint)
     }
 

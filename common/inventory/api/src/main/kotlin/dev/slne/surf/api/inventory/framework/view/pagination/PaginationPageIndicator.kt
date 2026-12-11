@@ -23,7 +23,7 @@ import net.kyori.adventure.text.Component
  *
  * Set through the view settings' `paginationPageIndicator`.
  *
- * @see Default
+ * @see DEFAULT
  */
 fun interface PaginationPageIndicator {
 
@@ -40,7 +40,7 @@ fun interface PaginationPageIndicator {
         /**
          * Renders the counter as `current/total`, e.g. `2/7`.
          */
-        val Default = PaginationPageIndicator { currentPage, totalPages ->
+        val DEFAULT = PaginationPageIndicator { currentPage, totalPages ->
             text("$currentPage/$totalPages", Colors.WHITE)
         }
     }

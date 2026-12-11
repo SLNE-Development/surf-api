@@ -31,8 +31,7 @@ import me.devnatan.inventoryframework.ViewConfigBuilder
  */
 @InventoryFrameworkDSL
 class LayoutBuilder @PublishedApi internal constructor() {
-    @PublishedApi
-    internal val rows = mutableListOf<String>()
+    private val rows = ArrayList<String>()
 
     /**
      * Appends a row to the layout with the given [pattern].

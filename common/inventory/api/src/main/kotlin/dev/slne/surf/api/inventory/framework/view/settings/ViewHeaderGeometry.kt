@@ -1,8 +1,6 @@
 package dev.slne.surf.api.inventory.framework.view.settings
 
-import dev.slne.surf.api.inventory.framework.internal.DefaultFontWidths
 import dev.slne.surf.api.inventory.framework.internal.ViewSlotGeometry
-import dev.slne.surf.api.inventory.framework.view.settings.align.TextAlignment
 import dev.slne.surf.api.inventory.framework.view.settings.align.TextAlignmentOptions
 
 /**
@@ -70,54 +68,28 @@ data class ViewHeaderGeometry(
     /**
      * Returns the [TextAlignmentOptions] that align text across the full width of the inventory —
      * the geometry the inventory title itself uses.
-     *
-     * The returned options measure text in the vanilla font. Pass [charWidths] for glyphs
-     * [DefaultFontWidths] does not cover (custom resource-pack glyphs, CJK from the Unifont
-     * fallback), or a [charSize]/[charSpacing] pair describing a fixed-width resource-pack font.
-     *
-     * @param charWidths per-code-point advance overrides
-     * @param charSize advance of a glyph without an override
-     * @param charSpacing extra spacing inserted between adjacent glyphs
      */
-    fun titleOptions(
-        charWidths: Map<Int, Int> = DefaultFontWidths.advances,
-        charSize: Int = DefaultFontWidths.DEFAULT_ADVANCE,
-        charSpacing: Int = 0,
-    ): TextAlignmentOptions {
+    fun titleOptions(): TextAlignmentOptions {
         return TextAlignmentOptions(
             leftShift = titleLeftShift,
             padding = titlePadding,
             containerWidth = titleWidth,
-            charSize = charSize,
-            charSpacing = charSpacing,
-            charWidths = charWidths,
         )
     }
 
     /**
-     * Returns the [TextAlignmentOptions] that align text inside the span of slot [columns], so a
-     * [TextAlignment] positions it relative to those slots rather than to the whole inventory.
+     * Returns the [TextAlignmentOptions] that align text inside the span of slot [columns], so the
+     * alignment positions it relative to those slots rather than to the whole inventory.
      *
      * @param columns the zero-based, inclusive range of slot columns to align inside
-     * @param charWidths per-code-point advance overrides
-     * @param charSize advance of a glyph without an override
-     * @param charSpacing extra spacing inserted between adjacent glyphs
      */
-    fun columnSpanOptions(
-        columns: IntRange,
-        charWidths: Map<Int, Int> = DefaultFontWidths.advances,
-        charSize: Int = DefaultFontWidths.DEFAULT_ADVANCE,
-        charSpacing: Int = 0,
-    ): TextAlignmentOptions {
+    fun columnSpanOptions(columns: IntRange): TextAlignmentOptions {
         require(!columns.isEmpty()) { "A column span must cover at least one column" }
 
         return TextAlignmentOptions(
             leftShift = columnShift(columns.first),
             padding = rowTextPadding,
             containerWidth = ViewSlotGeometry.spanWidth(columns.count(), slotSize),
-            charSize = charSize,
-            charSpacing = charSpacing,
-            charWidths = charWidths,
         )
     }
 

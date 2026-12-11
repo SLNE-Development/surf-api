@@ -1,5 +1,6 @@
 package dev.slne.surf.api.inventory.framework.internal
 
+import dev.slne.surf.api.inventory.framework.view.settings.ViewFontMetrics
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.TranslatableComponent
@@ -15,10 +16,12 @@ import kotlin.test.assertTrue
  * `ViewContainer` resets the render cursor with `-(textureWidth + positionalShift)` after every
  * component, so a width that does not match the pixels a component actually advances the cursor by
  * shifts everything rendered after it. For text drawn in the vanilla font that width comes from
- * [DefaultFontWidths]; the shift that centers it comes from [TextAlignmentMath]; the shift that
- * puts a texture or a text run on a specific slot column comes from [ViewSlotGeometry].
+ * [ViewFontMetrics.VANILLA]; the shift that centers it comes from [TextAlignmentMath]; the shift
+ * that puts a texture or a text run on a specific slot column comes from [ViewSlotGeometry].
  */
 class ViewHeaderLayoutTest {
+
+    private val vanilla = ViewFontMetrics.VANILLA
 
     private val titles = listOf(
         "",
@@ -33,37 +36,41 @@ class ViewHeaderLayoutTest {
         "🎉 Event 🎉",
     )
 
+    private fun vanillaWidth(text: String): Int = vanilla.measure(Component.text(text))
+
     @Test
     fun `vanilla widths are measured per code point`() {
         // Two code points, one of which is a surrogate pair — four UTF-16 chars in total.
-        assertEquals(2 * DefaultFontWidths.DEFAULT_ADVANCE, DefaultFontWidths.textWidth("A🎉"))
+        assertEquals(2 * DefaultFontWidths.DEFAULT_ADVANCE, vanillaWidth("A🎉"))
     }
 
     @Test
     fun `narrow glyphs are measured narrower than regular ones`() {
-        assertEquals(2, DefaultFontWidths.charWidth('i'.code))
-        assertEquals(3, DefaultFontWidths.charWidth('l'.code))
-        assertEquals(4, DefaultFontWidths.charWidth(' '.code))
-        assertEquals(7, DefaultFontWidths.charWidth('@'.code))
-        assertEquals(DefaultFontWidths.DEFAULT_ADVANCE, DefaultFontWidths.charWidth('W'.code))
-        assertEquals(DefaultFontWidths.DEFAULT_ADVANCE, DefaultFontWidths.charWidth('ß'.code))
+        assertEquals(2, vanilla.advance('i'.code))
+        assertEquals(3, vanilla.advance('l'.code))
+        assertEquals(4, vanilla.advance(' '.code))
+        assertEquals(7, vanilla.advance('@'.code))
+        assertEquals(DefaultFontWidths.DEFAULT_ADVANCE, vanilla.advance('W'.code))
+        assertEquals(DefaultFontWidths.DEFAULT_ADVANCE, vanilla.advance('ß'.code))
     }
 
     @Test
     fun `bold adds one pixel per glyph`() {
         val text = "Shop"
+        val component = Component.text(text)
+
         assertEquals(
-            DefaultFontWidths.textWidth(text) + text.length,
-            DefaultFontWidths.textWidth(text, bold = true),
+            vanilla.measure(component) + text.length,
+            vanilla.measure(component, bold = true),
         )
     }
 
     @Test
     fun `overrides win over the built-in table`() {
-        val overrides = mapOf('i'.code to 9)
+        val overridden = vanilla.copy(charWidths = mapOf('i'.code to 9))
 
-        assertEquals(9, DefaultFontWidths.charWidth('i'.code, overrides = overrides))
-        assertEquals(18, DefaultFontWidths.textWidth("ii", overrides = overrides))
+        assertEquals(9, overridden.advance('i'.code))
+        assertEquals(18, overridden.measure(Component.text("ii")))
     }
 
     @Test
@@ -74,11 +81,11 @@ class ViewHeaderLayoutTest {
 
             while (index < title.length) {
                 val codePoint = title.codePointAt(index)
-                expected += DefaultFontWidths.charWidth(codePoint)
+                expected += vanilla.advance(codePoint)
                 index += Character.charCount(codePoint)
             }
 
-            assertEquals(expected, DefaultFontWidths.textWidth(title), "width of '$title'")
+            assertEquals(expected, vanillaWidth(title), "width of '$title'")
         }
     }
 
@@ -90,7 +97,7 @@ class ViewHeaderLayoutTest {
         val containerWidth = 176
 
         for (title in titles) {
-            val width = DefaultFontWidths.textWidth(title)
+            val width = vanillaWidth(title)
             val shift = TextAlignmentMath.centerAlignedShift(
                 width,
                 leftShift,
@@ -116,7 +123,7 @@ class ViewHeaderLayoutTest {
         val containerWidth = 176
 
         val ends = titles.map { title ->
-            val width = DefaultFontWidths.textWidth(title)
+            val width = vanillaWidth(title)
             TextAlignmentMath.rightAlignedShift(
                 width,
                 leftShift,
@@ -132,10 +139,7 @@ class ViewHeaderLayoutTest {
     fun `a component is measured across its whole tree`() {
         val component = Component.text("Guthaben: ").append(Component.text("1.250"))
 
-        assertEquals(
-            DefaultFontWidths.textWidth("Guthaben: 1.250"),
-            DefaultFontWidths.componentWidth(component),
-        )
+        assertEquals(vanillaWidth("Guthaben: 1.250"), vanilla.measure(component))
     }
 
     @Test
@@ -143,10 +147,7 @@ class ViewHeaderLayoutTest {
         val plain = Component.text("Shop")
         val coloured = Component.text("Shop").color(NamedTextColor.GOLD)
 
-        assertEquals(
-            DefaultFontWidths.componentWidth(plain),
-            DefaultFontWidths.componentWidth(coloured),
-        )
+        assertEquals(vanilla.measure(plain), vanilla.measure(coloured))
     }
 
     @Test
@@ -158,11 +159,11 @@ class ViewHeaderLayoutTest {
         val boldParentPlainChild = Component.text("A").decorate(TextDecoration.BOLD)
             .append(Component.text("B").decoration(TextDecoration.BOLD, false))
 
-        val plain = DefaultFontWidths.charWidth('A'.code)
+        val plain = vanilla.advance('A'.code)
 
-        assertEquals((2 * plain) + 1, DefaultFontWidths.componentWidth(boldChild))
-        assertEquals((2 * plain) + 2, DefaultFontWidths.componentWidth(boldParent))
-        assertEquals((2 * plain) + 1, DefaultFontWidths.componentWidth(boldParentPlainChild))
+        assertEquals((2 * plain) + 1, vanilla.measure(boldChild))
+        assertEquals((2 * plain) + 2, vanilla.measure(boldParent))
+        assertEquals((2 * plain) + 1, vanilla.measure(boldParentPlainChild))
     }
 
     @Test
@@ -170,14 +171,8 @@ class ViewHeaderLayoutTest {
         val withFallback = Component.translatable("surf.menu.title", "Shop")
         val withoutFallback = Component.translatable("shop")
 
-        assertEquals(
-            DefaultFontWidths.textWidth("Shop"),
-            DefaultFontWidths.componentWidth(withFallback),
-        )
-        assertEquals(
-            DefaultFontWidths.textWidth("shop"),
-            DefaultFontWidths.componentWidth(withoutFallback),
-        )
+        assertEquals(vanillaWidth("Shop"), vanilla.measure(withFallback))
+        assertEquals(vanillaWidth("shop"), vanilla.measure(withoutFallback))
     }
 
     /**
@@ -386,7 +381,7 @@ class ViewHeaderLayoutTest {
         val spanWidth = ViewSlotGeometry.spanWidth(columns.count())
 
         for (title in titles) {
-            val width = DefaultFontWidths.textWidth(title)
+            val width = vanillaWidth(title)
             if (width > spanWidth) continue
 
             val shift = TextAlignmentMath.centerAlignedShift(width, spanShift, 0, spanWidth)

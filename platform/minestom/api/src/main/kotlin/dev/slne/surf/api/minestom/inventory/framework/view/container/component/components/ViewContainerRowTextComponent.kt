@@ -100,12 +100,7 @@ class ViewContainerRowTextComponent(
 
     override val positionalShift = alignment.calculateShift(
         textureWidth,
-        geometry.columnSpanOptions(
-            columns,
-            metrics.charWidths,
-            metrics.charSize,
-            metrics.charSpacing,
-        ),
+        geometry.columnSpanOptions(columns),
     )
 
     /**

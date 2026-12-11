@@ -36,8 +36,8 @@ Implement it for a new header visual; see `references/header-and-alignment.md` f
 
 | Component | Visibility | Shift / width | Notes |
 | --- | --- | --- | --- |
-| `ViewContainerTitleComponent` | public | `textAlignment.calculateShift(width, geometry.titleOptions(...))` / laid-out width | `title`, `font`, `textAlignment`, `geometry`, `defaultColor`, `metrics`; `String` secondary constructor; equality on title + font + alignment; `hasExactWidth = false` |
-| `ViewContainerRowTextComponent` | public | `alignment.calculateShift(width, geometry.columnSpanOptions(columns, …))` / laid-out width | `row` (1-6, validated), `text`, `font`, `alignment`, `columns` (0-8, non-empty, validated), `geometry`, `defaultColor`, `metrics`; equality on row + text + font + alignment + columns; `hasExactWidth = false` |
+| `ViewContainerTitleComponent` | public | `textAlignment.calculateShift(width, geometry.titleOptions())` / laid-out width | `title`, `font`, `textAlignment`, `geometry`, `defaultColor`, `metrics`; `String` secondary constructor; equality on title + font + alignment; `hasExactWidth = false` |
+| `ViewContainerRowTextComponent` | public | `alignment.calculateShift(width, geometry.columnSpanOptions(columns))` / laid-out width | `row` (1-6, validated), `text`, `font`, `alignment`, `columns` (0-8, non-empty, validated), `geometry`, `defaultColor`, `metrics`; equality on row + text + font + alignment + columns; `hasExactWidth = false` |
 | `ViewContainerGlyphComponent` | internal | `-48` / `222` | the per-`ViewRows` background texture; added only when `backgroundGlyph` is on |
 | `ViewBlockCellComponent` | public | `geometry.slotGlyphShift(column)` / `slotSize + 1` | `column` 0-8 and `row` 1-6, both validated; glyph per row from the internal `BlockRow` enum; `forSlot(slot, geometry)`; equality on column + row only (geometry is not part of it) |
 | `PaginationButtonGlyphComponent` | internal | `geometry.columnShift(2) + 0` / `89` | sealed, four states |

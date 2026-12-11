@@ -164,7 +164,7 @@ once - its arrows are 73px apart, the slots 72 - so fix that in the texture, not
 
 `PaginationPageIndicator` is a `fun interface`: `render(currentPage: Int, totalPages: Int):
 Component?`. Both arguments are one-based and never below 1; returning `null` renders nothing for
-that state. `PaginationPageIndicator.Default` renders `"$currentPage/$totalPages"` in
+that state. `PaginationPageIndicator.DEFAULT` renders `"$currentPage/$totalPages"` in
 `Colors.WHITE`.
 
 ```kotlin

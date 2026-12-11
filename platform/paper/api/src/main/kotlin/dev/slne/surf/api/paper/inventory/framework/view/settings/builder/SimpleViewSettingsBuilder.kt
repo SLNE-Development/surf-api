@@ -51,7 +51,7 @@ class SimpleViewSettingsBuilder @PublishedApi internal constructor() : SurfViewS
      * The integer is converted to a [ViewRows] via [ViewRows.Companion.byRows].
      *
      * @param count the row count (1..6)
-     * @throws IllegalStateException if [count] is not in 1..6
+     * @throws IllegalArgumentException if [count] is not in 1..6
      */
     fun rows(@ViewRows.Companion.Rows count: Int) {
         this.rows = ViewRows.byRows(count)

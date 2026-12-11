@@ -67,7 +67,7 @@ class ViewContainerTitleComponent(
 
     override val positionalShift = textAlignment.calculateShift(
         textureWidth,
-        geometry.titleOptions(metrics.charWidths, metrics.charSize, metrics.charSpacing),
+        geometry.titleOptions(),
     )
 
     /**

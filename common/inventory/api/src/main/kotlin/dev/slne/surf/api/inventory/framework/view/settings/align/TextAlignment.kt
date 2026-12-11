@@ -10,7 +10,7 @@ import dev.slne.surf.api.inventory.framework.internal.TextAlignmentMath
  *
  * Alignment is driven by the **rendered** pixel width of the title rather than by its character
  * count, so uppercasing, per-character width overrides and the leading spacing glyph are all
- * accounted for. Use [calculateTextWidth] to measure a string that is rendered verbatim.
+ * accounted for. Measure a component with `ViewFontMetrics.measure`.
  *
  * Set through the view settings' `headerTextAlignment`.
  *
@@ -66,34 +66,10 @@ enum class TextAlignment {
      * Calculates the pixel shift (offset from the left edge) required to place a text run of
      * [textWidth] pixels at this alignment within the container described by [options].
      *
-     * @param textWidth the rendered pixel width of the title, as measured by [calculateTextWidth]
+     * @param textWidth the rendered pixel width of the title, as measured by
+     *   `ViewFontMetrics.measure`
      * @param options the container geometry options
      * @return the pixel shift value to apply before rendering the text
      */
     abstract fun calculateShift(textWidth: Int, options: TextAlignmentOptions): Int
-
-    companion object {
-        /**
-         * Computes the total rendered pixel width of [text] given [options].
-         *
-         * Sums the per-glyph widths from [TextAlignmentOptions.charWidths] (falling back to
-         * [TextAlignmentOptions.charSize]) and adds [TextAlignmentOptions.charSpacing] between
-         * adjacent glyphs. Measured per Unicode code point. Returns `0` for an empty string.
-         *
-         * [text] must be the string as it is actually rendered — measuring a string that is
-         * transformed before rendering (for example uppercased) yields the wrong width.
-         *
-         * @param text the string to measure
-         * @param options the character size and spacing options
-         * @return the total pixel width of the text
-         */
-        fun calculateTextWidth(text: String, options: TextAlignmentOptions): Int {
-            return TextAlignmentMath.textWidth(
-                text,
-                options.charSize,
-                options.charSpacing,
-                options.charWidths,
-            )
-        }
-    }
 }

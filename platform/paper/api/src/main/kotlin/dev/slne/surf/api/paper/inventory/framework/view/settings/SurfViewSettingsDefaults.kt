@@ -151,10 +151,10 @@ object SurfViewSettingsDefaults {
     val DEFAULT_PAGINATION_BUTTON_POSITION = PaginationButtonPosition.BOTTOM
 
     /**
-     * Default [PaginationPageIndicator] for paginated views: [PaginationPageIndicator.Default],
+     * Default [PaginationPageIndicator] for paginated views: [PaginationPageIndicator.DEFAULT],
      * which renders `current/total` between the navigation buttons.
      */
-    val DEFAULT_PAGINATION_PAGE_INDICATOR: PaginationPageIndicator = PaginationPageIndicator.Default
+    val DEFAULT_PAGINATION_PAGE_INDICATOR: PaginationPageIndicator = PaginationPageIndicator.DEFAULT
 
     /**
      * Default [Sound] played to the viewer when a paginated view switches to another page:

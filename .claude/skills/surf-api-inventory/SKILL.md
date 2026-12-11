@@ -158,7 +158,8 @@ helpers resolve. `view` / `getRegisteredView()` throws
 `PaginatedViewSettingsBuilder` adds `paginationViewRows`, `paginationEmptyRows`,
 `paginationButtonPosition` (`paginationButtonsAtTop()` / `…AtBottom()`),
 `paginationPageIndicator` and `paginationSwitchSound` - see `references/pagination.md`.
-`ViewRows` is `ONE…SIX` with `rows` (1-6) and a background `glyph`; `byRows(n)` / `byRowsOrNull(n)`.
+`ViewRows` is `ONE…SIX` with `rows` (1-6) and a background `glyph`; `byRows(n)` (throws
+`IllegalArgumentException` outside 1-6) / `byRowsOrNull(n)`.
 
 ## Pagination, in one breath
 

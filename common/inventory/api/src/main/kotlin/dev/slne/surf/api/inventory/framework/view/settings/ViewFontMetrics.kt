@@ -1,6 +1,8 @@
 package dev.slne.surf.api.inventory.framework.view.settings
 
 import dev.slne.surf.api.inventory.framework.internal.DefaultFontWidths
+import dev.slne.surf.api.inventory.framework.internal.layoutViewText
+import net.kyori.adventure.text.Component
 
 /**
  * Metrics of the font a piece of header text is rendered in: how wide its glyphs are, how much
@@ -19,8 +21,9 @@ import dev.slne.surf.api.inventory.framework.internal.DefaultFontWidths
  * }
  * ```
  *
- * @property charSize pixel advance of a glyph that has no entry in [charWidths]; for a bitmap font
- *   this is its cell width including the one pixel the font renderer adds after every glyph
+ * @property charSize pixel advance of a glyph that has no entry in [charWidths], unless
+ *   [hasVanillaWidths] is set; for a bitmap font this is its cell width including the one pixel the
+ *   font renderer adds after every glyph
  * @property charSpacing pixels of spacing inserted in front of every glyph — negative tightens the
  *   run, `0` renders the text as-is. The spacing is emitted as shift glyphs **inside** the text, so
  *   the font must provide them
@@ -32,6 +35,8 @@ import dev.slne.surf.api.inventory.framework.internal.DefaultFontWidths
  *   a shift of [advance] pixels avoids depending on the font providing one
  * @property charWidths per-code-point advance overrides for the glyphs the font does not render at
  *   [charSize] pixels
+ * @property hasVanillaWidths whether a glyph without a [charWidths] entry advances as in the
+ *   vanilla client font instead of by [charSize]
  */
 data class ViewFontMetrics(
     val charSize: Int = DefaultFontWidths.DEFAULT_ADVANCE,
@@ -39,6 +44,7 @@ data class ViewFontMetrics(
     val uppercase: Boolean = false,
     val spaceAsShift: Boolean = false,
     val charWidths: Map<Int, Int> = emptyMap(),
+    val hasVanillaWidths: Boolean = false,
 ) {
     /**
      * Pixels a space advances when it is rendered as a shift glyph, or `null` when the font draws
@@ -53,9 +59,34 @@ data class ViewFontMetrics(
      * @param bold whether the glyph is rendered bold, which widens it by one pixel
      */
     fun advance(codePoint: Int, bold: Boolean = false): Int {
-        val advance = charWidths[codePoint] ?: charSize
+        val override = if (charWidths.isEmpty()) null else charWidths[codePoint]
+        val advance = override ?: baseAdvance(codePoint)
 
-        return advance + if (bold) DefaultFontWidths.BOLD_EXTRA_ADVANCE else 0
+        return if (bold) advance + DefaultFontWidths.BOLD_EXTRA_ADVANCE else advance
+    }
+
+    private fun baseAdvance(codePoint: Int): Int {
+        return if (hasVanillaWidths) DefaultFontWidths.advance(codePoint) else charSize
+    }
+
+    /**
+     * Returns the number of pixels [component] advances the render cursor by in this font.
+     *
+     * Measures the layout the header components render: [uppercase], [charSpacing] and
+     * [spaceAsShift] apply before the glyphs are counted, and a bold part is measured bold.
+     *
+     * @param component the component to measure, including its children
+     * @param bold the bold state [component] inherits from the surrounding style
+     */
+    fun measure(component: Component, bold: Boolean = false): Int {
+        return layoutViewText(
+            component = component,
+            charSpacing = charSpacing,
+            uppercase = uppercase,
+            spaceShift = spaceShift,
+            bold = bold,
+            advance = ::advance,
+        ).width
     }
 
     companion object {
@@ -64,10 +95,7 @@ data class ViewFontMetrics(
          * [DefaultFontWidths], no extra spacing, text rendered as written. The client font brings
          * its own space provider, so spaces are emitted as spaces.
          */
-        val VANILLA = ViewFontMetrics(
-            charSize = DefaultFontWidths.DEFAULT_ADVANCE,
-            charWidths = DefaultFontWidths.advances,
-        )
+        val VANILLA = ViewFontMetrics(hasVanillaWidths = true)
 
         /**
          * Metrics of a row font that copies the client font glyph sheets onto a slot row: the same

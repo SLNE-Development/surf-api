@@ -18,8 +18,7 @@ import dev.slne.surf.api.inventory.framework.internal.ShiftGlyphs
  * @return a string of resource-pack font glyph characters representing the shift, or `""` if zero
  * @see GlyphShift
  */
-@Suppress("NOTHING_TO_INLINE")
-inline fun shift(amount: Int): String = GlyphShift(amount).renderGlyphs()
+fun shift(amount: Int): String = GlyphShift(amount).renderGlyphs()
 
 /**
  * Represents a horizontal pixel shift
