@@ -5,6 +5,7 @@ import net.minestom.server.dialog.Dialog
 /**
  * Collects the two halves of a dialog until they can be assembled.
  */
+@SurfDialogDsl
 class DialogEntryBuilder {
     private var base: DialogBaseBuilder? = null
     private var type: DialogTypeBuilder? = null

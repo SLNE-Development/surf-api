@@ -18,14 +18,23 @@ which is the best source of compiling examples.
 | `builder/DialogActionButtonBuilder.kt` | `DialogActionButtonBuilder`; `actionButton { }` |
 | `callback/DialogCallbacks.kt` | the server-side callback registry |
 | `callback/DialogCallbackOptions.kt` | use count and lifetime |
-| `callback/DialogCallbackContext.kt` | `data class (player: Player, payload: BinaryTag?)` |
+| `callback/DialogCallbackContext.kt` | `class (player, payload)`, internal constructor |
 | `callback/DialogResponseView.kt` | typed reads over the reported values |
 | `search/SearchDialog.kt` | `searchDialog(…)`, `SearchDialogAction`, `SearchInput` |
+| `builder/SurfDialogDsl.kt` | the `@DslMarker` on every builder class |
 
 Only the lowercase factories exist (`dialogBase`, `dialogBody`, `dialogInput`, `dialogAction`,
 `actionButton`). There is no `dialogType`/`DialogType` factory: a `DialogTypeBuilder` stores a
 `(DialogMetadata) -> Dialog` factory, because the Minestom records take the metadata and the type
 together, so the type can only be built once the base is known.
+
+`dialogBody` and `dialogInput` return a read-only `List`. Every builder class, nested ones
+included, carries `@SurfDialogDsl` (`builder/SurfDialogDsl.kt`), a `@DslMarker`, so a block nested
+in a builder cannot call the members of an enclosing one: `type { }` inside `base { }` does not
+compile.
+
+`DialogCallbackContext`, `SearchDialogAction` and `SearchInput` are plain classes with internal
+constructors; only the callbacks and `searchDialog` create them.
 
 ## Entry point
 
@@ -96,7 +105,7 @@ All four control builders extend `InputBuilder(key)`, which owns `label` / `labe
 
 - `notice()` (uses `Dialog.Notice.DEFAULT_ACTION`), `notice(button)`, `notice { }`
 - `dialogList { }` / `dialogList(dialogs: Collection<Dialog>) { }` / `dialogList(vararg dialogs) { }`
-  → `DialogListTypeBuilder`: a `mutableSetOf<Dialog>` keeping insertion order, `dialog(Dialog)`,
+  → `DialogListTypeBuilder`: a `LinkedHashSet<Dialog>` keeping insertion order, `dialog(Dialog)`,
   `addAll(vararg)`, `addAll(Iterable)`, `exitAction`, `columns = 2`, `buttonWidth = 150`. Builds
   `Dialog.DialogList(metadata, HolderSet.direct(dialogs), exitAction, columns, buttonWidth)`.
   There is **no** registry-key overload.

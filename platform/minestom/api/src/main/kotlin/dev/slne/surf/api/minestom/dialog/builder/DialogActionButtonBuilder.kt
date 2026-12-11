@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Range
 /**
  * Builds a single pressable dialog button.
  */
+@SurfDialogDsl
 class DialogActionButtonBuilder {
     var label: Component? = null
     var tooltip: Component? = null

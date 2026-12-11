@@ -10,14 +10,15 @@ import net.minestom.server.dialog.DialogMetadata
 /**
  * Builds everything a dialog shows regardless of its type: its title, body and inputs.
  */
+@SurfDialogDsl
 class DialogBaseBuilder {
     var title: Component? = null
     var externalTitle: Component? = null
     var canCloseWithEscape: Boolean = true
     var pause: Boolean = false
     var afterAction: DialogAfterAction = DialogAfterAction.CLOSE
-    private var body: MutableList<DialogBody>? = null
-    private var inputs: MutableList<DialogInput>? = null
+    private val bodies = ArrayList<DialogBody>()
+    private val inputs = ArrayList<DialogInput>()
 
     fun title(title: Component) {
         this.title = title
@@ -55,33 +56,11 @@ class DialogBaseBuilder {
     }
 
     fun body(block: DialogBodyBuilder.() -> Unit) {
-        val bodies = dialogBody(block)
-        if (bodies.isEmpty()) return
-
-        val body = body
-
-        if (body == null) {
-            this.body = bodies
-
-            return
-        }
-
-        body.addAll(bodies)
+        bodies.addAll(dialogBody(block))
     }
 
     fun input(block: DialogInputBuilder.() -> Unit) {
-        val built = dialogInput(block)
-        if (built.isEmpty()) return
-
-        val inputs = this.inputs
-
-        if (inputs == null) {
-            this.inputs = built
-
-            return
-        }
-
-        inputs.addAll(built)
+        inputs.addAll(dialogInput(block))
     }
 
     internal fun build(): DialogMetadata {
@@ -94,8 +73,8 @@ class DialogBaseBuilder {
             canCloseWithEscape,
             pause,
             afterAction,
-            body ?: emptyList(),
-            inputs ?: emptyList(),
+            bodies,
+            inputs,
         )
     }
 }

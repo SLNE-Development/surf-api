@@ -11,8 +11,9 @@ import org.jetbrains.annotations.Range
  * Every control is identified by a key, which is how its value is reported back with the click
  * payload once the dialog is submitted.
  */
+@SurfDialogDsl
 class DialogInputBuilder {
-    private val inputs = mutableListOf<DialogInput>()
+    private val inputs = ArrayList<DialogInput>()
 
     fun input(input: DialogInput) {
         inputs.add(input)
@@ -55,11 +56,12 @@ class DialogInputBuilder {
         input(SingleOptionInputBuilder(key).apply(block).build())
     }
 
-    internal fun build(): MutableList<DialogInput> = inputs
+    internal fun build(): List<DialogInput> = inputs
 
     /**
      * The shared state of every input control: a key and a label.
      */
+    @SurfDialogDsl
     abstract class InputBuilder(protected val key: String) {
         var label: Component? = null
 
@@ -79,6 +81,7 @@ class DialogInputBuilder {
         }
     }
 
+    @SurfDialogDsl
     class BooleanInputBuilder(key: String) : InputBuilder(key) {
         var initial: Boolean = false
         var onTrue: String = "true"
@@ -99,6 +102,7 @@ class DialogInputBuilder {
         internal fun build() = DialogInput.Boolean(key, requireLabel(), initial, onTrue, onFalse)
     }
 
+    @SurfDialogDsl
     class TextInputBuilder(key: String) : InputBuilder(key) {
         var width: @Range(from = 1, to = 1024) Int = DialogInput.DEFAULT_WIDTH
         var labelVisible: Boolean = true
@@ -143,6 +147,7 @@ class DialogInputBuilder {
         }
     }
 
+    @SurfDialogDsl
     class NumberRangeInputBuilder(key: String) : InputBuilder(key) {
         var width: @Range(from = 1, to = 1024) Int = DialogInput.DEFAULT_WIDTH
         var labelFormat: String = "options.generic_value"
@@ -192,10 +197,11 @@ class DialogInputBuilder {
         }
     }
 
+    @SurfDialogDsl
     class SingleOptionInputBuilder(key: String) : InputBuilder(key) {
         var width: @Range(from = 1, to = 1024) Int = DialogInput.DEFAULT_WIDTH
         var labelVisible: Boolean = true
-        private val options = mutableListOf<DialogInput.SingleOption.Option>()
+        private val options = ArrayList<DialogInput.SingleOption.Option>()
 
         fun width(width: @Range(from = 1, to = 1024) Int) {
             this.width = width
@@ -225,6 +231,6 @@ class DialogInputBuilder {
     }
 }
 
-fun dialogInput(block: DialogInputBuilder.() -> Unit): MutableList<DialogInput> {
+fun dialogInput(block: DialogInputBuilder.() -> Unit): List<DialogInput> {
     return DialogInputBuilder().apply(block).build()
 }

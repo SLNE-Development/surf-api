@@ -92,15 +92,15 @@ fun searchDialog(
     searchButton: SearchDialogAction.() -> Unit = { /* "Suchen" + tooltip */ },
     cancelButton: SearchDialogAction.() -> Unit = { /* "Abbrechen" + tooltip */ },
     searchInput: SearchInput.() -> Unit = {},
-    canCloseWithEscape: Boolean = true,   // Minestom: false until its rewrite
+    canCloseWithEscape: Boolean = true,
     afterAction: /* platform */ = …AfterAction.NONE,
-    callbackOptions: /* platform */ = /* Paper: unlimited uses */,   // Paper only for now
+    callbackOptions: /* platform */ = /* unlimited uses */,
 ): Dialog
 ```
 
 `SearchDialogAction(label, tooltip)` holds two `SurfComponentBuilder` blocks. `SearchInput` holds
 `key = "search"`, `label = { text("Suche") }`, `initialValue = ""` and an `inputModifier` applied
-last. On Paper both are classes with internal constructors, so only `searchDialog` creates them; the
+last. Both are classes with internal constructors, so only `searchDialog` creates them; the
 properties are assigned inside the `searchButton`, `cancelButton` and `searchInput` blocks.
 
 Differences:
@@ -112,16 +112,15 @@ Differences:
 | `SearchInput.inputModifier` | `DialogInputBuilder.TextInputBuilder.() -> Unit` | `DialogInputBuilder.TextInputBuilder.() -> Unit` |
 | Closes the dialog with | `player.clearDialogs(false)` (`@NmsUseWithCaution`, hence the file-level `@file:OptIn`) | `player.closeDialog()` |
 | Structure | flat: `base { … }` then `type { … }` | flat: `base { … }` then `type { … }` |
-| `callbackOptions` | `ClickCallback.Options`, default unlimited uses and the standard lifetime | none yet; callbacks are one use, twelve hours |
+| `callbackOptions` | `ClickCallback.Options` | `DialogCallbackOptions` |
 
-Paper wires the **search** button to the confirmation's `yes` and the **cancel** button to its
+Both wire the **search** button to the confirmation's `yes` and the **cancel** button to its
 `no`. The client runs `no` when the player dismisses the dialog with Escape, so Escape runs
 `onClose`.
-Minestom still wires them the other way round, so there Escape runs `onSearch`.
 
-Every viewer of one returned `Dialog` shares the use count and lifetime of its callbacks. The Paper
-default (unlimited uses) lets a cached or re-shown dialog keep working; pass `callbackOptions` with
-limited uses only for a dialog built per viewer.
+Every viewer of one returned `Dialog` shares the use count and lifetime of its callbacks. The
+default (unlimited uses and the standard lifetime) lets a cached or re-shown dialog keep working;
+pass `callbackOptions` with limited uses only for a dialog built per viewer.
 
 Both close the dialog before invoking the callback, so `onSearch`/`onClose` are free to open another
 dialog or an inventory straight away (the Minestom file documents this explicitly). Both read the

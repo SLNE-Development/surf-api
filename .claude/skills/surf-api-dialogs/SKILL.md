@@ -100,9 +100,9 @@ dialog {
 `info`, `success`, `error`, `text`, `spacer` come from the messages layer, not from here; see the
 messages skill.
 
-On Paper every builder, and the receiver of `dialog { }` and `noticeDialog { }`, carries
-`@SurfDialogDsl`. A nested block cannot call the members of an enclosing builder, so `type { }`
-stands beside `base { }`, never inside it, and `input { }` beside `body { }`.
+On both platforms every builder carries `@SurfDialogDsl`, and on Paper so does the receiver of
+`dialog { }` and `noticeDialog { }`. A nested block cannot call the members of an enclosing builder,
+so `type { }` stands beside `base { }`, never inside it, and `input { }` beside `body { }`.
 
 ## Bodies and inputs
 
@@ -146,10 +146,9 @@ mistyped key.
 Pagination exists on **Paper only**: `composableDialog` + `DialogStore` re-render a dialog when the
 state changes, `DialogQuery<PageState, T>` fetches a page, and `paginatedDialog(…)` assembles a
 `multiAction` dialog with item buttons and Zurück/Weiter/Suchen buttons. `searchDialog` exists on
-both, as a confirmation dialog whose two buttons mean "search" and "cancel". On Paper the search
-button is `yes` and the cancel button `no`, which the client runs on Escape; Minestom still wires
-them the other way round. Both carry hard-coded German default labels. See
-`references/pagination-and-search.md`.
+both, as a confirmation dialog whose two buttons mean "search" and "cancel". The search button
+is `yes` and the cancel button `no`, which the client runs on Escape, so Escape runs `onClose`.
+Both carry hard-coded German default labels. See `references/pagination-and-search.md`.
 
 ## Not in this skill
 

@@ -15,6 +15,7 @@ import java.net.URL
 /**
  * Builds what a dialog button does when it is pressed.
  */
+@SurfDialogDsl
 class DialogActionBuilder {
 
     private var action: DialogAction? = null

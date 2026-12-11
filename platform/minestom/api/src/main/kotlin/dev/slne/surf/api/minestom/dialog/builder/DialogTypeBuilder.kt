@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Range
  * Every kind is described as a factory, because the type and the shared metadata only come together
  * once the surrounding dialog is built.
  */
+@SurfDialogDsl
 class DialogTypeBuilder {
 
     private var factory: ((DialogMetadata) -> Dialog)? = null
@@ -115,11 +116,12 @@ class DialogTypeBuilder {
     /**
      * Collects the dialogs a dialog list offers and how they are laid out.
      */
+    @SurfDialogDsl
     class DialogListTypeBuilder {
         /**
          * Keeps the order the dialogs were added in, which is the order the client shows them in.
          */
-        private val dialogs = mutableSetOf<Dialog>()
+        private val dialogs = LinkedHashSet<Dialog>()
         var exitAction: DialogActionButton? = null
         var columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int = DEFAULT_COLUMNS
         var buttonWidth: @Range(from = 1, to = 1024) Int = DEFAULT_BUTTON_WIDTH
@@ -166,6 +168,7 @@ class DialogTypeBuilder {
     /**
      * Collects how the links a server links dialog offers are laid out.
      */
+    @SurfDialogDsl
     class ServerLinksTypeBuilder {
         var exitAction: DialogActionButton? = null
         var columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int = DEFAULT_COLUMNS
@@ -192,6 +195,7 @@ class DialogTypeBuilder {
         }
     }
 
+    @SurfDialogDsl
     class DialogConfirmationTypeBuilder {
         var yes: DialogActionButton? = null
         var no: DialogActionButton? = null
@@ -222,8 +226,9 @@ class DialogTypeBuilder {
         }
     }
 
+    @SurfDialogDsl
     class DialogMultiActionTypeBuilder {
-        private val actions = mutableListOf<DialogActionButton>()
+        private val actions = ArrayList<DialogActionButton>()
         var exitAction: DialogActionButton? = null
         var columns: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int = DEFAULT_COLUMNS
 

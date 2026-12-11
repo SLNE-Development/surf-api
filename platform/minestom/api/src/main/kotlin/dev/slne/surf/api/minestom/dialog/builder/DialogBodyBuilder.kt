@@ -10,8 +10,9 @@ import org.jetbrains.annotations.Range
 /**
  * Collects the body elements of a dialog.
  */
+@SurfDialogDsl
 class DialogBodyBuilder {
-    private val bodies = mutableListOf<DialogBody>()
+    private val bodies = ArrayList<DialogBody>()
 
     fun plain(block: PlainDialogMessageBuilder.() -> Unit) {
         bodies.add(PlainDialogMessageBuilder().apply(block).build())
@@ -39,8 +40,9 @@ class DialogBodyBuilder {
         bodies.add(ItemDialogMessageBuilder().apply(block).build())
     }
 
-    internal fun build(): MutableList<DialogBody> = bodies
+    internal fun build(): List<DialogBody> = bodies
 
+    @SurfDialogDsl
     class PlainDialogMessageBuilder {
         var message: Component? = null
         var width: @Range(from = 1, to = 1024) Int? = null
@@ -68,6 +70,7 @@ class DialogBodyBuilder {
         }
     }
 
+    @SurfDialogDsl
     class ItemDialogMessageBuilder {
         var item: ItemStack? = null
         var description: DialogBody.PlainMessage? = null
@@ -138,6 +141,6 @@ class DialogBodyBuilder {
     }
 }
 
-fun dialogBody(block: DialogBodyBuilder.() -> Unit): MutableList<DialogBody> {
+fun dialogBody(block: DialogBodyBuilder.() -> Unit): List<DialogBody> {
     return DialogBodyBuilder().apply(block).build()
 }

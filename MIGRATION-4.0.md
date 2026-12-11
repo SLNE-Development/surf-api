@@ -2165,8 +2165,7 @@ the registry-key fields and the `UtilBukkit` facade.
 ### Dialogs
 
 Dialog builders got a DSL marker, a single set of lowercase factories and a `searchDialog` that no
-longer runs the search on Escape. This entry covers Paper; the Minestom rows follow with the
-Minestom dialog change.
+longer runs the search on Escape. The rows are grouped by platform.
 
 **Paper**
 
@@ -2212,6 +2211,34 @@ Minestom dialog change.
   button is pressed, so it is no longer built for every item of a page.
 - **The cursor types are removed:** `CursorDialogQuery`, `CursorResult` and `CursorState`. No
   surf-api function used them.
+
+**Minestom**
+
+- **`@SurfDialogDsl` marks every builder.** A block nested in a dialog builder can no longer call
+  the members of an enclosing builder: `base { type { } }`, `body { input { } }` and
+  `action { label { } }` fail to compile, because the implicit outer receiver is no longer
+  available. Move the call out of the inner block. The marker is in
+  `dev.slne.surf.api.minestom.dialog.builder`.
+- **`dialogBody { }` and `dialogInput { }` return `List`,** not `MutableList`. Copy the result with
+  `toMutableList()` to change it.
+- **`searchDialog` wires its buttons the other way round and closes with Escape by default.** The
+  search button is the confirmation's `yes` button and the cancel button its `no` button, which the
+  client runs on Escape, so Escape runs `onClose` instead of `onSearch`. `canCloseWithEscape`
+  defaults to `true` (it was `false`). `searchInput`, `searchButton` and `cancelButton` default to
+  `{ }`, and the `searchButton` and `cancelButton` blocks now start from the default label and
+  tooltip ("Suchen" and "Abbrechen"); a block that set only `tooltip` used to leave the label
+  empty. The new `callbackOptions: DialogCallbackOptions` parameter sets the use count and
+  lifetime of both buttons' callbacks and defaults to unlimited uses; the callbacks used to be
+  single-use, so a dialog that was shown a second time stopped answering and trapped a player who
+  could not close it with Escape. Every viewer of one `Dialog` shares the use count of its
+  callbacks.
+- **`SearchDialogAction` and `SearchInput` are plain classes with internal constructors.** They
+  are only built by `searchDialog`; their constructors, `copy`, `componentN`, `equals`, `hashCode`
+  and `toString` are gone. The properties are still assignable inside the `searchButton`,
+  `cancelButton` and `searchInput` blocks.
+- **`DialogCallbackContext` is a plain class with an internal constructor.** Only `DialogCallbacks`
+  creates it; its constructor, `copy`, `componentN`, `equals`, `hashCode` and `toString` are gone.
+  Read `context.player` and `context.payload` instead of destructuring it.
 
 ## 21. Checklist for a downstream repository
 
