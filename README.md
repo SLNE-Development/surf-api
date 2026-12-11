@@ -475,7 +475,7 @@ Gradle consumers only.
 | [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) | Placeholder support |
 | [Caffeine](https://github.com/ben-manes/caffeine) | High-performance caching |
 | [Flogger](https://google.github.io/flogger/) | Fluent logging |
-| [Configurate](https://github.com/SpongePowered/Configurate) (SLNE fork) | Configuration loading |
+| [Configurate](https://github.com/GeyserMC/Configurate) (GeyserMC fork) | Configuration loading |
 | [jnats](https://github.com/nats-io/nats.java) | NATS client behind surf-nats |
 | [Redisson](https://redisson.org/) | Redis client behind surf-redis |
 | [Exposed](https://github.com/JetBrains/Exposed) and [R2DBC](https://r2dbc.io/) | Reactive database access in surf-database-r2dbc |

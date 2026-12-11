@@ -64,6 +64,7 @@ tasks {
             excludes.add("net.kyori.adventure.nbt.api.**")
         }
         relocate("org.spongepowered.configurate", "$relocationPrefix.configurate")
+        relocate("org.geysermc.configurate", "$relocationPrefix.configurate")
     }
 
     shadowJar {

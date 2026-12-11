@@ -1911,6 +1911,35 @@ A service that keeps `READ UNCOMMITTED` imports `io.r2dbc.spi.IsolationLevel` fo
 `SurfDatabaseConfigurer`. Section 14 lists the database defaults that change in 4.0 and the steps
 for an existing database.
 
+**Configurate comes from GeyserMC's fork.** surf-api no longer builds against
+`dev.slne.forks.configurate:*:1.0.0`. The three modules now come from
+[GeyserMC/Configurate](https://github.com/GeyserMC/Configurate) at 4.3.0, served by
+`https://repo.opencollab.dev/maven-releases/`:
+
+| Before | After |
+|---|---|
+| `dev.slne.forks.configurate:configurate-yaml:1.0.0` | `org.geysermc.configurate:configurate-yaml:4.3.0` |
+| `dev.slne.forks.configurate:configurate-jackson:1.0.0` | `org.geysermc.configurate:configurate-jackson:4.3.0` |
+| `dev.slne.forks.configurate:configurate-extra-kotlin:1.0.0` | `org.geysermc.configurate:configurate-extra-kotlin:4.3.0` |
+
+- A build that declared the old coordinates itself replaces them and declares the repository with a
+  content filter for `org.geysermc.configurate`; `geyserConfigurate()` in
+  `dev.slne.surf.api.gradle.util` does that. A build that only compiles against surf-api needs the
+  repository too, because the config modules expose the Configurate modules to it.
+- The core, Jackson and Kotlin packages keep `org.spongepowered.configurate`, so
+  `@ConfigSerializable`, `@Comment` and the node API do not change. The YAML loader moved: replace
+  the imports of `org.spongepowered.configurate.yaml.YamlConfigurationLoader` and `NodeStyle` with
+  `org.geysermc.configurate.yaml.YamlConfigurationLoader` and `NodeStyle`.
+- The surf Gradle plugins relocate `org.geysermc.configurate` to
+  `dev.slne.surf.api.libs.configurate`, next to the existing `org.spongepowered.configurate` rule.
+  A hand-written `relocate` rule for Configurate needs the second package as well.
+- The fork's core, Jackson and Kotlin artifacts declare the capability
+  `org.spongepowered:configurate-*`. A classpath that also carries the upstream modules, as a Paper
+  dev bundle does, fails with a capability conflict. The surf Gradle plugins select the fork in
+  every configuration; a build without them does the same with
+  `resolutionStrategy.capabilitiesResolution.withCapability("org.spongepowered:configurate-core")`
+  and the same call for `configurate-jackson` and `configurate-extra-kotlin`.
+
 **Relocation helpers of the Gradle plugin.** `CommonSurfPlugin.addRelocationsForDependency` is
 removed without replacement; add relocations on the `shadowJar` task. The plugins' shadow jar tasks
 no longer apply a `dev.slne.surf.redis` relocation for a project dependency.

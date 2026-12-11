@@ -1,4 +1,5 @@
 import org.gradle.accessors.dm.LibrariesForLibs
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 val libs = the<LibrariesForLibs>()
@@ -27,11 +28,33 @@ version = findProperty("version") as String + if (snapshot) "-SNAPSHOT" else ""
 
 repositories {
     mavenCentral()
+    maven("https://repo.opencollab.dev/maven-releases/") {
+        name = "opencollab-releases"
+        content { includeGroup("org.geysermc.configurate") }
+    }
     maven("https://reposilite.slne.dev/public") { name = "slne-repository-public" }
 }
 
 dependencies {
     compileOnlyApi("org.jetbrains:annotations:26.1.0")
+}
+
+configurations.all {
+    resolutionStrategy.capabilitiesResolution {
+        for (module in listOf("core", "jackson", "extra-kotlin")) {
+            withCapability("org.spongepowered:configurate-$module") {
+                val geyserConfigurate = candidates.firstOrNull { candidate ->
+                    val id = candidate.id
+
+                    id is ModuleComponentIdentifier && id.group == "org.geysermc.configurate"
+                }
+
+                if (geyserConfigurate != null) {
+                    select(geyserConfigurate)
+                }
+            }
+        }
+    }
 }
 
 extensions.configure<KotlinJvmProjectExtension> {
@@ -83,6 +106,7 @@ tasks {
             exclude("net.kyori.adventure.nbt.api.**")
         }
         relocate("org.spongepowered.configurate", "$relocationPrefix.configurate")
+        relocate("org.geysermc.configurate", "$relocationPrefix.configurate")
     }
 
     javadoc {

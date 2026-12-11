@@ -44,6 +44,10 @@ allprojects {
             }
         }
         maven("https://repo.wyck.dev/snapshots/")
+        maven("https://repo.opencollab.dev/maven-releases/") {
+            name = "opencollab-releases"
+            content { includeGroup("org.geysermc.configurate") }
+        }
         maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
     }
 

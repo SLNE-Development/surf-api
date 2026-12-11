@@ -1,9 +1,9 @@
 package dev.slne.surf.api.config
 
+import org.geysermc.configurate.yaml.NodeStyle
+import org.geysermc.configurate.yaml.YamlConfigurationLoader
 import org.spongepowered.configurate.jackson.JacksonConfigurationLoader
 import org.spongepowered.configurate.loader.AbstractConfigurationLoader
-import org.spongepowered.configurate.yaml.NodeStyle
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader
 import java.nio.file.Path
 import kotlin.io.path.extension
 

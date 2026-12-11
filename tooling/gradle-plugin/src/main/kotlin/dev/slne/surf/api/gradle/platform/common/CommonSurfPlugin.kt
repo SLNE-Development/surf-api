@@ -7,6 +7,7 @@ import dev.slne.surf.api.gradle.platform.SurfApiPlatform
 import dev.slne.surf.api.gradle.platform.common.testing.SurfTestingConfigurer
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.tasks.SourceSet
@@ -38,6 +39,7 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
 
     init {
         "org.spongepowered.configurate" relocatesTo "configurate"
+        "org.geysermc.configurate" relocatesTo "configurate"
     }
 
     protected abstract val extensionClass: Class<E>
@@ -147,6 +149,24 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
         tasks.withType<JavaCompile> {
             options.encoding = Charsets.UTF_8.name()
             options.compilerArgs.addAll(listOf("-parameters"))
+        }
+
+        configurations.all {
+            resolutionStrategy.capabilitiesResolution {
+                for (module in GEYSER_CONFIGURATE_MODULES) {
+                    withCapability("org.spongepowered:configurate-$module") {
+                        val geyserConfigurate = candidates.firstOrNull { candidate ->
+                            val id = candidate.id
+
+                            id is ModuleComponentIdentifier && id.group == GEYSER_CONFIGURATE_GROUP
+                        }
+
+                        if (geyserConfigurate != null) {
+                            select(geyserConfigurate)
+                        }
+                    }
+                }
+            }
         }
 
         configurations.all {
@@ -271,6 +291,8 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
 
     private companion object {
         const val CHECK_INTERNAL_API_USAGE = "checkInternalApiUsage"
+        const val GEYSER_CONFIGURATE_GROUP = "org.geysermc.configurate"
+        val GEYSER_CONFIGURATE_MODULES = listOf("core", "jackson", "extra-kotlin")
     }
 
     private data class Relocation(

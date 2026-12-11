@@ -335,9 +335,10 @@ internal class MinestomServerSurfPlugin :
      * Decides which modules stay in the server jar when the libraries are downloaded.
      *
      * A module is shaded when it is one of the [BOOTSTRAP_MODULES], a project dependency, part of
-     * the `shaded` closure or, unless [downloadSurfModules] is set, a surf module. Surf modules
-     * exclude the third-party forks under `dev.slne.forks`. Every component therefore has exactly
-     * one destination: the server jar or `dependencies.txt`.
+     * the `shaded` closure or, unless [downloadSurfModules] is set, a surf module. Only the group
+     * `dev.slne.surf` and its subgroups count as surf modules; the forks under `dev.slne.forks` are
+     * shaded or listed like any other library. Every component therefore has exactly one
+     * destination: the server jar or `dependencies.txt`.
      *
      * The `shaded` closure is resolved on first use, at execution time, and then kept.
      *

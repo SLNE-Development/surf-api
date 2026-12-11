@@ -19,6 +19,7 @@ internal class MinestomRelocationsPlugin : Plugin<Project> {
                     val prefix = Constants.RELOCATION_PREFIX
 
                     relocate("org.spongepowered.configurate", "$prefix.configurate")
+                    relocate("org.geysermc.configurate", "$prefix.configurate")
                     relocate("net.kyori.adventure.nbt", "$prefix.kyori.nbt") {
                         exclude("net.kyori.adventure.nbt.api.**")
                     }

@@ -21,11 +21,13 @@ job from a user's point of view.
 
 ## The library underneath
 
-Configs are Sponge **Configurate**, via the fork pinned in `gradle/libs.versions.toml`
-(`configurate = "1.0.0"`, modules `dev.slne.forks.configurate:configurate-yaml`,
-`configurate-jackson`, `configurate-extra-kotlin`). Package names are still
+Configs are Sponge **Configurate**, via GeyserMC's fork pinned in `gradle/libs.versions.toml`
+(`configurate = "4.3.0"`, modules `org.geysermc.configurate:configurate-yaml`,
+`configurate-jackson`, `configurate-extra-kotlin`), served by
+`https://repo.opencollab.dev/maven-releases/`. The core, Jackson and Kotlin packages are still
 `org.spongepowered.configurate.*`, so Configurate's own annotations are what you write:
-`@ConfigSerializable`, `@Comment`, `@Setting`, `@Required`, `@Matches`.
+`@ConfigSerializable`, `@Comment`, `@Setting`, `@Required`, `@Matches`. Only the YAML loader moved,
+to `org.geysermc.configurate.yaml`.
 
 surf-api adds four things on top: a loader preset (YAML block style with comments, or Jackson JSON),
 serializer beans (`@SurfConfigSerializer`), versioned migrations, and the `@SurfConfig`

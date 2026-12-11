@@ -312,7 +312,7 @@ dependencies {
  * the shadowTest runtime; the surf gradle plugin applies the same configurate relocation to every
  * `ShadowJar` task.
  */
-val surfRuntimeGroups = setOf("dev.slne.surf.api", "dev.slne.forks.configurate")
+val surfRuntimeGroups = setOf("dev.slne.surf.api", "org.geysermc.configurate")
 
 /**
  * Libraries the surf runtime relocates into its own packages. surf-api's classes in the bundle

@@ -41,6 +41,16 @@ inline fun RepositoryHandler.minestomSnapshots(
     }
 }
 
+inline fun RepositoryHandler.geyserConfigurate(
+    crossinline block: MavenArtifactRepository.() -> Unit = {},
+): MavenArtifactRepository {
+    return maven("https://repo.opencollab.dev/maven-releases/") {
+        name = "opencollab-releases"
+        content { includeGroup("org.geysermc.configurate") }
+        block()
+    }
+}
+
 inline fun RepositoryHandler.slneReleases(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {

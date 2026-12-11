@@ -3,10 +3,10 @@ package dev.slne.surf.api.minestom.server.luckperms.config
 import io.leangen.geantyref.TypeToken
 import me.lucko.luckperms.common.config.generic.adapter.ConfigurationAdapter
 import me.lucko.luckperms.common.plugin.LuckPermsPlugin
+import org.geysermc.configurate.yaml.NodeStyle
+import org.geysermc.configurate.yaml.YamlConfigurationLoader
 import org.spongepowered.configurate.ConfigurationNode
 import org.spongepowered.configurate.kotlin.extensions.getList
-import org.spongepowered.configurate.yaml.NodeStyle
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader
 import java.io.FileOutputStream
 import java.nio.file.Path
 import kotlin.io.path.createParentDirectories

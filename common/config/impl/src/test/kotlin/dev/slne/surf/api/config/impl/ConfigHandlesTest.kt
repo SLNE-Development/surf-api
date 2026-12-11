@@ -43,6 +43,15 @@ class ConfigHandlesTest {
     }
 
     @Test
+    fun `open writes the comment of a field into a YAML file`() {
+        val file = folder.resolve("counter.yml")
+
+        ConfigHandles.open<Counter>(file).close()
+
+        assertContains(file.readText(), "# How often it happened")
+    }
+
+    @Test
     fun `open takes JSON from the json extension`() {
         val file = folder.resolve("inferred.json")
 
