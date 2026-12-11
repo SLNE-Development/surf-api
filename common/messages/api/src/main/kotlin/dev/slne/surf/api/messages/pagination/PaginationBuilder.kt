@@ -20,7 +20,7 @@ interface SuspendPaginationBuilder<T> {
     /**
      * Scope that runs the click work of the page buttons.
      *
-     * It is the [CoroutineScope] receiver of [clickEventProvider]. A click can arrive long after
+     * It is passed to [clickEventProvider]. A click can arrive long after
      * [SuspendPagination.render] returned, so the scope has to outlive the rendered message.
      *
      * Defaults to surf-api's runtime scope, which lives until the server or runtime shuts down. Set
@@ -50,19 +50,19 @@ interface SuspendPaginationBuilder<T> {
     }
 
     fun firstPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        firstPageButton = PageButton(text, enabledStyle, disabledStyle)
+        firstPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun previousPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        previousPageButton = PageButton(text, enabledStyle, disabledStyle)
+        previousPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun nextPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        nextPageButton = PageButton(text, enabledStyle, disabledStyle)
+        nextPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun lastPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        lastPageButton = PageButton(text, enabledStyle, disabledStyle)
+        lastPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun build(): SuspendPagination<T>
@@ -116,19 +116,19 @@ interface PaginationBuilder<T> {
     }
 
     fun firstPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        firstPageButton = PageButton(text, enabledStyle, disabledStyle)
+        firstPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun previousPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        previousPageButton = PageButton(text, enabledStyle, disabledStyle)
+        previousPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun nextPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        nextPageButton = PageButton(text, enabledStyle, disabledStyle)
+        nextPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun lastPageButton(text: String, enabledStyle: Style, disabledStyle: Style) {
-        lastPageButton = PageButton(text, enabledStyle, disabledStyle)
+        lastPageButton = PageButton(Component.text(text), enabledStyle, disabledStyle)
     }
 
     fun build(): Pagination<T>

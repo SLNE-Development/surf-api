@@ -22,46 +22,44 @@ data class PaginationImpl<T>(
         page: Int,
     ): List<Component> {
         if (content.isEmpty()) {
-            return listOf(renderer.renderEmpty())
+            return listOf(renderer.renderEmpty(frameOf(page, 0)))
         }
 
         val pages = pages(resultsPerPage, content.size)
+        val frame = frameOf(page, pages)
 
         if (page !in 1..pages) {
-            return listOf(renderer.renderUnknownPage(page, pages))
+            return listOf(renderer.renderUnknownPage(frame))
         }
 
         val results = mutableListOf<Component>()
-        results.add(renderer.renderHeader(width, indent, title, page, pages))
+        results.add(renderer.renderHeader(frame))
 
         forEachPageEntry(content, resultsPerPage, page) { value, index ->
-            results.addAll(
-                renderer.renderRow(
-                    width,
-                    indent,
-                    page,
-                    pages,
-                    value,
-                    index,
-                    rowRenderer,
-                ),
-            )
+            results.addAll(renderer.renderRow(frame, value, index, rowRenderer))
         }
 
         results.add(
             renderer.renderFooter(
-                width,
-                indent,
-                page,
-                pages,
+                frame,
                 firstPageButton,
                 previousPageButton,
                 nextPageButton,
                 lastPageButton,
-            ) { page -> clickEventProvider.getCallback(page, this, content) },
+            ) { targetPage -> clickEventProvider.getCallback(targetPage, this, content) },
         )
 
         return results
+    }
+
+    private fun frameOf(page: Int, pages: Int): PaginationFrame {
+        return PaginationFrame(
+            width = width,
+            indent = indent,
+            page = page,
+            pages = pages,
+            title = title,
+        )
     }
 
     companion object {

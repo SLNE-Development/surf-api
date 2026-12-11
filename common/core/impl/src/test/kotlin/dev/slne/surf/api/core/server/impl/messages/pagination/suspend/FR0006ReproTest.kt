@@ -45,13 +45,8 @@ class FR0006ReproTest {
         val pagination = bridge.createPaginationBuilderSuspend<Int>().apply {
             title = Component.text("Repro")
             resultsPerPage = 1
-            rowRenderer = object : SuspendPaginationRowRenderer<Int> {
-                override suspend fun CoroutineScope.renderRow(
-                    value: Int,
-                    index: Int,
-                ): Collection<Component> {
-                    return listOf(Component.text("row $value"))
-                }
+            rowRenderer = SuspendPaginationRowRenderer { value, _ ->
+                listOf(Component.text("row $value"))
             }
         }.build()
 

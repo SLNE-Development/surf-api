@@ -654,18 +654,10 @@ public final class dev/slne/surf/api/messages/minimessage/SurfMiniMessageHolderK
 }
 
 public final class dev/slne/surf/api/messages/pagination/PageButton {
-	public fun <init> (Ljava/lang/String;Lnet/kyori/adventure/text/format/Style;Lnet/kyori/adventure/text/format/Style;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lnet/kyori/adventure/text/format/Style;
-	public final fun component3 ()Lnet/kyori/adventure/text/format/Style;
-	public final fun copy (Ljava/lang/String;Lnet/kyori/adventure/text/format/Style;Lnet/kyori/adventure/text/format/Style;)Ldev/slne/surf/api/messages/pagination/PageButton;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/messages/pagination/PageButton;Ljava/lang/String;Lnet/kyori/adventure/text/format/Style;Lnet/kyori/adventure/text/format/Style;ILjava/lang/Object;)Ldev/slne/surf/api/messages/pagination/PageButton;
-	public fun equals (Ljava/lang/Object;)Z
+	public fun <init> (Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/format/Style;Lnet/kyori/adventure/text/format/Style;)V
 	public final fun getDisabledStyle ()Lnet/kyori/adventure/text/format/Style;
 	public final fun getEnabledStyle ()Lnet/kyori/adventure/text/format/Style;
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+	public final fun getLabel ()Lnet/kyori/adventure/text/Component;
 }
 
 public abstract interface class dev/slne/surf/api/messages/pagination/Pagination {
@@ -739,14 +731,22 @@ public final class dev/slne/surf/api/messages/pagination/PaginationClickEventPro
 	public final fun default ()Ldev/slne/surf/api/messages/pagination/PaginationClickEventProvider;
 }
 
+public final class dev/slne/surf/api/messages/pagination/PaginationFrame {
+	public final fun getIndent ()I
+	public final fun getPage ()I
+	public final fun getPages ()I
+	public final fun getTitle ()Lnet/kyori/adventure/text/Component;
+	public final fun getWidth ()I
+}
+
 public abstract interface class dev/slne/surf/api/messages/pagination/PaginationRenderer {
-	public fun renderEmpty ()Lnet/kyori/adventure/text/Component;
-	public fun renderFooter (IIIILdev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Lkotlin/jvm/functions/Function1;)Lnet/kyori/adventure/text/Component;
-	public fun renderHeader (IILnet/kyori/adventure/text/Component;II)Lnet/kyori/adventure/text/Component;
-	public fun renderNextPageButton (Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;Z)Lnet/kyori/adventure/text/Component;
-	public fun renderPreviousPageButton (Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;Z)Lnet/kyori/adventure/text/Component;
-	public fun renderRow (IIIILjava/lang/Object;ILdev/slne/surf/api/messages/pagination/PaginationRowRenderer;)Ljava/util/Collection;
-	public fun renderUnknownPage (II)Lnet/kyori/adventure/text/Component;
+	public fun renderEmpty (Ldev/slne/surf/api/messages/pagination/PaginationFrame;)Lnet/kyori/adventure/text/Component;
+	public fun renderFooter (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Lkotlin/jvm/functions/Function1;)Lnet/kyori/adventure/text/Component;
+	public fun renderHeader (Ldev/slne/surf/api/messages/pagination/PaginationFrame;)Lnet/kyori/adventure/text/Component;
+	public fun renderNextPageButton (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;Z)Lnet/kyori/adventure/text/Component;
+	public fun renderPreviousPageButton (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;Z)Lnet/kyori/adventure/text/Component;
+	public fun renderRow (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ljava/lang/Object;ILdev/slne/surf/api/messages/pagination/PaginationRowRenderer;)Ljava/util/Collection;
+	public fun renderUnknownPage (Ldev/slne/surf/api/messages/pagination/PaginationFrame;)Lnet/kyori/adventure/text/Component;
 }
 
 public final class dev/slne/surf/api/messages/pagination/PaginationRenderer$DEFAULT : dev/slne/surf/api/messages/pagination/PaginationRenderer {
@@ -829,13 +829,13 @@ public final class dev/slne/surf/api/messages/pagination/SuspendPaginationClickE
 }
 
 public abstract interface class dev/slne/surf/api/messages/pagination/SuspendPaginationRenderer {
-	public fun renderEmpty (Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderFooter (Lkotlinx/coroutines/CoroutineScope;IIIILdev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Lkotlin/jvm/functions/Function3;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderHeader (Lkotlinx/coroutines/CoroutineScope;IILnet/kyori/adventure/text/Component;IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderNextPageButton (Lkotlinx/coroutines/CoroutineScope;Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderPreviousPageButton (Lkotlinx/coroutines/CoroutineScope;Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderRow (Lkotlinx/coroutines/CoroutineScope;IIIILjava/lang/Object;ILdev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderUnknownPage (Lkotlinx/coroutines/CoroutineScope;IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderEmpty (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderFooter (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Ldev/slne/surf/api/messages/pagination/PageButton;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderHeader (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderNextPageButton (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderPreviousPageButton (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ldev/slne/surf/api/messages/pagination/PageButton;Lnet/kyori/adventure/text/event/ClickEvent;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderRow (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Ljava/lang/Object;ILdev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderUnknownPage (Ldev/slne/surf/api/messages/pagination/PaginationFrame;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/slne/surf/api/messages/pagination/SuspendPaginationRenderer$DEFAULT : dev/slne/surf/api/messages/pagination/SuspendPaginationRenderer {
@@ -846,12 +846,12 @@ public final class dev/slne/surf/api/messages/pagination/SuspendPaginationRender
 }
 
 public abstract interface class dev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer {
-	public abstract fun renderRow (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/Object;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun renderRow (Ljava/lang/Object;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer$Simple : dev/slne/surf/api/messages/pagination/SuspendPaginationRowRenderer {
-	public abstract fun render (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun renderRow (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/Object;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun render (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun renderRow (Ljava/lang/Object;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/slne/surf/api/messages/rarity/Rarity : java/lang/Enum, net/kyori/adventure/text/ComponentLike {

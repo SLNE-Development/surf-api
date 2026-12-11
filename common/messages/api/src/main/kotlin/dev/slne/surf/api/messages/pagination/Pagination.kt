@@ -41,7 +41,7 @@ interface Pagination<T> {
         const val DEFAULT_RESULTS_PER_PAGE = 6
 
         val DEFAULT_FIRST_PAGE_BUTTON = PageButton(
-            "[<<]",
+            Component.text("[<<]"),
             Style.style(
                 Colors.SUCCESS,
                 HoverEvent.showText(Component.text("Erste Seite", Colors.INFO)),
@@ -50,7 +50,7 @@ interface Pagination<T> {
         )
 
         val DEFAULT_PREVIOUS_PAGE_BUTTON = PageButton(
-            "[<]",
+            Component.text("[<]"),
             Style.style(
                 Colors.SUCCESS,
                 HoverEvent.showText(Component.text("Vorherige Seite", Colors.INFO)),
@@ -59,7 +59,7 @@ interface Pagination<T> {
         )
 
         val DEFAULT_NEXT_PAGE_BUTTON = PageButton(
-            "[>]",
+            Component.text("[>]"),
             Style.style(
                 Colors.SUCCESS,
                 HoverEvent.showText(Component.text("Nächste Seite", Colors.INFO)),
@@ -68,7 +68,7 @@ interface Pagination<T> {
         )
 
         val DEFAULT_LAST_PAGE_BUTTON = PageButton(
-            "[>>]",
+            Component.text("[>>]"),
             Style.style(
                 Colors.SUCCESS,
                 HoverEvent.showText(Component.text("Letzte Seite", Colors.INFO)),

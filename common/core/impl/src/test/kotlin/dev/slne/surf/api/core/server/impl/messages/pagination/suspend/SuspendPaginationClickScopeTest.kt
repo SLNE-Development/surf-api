@@ -1,7 +1,6 @@
 package dev.slne.surf.api.core.server.impl.messages.pagination.suspend
 
 import dev.slne.surf.api.core.server.impl.messages.pagination.InternalPaginationBridgeImpl
-import dev.slne.surf.api.messages.pagination.SuspendPagination
 import dev.slne.surf.api.messages.pagination.SuspendPaginationBuilder
 import dev.slne.surf.api.messages.pagination.SuspendPaginationClickEventProvider
 import dev.slne.surf.api.messages.pagination.SuspendPaginationRowRenderer
@@ -38,34 +37,23 @@ class SuspendPaginationClickScopeTest {
         return bridge.createPaginationBuilderSuspend<Int>().apply {
             title = Component.text("Test")
             resultsPerPage = 1
-            rowRenderer = object : SuspendPaginationRowRenderer<Int> {
-                override suspend fun CoroutineScope.renderRow(
-                    value: Int,
-                    index: Int,
-                ): Collection<Component> {
-                    return listOf(Component.text("row $value"))
-                }
+            rowRenderer = SuspendPaginationRowRenderer { value, _ ->
+                listOf(Component.text("row $value"))
             }
         }
     }
 
-    private suspend fun SuspendPaginationBuilder<Int>.receiversOfRender(): List<CoroutineScope> {
-        val receivers = CopyOnWriteArrayList<CoroutineScope>()
-        clickEventProvider = object : SuspendPaginationClickEventProvider<Int> {
-            override suspend fun CoroutineScope.getCallback(
-                targetPage: Int,
-                pagination: SuspendPagination<Int>,
-                content: Collection<Int>,
-            ): ClickEvent<*> {
-                receivers.add(this)
+    private suspend fun SuspendPaginationBuilder<Int>.clickScopesOfRender(): List<CoroutineScope> {
+        val clickScopes = CopyOnWriteArrayList<CoroutineScope>()
+        clickEventProvider = SuspendPaginationClickEventProvider { clickScope, targetPage, _, _ ->
+            clickScopes.add(clickScope)
 
-                return ClickEvent.runCommand("/page $targetPage")
-            }
+            ClickEvent.runCommand("/page $targetPage")
         }
 
         build().render(listOf(1, 2, 3), 2)
 
-        return receivers.toList()
+        return clickScopes.toList()
     }
 
     @Test
@@ -74,22 +62,22 @@ class SuspendPaginationClickScopeTest {
     }
 
     @Test
-    fun `click event provider receives the runtime scope when no click scope is set`() = runTest {
-        val receivers = builder().receiversOfRender()
+    fun `click event provider is passed the runtime scope when no click scope is set`() = runTest {
+        val clickScopes = builder().clickScopesOfRender()
 
-        assertTrue(receivers.isNotEmpty(), "the footer has to ask the provider for a callback")
-        for (receiver in receivers) {
-            assertSame(runtimeScope, receiver)
+        assertTrue(clickScopes.isNotEmpty(), "the footer has to ask the provider for a callback")
+        for (clickScope in clickScopes) {
+            assertSame(runtimeScope, clickScope)
         }
     }
 
     @Test
-    fun `click event provider receives the click scope that was set`() = runTest {
-        val receivers = builder().apply { clickScope = pluginScope }.receiversOfRender()
+    fun `click event provider is passed the click scope that was set`() = runTest {
+        val clickScopes = builder().apply { clickScope = pluginScope }.clickScopesOfRender()
 
-        assertTrue(receivers.isNotEmpty(), "the footer has to ask the provider for a callback")
-        for (receiver in receivers) {
-            assertSame(pluginScope, receiver)
+        assertTrue(clickScopes.isNotEmpty(), "the footer has to ask the provider for a callback")
+        for (clickScope in clickScopes) {
+            assertSame(pluginScope, clickScope)
         }
     }
 

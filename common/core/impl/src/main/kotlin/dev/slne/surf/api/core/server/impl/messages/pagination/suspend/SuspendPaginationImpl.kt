@@ -39,74 +39,42 @@ data class SuspendPaginationImpl<T>(
     ): List<Component> {
         return withContext(renderContext) {
             if (content.isEmpty()) {
-                return@withContext renderer.run { listOf(renderEmpty()) }
+                return@withContext listOf(renderer.renderEmpty(frameOf(page, 0)))
             }
 
             val pages = pages(resultsPerPage, content.size)
+            val frame = frameOf(page, pages)
 
             if (page !in 1..pages) {
-                return@withContext renderer.run { listOf(renderUnknownPage(page, pages)) }
+                return@withContext listOf(renderer.renderUnknownPage(frame))
             }
 
             val results = mutableListOf<Deferred<Collection<Component>>>()
             coroutineScope {
-                results.add(
-                    async {
-                        listOf(
-                            renderer.run {
-                                renderHeader(
-                                    width,
-                                    indent,
-                                    title,
-                                    page,
-                                    pages,
-                                )
-                            },
-                        )
-                    },
-                )
+                results.add(async { listOf(renderer.renderHeader(frame)) })
 
                 PaginationImpl.forEachPageEntry(content, resultsPerPage, page) { value, index ->
-                    val renderedComponents = renderer.run {
-                        async {
-                            renderRow(
-                                width,
-                                indent,
-                                page,
-                                pages,
-                                value,
-                                index,
-                                rowRenderer,
-                            )
-                        }
-                    }
-                    results.add(renderedComponents)
+                    results.add(async { renderer.renderRow(frame, value, index, rowRenderer) })
                 }
 
                 results.add(
                     async {
-                        renderer.run {
-                            listOf(
-                                renderFooter(
-                                    width,
-                                    indent,
-                                    page,
-                                    pages,
-                                    firstPageButton,
-                                    previousPageButton,
-                                    nextPageButton,
-                                    lastPageButton,
-                                ) { page ->
-                                    clickEventProvider.run {
-                                        clickScope.getCallback(
-                                            page,
-                                            this@SuspendPaginationImpl,
-                                            content,
-                                        )
-                                    }
-                                },
-                            )
-                        }
+                        listOf(
+                            renderer.renderFooter(
+                                frame,
+                                firstPageButton,
+                                previousPageButton,
+                                nextPageButton,
+                                lastPageButton,
+                            ) { targetPage ->
+                                clickEventProvider.getCallback(
+                                    clickScope,
+                                    targetPage,
+                                    this@SuspendPaginationImpl,
+                                    content,
+                                )
+                            },
+                        )
                     },
                 )
             }
@@ -119,5 +87,15 @@ data class SuspendPaginationImpl<T>(
 
             finalResults
         }
+    }
+
+    private fun frameOf(page: Int, pages: Int): PaginationFrame {
+        return PaginationFrame(
+            width = width,
+            indent = indent,
+            page = page,
+            pages = pages,
+            title = title,
+        )
     }
 }
