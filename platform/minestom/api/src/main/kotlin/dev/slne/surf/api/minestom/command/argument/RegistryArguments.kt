@@ -79,17 +79,17 @@ class EnchantmentArgument(nodeName: String) : Argument<RegistryKey<Enchantment>>
 /**
  * An entry of [registry] given by its namespaced key, returned as a [RegistryKey].
  *
- * @param identifier registry identifier sent to the client and used in the `Unknown <identifier>`
- * failure message
+ * The `Unknown <registry>` failure names [registry] by its key. The client validates the
+ * argument as a vanilla `resource` only for a built-in registry; a registry it does not hold is
+ * declared as a plain resource location, so the client still accepts the command tree.
  */
 class ResourceArgument<T>(
     nodeName: String,
-    identifier: String,
     registry: Registry<T>,
 ) : Argument<RegistryKey<T>>(nodeName) {
-    override val kind = ArgumentKind.Resource(identifier, registry)
+    override val kind = ArgumentKind.Resource(registry)
     override val rawType: ArgumentType<RegistryKey<T>> = RegistryParser(
-        registryName = identifier,
+        registryName = registry.key().asString(),
         keys = { registry.keys().map(RegistryKey<T>::name) },
     ) { key -> registry.getKey(key) }
 

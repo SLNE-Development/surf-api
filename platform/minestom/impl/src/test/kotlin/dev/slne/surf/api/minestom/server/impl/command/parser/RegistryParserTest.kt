@@ -48,7 +48,7 @@ class RegistryParserTest {
 
     @Test
     fun `suggestions are limited to the keys that continue what was typed`(env: Env) {
-        val parser = ResourceArgument("value", "test:registry-parser", registry)
+        val parser = ResourceArgument("value", registry)
             .toDefinition()
             .rawType
         val context = CommandDispatcher<Any>().parse("", Any()).context.build("")

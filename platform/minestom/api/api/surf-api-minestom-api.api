@@ -527,13 +527,11 @@ public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Poti
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Ljava/lang/String;Lnet/minestom/server/registry/Registry;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lnet/minestom/server/registry/Registry;
-	public final fun copy (Ljava/lang/String;Lnet/minestom/server/registry/Registry;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;
+	public fun <init> (Lnet/minestom/server/registry/Registry;)V
+	public final fun component1 ()Lnet/minestom/server/registry/Registry;
+	public final fun copy (Lnet/minestom/server/registry/Registry;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;
+	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;Lnet/minestom/server/registry/Registry;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getIdentifier ()Ljava/lang/String;
 	public final fun getRegistry ()Lnet/minestom/server/registry/Registry;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -822,7 +820,7 @@ public final class dev/slne/surf/api/minestom/command/argument/PotionEffectArgum
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/ResourceArgument : dev/slne/surf/api/minestom/command/argument/Argument {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;)V
+	public fun <init> (Ljava/lang/String;Lnet/minestom/server/registry/Registry;)V
 	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
 	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
 }
@@ -1129,12 +1127,12 @@ public final class dev/slne/surf/api/minestom/command/dsl/ArgumentDslKt {
 	public static synthetic fun potionEffectArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public static synthetic fun potionEffectArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public static synthetic fun potionEffectArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static final fun resourceArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static final fun resourceArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static final fun resourceArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static synthetic fun resourceArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static synthetic fun resourceArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static synthetic fun resourceArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static final fun resourceArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static final fun resourceArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static final fun resourceArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static synthetic fun resourceArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static synthetic fun resourceArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static synthetic fun resourceArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;Lnet/minestom/server/registry/Registry;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun resourceLocationArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public static final fun resourceLocationArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public static final fun resourceLocationArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;

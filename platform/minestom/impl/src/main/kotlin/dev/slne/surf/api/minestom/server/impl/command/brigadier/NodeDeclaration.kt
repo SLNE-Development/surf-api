@@ -4,11 +4,13 @@ import dev.slne.surf.api.minestom.command.argument.ArgumentDefinition
 import dev.slne.surf.api.minestom.command.argument.ArgumentKind
 import dev.slne.surf.api.minestom.command.argument.SuggestionMode
 import dev.slne.surf.api.minestom.server.impl.command.baseKind
+import net.kyori.adventure.key.Key
 import net.minestom.server.command.ArgumentParserType
 import net.minestom.server.command.builder.arguments.Argument
 import net.minestom.server.command.builder.arguments.ArgumentType
 import net.minestom.server.command.builder.arguments.minecraft.SuggestionType
 import net.minestom.server.registry.BuiltinRegistries
+import net.minestom.server.registry.RegistryKey
 
 /**
  * How an argument node is declared to the client: the vanilla [parser], its serialized
@@ -168,7 +170,7 @@ internal class NodeDeclarations {
             ArgumentKind.Enchantment ->
                 ArgumentType.Resource(name, BuiltinRegistries.ENCHANTMENT.name())
 
-            is ArgumentKind.Resource<*> -> ArgumentType.Resource(name, kind.identifier)
+            is ArgumentKind.Resource<*> -> resourceOf(name, kind.registry.key())
             ArgumentKind.Instance -> ArgumentType.Word(name)
 
             // A list is declared as one greedy string that the server splits.
@@ -182,5 +184,40 @@ internal class NodeDeclarations {
             is ArgumentKind.Custom<*, *>,
                 -> error("Kind ${definition.kind} declares its parser directly")
         }
+    }
+
+    /**
+     * Declares an entry of the registry named [registryKey].
+     *
+     * The vanilla `resource` parser makes the client look the registry up, and a client that does
+     * not hold it disconnects when it receives the command tree. Only the built-in registries are
+     * known to every client; entries of any other registry are declared as resource locations.
+     */
+    private fun resourceOf(name: String, registryKey: Key): Argument<*> {
+        if (registryKey in builtInRegistryKeys) {
+            return ArgumentType.Resource(name, registryKey.asString())
+        }
+
+        return ArgumentType.Key(name)
+    }
+
+    private companion object {
+        /**
+         * Keys of [BuiltinRegistries] that exist on the server only. The vanilla client has no
+         * registry for them.
+         */
+        val serverOnlyRegistryKeys: Set<Key> = setOf(
+            BuiltinRegistries.BLOCK_SOUND_TYPE.key(),
+            BuiltinRegistries.FEATURE_FLAG.key(),
+            BuiltinRegistries.CLOCK_TIME_MARKER.key(),
+        )
+
+        /**
+         * Keys of the registries every client holds: the constants of [BuiltinRegistries] without
+         * [serverOnlyRegistryKeys].
+         */
+        val builtInRegistryKeys: HashSet<Key> = BuiltinRegistries::class.java.fields
+            .mapNotNull { field -> (field.get(null) as? RegistryKey<*>)?.key() }
+            .filterNotTo(HashSet()) { key -> key in serverOnlyRegistryKeys }
     }
 }

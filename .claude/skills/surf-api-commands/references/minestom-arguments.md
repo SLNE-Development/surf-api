@@ -111,8 +111,14 @@ have no scoreboard tags, and the other four have no data source or grammar here.
 | `PotionEffectArgument` | `PotionEffect` |
 | `BiomeArgument` | `RegistryKey<Biome>`, looked up in the server's biome registry |
 | `EnchantmentArgument` | `RegistryKey<Enchantment>`, same for enchantments |
-| `ResourceArgument<T>(nodeName, identifier, registry)` | `RegistryKey<T>` — `identifier` is sent to the client and appears in the `Unknown <identifier>` failure |
+| `ResourceArgument<T>(nodeName, registry)` | `RegistryKey<T>` of `registry`; the `Unknown` failure names it by `registry.key()` |
 | `InstanceArgument` | `Instance`, by UUID or by dimension name (a name resolves only while exactly one instance uses it) |
+
+`ResourceArgument` takes the key it declares from the registry. The client receives the vanilla
+`resource` parser only for a built-in Minecraft registry, which every client holds. Entries of any
+other registry, such as a `DynamicRegistry` of your own, are declared as a resource location: a
+`resource` node for a registry the client lacks disconnects every player who receives the command
+tree.
 
 ### `MinecraftArguments.kt`
 

@@ -33,7 +33,7 @@ class NodeDeclarationTest {
             SoundArgument("value"),
             BiomeArgument("value"),
             InstanceArgument("value"),
-            ResourceArgument("value", "test:declaration-sample", registry),
+            ResourceArgument("value", registry),
             PlayerArgument("value"),
             MultiLiteralArgument("value", "one", "two"),
             EnumArgument("value", Mode.entries),

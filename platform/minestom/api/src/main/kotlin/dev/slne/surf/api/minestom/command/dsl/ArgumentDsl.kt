@@ -251,14 +251,11 @@ inline fun CommandAPICommand.enchantmentArgument(
 
 inline fun <T> CommandAPICommand.resourceArgument(
     nodeName: String,
-    identifier: String,
     registry: Registry<T>,
     optional: Boolean = false,
     block: Argument<RegistryKey<T>>.() -> Unit = {},
 ): CommandAPICommand {
-    return withArguments(
-        ResourceArgument(nodeName, identifier, registry).setOptional(optional).apply(block),
-    )
+    return withArguments(ResourceArgument(nodeName, registry).setOptional(optional).apply(block))
 }
 
 inline fun CommandAPICommand.instanceArgument(
@@ -493,12 +490,11 @@ inline fun CommandTree.enchantmentArgument(
 
 inline fun <T> CommandTree.resourceArgument(
     nodeName: String,
-    identifier: String,
     registry: Registry<T>,
     optional: Boolean = false,
     block: Argument<RegistryKey<T>>.() -> Unit = {},
 ): CommandTree {
-    return then(ResourceArgument(nodeName, identifier, registry).setOptional(optional).apply(block))
+    return then(ResourceArgument(nodeName, registry).setOptional(optional).apply(block))
 }
 
 inline fun CommandTree.instanceArgument(
@@ -737,12 +733,11 @@ inline fun <T> Argument<T>.enchantmentArgument(
 
 inline fun <P, T> Argument<P>.resourceArgument(
     nodeName: String,
-    identifier: String,
     registry: Registry<T>,
     optional: Boolean = false,
     block: Argument<RegistryKey<T>>.() -> Unit = {},
 ): Argument<P> {
-    return then(ResourceArgument(nodeName, identifier, registry).setOptional(optional).apply(block))
+    return then(ResourceArgument(nodeName, registry).setOptional(optional).apply(block))
 }
 
 inline fun <T> Argument<T>.instanceArgument(

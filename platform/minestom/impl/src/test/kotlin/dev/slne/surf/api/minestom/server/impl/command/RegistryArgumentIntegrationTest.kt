@@ -139,7 +139,7 @@ class RegistryArgumentIntegrationTest {
     ) {
         val sender = env.process().command().consoleSender
         val registry = DynamicRegistry.fromMap<String>(Key.key("test:samples"))
-        val compiled = ResourceArgument("sample", "test:sample", registry).toDefinition()
+        val compiled = ResourceArgument("sample", registry).toDefinition()
 
         val malformed = assertThrows(CommandSyntaxException::class.java) {
             compiled.read(sender, "Not_Valid!")
@@ -148,16 +148,13 @@ class RegistryArgumentIntegrationTest {
         val missing = assertThrows(CommandSyntaxException::class.java) {
             compiled.read(sender, "test:missing")
         }
-        assertEquals("Unknown test:sample 'test:missing'", missing.rawMessage.string)
+        assertEquals("Unknown test:samples 'test:missing'", missing.rawMessage.string)
 
         val key = registry.register("test:late_entry", "late-value")
         assertEquals(key, compiled.read(sender, "test:late_entry"))
 
-        assertEquals(ArgumentParserType.RESOURCE, compiled.declaration().parser)
-        assertEquals(
-            ArgumentType.Resource("expected", "test:sample").nodeProperties()!!.toList(),
-            compiled.declaration().properties!!.toList(),
-        )
+        assertEquals(ArgumentParserType.RESOURCE_LOCATION, compiled.declaration().parser)
+        assertNull(compiled.declaration().properties)
     }
 
     @Test
@@ -233,7 +230,7 @@ class RegistryArgumentIntegrationTest {
                 java.util.Map.entry(Key.key("test:beta"), "beta"),
             )
             CommandAPICommand("resource-cmd")
-                .withArguments(ResourceArgument("value", "test:sample-2", registry))
+                .withArguments(ResourceArgument("value", registry))
                 .anyExecutor { _, _ -> }
                 .register()
 
@@ -424,6 +421,48 @@ class RegistryArgumentIntegrationTest {
     }
 
     @Test
+    fun `a command tree declares a vanilla resource only for registries the client holds`(
+        env: Env,
+    ) {
+        val customRegistry = DynamicRegistry.fromMap<String>(Key.key("test:tree-samples"))
+        val serverOnlyRegistry = DynamicRegistry.fromMap<String>(
+            BuiltinRegistries.CLOCK_TIME_MARKER.key(),
+        )
+        val biomeRegistry = env.process().registries().biome()
+        withPlayerPlatform(env) { _, player ->
+            CommandAPICommand("custom-registry-cmd")
+                .withArguments(ResourceArgument("customValue", customRegistry))
+                .anyExecutor { _, _ -> }
+                .register()
+            CommandAPICommand("server-only-registry-cmd")
+                .withArguments(ResourceArgument("serverOnlyValue", serverOnlyRegistry))
+                .anyExecutor { _, _ -> }
+                .register()
+            CommandAPICommand("biome-registry-cmd")
+                .withArguments(ResourceArgument("biomeValue", biomeRegistry))
+                .anyExecutor { _, _ -> }
+                .register()
+
+            val nodes = declaredCommands(env, player).nodes
+            val custom = nodes.single { node -> node.name == "customValue" }
+            val serverOnly = nodes.single { node -> node.name == "serverOnlyValue" }
+            val biome = nodes.single { node -> node.name == "biomeValue" }
+
+            assertEquals(ArgumentParserType.RESOURCE_LOCATION, custom.parser)
+            assertNull(custom.properties)
+            assertEquals(ArgumentParserType.RESOURCE_LOCATION, serverOnly.parser)
+            assertNull(serverOnly.properties)
+            assertEquals(ArgumentParserType.RESOURCE, biome.parser)
+            assertEquals(
+                ArgumentType.Resource("expected", BuiltinRegistries.BIOME.name())
+                    .nodeProperties()!!
+                    .toList(),
+                biome.properties!!.toList(),
+            )
+        }
+    }
+
+    @Test
     fun `all six registry argument DSL builders register across command tree and child argument receivers`() {
         val customRegistry = DynamicRegistry.fromMap<String>(Key.key("test:dsl-samples"))
         val command = CommandAPICommand("registry-dsl-command")
@@ -431,7 +470,7 @@ class RegistryArgumentIntegrationTest {
             .potionEffectArgument("potion")
             .biomeArgument("biome")
             .enchantmentArgument("enchantment")
-            .resourceArgument("resource", "test:dsl-sample", customRegistry)
+            .resourceArgument("resource", customRegistry)
             .instanceArgument("instance")
             .anyExecutor { _, _ -> }
             .toDefinition()
@@ -441,11 +480,7 @@ class RegistryArgumentIntegrationTest {
             .potionEffectArgument("potion") { anyExecutor { _, _ -> } }
             .biomeArgument("biome") { anyExecutor { _, _ -> } }
             .enchantmentArgument("enchantment") { anyExecutor { _, _ -> } }
-            .resourceArgument(
-                "resource",
-                "test:dsl-sample",
-                customRegistry,
-            ) { anyExecutor { _, _ -> } }
+            .resourceArgument("resource", customRegistry) { anyExecutor { _, _ -> } }
             .instanceArgument("instance") { anyExecutor { _, _ -> } }
             .toDefinition()
 
@@ -456,11 +491,7 @@ class RegistryArgumentIntegrationTest {
                     .potionEffectArgument("potion") { anyExecutor { _, _ -> } }
                     .biomeArgument("biome") { anyExecutor { _, _ -> } }
                     .enchantmentArgument("enchantment") { anyExecutor { _, _ -> } }
-                    .resourceArgument(
-                        "resource",
-                        "test:dsl-sample",
-                        customRegistry,
-                    ) { anyExecutor { _, _ -> } }
+                    .resourceArgument("resource", customRegistry) { anyExecutor { _, _ -> } }
                     .instanceArgument("instance") { anyExecutor { _, _ -> } },
             )
             .toDefinition()

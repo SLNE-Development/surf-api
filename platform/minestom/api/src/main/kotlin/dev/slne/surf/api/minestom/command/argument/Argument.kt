@@ -127,10 +127,7 @@ sealed interface ArgumentKind<T> {
 
     data object Enchantment : ArgumentKind<MinestomRegistryKey<MinestomEnchantment>>
 
-    data class Resource<T>(
-        val identifier: String,
-        val registry: MinestomRegistry<T>,
-    ) : ArgumentKind<MinestomRegistryKey<T>>
+    data class Resource<T>(val registry: MinestomRegistry<T>) : ArgumentKind<MinestomRegistryKey<T>>
 
     data object Instance : ArgumentKind<MinestomInstance>
 
