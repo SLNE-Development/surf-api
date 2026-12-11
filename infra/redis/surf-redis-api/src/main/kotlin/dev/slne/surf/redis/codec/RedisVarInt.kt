@@ -9,7 +9,7 @@ import io.netty.handler.codec.DecoderException
  * Each byte carries seven data bits, least significant group first, and sets its high bit when
  * another byte follows. Negative values always take five bytes.
  */
-object RedisVarInt {
+internal object RedisVarInt {
     const val MAX_VARINT_SIZE: Int = 5
 
     private const val DATA_BITS_MASK = 127

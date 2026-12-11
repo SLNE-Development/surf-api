@@ -654,6 +654,22 @@ destructuring operators from `dev.slne.surf.redis.util`. The surf-nats README ma
 its replacement under "Migrating from surf-redis and surf-rabbitmq". Sync structures and caches are
 unchanged.
 
+**The Redis codec helper objects are internal.** `RedisVarInt`, `RedisVarLong` and
+`RedisUtf8String` left the API; the `ByteBuf` extensions are the replacement. The wire format is
+unchanged.
+
+| Removed | Replacement |
+|---------|-------------|
+| `RedisVarInt.read(buffer)` and `RedisVarInt.write(buffer, value)` | `buffer.readVarInt()` and `buffer.writeVarInt(value)` |
+| `RedisVarLong.read(buffer)` and `RedisVarLong.write(buffer, value)` | `buffer.readVarLong()` and `buffer.writeVarLong(value)` |
+| `RedisUtf8String.read(buffer, maxLength)` and `RedisUtf8String.write(buffer, value, maxLength)` | `buffer.readString(maxLength)` and `buffer.writeString(value, maxLength)` |
+| `RedisUtf8String.MAX_STRING_LENGTH` | The default `maxLength` of the two string extensions, `32_767`. |
+| `RedisVarInt.MAX_VARINT_SIZE`, `getByteSize`, `hasContinuationBit` and `writeSlow`, and `RedisVarLong.MAX_VARLONG_SIZE`, `getByteSize` and `hasContinuationBit` | Nothing. They only served the objects' own encoding. |
+
+`RedisCodec`, `RedisCodecException`, `checkEncoding`, `checkDecoding` and every `ByteBuf` extension
+stay public. The ABI dump of `surf-api-redis-api` loses the three classes with their `INSTANCE`
+fields, constants and members.
+
 **The static factories need surf-api's root context.** `RedisApi.create(...)` and
 `NatsClient.create(...)` no longer find their implementations through `ServiceLoader`; they read
 beans of surf-api's root context. A call before that context exists, such as in a Paper plugin's
@@ -1893,9 +1909,9 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
 - **`@JvmStatic` bridges removed:** `ConfigHandles.open`, `ConfigFormat.ofPath`,
   `EnvironmentVariables.from` (both overloads), `ConfigMigrations.builder` and `none`,
   `SurfComponentBuilder.builder`, `ReflectionProxies.get`, `SurfCommandUtil.createException`,
-  `failWithMessage` and `failWithBuilder`, `RedisUtf8String.read` and `write`, and the
-  Minestom implementation's `CommandAPIHook.reportUnknown`. Call them through the companion or the
-  `object`, as Kotlin always did.
+  `failWithMessage` and `failWithBuilder`, and the Minestom implementation's
+  `CommandAPIHook.reportUnknown`. Call them through the companion or the `object`, as Kotlin always
+  did.
 - **`@JvmOverloads` removed:** `ConfigHandles.open`, `RandomSelector.fromFlow`, `fromIterable` and
   both `fromWeightedIterable` factories, and the constructors of `SurfMessageBundle`, `PapiExpansion`
   and `RedisCodecException`. Default arguments still work from Kotlin.
@@ -1904,8 +1920,8 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
   `.json` file opened without a format was read as YAML before.
 - **Generated NATS enums:** the `forNumber` function of an enum that the surf-nats Gradle plugin
   generates is no longer `@JvmStatic`. Kotlin calls `Enum.forNumber(n)` as before.
-- **Java API sources became Kotlin.** `RedisVarInt` and `RedisVarLong` are `object`s, and
-  `UUIDCodec.INSTANCE` lives in the companion of `UUIDCodec`; Kotlin calls compile unchanged.
+- **Java API sources became Kotlin.** `UUIDCodec.INSTANCE` lives in the companion of `UUIDCodec`;
+  Kotlin calls compile unchanged.
 - **The NMS packet listeners are Kotlin interfaces.** `NmsPacketListener`,
   `NmsClientboundPacketListener` and `NmsServerboundPacketListener` keep their package, type
   parameter and handler methods, but a lambda no longer converts to them:

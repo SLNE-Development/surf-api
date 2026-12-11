@@ -4,7 +4,7 @@ import io.netty.buffer.ByteBuf
 import io.netty.buffer.ByteBufUtil
 import java.nio.charset.StandardCharsets
 
-object RedisUtf8String {
+internal object RedisUtf8String {
     const val MAX_STRING_LENGTH: Int = 32_767
 
     fun read(input: ByteBuf, maxLength: Int = MAX_STRING_LENGTH): String {

@@ -197,34 +197,6 @@ public final class dev/slne/surf/redis/codec/RedisCodecException : java/lang/Run
 public final class dev/slne/surf/redis/codec/RedisCodecException$Companion {
 }
 
-public final class dev/slne/surf/redis/codec/RedisUtf8String {
-	public static final field INSTANCE Ldev/slne/surf/redis/codec/RedisUtf8String;
-	public static final field MAX_STRING_LENGTH I
-	public final fun read (Lio/netty/buffer/ByteBuf;I)Ljava/lang/String;
-	public static synthetic fun read$default (Ldev/slne/surf/redis/codec/RedisUtf8String;Lio/netty/buffer/ByteBuf;IILjava/lang/Object;)Ljava/lang/String;
-	public final fun write (Lio/netty/buffer/ByteBuf;Ljava/lang/CharSequence;I)V
-	public static synthetic fun write$default (Ldev/slne/surf/redis/codec/RedisUtf8String;Lio/netty/buffer/ByteBuf;Ljava/lang/CharSequence;IILjava/lang/Object;)V
-}
-
-public final class dev/slne/surf/redis/codec/RedisVarInt {
-	public static final field INSTANCE Ldev/slne/surf/redis/codec/RedisVarInt;
-	public static final field MAX_VARINT_SIZE I
-	public final fun getByteSize (I)I
-	public final fun hasContinuationBit (B)Z
-	public final fun read (Lio/netty/buffer/ByteBuf;)I
-	public final fun write (Lio/netty/buffer/ByteBuf;I)Lio/netty/buffer/ByteBuf;
-	public final fun writeSlow (Lio/netty/buffer/ByteBuf;I)Lio/netty/buffer/ByteBuf;
-}
-
-public final class dev/slne/surf/redis/codec/RedisVarLong {
-	public static final field INSTANCE Ldev/slne/surf/redis/codec/RedisVarLong;
-	public static final field MAX_VARLONG_SIZE I
-	public final fun getByteSize (J)I
-	public final fun hasContinuationBit (B)Z
-	public final fun read (Lio/netty/buffer/ByteBuf;)J
-	public final fun write (Lio/netty/buffer/ByteBuf;J)Lio/netty/buffer/ByteBuf;
-}
-
 public class dev/slne/surf/redis/codec/UUIDCodec : org/redisson/client/codec/StringCodec {
 	public static final field Companion Ldev/slne/surf/redis/codec/UUIDCodec$Companion;
 	public fun <init> ()V

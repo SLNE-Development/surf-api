@@ -8,7 +8,7 @@ import io.netty.handler.codec.DecoderException
  *
  * Uses the same byte layout as [RedisVarInt]. Negative values always take ten bytes.
  */
-object RedisVarLong {
+internal object RedisVarLong {
     const val MAX_VARLONG_SIZE: Int = 10
 
     private const val DATA_BITS_MASK = 127
