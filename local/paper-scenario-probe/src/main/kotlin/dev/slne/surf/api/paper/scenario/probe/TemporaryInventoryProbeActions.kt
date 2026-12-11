@@ -68,7 +68,8 @@ class TemporaryInventoryBeginner(
 
     /**
      * Begins a session owned by [owner] for [player] and returns the reply for it:
-     * `started <session id>`, `already-active <key>`, `unstorable <slot>` or `unavailable`.
+     * `started <session id>`, `already-active <key>`, `unstorable <slot>`,
+     * `loose-items-do-not-fit` or `unavailable <reason>`.
      *
      * @param afterFill runs at the end of the fill, on the player's thread
      */
@@ -101,7 +102,8 @@ class TemporaryInventoryBeginner(
             }
 
             is TemporaryInventoryBeginResult.Unstorable -> "unstorable ${result.slot}"
-            TemporaryInventoryBeginResult.Unavailable -> "unavailable"
+            TemporaryInventoryBeginResult.LooseItemsDoNotFit -> "loose-items-do-not-fit"
+            is TemporaryInventoryBeginResult.Unavailable -> "unavailable ${result.reason}"
         }
     }
 

@@ -76,7 +76,7 @@ class TemporaryInventorySessionScenarioTest {
         bot.awaitOpenContainer()
         bot.click(MENU_BUTTON)
 
-        assertEquals("unavailable", sessions.awaitMenuBegin("Packrat", beforeClick))
+        assertEquals("loose-items-do-not-fit", sessions.awaitMenuBegin("Packrat", beforeClick))
 
         val refused = probe.inventory("Packrat")
         assertEquals(full.slots, refused.slots)
@@ -230,7 +230,10 @@ class TemporaryInventorySessionScenarioTest {
         probe.awaitEvent(ProbeProtocol.DEATH, "Ghost", beforeDeath)
         bot.awaitDeath()
 
-        assertEquals("unavailable", sessions.begin("Ghost", "probe:dead", "0:STICK:1"))
+        assertEquals(
+            "unavailable PLAYER_UNAVAILABLE",
+            sessions.begin("Ghost", "probe:dead", "0:STICK:1"),
+        )
         assertEquals(NO_SESSION, sessions.session("Ghost"))
 
         bot.respawn()
@@ -244,7 +247,10 @@ class TemporaryInventorySessionScenarioTest {
         bot.disconnect()
         probe.awaitEvent(ProbeProtocol.QUIT, "Leaver", beforeQuit)
 
-        assertEquals("unavailable", sessions.begin("Leaver", "probe:gone", "0:STICK:1"))
+        assertEquals(
+            "unavailable PLAYER_UNAVAILABLE",
+            sessions.begin("Leaver", "probe:gone", "0:STICK:1"),
+        )
     }
 
     @Test

@@ -1602,6 +1602,13 @@ public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventor
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$LooseItemsDoNotFit : dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult {
+	public static final field INSTANCE Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$LooseItemsDoNotFit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Started : dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult {
 	public fun <init> (Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventorySession;)V
 	public final fun getSession ()Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventorySession;
@@ -1609,10 +1616,19 @@ public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventor
 }
 
 public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable : dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult {
-	public static final field INSTANCE Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
+	public fun <init> (Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;)V
+	public final fun getReason ()Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason : java/lang/Enum {
+	public static final field OWNER_DISABLED Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
+	public static final field PLAYER_UNAVAILABLE Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
+	public static final field UNREADABLE_PLAYER_DATA Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
+	public static final field VIEW_STAYS_OPEN Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
+	public static fun values ()[Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unavailable$Reason;
 }
 
 public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult$Unstorable : dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryBeginResult {

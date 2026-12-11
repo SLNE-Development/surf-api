@@ -131,7 +131,7 @@ class TemporaryInventoryOwnerDisableScenarioTest {
             SESSION_KEY,
             "0:$TEMPORARY_ITEM",
         )
-        assertEquals("unavailable", lateBegin)
+        assertEquals("unavailable OWNER_DISABLED", lateBegin)
     }
 
     /**

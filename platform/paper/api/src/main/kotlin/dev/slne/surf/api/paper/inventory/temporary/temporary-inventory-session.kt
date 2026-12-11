@@ -18,8 +18,9 @@ import org.bukkit.plugin.Plugin
  *    grid or an anvil, into the inventory and closes the open view, so those items belong to the
  *    original inventory. Then it moves the inputs of the player's own crafting grid, which a view
  *    opened from the player's own inventory screen hides. If the items of the open view do not
- *    fit, nothing changes and the result is [TemporaryInventoryBeginResult.Unavailable]; if only
- *    those of the hidden grid do not fit, the result is the same, but the view is already closed.
+ *    fit, nothing changes and the result is [TemporaryInventoryBeginResult.LooseItemsDoNotFit]; if
+ *    only those of the hidden grid do not fit, the result is the same, but the view is already
+ *    closed.
  * 2. It stores every slot of the inventory, armor, offhand, body armor and saddle included, and
  *    the selected hotbar slot in the player's persistent data container. If one item cannot be
  *    stored, nothing else changes and the result is [TemporaryInventoryBeginResult.Unstorable].
@@ -32,7 +33,9 @@ import org.bukkit.plugin.Plugin
  * cancelled after the begin ran, the session ends again with [TemporaryInventoryEndCause.ENDED]
  * in the player's next tick, and the end event fires.
  *
- * A plugin that is disabled, or whose disable has begun, cannot begin a session.
+ * When no session can begin, the result is [TemporaryInventoryBeginResult.Unavailable] with the
+ * reason: the player is dead or gone, the plugin is disabled or its disable has begun, the
+ * player's data holds an entry this server cannot read, or a view stays open.
  *
  * The plugin keeps everything outside the inventory to itself: ender chest, experience, health,
  * effects, game mode and flight. While the session runs, it also keeps the temporary items where
@@ -48,7 +51,8 @@ import org.bukkit.plugin.Plugin
  *     is TemporaryInventoryBeginResult.Started -> sessions[player.uniqueId] = result.session
  *     is TemporaryInventoryBeginResult.AlreadyActive -> player.sendMessage(busyMessage)
  *     is TemporaryInventoryBeginResult.Unstorable -> player.sendMessage(unstorableMessage)
- *     TemporaryInventoryBeginResult.Unavailable -> Unit
+ *     TemporaryInventoryBeginResult.LooseItemsDoNotFit -> player.sendMessage(fullMessage)
+ *     is TemporaryInventoryBeginResult.Unavailable -> Unit
  * }
  * ```
  *

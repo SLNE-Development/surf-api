@@ -4,6 +4,7 @@ import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.inventory.insertion.planInsertion
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryBeginResult
+import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryBeginResult.Unavailable
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryEndCause
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryEndEvent
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventorySessions
@@ -69,7 +70,7 @@ class TemporaryInventoryService(
             dispatchers.entity(player).dispatch(ticket) {
                 when {
                     ticket.isCancelled -> {
-                        continuation.resume(TemporaryInventoryBeginResult.Unavailable)
+                        continuation.resume(Unavailable(Unavailable.Reason.PLAYER_UNAVAILABLE))
                     }
 
                     continuation.isActive -> {
@@ -192,25 +193,28 @@ class TemporaryInventoryService(
         }
     }
 
-    private fun beginNow(
+    internal fun beginNow(
         player: Player,
         plugin: Plugin,
         key: Key,
         fill: (inventory: PlayerInventory, state: PersistentDataContainer) -> Unit,
     ): TemporaryInventoryBeginResult {
-        if (player.isDead || !player.isConnected || !player.isValid || !plugin.isAdmitted()) {
-            return TemporaryInventoryBeginResult.Unavailable
+        if (player.isDead || !player.isConnected || !player.isValid) {
+            return Unavailable(Unavailable.Reason.PLAYER_UNAVAILABLE)
         }
 
+        if (!plugin.isAdmitted()) return Unavailable(Unavailable.Reason.OWNER_DISABLED)
+
         val entry = TemporaryInventoryStorage.read(player)
-            ?: return TemporaryInventoryBeginResult.Unavailable
+            ?: return Unavailable(Unavailable.Reason.UNREADABLE_PLAYER_DATA)
         val existing = entry.sessions.firstOrNull()
 
         if (existing != null) {
             return TemporaryInventoryBeginResult.AlreadyActive(Key.key(existing.key))
         }
 
-        if (!player.storeLooseItemsAndCloseView()) return TemporaryInventoryBeginResult.Unavailable
+        val refusal = player.storeLooseItemsAndCloseView()
+        if (refusal != null) return refusal
 
         val inventory = player.inventory
         val original = OriginalInventory.capture(inventory)
@@ -259,7 +263,7 @@ class TemporaryInventoryService(
             activeSessions.remove(player.uniqueId, active)
             rollBack(player, original, entry)
 
-            return TemporaryInventoryBeginResult.Unavailable
+            return Unavailable(Unavailable.Reason.OWNER_DISABLED)
         }
 
         return TemporaryInventoryBeginResult.Started(active)
@@ -272,17 +276,21 @@ class TemporaryInventoryService(
      * crafting grid, which a view opened from the player's own inventory screen hides until it
      * closes.
      *
-     * @return `false` if the loose items do not fit: those of the open view without changing
-     * anything, those of a hidden grid with the view closed and its loose items stored; also
-     * `false` if the player's own inventory screen is not the open view after the close
+     * @return `null` once everything is stored, otherwise the refusal:
+     * [TemporaryInventoryBeginResult.LooseItemsDoNotFit] if the loose items do not fit, those of
+     * the open view without changing anything, those of a hidden grid with the view closed and its
+     * loose items stored; [Unavailable.Reason.VIEW_STAYS_OPEN] if the player's own inventory
+     * screen is not the open view after the close
      */
-    private fun Player.storeLooseItemsAndCloseView(): Boolean {
-        if (!storeLooseItems()) return false
+    private fun Player.storeLooseItemsAndCloseView(): TemporaryInventoryBeginResult? {
+        if (!storeLooseItems()) return TemporaryInventoryBeginResult.LooseItemsDoNotFit
 
         closeInventory(InventoryCloseEvent.Reason.PLUGIN)
-        if (!isViewingOwnInventory()) return false
+        if (!isViewingOwnInventory()) return Unavailable(Unavailable.Reason.VIEW_STAYS_OPEN)
 
-        return storeLooseItems()
+        if (!storeLooseItems()) return TemporaryInventoryBeginResult.LooseItemsDoNotFit
+
+        return null
     }
 
     /**

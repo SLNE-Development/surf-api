@@ -16,7 +16,7 @@ class TemporaryInventoryProbe(private val server: PaperServer, private val probe
     /**
      * Begins a session whose fill puts [items] into the emptied inventory and selects the first
      * hotbar slot, and returns the probe's reply: `started <session id>`, `already-active <key>`,
-     * `unstorable <slot>` or `unavailable`.
+     * `unstorable <slot>`, `loose-items-do-not-fit` or `unavailable <reason>`.
      */
     fun begin(player: String, key: String, items: String = NONE): String {
         return probe.request("temp-begin", player, key, items)

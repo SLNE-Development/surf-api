@@ -371,14 +371,17 @@ sessions.remove(player.uniqueId)?.end()
   after the begin ran, the session ends again in the player's next tick with the cause `ENDED`.
 - The `TemporaryInventoryBeginResult` is `Started(session)`, `AlreadyActive(key)` when the player
   already has a session (one per player), `Unstorable(slot, cause)` when an item of the original
-  inventory cannot be serialized, or `Unavailable`. `Unavailable` means the player is dead,
-  offline or no longer in the world, the cursor item, the workstation inputs or the inputs of the
-  own crafting grid do not fit into the inventory, the owning plugin is disabled or being
-  disabled, or the player's data holds an entry this server cannot read; the player cannot begin
-  any session until that entry is dealt with. Every result except `Started` leaves the inventory
-  as it was, with one exception: when only the inputs of an own grid hidden behind the open view
-  do not fit, `Unavailable` comes with the view closed and its cursor item and inputs in the
-  inventory.
+  inventory cannot be serialized, `LooseItemsDoNotFit` when the cursor item, the workstation
+  inputs or the inputs of the own crafting grid do not fit into the inventory, or
+  `Unavailable(reason)`. The `Unavailable.Reason` is `PLAYER_UNAVAILABLE` (dead, offline or no
+  longer in the world), `OWNER_DISABLED` (the owning plugin is disabled or being disabled),
+  `UNREADABLE_PLAYER_DATA` (the player's data holds an entry this server cannot read; the player
+  cannot begin any session until that entry is dealt with) or `VIEW_STAYS_OPEN` (another view
+  replaced the closed one). Entries of the enum may be added, so a `when` over it needs an `else`.
+  Every result except `Started` leaves the inventory as it was, with three exceptions that come
+  with the open view closed and its cursor item and inputs in the inventory: only the inputs of
+  an own grid hidden behind the open view do not fit (`LooseItemsDoNotFit`), `VIEW_STAYS_OPEN`,
+  and `OWNER_DISABLED` reached while `fill` runs (the original inventory is restored).
 - `TemporaryInventorySession` has `id`, `key`, `playerUuid` and `isActive`. `end()` runs on the
   player's thread and throws `IllegalStateException` anywhere else while the session is active;
   `endAsync()` switches there. Both return `false` at once, on any thread, when the session had
