@@ -712,6 +712,17 @@ supported. For at-most-once handling, put `@NatsTransactional` on the `@NatsServ
 `natsPersistentContext()`, and the caller pins that id with `withNatsIdempotencyKey`.
 `NatsRedeliveryException`, `NatsPersistentContext` and `NatsPersistentLimits` stay public.
 
+**`NatsHandlerLimits.setDefaults` was removed from the public API.** `NatsHandlerLimits` is
+`@InternalNatsApi` now, because the defaults are JVM-wide and surf-microservice-database already
+sets them to the size of its connection pool. An application that called `setDefaults` sets the
+limits in `nats/config.yml` instead:
+
+- `max-concurrent-handlers` and `max-concurrent-long-handlers` for every service, which the
+  environment variables `SURF_NATS_MAX_CONCURRENT_HANDLERS` and
+  `SURF_NATS_MAX_CONCURRENT_LONG_HANDLERS` override.
+- `max-concurrent-handlers-by-service` and `max-concurrent-long-handlers-by-service` for single
+  services, keyed by the proto full name of the service.
+
 **Offloaded RPC payloads have a size limit.** A request or result that exceeds the NATS
 `max_payload` travels through a JetStream object store bucket. surf-nats now rejects an object
 above 32 MiB (33554432 bytes) without loading it, so a caller with write access to the bucket can
@@ -1025,9 +1036,9 @@ surf-api registers three beans that 3.x did not have:
   `@PublishedSurfApi` declarations and references between the project's own classes pass;
   `@OptIn` does not exempt a reference. Replace the internal calls with public API. A surf library
   built against that internal API allows the marker in the platform block:
-  `allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")`. The check does not cover
-  `@InternalNatsApi`, a multiplatform marker that carries no `@InternalAPIMarker`; its `@OptIn`
-  requirement still applies.
+  `allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")`. The check covers
+  `@InternalNatsApi` too, because the JVM target applies `@InternalAPIMarker` to it; a library that
+  opts into it allows `dev.slne.surf.nats.InternalNatsApi` the same way.
 - **`withApiValidation()` no longer excludes `@InternalSurfApi` from the ABI dump.** Pass the
   markers to exclude: `withApiValidation("com.example.InternalExampleApi")`. Without arguments the
   dump keeps every public declaration.

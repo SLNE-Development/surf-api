@@ -4,15 +4,15 @@ import dev.slne.surf.nats.config.HandlerLimits
 import dev.slne.surf.nats.rpc.RpcDefaults
 
 /**
- * Holds the default handler limits of service registrations, set by the application that embeds
- * surf-nats.
+ * Holds the JVM-wide default handler limits of service registrations.
  *
  * Each service registration runs at most a limited number of handlers at the same time. Requests
  * that find every slot busy wait and are admitted earliest deadline first. Long-running calls may
  * hold only part of the slots, so they cannot block short calls. Without a call to [setDefaults], a
  * registration admits 20 handlers, 10 of them long-running.
  *
- * The NATS `config.yml` takes precedence over these defaults, in this order:
+ * Only surf-microservice-database sets these defaults, sized to its connection pool. Applications
+ * set limits in the NATS `config.yml`, which takes precedence over the defaults, in this order:
  *
  * 1. `max-concurrent-handlers-by-service` and `max-concurrent-long-handlers-by-service`, keyed by
  *    the proto full name of the service.
@@ -25,13 +25,8 @@ import dev.slne.surf.nats.rpc.RpcDefaults
  *
  * A service registration reads its limits once, when it is registered, so set the defaults before
  * any service is registered. Thread-safe.
- *
- * To size the limits to a database pool of 10 connections, call:
- *
- * ```kotlin
- * NatsHandlerLimits.setDefaults(maxConcurrentHandlers = 10, maxConcurrentLongHandlers = 5)
- * ```
  */
+@InternalNatsApi
 object NatsHandlerLimits {
 
     @Volatile

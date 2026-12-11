@@ -196,9 +196,10 @@ A long limit above the configured total of the same scope fails when surf-nats l
 limit above a default total is lowered to it. The default of 20 is twice the default connection pool of
 surf-database-r2dbc. Raise it for services whose handlers mostly wait on other calls.
 
-An application that embeds surf-nats can replace the defaults of 20 and 10 with
-`NatsHandlerLimits.setDefaults(maxConcurrentHandlers, maxConcurrentLongHandlers)` before it registers services. It
-clamps the long limit to `1..maxConcurrentHandlers`. `config.yml` and the environment take precedence.
+An application replaces the defaults of 20 and 10 only through `max-concurrent-handlers` and
+`max-concurrent-long-handlers` in `config.yml`, or through the environment variables below.
+`NatsHandlerLimits` is internal API; surf-microservice-database uses it to size the defaults to
+its connection pool.
 
 Environment variables override the file:
 

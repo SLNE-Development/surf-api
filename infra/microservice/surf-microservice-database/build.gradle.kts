@@ -20,7 +20,10 @@ kotlin {
 }
 
 surfCoreApi {
-    allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")
+    allowInternalApi(
+        "dev.slne.surf.api.shared.api.util.InternalSurfApi",
+        "dev.slne.surf.nats.InternalNatsApi",
+    )
 }
 
 dependencies {

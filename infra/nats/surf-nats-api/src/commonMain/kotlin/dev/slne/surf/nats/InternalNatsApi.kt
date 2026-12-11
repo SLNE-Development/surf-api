@@ -1,7 +1,8 @@
 package dev.slne.surf.nats
 
 /**
- * Marks declarations that are public only for the surf-nats modules themselves.
+ * Marks declarations that are public only for surf-api's own modules, such as the surf-nats modules
+ * and surf-microservice-database.
  *
  * Such declarations have no compatibility guarantees, are excluded from ABI validation and can
  * change or disappear in any release. Application code must not opt in.
