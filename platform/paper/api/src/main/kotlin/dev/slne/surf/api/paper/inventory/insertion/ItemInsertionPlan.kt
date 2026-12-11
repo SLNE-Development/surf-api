@@ -17,7 +17,8 @@ private const val OFF_THREAD_REASON = "Item insertion off the thread that owns t
  *
  * The plan describes the inventory at the moment it was made and never updates. [commit] works on
  * the current contents and follows an [ItemInsertionPolicy], so it stays safe when the inventory
- * changed in between.
+ * changed in between. The plan copies the items it is given, so changing them afterwards does not
+ * change what [commit] inserts.
  *
  * Planning runs Bukkit's own `Inventory.addItem` on a copy of the slots in scope, so on an
  * unchanged inventory [commit] matches the plan. A plan that fits inserts every item. A plan that
@@ -36,7 +37,7 @@ private const val OFF_THREAD_REASON = "Item insertion off the thread that owns t
  * ```kotlin
  * scope.launch {
  *     val plan = player.planInsertionAsync(reward, 64)
- *     if (!plan.fits) return@launch
+ *     if (!plan.canFit) return@launch
  *
  *     plan.commitAsync(ItemInsertionPolicy.DROP)
  * }
@@ -65,7 +66,7 @@ class ItemInsertionPlan internal constructor(
     /**
      * Whether all items fit together.
      */
-    val fits: Boolean
+    val canFit: Boolean
         get() = leftover == 0
 
     /**
@@ -74,7 +75,7 @@ class ItemInsertionPlan internal constructor(
      * @throws IllegalArgumentException if the plan holds no item similar to [item]
      */
     fun leftoverOf(item: ItemStack): Int {
-        return entries.similarTo(item, Entry::item).leftover
+        return entries.similarTo(item, Entry::plannedItem).leftover
     }
 
     /**
@@ -86,7 +87,7 @@ class ItemInsertionPlan internal constructor(
     fun commit(policy: ItemInsertionPolicy = ItemInsertionPolicy.REJECT): ItemInsertionResult {
         inventory.ensureOwningThread(OFF_THREAD_REASON)
 
-        val requests = entries.map { ItemAmount.of(it.item, it.amount) }
+        val requests = entries.map { ItemAmount.of(it.plannedItem, it.amount) }
         val dropTarget = if (policy == ItemInsertionPolicy.DROP) inventory.dropTarget() else null
 
         if (policy == ItemInsertionPolicy.REJECT && !inventory.fitsNow(requests)) {
@@ -118,7 +119,7 @@ class ItemInsertionPlan internal constructor(
     }
 
     private fun Inventory.fitsNow(requests: List<ItemAmount>): Boolean {
-        return planItemInsertion(requests, includeOffhand = includeOffhand).fits
+        return planItemInsertion(requests, includeOffhand = includeOffhand).canFit
     }
 
     override fun toString(): String {
@@ -128,20 +129,34 @@ class ItemInsertionPlan internal constructor(
     /**
      * The planned insertion of all items similar to [item].
      *
-     * @property item a single item that stands for the entry; its amount carries no meaning
+     * The entry holds a copy of its item that nothing outside the plan can change, so [commit]
+     * inserts the item as it was when the plan was made.
+     *
      * @property amount the number of these items to insert
      * @property leftover the number of these items that would not fit
      */
-    class Entry internal constructor(val item: ItemStack, val amount: Int, val leftover: Int) {
+    class Entry internal constructor(
+        internal val plannedItem: ItemStack,
+        val amount: Int,
+        val leftover: Int,
+    ) {
+
+        /**
+         * A single item that stands for the entry; its amount carries no meaning.
+         *
+         * Every call returns a new copy, so changing it does not change the plan.
+         */
+        val item: ItemStack
+            get() = plannedItem.clone()
 
         /**
          * Whether all [amount] items of this entry fit.
          */
-        val fits: Boolean
+        val canFit: Boolean
             get() = leftover == 0
 
         override fun toString(): String {
-            return "Entry(item=$item, amount=$amount, leftover=$leftover)"
+            return "Entry(item=$plannedItem, amount=$amount, leftover=$leftover)"
         }
     }
 }
@@ -370,7 +385,7 @@ private fun Inventory.planItemInsertion(
     )
     val entries = requests.zip(leftovers) { request, stacks ->
         ItemInsertionPlan.Entry(
-            item = request.item,
+            plannedItem = request.item,
             amount = request.amount,
             leftover = stacks.sumOf { it.amount },
         )

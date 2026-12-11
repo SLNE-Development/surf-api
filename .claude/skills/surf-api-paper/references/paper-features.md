@@ -210,7 +210,7 @@ example to tell a player whether a reward or a purchase fits:
 ```kotlin
 val plan = player.planInsertion(ItemStack.of(Material.DIAMOND), 200)
 
-if (!plan.fits) {
+if (!plan.canFit) {
     player.sendText {
         appendErrorPrefix()
         error("Dir fehlt Platz für ")
@@ -240,9 +240,11 @@ val result = plan.commit()
 - On a player inventory, only the storage slots count: armor, offhand and crafting grid stay
   untouched. `includeOffhand = true` on the `Player` overloads lets the offhand take what the
   storage slots leave over. Every other inventory uses all its slots.
-- `fits` and `leftover` describe the inventory when the plan was made. The plan runs Bukkit's own
+- `canFit` and `leftover` describe the inventory when the plan was made. The plan runs Bukkit's own
   `addItem` on a copy of the slots in scope, so similarity follows `ItemStack.isSimilar` and each
   item's own max stack size, including the `MAX_STACK_SIZE` data component.
+- A plan copies the items it is given, and `Entry.item` returns a new copy on every call, so
+  changing either afterwards does not change what `commit` inserts.
 - `commit(policy)` inserts into the current inventory under an `ItemInsertionPolicy`:
   - `REJECT` (default) plans again and inserts nothing when the items no longer fit together.
   - `PARTIAL` inserts what fits.
@@ -265,7 +267,7 @@ val result = plan.commit()
   ```kotlin
   scope.launch {
       val plan = player.planInsertionAsync(reward, 64)
-      if (!plan.fits) return@launch
+      if (!plan.canFit) return@launch
 
       plan.commitAsync(ItemInsertionPolicy.DROP)
   }
@@ -311,6 +313,8 @@ val result = plan.commit()
   inventory uses all its slots.
 - `isAvailable` and `missing` describe the inventory when the plan was made. Planning runs Bukkit's
   own `removeItem` on a copy of the slots in scope; committing runs it on the inventory itself.
+- A plan copies the items it is given, and `Entry.item` returns a new copy on every call, so
+  changing either afterwards does not change what `commit` removes.
 - `commit(policy)` removes from the current inventory under an `ItemRemovalPolicy`:
   - `REJECT` (default) checks again with `containsAtLeast` and removes nothing when the inventory
     no longer holds every item in full.

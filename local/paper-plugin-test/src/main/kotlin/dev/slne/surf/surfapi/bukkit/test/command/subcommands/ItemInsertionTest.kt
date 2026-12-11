@@ -82,7 +82,7 @@ class ItemInsertionTest(name: String) : CommandAPICommand(name) {
         sendText {
             appendInfoPrefix()
             info("Fits: ")
-            variableValue(plan.fits)
+            variableValue(plan.canFit)
             info(", leftover: ")
             variableValue(plan.leftover)
 

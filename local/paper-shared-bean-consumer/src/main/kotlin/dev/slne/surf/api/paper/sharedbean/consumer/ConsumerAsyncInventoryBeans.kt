@@ -56,7 +56,7 @@ class ConsumerAsyncInventoryProbe {
             val removal = inventory.planRemovalAsync(dirt(), 4)
             val removed = removal.commitAsync()
 
-            "${insertion.fits}/${inserted.inserted}/${removal.isAvailable}/${removed.removed}"
+            "${insertion.canFit}/${inserted.inserted}/${removal.isAvailable}/${removed.removed}"
         }
 
         return "$outcome/dirt:${inventory.countOf(Material.DIRT)}"

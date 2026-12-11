@@ -1484,8 +1484,8 @@ public final class dev/slne/surf/api/paper/inventory/insertion/ItemInsertionPlan
 	public final fun commitAsync (Ldev/slne/surf/api/paper/inventory/insertion/ItemInsertionPolicy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun commitAsync$default (Ldev/slne/surf/api/paper/inventory/insertion/ItemInsertionPlan;Ldev/slne/surf/api/paper/inventory/insertion/ItemInsertionPolicy;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getAmount ()I
+	public final fun getCanFit ()Z
 	public final fun getEntries ()Ljava/util/List;
-	public final fun getFits ()Z
 	public final fun getInventory ()Lorg/bukkit/inventory/Inventory;
 	public final fun getLeftover ()I
 	public final fun leftoverOf (Lorg/bukkit/inventory/ItemStack;)I
@@ -1494,7 +1494,7 @@ public final class dev/slne/surf/api/paper/inventory/insertion/ItemInsertionPlan
 
 public final class dev/slne/surf/api/paper/inventory/insertion/ItemInsertionPlan$Entry {
 	public final fun getAmount ()I
-	public final fun getFits ()Z
+	public final fun getCanFit ()Z
 	public final fun getItem ()Lorg/bukkit/inventory/ItemStack;
 	public final fun getLeftover ()I
 	public fun toString ()Ljava/lang/String;

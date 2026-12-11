@@ -23,7 +23,7 @@ import java.util.*
 /**
  * Runs item insertion scenarios against the server's own inventories and reports what it observed.
  *
- * Every field is a raw observation, such as `fits/leftover` or the item types left in a slot; the
+ * Every field is a raw observation, such as `canFit/leftover` or the item types left in a slot; the
  * boot test compares them with values worked out by hand.
  */
 @Service
@@ -51,6 +51,8 @@ class ConsumerInsertionProbe {
             observe("insertSeveralMap") { severalItemsAsMap() },
             observe("insertSeveralCommit") { commitSeveralItems() },
             observe("insertSimilarMerged") { similarItemsMerged() },
+            observe("insertPassedItemCopied") { passedItemChangedAfterPlanning() },
+            observe("insertEntryItemCopied") { entryItemChangedBeforeCommit() },
             observe("insertPolicyPartial") { partialOnChangedInventory() },
             observe("insertPolicyDropPlayer") { dropAtPlayer() },
             observe("insertPolicyDropBlock") { dropAtBlock() },
@@ -186,7 +188,7 @@ class ConsumerInsertionProbe {
     private fun severalItemsTogether(): String {
         val inventory = inventoryWithFreeSlots(1)
         val alone = listOf(dirt(), cobblestone()).joinToString(",") { item ->
-            inventory.planInsertion(item, 64).fits.toString()
+            inventory.planInsertion(item, 64).canFit.toString()
         }
         val together = inventory.planInsertion(listOf(dirtStack(64), cobblestone(64)))
 
@@ -216,6 +218,38 @@ class ConsumerInsertionProbe {
         val plan = Bukkit.createInventory(null, 9).planInsertion(dirtStack(10), dirtStack(20))
 
         return "${plan.entries.size}/${plan.amount}/${plan.leftoverOf(dirt())}"
+    }
+
+    /**
+     * Turns the planned dirt into stone after planning, so a plan that kept the passed stack would
+     * insert stone.
+     */
+    private fun passedItemChangedAfterPlanning(): String {
+        val inventory = Bukkit.createInventory(null, 9)
+        val item = dirt()
+        val plan = inventory.planInsertion(item, 10)
+
+        item.type = Material.STONE
+        plan.commit()
+
+        return "dirt:${inventory.countOf(Material.DIRT)}/stone:${inventory.countOf(Material.STONE)}"
+    }
+
+    /**
+     * Turns the stack of a plan entry into stone before the commit, so a plan that handed out its
+     * own stack would insert stone.
+     */
+    private fun entryItemChangedBeforeCommit(): String {
+        val inventory = Bukkit.createInventory(null, 9)
+        val plan = inventory.planInsertion(dirt(), 10)
+        val entry = plan.entries.single()
+        val isFreshOnEveryCall = entry.item !== entry.item
+
+        entry.item.type = Material.STONE
+        plan.commit()
+
+        return "$isFreshOnEveryCall/${entry.item.type}/" +
+            "dirt:${inventory.countOf(Material.DIRT)}/stone:${inventory.countOf(Material.STONE)}"
     }
 
     private fun partialOnChangedInventory(): String {
@@ -362,14 +396,14 @@ class ConsumerInsertionProbe {
         }
     }
 
-    private fun describe(plan: ItemInsertionPlan) = "${plan.fits}/${plan.leftover}"
+    private fun describe(plan: ItemInsertionPlan) = "${plan.canFit}/${plan.leftover}"
 
     private fun describeEntries(plan: ItemInsertionPlan): String {
         val leftovers = plan.entries.joinToString(",") { entry ->
             "${entry.item.type}:${entry.leftover}"
         }
 
-        return "${plan.fits}/$leftovers"
+        return "${plan.canFit}/$leftovers"
     }
 }
 

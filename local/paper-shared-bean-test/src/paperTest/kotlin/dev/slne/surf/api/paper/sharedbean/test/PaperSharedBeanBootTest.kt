@@ -344,12 +344,15 @@ class PaperSharedBeanBootTest {
         /**
          * The fields of the inventory command's line, worked out by hand from each scenario.
          *
-         * An insertion plan reads `fits/leftover`, or `fits/type:leftover,...` per item; a commit
-         * adds `inserted/leftover` and what the inventory holds afterwards, and a drop what lies
-         * on the ground. A removal plan reads `isAvailable/missing` in the same way, and its
-         * commit adds `removed/missing`. The off-thread fields name the exception that planning
+         * An insertion plan reads `canFit/leftover`, or `canFit/type:leftover,...` per item; a
+         * commit adds `inserted/leftover` and what the inventory holds afterwards, and a drop what
+         * lies on the ground. A removal plan reads `isAvailable/missing` in the same way, and its
+         * commit adds `removed/missing`. The `PassedItemCopied` and `EntryItemCopied` fields change
+         * a stack after planning and read what the commit then did to the inventory; the entry
+         * field starts with whether `Entry.item` returned a new stack on every call and the type
+         * the entry reports afterwards. The off-thread fields name the exception that planning
          * or committing threw on `Dispatchers.Default`. The async fields read
-         * `fits/inserted/isAvailable/removed` for inserting 10 dirt and removing 4 from
+         * `canFit/inserted/isAvailable/removed` for inserting 10 dirt and removing 4 from
          * `Dispatchers.Default`, or `cancelled/dirt` for a commit cancelled before it ran.
          */
         val EXPECTED_INVENTORY_COMMAND_FIELDS = listOf(
@@ -369,6 +372,8 @@ class PaperSharedBeanBootTest {
             "insertSeveralMap=false/DIRT:0,COBBLESTONE:64",
             "insertSeveralCommit=DIRT:64/0,COBBLESTONE:0/64/64/64/dirt:64/cobblestone:0",
             "insertSimilarMerged=1/30/0",
+            "insertPassedItemCopied=dirt:10/stone:0",
+            "insertEntryItemCopied=true/DIRT/dirt:10/stone:0",
             "insertPolicyPartial=true/0/64/64/dirt:64",
             "insertPolicyDropPlayer=true/0/0/100/dropped:100/owner:ok/unlimited:true",
             "insertPolicyDropBlock=true/0/0/30/dropped:30/owner:ok/unlimited:true",
@@ -385,6 +390,8 @@ class PaperSharedBeanBootTest {
             "removeSeveralReject=true/0/0/40/dirt:64/cobblestone:5",
             "removeSimilarMerged=1/30/0",
             "removeNotSimilar=false/10/10/10/dirt:64",
+            "removePassedItemCopied=dirt:54/cobblestone:10",
+            "removeEntryItemCopied=true/DIRT/dirt:54/cobblestone:10",
             "removePolicyReject=true/0/0/50/dirt:30",
             "removePolicyPartial=true/0/30/20/dirt:0",
             "removeArmor=false/1/true/0/2/0/helmets:0",

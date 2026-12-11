@@ -17,7 +17,8 @@ private const val OFF_THREAD_REASON = "Item removal off the thread that owns the
  *
  * The plan describes the inventory at the moment it was made and never updates. [commit] works on
  * the current contents and follows an [ItemRemovalPolicy], so it stays safe when the inventory
- * changed in between.
+ * changed in between. The plan copies the items it is given, so changing them afterwards does not
+ * change what [commit] removes.
  *
  * Planning runs Bukkit's own `Inventory.removeItem` on a copy of the slots in scope, and committing
  * runs it on the inventory itself. On a player inventory, only the storage slots are in scope, plus
@@ -72,7 +73,7 @@ class ItemRemovalPlan internal constructor(
      * @throws IllegalArgumentException if the plan holds no item similar to [item]
      */
     fun missingOf(item: ItemStack): Int {
-        return entries.similarTo(item, Entry::item).missing
+        return entries.similarTo(item, Entry::plannedItem).missing
     }
 
     /**
@@ -84,7 +85,7 @@ class ItemRemovalPlan internal constructor(
     fun commit(policy: ItemRemovalPolicy = ItemRemovalPolicy.REJECT): ItemRemovalResult {
         inventory.ensureOwningThread(OFF_THREAD_REASON)
 
-        val requests = entries.map { ItemAmount.of(it.item, it.amount) }
+        val requests = entries.map { ItemAmount.of(it.plannedItem, it.amount) }
 
         if (policy == ItemRemovalPolicy.REJECT && !inventory.holdsNow(requests)) {
             return ItemRemovalResult(entries.map(::rejectedEntry))
@@ -123,11 +124,25 @@ class ItemRemovalPlan internal constructor(
     /**
      * The planned removal of all items similar to [item].
      *
-     * @property item a single item that stands for the entry; its amount carries no meaning
+     * The entry holds a copy of its item that nothing outside the plan can change, so [commit]
+     * removes the item as it was when the plan was made.
+     *
      * @property amount the number of these items to remove
      * @property missing the number of these items the inventory lacks
      */
-    class Entry internal constructor(val item: ItemStack, val amount: Int, val missing: Int) {
+    class Entry internal constructor(
+        internal val plannedItem: ItemStack,
+        val amount: Int,
+        val missing: Int,
+    ) {
+
+        /**
+         * A single item that stands for the entry; its amount carries no meaning.
+         *
+         * Every call returns a new copy, so changing it does not change the plan.
+         */
+        val item: ItemStack
+            get() = plannedItem.clone()
 
         /**
          * Whether the inventory holds all [amount] items of this entry.
@@ -136,7 +151,7 @@ class ItemRemovalPlan internal constructor(
             get() = missing == 0
 
         override fun toString(): String {
-            return "Entry(item=$item, amount=$amount, missing=$missing)"
+            return "Entry(item=$plannedItem, amount=$amount, missing=$missing)"
         }
     }
 }
@@ -400,7 +415,11 @@ private fun Inventory.planItemRemoval(
 
     val missingAmounts = copySlotsInScope(scope).removeInScope(requests, RemovalScope.STORAGE)
     val entries = requests.zip(missingAmounts) { request, missing ->
-        ItemRemovalPlan.Entry(item = request.item, amount = request.amount, missing = missing)
+        ItemRemovalPlan.Entry(
+            plannedItem = request.item,
+            amount = request.amount,
+            missing = missing,
+        )
     }
 
     return ItemRemovalPlan(this, entries, scope)

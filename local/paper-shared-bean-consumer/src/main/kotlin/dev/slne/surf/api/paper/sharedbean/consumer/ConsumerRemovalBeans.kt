@@ -38,6 +38,8 @@ class ConsumerRemovalProbe {
             observe("removeSeveralReject") { rejectSeveralItemsOnChangedInventory() },
             observe("removeSimilarMerged") { similarItemsMerged() },
             observe("removeNotSimilar") { renamedItemsNotCounted() },
+            observe("removePassedItemCopied") { passedItemChangedAfterPlanning() },
+            observe("removeEntryItemCopied") { entryItemChangedBeforeCommit() },
             observe("removePolicyReject") { rejectOnChangedInventory() },
             observe("removePolicyPartial") { partialOnChangedInventory() },
             observe("removeArmor") { armorOption() },
@@ -131,6 +133,40 @@ class ConsumerRemovalProbe {
 
         return "${describe(plan)}/${result.removed}/${result.missing}/" +
             "dirt:${inventory.countOf(Material.DIRT)}"
+    }
+
+    /**
+     * Turns the planned dirt into cobblestone after planning, so a plan that kept the passed stack
+     * would remove cobblestone.
+     */
+    private fun passedItemChangedAfterPlanning(): String {
+        val inventory = dirtAndCobblestone()
+        val item = dirt()
+        val plan = inventory.planRemoval(item, 10)
+
+        item.type = Material.COBBLESTONE
+        plan.commit()
+
+        return "dirt:${inventory.countOf(Material.DIRT)}/" +
+            "cobblestone:${inventory.countOf(Material.COBBLESTONE)}"
+    }
+
+    /**
+     * Turns the stack of a plan entry into cobblestone before the commit, so a plan that handed out
+     * its own stack would remove cobblestone.
+     */
+    private fun entryItemChangedBeforeCommit(): String {
+        val inventory = dirtAndCobblestone()
+        val plan = inventory.planRemoval(dirt(), 10)
+        val entry = plan.entries.single()
+        val isFreshOnEveryCall = entry.item !== entry.item
+
+        entry.item.type = Material.COBBLESTONE
+        plan.commit()
+
+        return "$isFreshOnEveryCall/${entry.item.type}/" +
+            "dirt:${inventory.countOf(Material.DIRT)}/" +
+            "cobblestone:${inventory.countOf(Material.COBBLESTONE)}"
     }
 
     private fun rejectOnChangedInventory(): String {
