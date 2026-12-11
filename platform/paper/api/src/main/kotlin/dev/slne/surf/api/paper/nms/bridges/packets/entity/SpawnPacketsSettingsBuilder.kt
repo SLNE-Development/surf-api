@@ -1,7 +1,8 @@
 package dev.slne.surf.api.paper.nms.bridges.packets.entity
 
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.format.ShadowColor
+import net.kyori.adventure.util.ARGBLike
 import org.bukkit.Material
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Display.Billboard
@@ -55,7 +56,12 @@ class ItemDisplaySettings : DisplaySettings() {
 class TextDisplaySettings : DisplaySettings() {
     var text: Component = Component.empty()
     var lineWidth: Int = 200
-    var backgroundColor: TextColor = TextColor.color(0x40000000)
+
+    /**
+     * The background of the text, alpha channel included. Defaults to black at 25% opacity.
+     */
+    var backgroundColor: ARGBLike = ShadowColor.shadowColor(0x40000000)
+
     var textAlignment: TextAlignment = TextAlignment.CENTER
 
     override fun build(): TextDisplaySettings = this

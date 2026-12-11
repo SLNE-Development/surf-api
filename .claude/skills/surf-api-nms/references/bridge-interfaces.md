@@ -18,7 +18,7 @@ The "Shape" column names the static accessor each bridge interface has, if any:
 | `nms/bridges/SurfPaperNmsCommandArgumentTypesBridge.kt` | interface, `internal` `instance` | compound-tag and signed-message argument types, read by `AdventureCompoundBinaryTagArgument` and `AsyncSignedMessageArgument` |
 | `nms/bridges/SurfPaperNmsEntityBridge.kt`, `…PlayerBridge`, `…ItemBridge`, `…NbtBridge`, `…PortalBridge`, `…StatsBridge`, `…LootTableBridge`, `…GlowingBridge` | interface, no companion | one per domain; injected only |
 | `nms/bridges/packets/SurfPaperNmsPacketBridges.kt` | interface, `internal` `instance` | packet-operation factory, read by `PacketOperation.start()` |
-| `nms/bridges/packets/PacketOperation.kt` | interface + inline builder | `execute(player)`, `add`, `plus`; `PacketOperation { … }` builder |
+| `nms/bridges/packets/PacketOperation.kt` | non-extendable interface + inline builder | `execute(player)`; `add` and `+=` append, `+` returns a new operation; `PacketOperation { … }` builder |
 | `nms/bridges/packets/entity/SurfPaperNmsSpawnPackets.kt` | interface, public `@InternalSurfApi` `instance` | spawn packets |
 | `nms/bridges/packets/player/SurfPaperNmsPlayerToastPackets.kt` | interface, `internal` `instance` | toast packets, read by `Toast.createOperation()` |
 | `nms/bridges/packets/block/SurfPaperNmsBlockPackets.kt`, `player/SurfPaperNmsPlayerPackets.kt`, `player/SurfPaperNmsPlayerChatPackets.kt` | interface, no companion | packet construction per area; injected only |

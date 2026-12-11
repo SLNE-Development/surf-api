@@ -762,11 +762,9 @@ public final class dev/slne/surf/api/paper/extensions/Org_bukkit_plugin_PluginMa
 }
 
 public abstract interface class dev/slne/surf/api/paper/glow/SurfGlowingApi {
-	public abstract fun makeGlowing (ILjava/lang/String;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;B)V
 	public abstract fun makeGlowing (Lorg/bukkit/Location;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;)V
 	public abstract fun makeGlowing (Lorg/bukkit/block/Block;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;)V
 	public abstract fun makeGlowing (Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;)V
-	public static synthetic fun makeGlowing$default (Ldev/slne/surf/api/paper/glow/SurfGlowingApi;ILjava/lang/String;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;BILjava/lang/Object;)V
 	public static synthetic fun makeGlowing$default (Ldev/slne/surf/api/paper/glow/SurfGlowingApi;Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/format/NamedTextColor;ILjava/lang/Object;)V
 	public abstract fun removeGlowing (ILorg/bukkit/entity/Player;)V
 	public abstract fun removeGlowing (Lorg/bukkit/Location;Lorg/bukkit/entity/Player;)V
@@ -2133,7 +2131,8 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/packets/Pack
 	public abstract fun add (Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public abstract fun execute (Lorg/bukkit/entity/Player;)V
 	public abstract fun isEmpty ()Z
-	public fun plus (Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
+	public abstract fun plus (Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
+	public fun plusAssign (Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;)V
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/PacketOperation$Companion {
@@ -2276,11 +2275,11 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/TextDispla
 	public fun <init> ()V
 	public synthetic fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/TextDisplaySettings;
-	public final fun getBackgroundColor ()Lnet/kyori/adventure/text/format/TextColor;
+	public final fun getBackgroundColor ()Lnet/kyori/adventure/util/ARGBLike;
 	public final fun getLineWidth ()I
 	public final fun getText ()Lnet/kyori/adventure/text/Component;
 	public final fun getTextAlignment ()Lorg/bukkit/entity/TextDisplay$TextAlignment;
-	public final fun setBackgroundColor (Lnet/kyori/adventure/text/format/TextColor;)V
+	public final fun setBackgroundColor (Lnet/kyori/adventure/util/ARGBLike;)V
 	public final fun setLineWidth (I)V
 	public final fun setText (Lnet/kyori/adventure/text/Component;)V
 	public final fun setTextAlignment (Lorg/bukkit/entity/TextDisplay$TextAlignment;)V

@@ -1,6 +1,5 @@
 package dev.slne.surf.api.paper.server.nms.v26_3.bridges.packets
 
-import com.google.common.flogger.FluentLogger
 import dev.slne.surf.api.paper.nms.bridges.packets.PacketOperation
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
 import net.minecraft.network.protocol.Packet
@@ -10,23 +9,14 @@ import org.bukkit.entity.Player
 import java.util.*
 
 @Suppress("ClassName")
-class V26_3PacketOperationImpl : PacketOperation {
-    private var operation: Operation
-
-    private constructor(operation: Operation) {
-        this.operation = operation
-    }
-
-    private constructor() {
-        this.operation = Operation.empty()
-    }
+class V26_3PacketOperationImpl private constructor(
+    private var hasNoSteps: Boolean = false,
+    private var operation: Operation,
+) : PacketOperation {
 
     override fun execute(player: Player) {
         val connection = player.toNms().connection
-        val packets = operation.apply(
-            player,
-            LinkedList<Packet<in ClientGamePacketListener>>(),
-        )
+        val packets = collectPackets(player)
 
         if (packets.isEmpty()) {
             return
@@ -41,21 +31,26 @@ class V26_3PacketOperationImpl : PacketOperation {
         connection.send(ClientboundBundlePacket(packets))
     }
 
+    internal fun collectPackets(player: Player): LinkedList<Packet<in ClientGamePacketListener>> {
+        return operation.apply(player, LinkedList())
+    }
+
     override fun add(operation: PacketOperation): V26_3PacketOperationImpl {
         require(operation is V26_3PacketOperationImpl) {
             "operation must be an instance of V26_3PacketOperationImpl"
         }
 
         this.operation = this.operation.andThen(operation.operation)
+        hasNoSteps = hasNoSteps && operation.hasNoSteps
 
         return this
     }
 
-    override fun isEmpty(): Boolean {
-        val operation = operation
-
-        return operation is EmptyOperation && operation.empty
+    override fun plus(other: PacketOperation): V26_3PacketOperationImpl {
+        return V26_3PacketOperationImpl(hasNoSteps, operation).add(other)
     }
+
+    override fun isEmpty(): Boolean = hasNoSteps
 
     fun interface Operation {
         fun apply(
@@ -68,39 +63,15 @@ class V26_3PacketOperationImpl : PacketOperation {
                 after.apply(player, apply(player, packets))
             }
         }
-
-        companion object {
-            fun empty(): EmptyOperation = EmptyOperation()
-        }
-    }
-
-    class EmptyOperation : Operation {
-        var empty: Boolean = true
-            private set
-
-        override fun apply(
-            player: Player,
-            packets: LinkedList<Packet<in ClientGamePacketListener>>,
-        ): LinkedList<Packet<in ClientGamePacketListener>> {
-            return packets
-        }
-
-        override fun andThen(after: Operation): Operation {
-            empty = false
-
-            return super.andThen(after)
-        }
     }
 
     companion object {
-        private val logger: FluentLogger = FluentLogger.forEnclosingClass()
-
         fun empty(): V26_3PacketOperationImpl {
-            return V26_3PacketOperationImpl()
+            return V26_3PacketOperationImpl(hasNoSteps = true) { _, packets -> packets }
         }
 
         fun complex(operation: Operation): V26_3PacketOperationImpl {
-            return V26_3PacketOperationImpl(operation)
+            return V26_3PacketOperationImpl(operation = operation)
         }
 
         fun multi(

@@ -2,16 +2,45 @@ package dev.slne.surf.api.paper.nms.bridges.packets
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import org.bukkit.entity.Player
+import org.jetbrains.annotations.ApiStatus
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
+/**
+ * A sequence of clientbound packets that [execute] sends to one player, as one bundle when it
+ * holds more than one packet.
+ *
+ * An operation is mutable: [add] and [plusAssign] append to the receiver. [plus] leaves both
+ * operands unchanged and returns a new operation, so a statement `operation + other` whose result
+ * is discarded has no effect: `operation` does not carry `other`.
+ */
+@ApiStatus.NonExtendable
 interface PacketOperation {
     fun execute(player: Player)
+
+    /**
+     * Appends [operation] to this operation.
+     *
+     * @return this operation
+     */
     fun add(operation: PacketOperation): PacketOperation
     fun isEmpty(): Boolean
 
-    operator fun plus(other: PacketOperation): PacketOperation = add(other)
+    /**
+     * Returns a new operation that runs this operation and then [other]. Neither operand changes.
+     */
+    operator fun plus(other: PacketOperation): PacketOperation
+
+    /**
+     * Appends [other] to this operation, so `operation += other` extends `operation` in place.
+     *
+     * Kotlin resolves `+=` to this function only for a `val`: on a `var` the compiler reports an
+     * ambiguity with [plus], and `operation = operation + other` replaces the variable instead.
+     */
+    operator fun plusAssign(other: PacketOperation) {
+        add(other)
+    }
 
     companion object {
         @OptIn(NmsUseWithCaution::class)

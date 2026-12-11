@@ -7,6 +7,7 @@ import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.*
 import dev.slne.surf.api.paper.nms.common.NmsComponent
 import dev.slne.surf.api.paper.server.nms.v26_3.bridges.packets.V26_3PacketOperationImpl
+import dev.slne.surf.api.paper.server.nms.v26_3.extensions.backgroundArgb
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
 import io.papermc.paper.math.BlockPosition
 import io.papermc.paper.math.FinePosition
@@ -89,8 +90,7 @@ class V26_3SurfPaperNmsSpawnPacketsImpl : SurfPaperNmsSpawnPackets {
 
                 val data = getEntityData()
                 data[Display.TextDisplay.DATA_LINE_WIDTH_ID] = settings.lineWidth
-                val backgroundColor = settings.backgroundColor.value()
-                data[Display.TextDisplay.DATA_BACKGROUND_COLOR_ID] = backgroundColor
+                data[Display.TextDisplay.DATA_BACKGROUND_COLOR_ID] = settings.backgroundArgb()
 
                 when (settings.textAlignment) {
                     TextAlignment.CENTER -> {

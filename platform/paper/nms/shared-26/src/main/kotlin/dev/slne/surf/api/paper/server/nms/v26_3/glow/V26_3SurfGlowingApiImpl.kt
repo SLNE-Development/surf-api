@@ -47,7 +47,7 @@ class V26_3SurfGlowingApiImpl(
         )
     }
 
-    override fun makeGlowing(
+    fun makeGlowing(
         targetId: Int,
         teamId: String,
         viewer: Player,

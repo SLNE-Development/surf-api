@@ -11,14 +11,6 @@ import org.bukkit.entity.Player
 interface SurfGlowingApi {
     fun makeGlowing(target: Entity, viewer: Player, color: NamedTextColor? = null)
 
-    fun makeGlowing(
-        targetId: Int,
-        teamId: String,
-        viewer: Player,
-        color: NamedTextColor? = null,
-        otherFlags: Byte = 0,
-    )
-
     fun makeGlowing(block: Block, viewer: Player, color: NamedTextColor)
     fun makeGlowing(location: Location, viewer: Player, color: NamedTextColor)
 

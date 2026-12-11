@@ -167,7 +167,7 @@ class SurfVisualizerMultipleLocationsImpl(
                                     point.chunkZ,
                                 ) && idsToMarkSent.add(id)
                             ) {
-                                spawn + spawnPacket(id, point)
+                                spawn += spawnPacket(id, point)
                             }
                         }
 
@@ -214,7 +214,7 @@ class SurfVisualizerMultipleLocationsImpl(
                             if (player.isChunkVisible(world, point.chunkX, point.chunkZ)) {
                                 if (!visualizing.get()) continue
 
-                                operation + updatePositionPacket(id, point)
+                                operation += updatePositionPacket(id, point)
                             } else {
                                 idsToRemove.add(id)
                             }
@@ -308,7 +308,7 @@ class SurfVisualizerMultipleLocationsImpl(
 
                     if (player.isChunkVisible(world, point.chunkX, point.chunkZ)) {
                         idsToAdd.add(id)
-                        spawnOperation + spawnPacket(id, point)
+                        spawnOperation += spawnPacket(id, point)
                     }
                 }
 
@@ -505,7 +505,7 @@ class SurfVisualizerMultipleLocationsImpl(
         val spawnOperation = PacketOperation.start()
 
         for (entry in Int2ObjectMaps.fastIterable(unsent)) {
-            spawnOperation + spawnPacket(entry.intKey, entry.value)
+            spawnOperation += spawnPacket(entry.intKey, entry.value)
         }
 
         writeLocked {
