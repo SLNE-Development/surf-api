@@ -163,8 +163,9 @@ side.
 
 ## Known rough edges
 
-- `DialogStore.mounted` is never set to `false`, and `remember`'s cache is never invalidated, so a
-  `remember` key that stays equal across state changes will serve a stale value forever.
+- `DialogStore.mounted` is never set to `false`, and `remember`'s cache keeps only the 32 most
+  recently used keys and is never invalidated, so a `remember` key that stays in use across state
+  changes will serve a stale value.
 
 ## References
 

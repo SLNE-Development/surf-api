@@ -25,7 +25,8 @@ Internally it is a `composableDialog(player, PageState(), scope) { … }` whose 
 
 1. reads `state()`,
 2. `remember(state.page, state.search) { query.execute(state) }` — so a page is fetched once per
-   `(page, search)` pair and then served from the store's memo,
+   `(page, search)` pair and then served from the store's memo while it is among the 32 most
+   recently used pairs,
 3. builds `base { title { titleBuilder(this, state, page) } }`, adding a `text("search")` input
    seeded with `state.search ?: ""` when `searchable`,
 4. builds `type { multiAction { columns(1) … } }`: one button per item from

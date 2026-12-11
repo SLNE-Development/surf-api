@@ -19,7 +19,8 @@ import org.bukkit.entity.Player
  * Shows [player] a dialog that lists the items of [query] one page at a time.
  *
  * Every state change (another page, a new search) renders and shows a new dialog. The page of a
- * given page number and search is fetched once and kept for as long as the dialog lives.
+ * given page number and search is fetched once and kept while it is among the most recently used
+ * pages of the dialog; an older page is fetched again when it is requested.
  *
  * @param player the player the dialog is shown to
  * @param query fetches the page for the current [PageState]

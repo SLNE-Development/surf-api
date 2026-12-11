@@ -145,9 +145,10 @@ suspend fun <S : DialogState> composableDialog(
 `composition/dsl.kt` builds a `DialogStore(initialState, player.uniqueId, renderer = content, scope)`
 and calls `open()`, which renders once and shows the dialog.
 
-`DialogStore<S : DialogState>` keeps `currentState`, a `mounted` flag and a
-`ConcurrentHashMap<List<Any?>, Any?>` memo. `update { transform }` applies the transform and
-re-renders; `rerender()` builds a fresh `DialogScope(this, scope)`, runs the renderer and calls
+`DialogStore<S : DialogState>` keeps `currentState`, a `mounted` flag and a synchronized
+least-recently-used memo of 32 entries (a `LinkedHashMap<List<Any?>, Any?>`).
+`update { transform }` applies the transform and re-renders; `rerender()` builds a fresh
+`DialogScope(this, scope)`, runs the renderer and calls
 `server.getPlayer(playerUuid)?.showDialog(dialog)` — an offline player is silently skipped.
 
 `DialogScope<S>` is what a renderer sees:
@@ -158,8 +159,9 @@ re-renders; `rerender()` builds a fresh `DialogScope(this, scope)`, runs the ren
   `keys.toList()`, cached in the store's map
 
 Caveats worth knowing before you build on this: `mounted` is only ever `true` (nothing unmounts a
-store), the memo is never evicted, and `remember` keys are only compared for equality — a key list
-that does not change will never recompute. `DialogState` itself is an empty marker interface.
+store), the memo drops its least recently used entry beyond 32 and is otherwise never invalidated,
+and `remember` keys are only compared for equality — a key list that does not change and stays in
+use will never recompute. `DialogState` itself is an empty marker interface.
 
 ## Query types
 
