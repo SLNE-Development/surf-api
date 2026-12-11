@@ -87,7 +87,7 @@ weaver. Projects read it through the anonymous group `npm-public`. Point the `@s
 Then install the package and its peer dependency:
 
 ```sh
-npm install @slne/surf-api-nats @bufbuild/protobuf@2.16.0
+npm install @slne/surf-api-nats "@bufbuild/protobuf@^2.16.0"
 ```
 
 A release has the version of the surf-api release and the dist-tag `latest`. A snapshot build has the version
@@ -99,12 +99,20 @@ run the following command in the root of the surf-api repository:
 ./gradlew :surf-api-nats:surf-api-nats-core:jsNodeProductionLibraryDistribution
 ```
 
-The task writes the package to `infra/nats/surf-nats-core/build/dist/js/productionLibrary`.
+The task writes the package to `infra/nats/surf-nats-core/build/dist/js/productionLibrary`. Its
+`package.json` pins the exact versions of the build. The manifest that is published to the registry
+comes from `assembleJsPackage` and is written to `infra/nats/surf-nats-core/build/packages/js`.
 
-The package runs on Node.js and exports ES modules with TypeScript declarations. It depends on
-`@nats-io/transport-node`, `@nats-io/jetstream`, and `@nats-io/obj` 3.4.0, and needs `@bufbuild/protobuf` 2.16.0 as a
-peer dependency. It also depends on `@bufbuild/protoplugin` 2.16.0, which pulls in TypeScript 5.4.5. Only the
-`protoc-gen-surf-nats` binary loads it, the client does not.
+The published package runs on Node.js and exports ES modules with TypeScript declarations. It
+depends on `@nats-io/transport-node`, `@nats-io/jetstream`, and `@nats-io/obj` `^3.4.0`, and needs
+`@bufbuild/protobuf` `^2.16.0` as a peer dependency. The package installs no build tools. The client
+does not load `@bufbuild/protoplugin`; only the `protoc-gen-surf-nats` binary does. The package
+declares it as an optional peer dependency `^2.16.0`, which npm does not install. To run the binary,
+add it to the project:
+
+```sh
+npm install --save-dev "@bufbuild/protoplugin@^2.16.0"
+```
 
 ### Fetching the contracts
 

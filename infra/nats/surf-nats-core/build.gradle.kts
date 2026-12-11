@@ -1,5 +1,8 @@
 import dev.petuska.npm.publish.task.NodeExecTask
+import dev.petuska.npm.publish.task.NpmAssembleTask
 import dev.petuska.npm.publish.task.NpmPublishTask
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
 import java.io.ByteArrayOutputStream
@@ -613,11 +616,93 @@ npmPublish {
     }
 }
 
+// The plugin merges the exact dependencies of KGP into the manifest on assembly, so the manifest is
+// rewritten afterwards.
+val assembleJsPackage = tasks.named<NpmAssembleTask>("assembleJsPackage")
+
+assembleJsPackage.configure {
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        fun Map<String, Any?>.section(name: String): MutableMap<String, String> {
+            return getValue(name) as MutableMap<String, String>
+        }
+
+        val packageJsonFile = destinationDir.file("package.json").get().asFile
+        @Suppress("UNCHECKED_CAST")
+        val manifest = JsonSlurper().parse(packageJsonFile) as MutableMap<String, Any?>
+        val dependencies = manifest.section("dependencies")
+        val protoplugin = "@bufbuild/protoplugin"
+        val protopluginVersion = dependencies.getValue(protoplugin)
+
+        dependencies.remove(protoplugin)
+        manifest.section("devDependencies")[protoplugin] = protopluginVersion
+        dependencies.replaceAll { _, version -> "^$version" }
+
+        val peerDependencies = manifest.section("peerDependencies")
+        peerDependencies.replaceAll { _, version -> "^$version" }
+        peerDependencies[protoplugin] = "^$protopluginVersion"
+        manifest["peerDependenciesMeta"] = mapOf(protoplugin to mapOf("optional" to true))
+
+        packageJsonFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + "\n")
+    }
+}
+
+val checkNpmPackageJson = tasks.register("checkNpmPackageJson") {
+    group = "verification"
+    description =
+        "Fails when the npm package.json pins an exact version or lists a build tool under " +
+        "dependencies."
+
+    val packageJson = assembleJsPackage.flatMap { task ->
+        task.destinationDir.file("package.json")
+    }
+    val buildTools = listOf("@bufbuild/protoplugin", "typescript")
+    inputs.file(packageJson)
+
+    doLast {
+        val manifest = JsonSlurper().parse(packageJson.get().asFile) as Map<*, *>
+        val dependencies = manifest["dependencies"] as Map<*, *>
+        val peerDependencies = manifest["peerDependencies"] as Map<*, *>
+        val exactVersion = Regex("""\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?""")
+        val sections = mapOf("dependencies" to dependencies, "peerDependencies" to peerDependencies)
+        val violations = ArrayList<String>()
+
+        for ((section, versions) in sections) {
+            for ((name, version) in versions) {
+                if (exactVersion.matches(version.toString())) {
+                    violations += "$section pins $name to $version"
+                }
+            }
+        }
+
+        for (buildTool in buildTools) {
+            if (buildTool in dependencies) {
+                violations += "dependencies list the build tool $buildTool"
+            }
+        }
+
+        if (violations.isNotEmpty()) {
+            throw GradleException(
+                violations.joinToString(
+                    separator = System.lineSeparator(),
+                    prefix = "The npm package.json breaks the dependency rules:" +
+                        System.lineSeparator(),
+                ),
+            )
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(checkNpmPackageJson)
+}
+
 tasks.withType<NodeExecTask>().configureEach {
     dependsOn("kotlinNodeJsSetup")
 }
 
 tasks.withType<NpmPublishTask>().configureEach {
+    dependsOn(checkNpmPackageJson)
     tag = if (isSnapshot) "snapshot" else "latest"
 }
 
