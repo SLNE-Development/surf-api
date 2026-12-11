@@ -108,7 +108,7 @@ You do not normally name these at all: the `withXxx()` calls in the Gradle block
 | `surf-api-standalone-testing` | Starts surf-api's standalone runtime once per test JVM; see section 13. |
 | `surf-api-bom` | A platform BOM listing every published artifact at one version. Prefer importing it over pinning versions one by one. |
 | `surf-api-inventory-api` | The platform-neutral half of the inventory framework: view settings, header geometry, text alignment, the container component base and the DSL markers. Paper and Minestom each carried their own copy; see section 12. |
-| `surf-api-common-api` | The shared base `surf-api-core` grew around: `util` (including `logger`), `collection`, `math`, `random`, `font`. Nothing in it names anything else of surf-api's, so every other domain can depend on it. |
+| `surf-api-common-api` | The shared base `surf-api-core` grew around: `util` (including `logger`), `math`, `random`, `font`. Nothing in it names anything else of surf-api's, so every other domain can depend on it. |
 | `surf-api-serialization-api` | The kotlinx-serialization serializers: `SurfSerializerModule`, the Adventure serializers, the JDK ones (UUID, dates, IP, numbers) and the SpongePowered math ones. |
 | `surf-api-config-api` | The configuration surface: `@SurfConfig`, `ConfigHandle`, `ConfigHandles`, `configHandle` / `surfConfig`, the 23 constraint annotations, the helper types and the migrations. |
 | `surf-api-config-impl` | The `ConfigHandle` registration for plugin contexts. |
@@ -131,7 +131,6 @@ The artifacts are in section 5 and need no build-file change. The package prefix
 | Old package | New package |
 |---|---|
 | `dev.slne.surf.api.core.util.…` | `dev.slne.surf.api.common.util.…` |
-| `dev.slne.surf.api.core.collection.…` | `dev.slne.surf.api.common.collection.…` |
 | `dev.slne.surf.api.core.math.…` | `dev.slne.surf.api.common.math.…` |
 | `dev.slne.surf.api.core.random.…` | `dev.slne.surf.api.common.random.…` |
 | `dev.slne.surf.api.core.font.…` | `dev.slne.surf.api.common.font.…` |
@@ -157,10 +156,11 @@ most of the edits are `logger()`, at `dev.slne.surf.api.common.util.logger`, and
 `buildText` / `sendText` with `Colors`, under `dev.slne.surf.api.messages.adventure` and
 `dev.slne.surf.api.messages`.
 
-**Two types are not a prefix rewrite:**
+**Two cases are not a prefix rewrite:**
 
-- `TransformingObjectSet` declared `dev.slne.surf.api.core.api.collection` while sitting in a
-  `collection/` directory. It is `dev.slne.surf.api.common.collection.TransformingObjectSet`.
+- `dev.slne.surf.api.core.collection` and `dev.slne.surf.api.core.api.collection` have no
+  successor package. They held only `TransformingObjectSet` and `TransformingSet2ObjectSet`,
+  which were removed (section 20).
 - `dev.slne.surf.api.core.serializer.NbtOps` was removed together with DataFixerUpper; see
   section 19.
 
@@ -1784,6 +1784,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | `dev.slne.surf.database.DatabaseManager` and `dev.slne.surf.database.database.DatabaseProvider` of the `dev.slne.surf:surf-database` library (JDBC with Hikari, a local SQLite file or an external server, plus Redis). surf-api never declared them, and the coordinate is not aliased. | Move the database logic into a microservice and inject `R2dbcDatabase` and `SurfMigrationRunner`, as for `DatabaseApi` (section 14). `surf-database-r2dbc` connects to MariaDB or PostgreSQL only, so a SQLite file needs a server database. The settings move from `connection-config.yml` to `database.yml`. `DatabaseManager.redisProvider` becomes the injected `RedisApi` (section 13); its packets and handlers become surf-nats events. |
 | `getMicroservice<M>()` | Constructor injection (section 8) of what the call read from the instance: `getMicroservice<M>().database` becomes the injected `R2dbcDatabase`, and the name and data directory come from the `MicroserviceInfo` bean (section 14). |
 | Minestom `ArgumentSuggestions.stringCollection`, `stringCollectionAsync`, `stringsWithTooltipsCollection`, `stringsWithTooltipsCollectionAsync` and `SafeSuggestions.suggestCollection`, `suggestCollectionAsync`, `tooltipCollection`, `tooltipCollectionAsync`, aliases that only served Java call sites | The overload they forwarded to: `ArgumentSuggestions.strings { }`, `stringsAsync { }`, `stringsWithTooltips { }`, `stringsWithTooltipsAsync { }` and `SafeSuggestions.suggest { }`, `suggestAsync { }`, `tooltips { }`, `tooltipsAsync { }` with the same lambda. The ABI dump of `surf-api-minestom-api` loses the eight functions. |
+| `TransformingObjectSet` and `TransformingSet2ObjectSet` in `dev.slne.surf.api.core.api.collection` and `dev.slne.surf.api.core.collection` (a `MutableSet` view with a transformer per direction) | Guava (`com.google.guava:guava`, which `surf-api-core-api` declares `compileOnlyApi`; see section 19): `Sets.filter(set, predicate)` for a live filtered `Set`, `Collections2.transform(collection, function)` for a live transformed `Collection` that supports removal but not `add`, or `Iterables.transform(iterable, function)` to read only. Both classes broke the `Set` contract: `TransformingObjectSet` returned a `null` from its transformer as an element and wrote a `null` from the other transformer into the base set on `add`, and `TransformingSet2ObjectSet` skipped such elements while iterating but counted them in `size`. A two-way mapped `Set` view has no Guava counterpart. |
 
 ### Nested values in the kotlinx serializers resolve through the serializers module
 
