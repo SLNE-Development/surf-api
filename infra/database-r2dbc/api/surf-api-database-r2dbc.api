@@ -457,26 +457,15 @@ public final class dev/slne/surf/database/transaction/RetryingTransactionKt {
 	public static synthetic fun retryingTransaction$default (Lorg/jetbrains/exposed/v1/r2dbc/R2dbcDatabase;Lio/r2dbc/spi/IsolationLevel;ILkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
-public final class dev/slne/surf/database/utils/DuplicateKeyKt {
+public final class dev/slne/surf/database/util/DatabaseExceptionsKt {
+	public static final fun isBadGrammar (Ljava/lang/Throwable;)Z
+	public static final fun isDataIntegrityViolation (Ljava/lang/Throwable;)Z
 	public static final fun isDuplicateKeyViolation (Ljava/lang/Throwable;)Z
+	public static final fun isNonTransientResourceException (Ljava/lang/Throwable;)Z
+	public static final fun isPermissionDenied (Ljava/lang/Throwable;)Z
+	public static final fun isRollbackException (Ljava/lang/Throwable;)Z
+	public static final fun isTimeoutException (Ljava/lang/Throwable;)Z
 	public static final fun isTransientConflict (Ljava/lang/Throwable;)Z
-}
-
-public final class dev/slne/surf/database/utils/ExposedR2dbcExceptionUtilsKt {
-	public static final fun asBadGrammar (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcBadGrammarException;
-	public static final fun asDataIntegrityViolation (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcDataIntegrityViolationException;
-	public static final fun asNonTransientResourceException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcNonTransientResourceException;
-	public static final fun asPermissionDenied (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcPermissionDeniedException;
-	public static final fun asRollbackException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcRollbackException;
-	public static final fun asTimeoutException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcTimeoutException;
-	public static final fun asTransientResourceException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcTransientResourceException;
-	public static final fun isBadGrammar (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun isDataIntegrityViolation (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun isNonTransientResourceException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun isPermissionDenied (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun isRollbackException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun isTimeoutException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun isTransientResourceException (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Z
-	public static final fun unwrap (Lorg/jetbrains/exposed/v1/r2dbc/ExposedR2dbcException;)Lio/r2dbc/spi/R2dbcException;
+	public static final fun isTransientResourceException (Ljava/lang/Throwable;)Z
 }
 

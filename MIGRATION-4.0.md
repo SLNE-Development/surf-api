@@ -574,10 +574,11 @@ an import of `AbstractSurfView` or `surfView` does not change.
 ## 13. surf-nats, surf-redis, surf-database-r2dbc and surf-microservice moved into this repository
 
 The four libraries live under `infra/`, with their history, and release with surf-api: one
-group, one version, one BOM. Their Kotlin packages did not change, so no `import` line does. What
-changed are the names a build file or a server sees, and the defaults of surf-database-r2dbc, which
-change how a service behaves against an existing database. Section 14 covers the microservice
-types that were removed, which no rename fixes, and the upgrade steps for persisted data.
+group, one version, one BOM. Their Kotlin packages did not change, except
+`dev.slne.surf.database.utils`, which became `dev.slne.surf.database.util` (below). What changed
+are the names a build file or a server sees, and the defaults of surf-database-r2dbc, which change
+how a service behaves against an existing database. Section 14 covers the microservice types that
+were removed, which no rename fixes, and the upgrade steps for persisted data.
 
 **Coordinates.** Every artifact moved to the group `dev.slne.surf.api`, and its name gained the
 `surf-api-` prefix. None of the old coordinates is aliased.
@@ -775,6 +776,53 @@ reply-subject-prefixes:
   - "_INBOX."
   - "billing.replies."
 ```
+
+**Database exceptions are classified by one family of predicates.** The package
+`dev.slne.surf.database.utils` is now `dev.slne.surf.database.util`, and its two classifier
+families merged into one set of extension functions on `Throwable`. Every predicate walks the whole
+cause chain, so it answers the same for the `ExposedR2dbcException` of a statement, for the driver
+exception under it and for a wrapper such as `AtomicOperationInProgressException`. Rewrite the
+imports of the predicates. Those that had an `ExposedR2dbcException` receiver now take any
+`Throwable`, and no longer look at the direct cause only.
+
+The `asX` accessors, `unwrap` and `causeAs` are removed. They rethrew the exception on a mismatch,
+so `isX` plus the rethrow replaces them:
+
+| Removed | Replacement |
+|---|---|
+| `e.asDataIntegrityViolation()` | `if (!e.isDataIntegrityViolation()) throw e` |
+| `e.asBadGrammar()` | `if (!e.isBadGrammar()) throw e` |
+| `e.asPermissionDenied()` | `if (!e.isPermissionDenied()) throw e` |
+| `e.asRollbackException()` | `if (!e.isRollbackException()) throw e` |
+| `e.asTimeoutException()` | `if (!e.isTimeoutException()) throw e` |
+| `e.asTransientResourceException()` | `if (!e.isTransientResourceException()) throw e` |
+| `e.asNonTransientResourceException()` | `if (!e.isNonTransientResourceException()) throw e` |
+| `e.unwrap()`, `e.unwrap<E>()` and `e.causeAs<E>()` | Check with the matching `isX`. To read the driver exception, search the cause chain: `generateSequence<Throwable>(e) { it.cause }.filterIsInstance<E>().firstOrNull()`. |
+
+A catch block that used `asDataIntegrityViolation()` to find out that a row "already exists" also
+swallowed foreign key, `NOT NULL` and check violations. Use `isDuplicateKeyViolation()`, which
+matches unique and primary key violations only (SQLSTATE `23505` on PostgreSQL, error code `1062` on
+MariaDB):
+
+```kotlin
+// before
+catch (e: ExposedR2dbcException) {
+    e.asDataIntegrityViolation()
+    return false
+}
+
+// after
+catch (e: ExposedR2dbcException) {
+    if (!e.isDuplicateKeyViolation()) throw e
+
+    return false
+}
+```
+
+The ABI dump of `surf-api-database-r2dbc` loses the classes
+`dev/slne/surf/database/utils/DuplicateKeyKt` and
+`dev/slne/surf/database/utils/ExposedR2dbcExceptionUtilsKt`, and gains
+`dev/slne/surf/database/util/DatabaseExceptionsKt`. The README of the library lists the predicates.
 
 ## 14. Microservices became Spring Boot applications
 

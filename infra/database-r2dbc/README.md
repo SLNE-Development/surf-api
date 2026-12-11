@@ -425,7 +425,7 @@ database.retryingTransaction(maxAttempts = 3) {
 
 The block can run up to `maxAttempts` times, so side effects outside the database must tolerate a
 repeat. The function fails inside an open transaction, whose rollback it cannot repeat.
-`isTransientConflict()` in `dev.slne.surf.database.utils` tells such a conflict apart for your own
+`isTransientConflict()` in `dev.slne.surf.database.util` tells such a conflict apart for your own
 retry logic.
 
 ### Query helpers
@@ -468,9 +468,30 @@ Some tasks need no helper because Exposed covers them:
   rows that violate a foreign key, which fail on PostgreSQL.
 
 To react to a duplicate key of a plain insert, check the failure with
-`dev.slne.surf.database.utils.isDuplicateKeyViolation()`. It matches unique and primary key
+`dev.slne.surf.database.util.isDuplicateKeyViolation()`. It matches unique and primary key
 violations only, unlike `isDataIntegrityViolation()`. On PostgreSQL the failed statement aborts the
 transaction, so retry in a new one.
+
+### Classifying failures
+
+`dev.slne.surf.database.util` holds one family of predicates on `Throwable`. Each walks the cause
+chain, so it gives the same answer for the `ExposedR2dbcException` of a statement, for the driver
+exception under it and for a surf-api exception that wraps either, such as
+`AtomicOperationInProgressException`.
+
+| Predicate | True for |
+|---|---|
+| `isDuplicateKeyViolation()` | A unique or primary key violation: SQLSTATE `23505` on PostgreSQL, error code `1062` on MariaDB. |
+| `isTransientConflict()` | A deadlock, serialization failure or changed row: the whole transaction can run again. |
+| `isDataIntegrityViolation()` | Any `R2dbcDataIntegrityViolationException`: unique, foreign key, `NOT NULL` and check violations. |
+| `isBadGrammar()` | An `R2dbcBadGrammarException`: invalid SQL, unknown table or column. |
+| `isPermissionDenied()` | An `R2dbcPermissionDeniedException`. |
+| `isRollbackException()` | An `R2dbcRollbackException`. |
+| `isTimeoutException()` | An `R2dbcTimeoutException`. |
+| `isTransientResourceException()` | An `R2dbcTransientResourceException`: a retry may succeed. |
+| `isNonTransientResourceException()` | An `R2dbcNonTransientResourceException`. |
+
+A predicate only classifies; rethrow a failure it does not recognize.
 
 ### Time zones
 

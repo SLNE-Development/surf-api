@@ -4,28 +4,18 @@ import dev.slne.surf.database.testing.DatabaseContainers
 import dev.slne.surf.database.testing.TestDatabase
 import dev.slne.surf.database.testing.connectionDetails
 import dev.slne.surf.database.testing.toTestDatabase
-import dev.slne.surf.database.utils.isDuplicateKeyViolation
-import dev.slne.surf.database.utils.isTransientConflict
+import dev.slne.surf.database.util.isDuplicateKeyViolation
+import dev.slne.surf.database.util.isTransientConflict
 import io.r2dbc.spi.IsolationLevel
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.supervisorScope
 import org.jetbrains.exposed.v1.r2dbc.R2dbcTransaction
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.testcontainers.containers.JdbcDatabaseContainer
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 /**
  * Forces real conflicts between concurrent transactions and checks which of them

@@ -1,5 +1,6 @@
 package dev.slne.surf.database.reliability.internal
 
+import dev.slne.surf.database.util.causeChain
 import io.r2dbc.spi.R2dbcException
 
 /**
@@ -32,7 +33,7 @@ internal enum class SqlFailure {
         private const val MARIADB_RECORD_CHANGED = 1020
 
         fun of(failure: Throwable): SqlFailure? {
-            val cause = generateSequence(failure) { it.cause }
+            val cause = failure.causeChain()
                 .filterIsInstance<R2dbcException>()
                 .find { it.sqlState != null || it.errorCode != 0 }
                 ?: return null

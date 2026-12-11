@@ -3,6 +3,7 @@ package dev.slne.surf.database.reliability.internal
 import dev.slne.surf.database.config.DatabaseType
 import dev.slne.surf.database.reliability.operation.AtomicOperationInProgressException
 import dev.slne.surf.database.reliability.operation.OperationKey
+import dev.slne.surf.database.util.isDuplicateKeyViolation
 import io.r2dbc.spi.R2dbcException
 import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.IColumnType
@@ -62,7 +63,7 @@ internal class OperationClaim(
                 arguments = arguments,
             )
         } catch (e: R2dbcException) {
-            if (SqlFailure.of(e) == SqlFailure.DUPLICATE_KEY) throw ClaimTakenException()
+            if (e.isDuplicateKeyViolation()) throw ClaimTakenException()
 
             throw e
         }

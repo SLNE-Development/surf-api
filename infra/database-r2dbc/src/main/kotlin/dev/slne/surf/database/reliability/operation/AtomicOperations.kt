@@ -3,16 +3,13 @@ package dev.slne.surf.database.reliability.operation
 import dev.slne.surf.database.config.databaseType
 import dev.slne.surf.database.query.allOf
 import dev.slne.surf.database.reliability.internal.*
+import dev.slne.surf.database.util.isTransientConflict
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.singleOrNull
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
-import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.deleteWhere
-import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.r2dbc.*
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
-import org.jetbrains.exposed.v1.r2dbc.update
 import java.time.Instant
 import kotlin.time.toJavaDuration
 
@@ -85,7 +82,7 @@ class AtomicOperations(
         }
 
         if (lastFailure != null) {
-            if (SqlFailure.of(lastFailure) == SqlFailure.TRANSIENT_CONFLICT) throw lastFailure
+            if (lastFailure.isTransientConflict()) throw lastFailure
         }
         throw IllegalStateException(
             "Operation $key did not complete in ${config.maxAttempts} attempts",
@@ -150,7 +147,7 @@ class AtomicOperations(
                 ?: claimOrReplay(key, requestFingerprint, block)
                 ?: Attempt.Retry(null)
         } catch (e: Exception) {
-            if (SqlFailure.of(e) != SqlFailure.TRANSIENT_CONFLICT) throw e
+            if (!e.isTransientConflict()) throw e
 
             Attempt.Retry(e)
         }

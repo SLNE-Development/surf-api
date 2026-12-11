@@ -1,6 +1,6 @@
 package dev.slne.surf.database.transaction
 
-import dev.slne.surf.database.utils.isTransientConflict
+import dev.slne.surf.database.util.isTransientConflict
 import io.r2dbc.spi.IsolationLevel
 import kotlinx.coroutines.delay
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
