@@ -11,7 +11,6 @@ public final class dev/slne/surf/api/standalone/SurfApiStandaloneBootstrap {
 
 public class dev/slne/surf/api/standalone/impl/SurfStandaloneApiImpl : dev/slne/surf/api/core/server/impl/SurfApiCoreImpl {
 	public fun <init> ()V
-	public fun getPlayer (Ljava/util/UUID;)Ljava/lang/Object;
 	public fun isPlayer (Lnet/kyori/adventure/audience/Audience;)Z
 	public fun sendPlayerToServer (Ljava/util/UUID;Ljava/lang/String;)V
 }

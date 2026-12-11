@@ -130,7 +130,7 @@ extending `SurfApiCoreImpl`, and is deliberately thin:
 | Member | Standalone behaviour |
 | --- | --- |
 | `sendPlayerToServer(uuid, server)` | throws `UnsupportedOperationException("sendPlayerToServer is not supported in standalone mode")` |
-| `getPlayer(uuid)` | throws `UnsupportedOperationException("getPlayer is not supported in standalone mode")` |
+| `getPlayer(uuid)` (`@InternalSurfApi`) | always `null`, so `PacketWrapper.sendPacket(uuid)` does nothing |
 | `isPlayer(audience)` | always `false` |
 
 It declares no data directory, and neither does `SurfApiCore`. A program picks its own data

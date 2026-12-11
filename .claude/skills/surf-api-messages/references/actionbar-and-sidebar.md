@@ -51,7 +51,7 @@ so the extensions work from common code on every platform; a bean can also injec
 - A `computation` that throws is logged at `WARNING` with the cause, at most every 900 ms, and that
   tick sends nothing. The loop keeps going. Same for `afterTick`.
 - `autoCancelPlayer = true` (default): if the audience has a UUID pointer and the core says it is a
-  player, the job ends as soon as `SurfApiCore.instance.getPlayer(uuid)` returns `null`.
+  player, the job ends as soon as the platform no longer finds that player online.
 - `onFinish` runs exactly once from `Job.invokeOnCompletion`, with
   `COMPLETED` (duration elapsed), `AUTO_CANCELLED` (player left), `CANCELLED` (the job was
   cancelled) or `FAILED` (anything else threw). A throwing `onFinish` is logged, not propagated.

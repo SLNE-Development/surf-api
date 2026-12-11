@@ -1,11 +1,9 @@
 public abstract interface class dev/slne/surf/api/core/SurfApiCore {
-	public abstract fun getPlayer (Ljava/util/UUID;)Ljava/lang/Object;
 	public abstract fun sendPlayerToServer (Ljava/util/UUID;Ljava/lang/String;)V
 }
 
 public final class dev/slne/surf/api/core/extensions/Packet_eventsKt {
 	public static final fun getPacketEvents ()Lcom/github/retrooper/packetevents/PacketEventsAPI;
-	public static final fun sendPacket (Lcom/github/retrooper/packetevents/wrapper/PacketWrapper;Ljava/lang/Object;)V
 	public static final fun sendPacket (Lcom/github/retrooper/packetevents/wrapper/PacketWrapper;Ljava/util/UUID;)V
 }
 

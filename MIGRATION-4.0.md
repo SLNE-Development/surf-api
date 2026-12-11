@@ -339,7 +339,8 @@ exception: it sees only surf-api's bootstrap components (section 15).
 
 | 3.x accessor | 4.0 |
 |---|---|
-| `SurfApiCore.instance`, `SurfApiCore.getPlayer(…)` and the other delegated calls | Inject `SurfApiCore`, or the platform type `SurfApiPaper` or `SurfApiVelocity`. |
+| `SurfApiCore.instance` and the other delegated calls | Inject `SurfApiCore`, or the platform type `SurfApiPaper` or `SurfApiVelocity`. |
+| `SurfApiCore.getPlayer(…)` (`Any?`) and the override `SurfStandaloneApiImpl.getPlayer(…)` | Internal to surf-api. Ask the platform for the typed player: `Bukkit.getPlayer(uuid)` on Paper, `ProxyServer.getPlayer(uuid)` on Velocity, `ConnectionManager.getOnlinePlayerByUuid(uuid)` on Minestom. |
 | `SurfApiPaper.INSTANCE`, `SurfApiVelocity.INSTANCE` | Inject `SurfApiPaper` or `SurfApiVelocity`. |
 | `SurfConfigApi.instance`, `surfConfigApi` | Removed with `SurfConfigApi`. Declare the file with `@SurfConfig` or open it with `ConfigHandles.open` (section 17). |
 | `surfSpongeConfigSerializers` | Removed. Declare each serializer as a `@SurfConfigSerializer` class (section 17). |
@@ -1743,6 +1744,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | `mockBukkit` and `mockBukkitVersion` in the `testing { }` block of the surf Gradle plugins | Nothing; surf-api no longer tests against MockBukkit. Mock the few Bukkit statics a test needs with mockk (`mockkStatic(Bukkit::class)`). |
 | `dev.slne.surf.api.shared.api.annotation.AnnotationUtils` (`findAnnotation`, `clearCache`) | Spring's `org.springframework.core.annotation.AnnotationUtils.findAnnotation(type, annotationType)`, which searches the same places and caches; `MergedAnnotations` when attributes or `@AliasFor` matter. |
 | `IntOr.Disabled.enabled()`, `DoubleOr.Disabled.enabled()` | `isEnabled()` |
+| `PacketWrapper<*>.sendPacket(player: Any)` | `PacketWrapper<*>.sendPacket(uuid)`, or `packetEvents.playerManager.sendPacket(player, packet)` for a player object you already hold. `sendPacket(uuid)` does nothing when the player is not online, on every platform; in standalone it used to throw. |
 | `SurfVisualizer.visibleTo(player)` | `isVisibleTo(player)` |
 | `SystemChatPacket.overlay` (`getOverlay`) | `isOverlay` (`isOverlay()`); `setOverlay` is unchanged |
 | `LastSeenMessagesValidatorMirror.LastSeenTrackedEntry.pending` | `isPending`; the serialized field is renamed to `isPending` too, so data written with `pending` no longer decodes |

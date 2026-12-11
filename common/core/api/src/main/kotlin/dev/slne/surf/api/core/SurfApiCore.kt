@@ -14,14 +14,23 @@ interface SurfApiCore {
     /**
      * Sends a player to a specified server.
      *
+     * Behaviour per platform:
+     * - Paper and Minestom send a `Connect` plugin message to the proxy and do nothing when the
+     *   player is not online.
+     * - Velocity opens a connection request and does nothing when the player is not online or no
+     *   server is registered under [server].
+     * - Standalone has no players and throws [UnsupportedOperationException].
+     *
      * @param playerUuid the UUID of the player to send
      * @param server     the name of the server to send the player to
      */
     fun sendPlayerToServer(playerUuid: UUID, server: String)
 
     /**
-     * Returns the platform-specific player object for the specified player.
+     * Returns the platform-specific player object of the online player, or `null` when the player
+     * is not online. Standalone has no players and always returns `null`.
      */
+    @InternalSurfApi
     fun getPlayer(playerUuid: UUID): Any?
 
     @InternalSurfApi
