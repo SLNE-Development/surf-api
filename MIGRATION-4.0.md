@@ -1027,6 +1027,36 @@ surf-api registers three beans that 3.x did not have:
   `4.0.0` of the api and not against whatever release is newest. Raise the plugin version to move
   to a newer api. The microservice plugin keeps the major version followed by `.+` for its own
   modules (section 14). Section 2 explains how to pin a build that is not migrated yet.
+- **The platform plugins add no repositories.** They used to add `mavenCentral()`,
+  `gradlePluginPortal()`, the surf-api repository and PaperMC to every project, plus the Canvas
+  repository for `useCanvasMc()` and the Minestom snapshot repository on Minestom. A project
+  repository wins over the settings repositories under the default `PREFER_PROJECT` and fails the
+  build under `FAIL_ON_PROJECT_REPOS`, so a build that declared its repositories in
+  `dependencyResolutionManagement { repositories { } }` still resolved surf-api from the plugin's
+  repositories, a remote 3.x release in the worst case. Declare what the build needs yourself,
+  preferably in `settings.gradle.kts`:
+
+  | Repository | Declare it when |
+  | --- | --- |
+  | `mavenCentral()` | always |
+  | `https://reposilite.slne.dev/public/` (`slne-repository-public`) | always: surf-api and surf-core |
+  | `https://repo.papermc.io/repository/maven-public/` | the project builds a Paper plugin |
+  | `https://maven.canvasmc.io/snapshots` | the project calls `useCanvasMc()` |
+  | `https://central.sonatype.com/repository/maven-snapshots/`, snapshots of `net.minestom` only | the project builds against a Minestom snapshot |
+
+  The helpers `slnePublic()`, `canvasMaven()`, `minestomSnapshots()`, `slneReleases()` and
+  `slnePrivate()` in `dev.slne.surf.api.gradle.util` stay available for a project's
+  `repositories { }` block. `gradlePluginPortal()` is no longer on the project's repositories;
+  declare it only when a project dependency, not a plugin, comes from there.
+
+  A Paper plugin with `generateLibraryLoader(true)` still needs the repositories of its runtime
+  libraries in the project's own `repositories { }`. plugin-yml writes only those, plus the Maven
+  Central proxy, into `paper-libraries.json` and ignores the settings repositories. A library from
+  the surf-api repository, PaperMC or Canvas fails to resolve on the server otherwise, although
+  the build succeeds.
+
+  The removed `CommonSurfPlugin.applyRepositories0` hook (`protected open`) has no replacement: a
+  subclass declares repositories in its build or settings instead.
 - **Spring ships inside surf-api.** A Paper, Velocity or Minestom plugin compiles against it with
   `compileOnly` and must not bundle it. `checkNoBundledSpring` runs with `check` and before the
   shadow jar tasks. It fails when the shadow jar would bundle unrelocated `org/springframework/`
@@ -1997,7 +2027,9 @@ Minestom dialog change.
     in a session zone other than UTC, create the missing PostgreSQL `updated_at` triggers, decide
     between `READ COMMITTED` and `READ UNCOMMITTED`, and check long transactions against the 10 s
     lock timeout. Section 14 links the README with the SQL.
-25. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
+25. Declare the repositories your build resolves from, in the settings or the project; the surf
+    Gradle plugins add none (section 15).
+26. Optional, while you rewrite a module anyway: look at membership checks on hot paths, such as an
     event or packet handler that asks Redis, a database or another server whether a key exists.
     Measure the lookup first. Often a short-lived exact negative cache is the simpler fix: a lookup
     whose "not found" is not cached repeats the remote call every time. A Bloom filter pays off

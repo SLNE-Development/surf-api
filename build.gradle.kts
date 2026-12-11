@@ -44,6 +44,7 @@ allprojects {
             }
         }
         maven("https://repo.wyck.dev/snapshots/")
+        maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
     }
 
     configurations.all {

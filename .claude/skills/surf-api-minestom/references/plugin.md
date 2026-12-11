@@ -33,8 +33,9 @@ the `surf-api-paper` skill's `references/project-setup.md`, which describes the 
 
 Minestom specifics on top of the common setup:
 
-- the repository `https://central.sonatype.com/repository/maven-snapshots/` is added, restricted to
-  snapshots of group `net.minestom`
+- no repository is added. A project that needs Minestom snapshots declares
+  `https://central.sonatype.com/repository/maven-snapshots/` itself, restricted to snapshots of
+  group `net.minestom`; `minestomSnapshots()` in `dev.slne.surf.api.gradle.util` does that
 - `dev.slne.surf.api:surf-api-minestom:<plugin version>` is added at `compileOnly`
 - with testing on (the default), the libraries the surf-api Minestom runtime ships
   (`Constants.COMMON_RUNTIME_TEST_LIBRARIES` and `MINESTOM_RUNTIME_TEST_LIBRARIES`) go on

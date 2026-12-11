@@ -25,7 +25,10 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
 - Sets `group` from `gradle.properties` and `version` from `version` plus `-SNAPSHOT` when
   `snapshot=true`.
 - Repositories: Maven Central and `https://reposilite.slne.dev/public`. The root `build.gradle.kts`
-  adds PaperMC, the Minestom snapshot repository and `repo.wyck.dev` to `allprojects`.
+  adds Maven Central, PaperMC, the Minestom snapshot repository, `repo.wyck.dev` and the surf-api
+  repository to `allprojects`, because the surf Gradle plugins add no repository of their own. The
+  surf-api repository stays last, so that the dynamic `paperDevBundle` version does not resolve
+  from it.
 - `compileOnlyApi("org.jetbrains:annotations:...")`.
 - `kotlin("plugin.spring")` opens classes carrying a Spring stereotype or `@Configuration`, which
   Spring subclasses for proxies and configuration enhancement.

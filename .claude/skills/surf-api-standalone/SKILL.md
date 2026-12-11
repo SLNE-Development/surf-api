@@ -250,10 +250,11 @@ surfStandaloneApi {
 
 `StandaloneSurfPlugin` is `AbstractCoreSurfPlugin<StandaloneSurfExtension>("standalone",
 SurfApiPlatform.STANDALONE)` and `StandaloneSurfExtension` adds nothing to `CoreSurfExtension`, so
-the whole configuration is the shared one: the plugins, repositories, Kotlin and Java setup,
-relocations and the `testing { }` block described in
-`surf-api-paper/references/project-setup.md`. It generates no plugin class and runs neither
-`checkSurfPluginClasses` nor `checkNoBundledSpring`: a standalone process carries Spring itself.
+the whole configuration is the shared one: the plugins, Kotlin and Java setup, relocations and the
+`testing { }` block described in `surf-api-paper/references/project-setup.md`. The plugin adds no
+repository, so the project declares `mavenCentral()` and the surf-api repository. It generates no
+plugin class and runs neither `checkSurfPluginClasses` nor `checkNoBundledSpring`: a standalone
+process carries Spring itself.
 
 The one standalone-specific detail is the scope. `SurfApiPlatform.STANDALONE` declares
 `dev.slne.surf.api:surf-api-standalone:<plugin version>` with scope **`api`**, not `compileOnly` as

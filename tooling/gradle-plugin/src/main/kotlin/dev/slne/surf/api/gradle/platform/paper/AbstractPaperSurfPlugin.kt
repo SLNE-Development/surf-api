@@ -4,10 +4,8 @@ import dev.slne.surf.api.gradle.generated.Constants
 import dev.slne.surf.api.gradle.platform.SurfApiPlatform
 import dev.slne.surf.api.gradle.platform.common.testing.SurfTestingConfigurer
 import dev.slne.surf.api.gradle.platform.core.AbstractCoreSurfPlugin
-import dev.slne.surf.api.gradle.util.canvasMaven
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.repositories
 import org.jetbrains.kotlin.gradle.utils.COMPILE_ONLY
 
 internal abstract class AbstractPaperSurfPlugin<E : AbstractPaperSurfExtension>(
@@ -24,12 +22,6 @@ internal abstract class AbstractPaperSurfPlugin<E : AbstractPaperSurfExtension>(
     }
 
     final override fun Project.afterEvaluated1(extension: E) {
-        if (extension.useCanvasMc.get()) {
-            repositories {
-                canvasMaven()
-            }
-        }
-
         dependencies {
             if (extension.useCanvasMc.get()) {
                 add(COMPILE_ONLY, Constants.CANVAS_API)

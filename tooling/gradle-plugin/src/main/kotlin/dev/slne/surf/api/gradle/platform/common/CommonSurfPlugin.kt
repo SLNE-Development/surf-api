@@ -5,7 +5,6 @@ import dev.slne.surf.api.gradle.generated.Constants
 import dev.slne.surf.api.gradle.internalapi.CheckInternalApiUsage
 import dev.slne.surf.api.gradle.platform.SurfApiPlatform
 import dev.slne.surf.api.gradle.platform.common.testing.SurfTestingConfigurer
-import dev.slne.surf.api.gradle.util.slnePublic
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
@@ -50,7 +49,6 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
                 extensionClass,
             )
 
-            applyRepositories()
             applyPlugins()
             configure()
             registerInternalApiCheck(extension)
@@ -125,21 +123,6 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
         } catch (e: Exception) {
             logger.error("Failed to apply plugin: $pluginId", e)
         }
-    }
-
-    private fun Project.applyRepositories() {
-        repositories {
-            mavenCentral()
-            gradlePluginPortal()
-
-            slnePublic()
-            maven("https://repo.papermc.io/repository/maven-public/")
-        }
-
-        applyRepositories0()
-    }
-
-    protected open fun Project.applyRepositories0() {
     }
 
     private fun Project.configure() {

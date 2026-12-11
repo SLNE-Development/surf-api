@@ -33,9 +33,17 @@ extension is probably on one of the parents.
 
 `PaperPluginSurfPlugin` adds `de.eldoria.plugin-yml.paper`.
 
-Repositories: `mavenCentral()`, `gradlePluginPortal()`, `https://reposilite.slne.dev/public/`
-(named `slne-repository-public`) and `https://repo.papermc.io/repository/maven-public/`.
-`useCanvasMc()` adds `https://maven.canvasmc.io/snapshots`.
+Repositories: the plugins add none, so the consumer's repositories decide where surf-api resolves
+from, whichever `repositoriesMode` the settings select (`PREFER_PROJECT`, `PREFER_SETTINGS` or
+`FAIL_ON_PROJECT_REPOS`). A Paper project declares `mavenCentral()`,
+`https://reposilite.slne.dev/public/` (named `slne-repository-public`) and
+`https://repo.papermc.io/repository/maven-public/`, preferably in the settings'
+`dependencyResolutionManagement { repositories { } }`. `useCanvasMc()` also needs
+`https://maven.canvasmc.io/snapshots`. In a project's `repositories { }` block,
+`slnePublic()` declares the surf-api repository and `canvasMaven()` the Canvas repository, both in
+`dev.slne.surf.api.gradle.util`; PaperMC has no helper. `generateLibraryLoader(true)` also needs
+the project's own `repositories { }` (see "The library loader").
+`SettingsRepositoriesBuildTest` pins the behaviour.
 
 Kotlin and Java configuration:
 
@@ -195,6 +203,13 @@ With `generateLibraryLoader(true)`:
    yields an empty set instead of failing.
 4. The generated class name is written into the description's `loader` field.
 
+plugin-yml lists in `paper-libraries.json` only the repositories of the project's own
+`repositories { }` block, plus the Maven Central proxy from `useDefaultCentralProxy()`. It ignores
+`dependencyResolutionManagement { repositories { } }`. A library that the server loads at runtime
+from another repository, such as the surf-api repository, PaperMC or Canvas, therefore needs that
+repository declared in the project's `repositories { }` as well, even when the settings declare it.
+Otherwise the build succeeds and the library fails to resolve on the server.
+
 ## Folia and CanvasMC
 
 `foliaSupported` defaults to `true`, and the api's own plugin sets it too, so plugin code must
@@ -244,9 +259,10 @@ class Announcer(private val server: Server) {
 }
 ```
 
-`useCanvasMc()` swaps the `paper-api` compile dependency for `Constants.CANVAS_API`, adds the Canvas
-repository, forces `foliaSupported = true`, and resolves the `org.bukkit:bukkit` capability conflict
-in favour of the Canvas api. `SurfApiPaper.isCanvasMc` is the runtime probe.
+`useCanvasMc()` swaps the `paper-api` compile dependency for `Constants.CANVAS_API`, forces
+`foliaSupported = true`, and resolves the `org.bukkit:bukkit` capability conflict in favour of the
+Canvas api. It adds no repository: the project declares the Canvas one itself.
+`SurfApiPaper.isCanvasMc` is the runtime probe.
 
 ## Testing
 

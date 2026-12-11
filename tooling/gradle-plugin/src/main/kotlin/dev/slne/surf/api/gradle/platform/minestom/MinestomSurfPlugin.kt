@@ -9,7 +9,6 @@ import dev.slne.surf.api.gradle.platform.common.CommonSurfPlugin
 import dev.slne.surf.api.gradle.platform.common.CommonSurfPluginWithPluginFile
 import dev.slne.surf.api.gradle.platform.common.testing.SurfTestingConfigurer
 import dev.slne.surf.api.gradle.pluginclass.GeneratedPluginClass
-import dev.slne.surf.api.gradle.util.minestomSnapshots
 import dev.slne.surf.api.gradle.util.pluginUrl
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPlugin
@@ -42,10 +41,6 @@ internal class MinestomSurfPlugin :
 
     override val extensionClass = MinestomSurfExtension::class.java
     override val dtoSerializer = MinestomPluginFileDto.serializer()
-
-    override fun Project.applyRepositories0() {
-        repositories { minestomSnapshots() }
-    }
 
     override fun apply(target: Project) {
         super.apply(target)
