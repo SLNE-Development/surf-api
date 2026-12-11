@@ -165,19 +165,21 @@ class EntitySelectorParserTest {
     }
 
     @Test
-    fun `tag option matches nothing when no entity carries it and everything for an empty tag`(env: Env) {
-        withPlayers(env, 2) { _, players ->
-            val allowEmpty = EntitiesArgument("targets", allowEmpty = true).toDefinition().rawType
-            assertEquals(
-                emptyList<Entity>(),
-                allowEmpty.parse(StringReader("@e[tag=foo]"), players[0]),
-            )
-
-            val required = EntitiesArgument("targets").toDefinition().rawType
-            assertEquals(
-                players.toSet(),
-                required.parse(StringReader("@e[tag=]"), players[0]).toSet(),
-            )
+    fun `tag option is rejected by name as unsupported in every value form`(env: Env) {
+        withPlayers(env, 1) { _, players ->
+            val raw = EntitiesArgument("targets", allowEmpty = true).toDefinition().rawType
+            val values = listOf("foo", "!foo", "")
+            for (value in values) {
+                val input = "@e[tag=$value]"
+                val failure = assertThrows(CommandSyntaxException::class.java) {
+                    raw.parse(StringReader(input), players[0])
+                }
+                assertTrue(
+                    failure.message?.contains("'tag' is unsupported") == true,
+                    failure.message,
+                )
+                assertEquals(input.indexOf("tag"), failure.cursor, input)
+            }
         }
     }
 
@@ -240,7 +242,7 @@ class EntitySelectorParserTest {
     }
 
     @Test
-    fun `type and tag options support negation`(env: Env) {
+    fun `type option supports negation`(env: Env) {
         withPlayers(env, 1) { instance, players ->
             val zombie = Entity(EntityType.ZOMBIE)
             zombie.setInstance(instance, Pos(2.0, 0.0, 0.0)).join()
@@ -253,13 +255,6 @@ class EntitySelectorParserTest {
                     players[0],
                 )
                 assertEquals(players.toSet(), excludingZombies.toSet())
-
-                val everyone = buildSet<Entity> {
-                    addAll(players)
-                    add(zombie)
-                }
-                val includingEveryone = raw.parse(StringReader("@e[tag=!foo]"), players[0])
-                assertEquals(everyone, includingEveryone.toSet())
             } finally {
                 zombie.remove()
             }

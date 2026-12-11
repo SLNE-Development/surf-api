@@ -74,6 +74,11 @@ The first four additionally require the `surf.command.selector` permission from 
 writes an `@` selector (`Selector not allowed` otherwise, and no selector is suggested); names and
 UUIDs, the console and other non-player senders are not checked.
 
+Selector options: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `name`, `type`
+(also `#tag`), `team`, `gamemode`, `level`, `x_rotation`, `y_rotation`. `tag`, `nbt`, `scores`,
+`advancements` and `predicate` fail to parse with `Option '…' is unsupported`: Minestom entities
+have no scoreboard tags, and the other four have no data source or grammar here.
+
 | Class | Value | Fails when |
 | --- | --- | --- |
 | `PlayerArgument(nodeName)` | `Player` | the selector can match more than one player (`@a`), or matched none → `No entity matched the selector` |

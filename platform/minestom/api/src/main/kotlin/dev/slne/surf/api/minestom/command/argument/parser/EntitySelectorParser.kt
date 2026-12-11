@@ -16,7 +16,6 @@ import net.minestom.server.command.CommandSender
 import net.minestom.server.component.DataComponents
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.*
-import net.minestom.server.tag.Tag
 import net.minestom.server.utils.Range
 import java.util.*
 import java.util.concurrent.CompletableFuture
@@ -35,10 +34,11 @@ import java.util.concurrent.ThreadLocalRandom
  * before [parse].
  *
  * Supported options are `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `name`,
- * `type` (including `#tag`), `tag`, `team`, `gamemode`, `level`, `x_rotation` and `y_rotation`.
- * `nbt` is rejected because SNBT is not parsed. `scores`, `advancements` and `predicate` are
- * rejected because Minestom has no matching data source; their value is read first, so a
- * malformed value is reported before the unsupported option.
+ * `type` (including `#tag`), `team`, `gamemode`, `level`, `x_rotation` and `y_rotation`. `nbt` is
+ * rejected because SNBT is not parsed. `tag`, `scores`, `advancements` and `predicate` are rejected
+ * because Minestom has no matching data source. `scores`, `advancements` and `predicate` read their
+ * value first, so a malformed value is reported before the unsupported option; `tag` fails at its
+ * key without reading a value.
  */
 internal class EntitySelectorParser(
     private val maxResults: Int,
@@ -432,12 +432,8 @@ private fun applyOption(key: String, keyStart: Int, reader: StringReader, state:
         }
 
         "tag" -> {
-            val inverted = shouldInvertValue(reader)
-            val tag = reader.readUnquotedString()
-            state.predicates += { _, entity ->
-                val tags = entity.getTag(ENTITY_TAGS) ?: emptyList()
-                (if (tag.isEmpty()) tags.isEmpty() else tags.contains(tag)) != inverted
-            }
+            reader.cursor = keyStart
+            throw ERROR_TAG_UNSUPPORTED.createWithContext(reader)
         }
 
         "team" -> {
@@ -826,11 +822,6 @@ private val GAME_MODE_PARSER = FixedSetParser(
     GameMode.entries.associateBy { mode -> mode.name.lowercase() },
 )
 
-/**
- * Entity tag holding the strings matched by the `tag` option. Nothing in this module writes it.
- */
-private val ENTITY_TAGS: Tag<List<String>> = Tag.String("tags").list().defaultValue(emptyList())
-
 private val ERROR_SELECTORS_NOT_ALLOWED = SimpleCommandExceptionType(
     LiteralMessage("Selector not allowed"),
 )
@@ -862,6 +853,9 @@ private val ERROR_UNSUPPORTED_OPTION = DynamicCommandExceptionType { key ->
 }
 private val ERROR_NBT_UNSUPPORTED = SimpleCommandExceptionType(
     LiteralMessage("Option 'nbt' is unsupported: this command implementation cannot parse SNBT"),
+)
+private val ERROR_TAG_UNSUPPORTED = SimpleCommandExceptionType(
+    LiteralMessage("Option 'tag' is unsupported: Minestom entities carry no scoreboard tags"),
 )
 private val ERROR_DISTANCE_NEGATIVE = SimpleCommandExceptionType(
     LiteralMessage("Distance cannot be negative"),

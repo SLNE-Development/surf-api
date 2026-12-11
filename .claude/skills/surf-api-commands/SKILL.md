@@ -207,7 +207,8 @@ only from a `Player` holding that permission; any other `Player` gets `Selector 
 `@`, before the selector is parsed or resolved, and is not offered selectors as suggestions. Names
 and UUIDs need no permission. The console, the server sender and any other non-player sender are not
 checked. Grant the permission to staff groups only: `@a` and `@e[distance=..]` let a sender probe
-and address players other than itself.
+and address players other than itself. A selector option Minestom cannot back, `tag=` included,
+fails to parse as unsupported.
 
 ## Registering a command
 

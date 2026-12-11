@@ -1488,6 +1488,11 @@ permission, and the console, the server sender and other non-player senders are 
 `surf.command.selector` to the groups that used selectors before; with no `PermissionProvider`
 installed, players hold no permissions, so no player can use selectors.
 
+The `tag=` option of Minestom entity selectors is rejected. It read a private entity tag that
+nothing wrote, so `@e[tag=!x]` matched every entity and `@e[tag=x]` matched none. A selector with
+`tag=` now fails to parse with `Option 'tag' is unsupported`; select by `name`, `type`, `team` or
+your own predicate in the executor instead.
+
 On Velocity the listener beans are registered while Velocity fires `ProxyInitializeEvent`, so their
 handlers for that event never run. A bean that has to act once the proxy is up overrides
 `SurfLifecycle.onEnable`.
