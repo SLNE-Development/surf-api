@@ -1426,8 +1426,6 @@ public final class dev/slne/surf/api/minestom/command/suggestion/ArgumentSuggest
 	public final fun branch (Ldev/slne/surf/api/minestom/command/suggestion/SuggestionsBranch;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun empty ()Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun merge ([Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public final fun stringCollection (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public final fun stringCollectionAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun strings (Ljava/util/Collection;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun strings (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun strings ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
@@ -1436,8 +1434,6 @@ public final class dev/slne/surf/api/minestom/command/suggestion/ArgumentSuggest
 	public final fun stringsWithTooltips (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun stringsWithTooltips ([Ldev/slne/surf/api/minestom/command/suggestion/StringTooltip;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun stringsWithTooltipsAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public final fun stringsWithTooltipsCollection (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public final fun stringsWithTooltipsCollectionAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 	public final fun unfiltered (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
 }
 
@@ -1452,10 +1448,6 @@ public final class dev/slne/surf/api/minestom/command/suggestion/SafeSuggestions
 	public final fun suggest (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
 	public final fun suggest ([Ljava/lang/Object;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
 	public final fun suggestAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public final fun suggestCollection (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public final fun suggestCollectionAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public final fun tooltipCollection (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public final fun tooltipCollectionAsync (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
 	public final fun tooltips (Ljava/util/Collection;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
 	public final fun tooltips (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
 	public final fun tooltips ([Ldev/slne/surf/api/minestom/command/suggestion/Tooltip;)Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;

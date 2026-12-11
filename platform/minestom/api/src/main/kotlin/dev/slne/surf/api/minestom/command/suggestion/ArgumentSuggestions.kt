@@ -61,15 +61,6 @@ fun interface ArgumentSuggestions {
         }
 
         /**
-         * Alias of [strings] for a provider.
-         */
-        fun stringCollection(
-            provider: (SuggestionInfo) -> Collection<String>,
-        ): ArgumentSuggestions {
-            return strings(provider)
-        }
-
-        /**
          * Returns a provider that suggests the strings the suspending [provider] returns for each
          * request.
          */
@@ -79,15 +70,6 @@ fun interface ArgumentSuggestions {
             return ArgumentSuggestions { info ->
                 provider(info).map(::withoutTooltip)
             }
-        }
-
-        /**
-         * Alias of [stringsAsync].
-         */
-        fun stringCollectionAsync(
-            provider: suspend (SuggestionInfo) -> Collection<String>,
-        ): ArgumentSuggestions {
-            return stringsAsync(provider)
         }
 
         /**
@@ -116,15 +98,6 @@ fun interface ArgumentSuggestions {
         }
 
         /**
-         * Alias of [stringsWithTooltips] for a provider.
-         */
-        fun stringsWithTooltipsCollection(
-            provider: (SuggestionInfo) -> Collection<StringTooltip>,
-        ): ArgumentSuggestions {
-            return stringsWithTooltips(provider)
-        }
-
-        /**
          * Returns a provider that suggests the entries the suspending [provider] returns for each
          * request.
          */
@@ -132,15 +105,6 @@ fun interface ArgumentSuggestions {
             provider: suspend (SuggestionInfo) -> Collection<StringTooltip>,
         ): ArgumentSuggestions {
             return ArgumentSuggestions { info -> provider(info).toList() }
-        }
-
-        /**
-         * Alias of [stringsWithTooltipsAsync].
-         */
-        fun stringsWithTooltipsCollectionAsync(
-            provider: suspend (SuggestionInfo) -> Collection<StringTooltip>,
-        ): ArgumentSuggestions {
-            return stringsWithTooltipsAsync(provider)
         }
 
         /**

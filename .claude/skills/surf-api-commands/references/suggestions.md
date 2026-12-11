@@ -46,10 +46,6 @@ Factories on the companion:
 | `merge(vararg providers)` | all providers, run **concurrently** via `async`/`awaitAll`, concatenated; the merged provider filters by prefix and does not combine the inputs' filter policies; one failing provider is logged and contributes nothing |
 | `branch(branch: SuggestionsBranch)` | the branch's provider for the current position |
 
-`stringCollection`, `stringCollectionAsync`, `stringsWithTooltipsCollection` and
-`stringsWithTooltipsCollectionAsync` are aliases of the provider overloads, for Java call sites where
-the overload would be ambiguous.
-
 ## `SafeSuggestions<T>`
 
 ```kotlin
@@ -60,7 +56,7 @@ Suggests values of the argument's own type; the platform converts each with the 
 `stringify`, so every suggestion is spelled the way the argument parses it. Entries are **always**
 filtered by the typed prefix — there is no `unfiltered` equivalent. Factories: `empty()`,
 `suggest(vararg T)`, `suggest(Collection<T>)`, `suggest(provider)`, `suggestAsync(provider)`,
-`tooltips(…)`, `tooltipsAsync(…)`, plus the `…Collection`/`…CollectionAsync` aliases.
+`tooltips(…)`, `tooltipsAsync(…)`.
 
 ## Supporting types (`Tooltip.kt`)
 

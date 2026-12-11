@@ -52,13 +52,6 @@ fun interface SafeSuggestions<T> {
         }
 
         /**
-         * Alias of [suggest] for a provider.
-         */
-        fun <T> suggestCollection(provider: (SuggestionInfo) -> Collection<T>): SafeSuggestions<T> {
-            return suggest(provider)
-        }
-
-        /**
          * Returns a provider that suggests the values the suspending [provider] returns for each
          * request.
          */
@@ -68,15 +61,6 @@ fun interface SafeSuggestions<T> {
             return SafeSuggestions { info ->
                 provider(info).map(::withoutTooltip)
             }
-        }
-
-        /**
-         * Alias of [suggestAsync].
-         */
-        fun <T> suggestCollectionAsync(
-            provider: suspend (SuggestionInfo) -> Collection<T>,
-        ): SafeSuggestions<T> {
-            return suggestAsync(provider)
         }
 
         /**
@@ -101,15 +85,6 @@ fun interface SafeSuggestions<T> {
         }
 
         /**
-         * Alias of [tooltips] for a provider.
-         */
-        fun <T> tooltipCollection(
-            provider: (SuggestionInfo) -> Collection<Tooltip<T>>,
-        ): SafeSuggestions<T> {
-            return tooltips(provider)
-        }
-
-        /**
          * Returns a provider that suggests the entries the suspending [provider] returns for each
          * request.
          */
@@ -117,15 +92,6 @@ fun interface SafeSuggestions<T> {
             provider: suspend (SuggestionInfo) -> Collection<Tooltip<T>>,
         ): SafeSuggestions<T> {
             return SafeSuggestions { info -> provider(info).toList() }
-        }
-
-        /**
-         * Alias of [tooltipsAsync].
-         */
-        fun <T> tooltipCollectionAsync(
-            provider: suspend (SuggestionInfo) -> Collection<Tooltip<T>>,
-        ): SafeSuggestions<T> {
-            return tooltipsAsync(provider)
         }
 
         private fun <T> withoutTooltip(value: T) = Tooltip(value, null)
