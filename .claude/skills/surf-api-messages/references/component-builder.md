@@ -45,7 +45,7 @@ text(number: Number,   color: TextColor? = null, vararg decoration: TextDecorati
 appendText(text: String, color: TextColor? = null)
 appendText(text: String, color: TextColor? = null, block: TextComponent.Builder.() -> Unit)
 ellipsis(color: TextColor? = SPACER)                     // "..."
-translatable(key: String, color: TextColor? = Colors.WHITE, vararg decoration: TextDecoration)
+translatable(key: String, color: TextColor? = null, vararg decoration: TextDecoration)
 ```
 
 `text(number)` dispatches on the runtime type: `Double`, `Float`, `Int` and `Long` go to the matching
@@ -234,8 +234,7 @@ an operator and `lazyMessage` wraps it in a `Supplier`. The translation happens 
 `GlobalTranslator`, so the bundle must be loaded before any component reaches a player.
 
 `pathToBundle` is annotated `@BundlePath` (pattern `^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$`) - dots, not
-slashes. `@NoLowercase` in the same file marks parameters that must start with a capital, used by
-`appendDisconnectMessage`.
+slashes.
 
 For `pathToBundle = "messages.MyBundle"` the classpath holds `messages/MyBundle.properties` and
 `messages/MyBundle_<locale>.properties` per translation, for example `MyBundle_de.properties` or

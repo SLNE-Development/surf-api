@@ -142,7 +142,7 @@ public final class dev/slne/surf/api/messages/DefaultFontInfo : java/lang/Enum {
 	public static final field RIGHT_ARROW Ldev/slne/surf/api/messages/DefaultFontInfo;
 	public static final field RIGHT_BRACKET Ldev/slne/surf/api/messages/DefaultFontInfo;
 	public static final field RIGHT_CURL_BRACE Ldev/slne/surf/api/messages/DefaultFontInfo;
-	public static final field RIGHT_PERENTHESIS Ldev/slne/surf/api/messages/DefaultFontInfo;
+	public static final field RIGHT_PARENTHESIS Ldev/slne/surf/api/messages/DefaultFontInfo;
 	public static final field S Ldev/slne/surf/api/messages/DefaultFontInfo;
 	public static final field SEMI_COLON Ldev/slne/surf/api/messages/DefaultFontInfo;
 	public static final field SINGLE_QUOTE Ldev/slne/surf/api/messages/DefaultFontInfo;
@@ -196,9 +196,6 @@ public final class dev/slne/surf/api/messages/DefaultFontInfo : java/lang/Enum {
 public final class dev/slne/surf/api/messages/DefaultFontInfo$Companion {
 	public final fun getDefaultFontInfo (C)Ldev/slne/surf/api/messages/DefaultFontInfo;
 	public final fun pixelWidth (Ljava/lang/String;)I
-}
-
-public abstract interface annotation class dev/slne/surf/api/messages/NoLowercase : java/lang/annotation/Annotation {
 }
 
 public final class dev/slne/surf/api/messages/actionbar/ActionBarFinishReason : java/lang/Enum {
@@ -296,7 +293,7 @@ public abstract interface annotation class dev/slne/surf/api/messages/adventure/
 }
 
 public final class dev/slne/surf/api/messages/adventure/Component_extensionKt {
-	public static final fun appendNewline (Lnet/kyori/adventure/text/ComponentBuilder;I)V
+	public static final fun appendNewline (Lnet/kyori/adventure/text/ComponentBuilder;I)Lnet/kyori/adventure/text/ComponentBuilder;
 	public static final fun appendText (Lnet/kyori/adventure/text/ComponentBuilder;Ljava/lang/String;Lnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/ComponentBuilder;
 	public static final fun appendText (Lnet/kyori/adventure/text/ComponentBuilder;Ljava/lang/String;Lnet/kyori/adventure/text/format/TextColor;Lkotlin/jvm/functions/Function1;)Lnet/kyori/adventure/text/ComponentBuilder;
 	public static synthetic fun appendText$default (Lnet/kyori/adventure/text/ComponentBuilder;Ljava/lang/String;Lnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/ComponentBuilder;
@@ -309,12 +306,10 @@ public final class dev/slne/surf/api/messages/adventure/Component_extensionKt {
 	public static final fun plain (Lnet/kyori/adventure/text/Component;)Ljava/lang/String;
 	public static final fun text (CLnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/TextComponent;
 	public static final fun text (Ljava/lang/Number;Lnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/TextComponent;
-	public static final fun text (Ljava/lang/Object;Lnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/TextComponent;
 	public static final fun text (Ljava/lang/String;Lnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/TextComponent;
 	public static final fun text (ZLnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/TextComponent;
 	public static synthetic fun text$default (CLnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/TextComponent;
 	public static synthetic fun text$default (Ljava/lang/Number;Lnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/TextComponent;
-	public static synthetic fun text$default (Ljava/lang/Object;Lnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/TextComponent;
 	public static synthetic fun text$default (Ljava/lang/String;Lnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/TextComponent;
 	public static synthetic fun text$default (ZLnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/TextComponent;
 }
@@ -326,20 +321,14 @@ public final class dev/slne/surf/api/messages/adventure/Identity_extensionsKt {
 public final class dev/slne/surf/api/messages/adventure/Key_extensionsKt {
 	public static final fun asFull (Lnet/kyori/adventure/key/Key;)Ljava/lang/String;
 	public static final fun asMinimal (Lnet/kyori/adventure/key/Key;)Ljava/lang/String;
-	public static final fun defines (Ljava/lang/String;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
-	public static final fun defines (Lnet/kyori/adventure/key/Namespaced;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
 	public static final fun key (Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
 	public static final fun key (Ljava/lang/String;C)Lnet/kyori/adventure/key/Key;
 	public static final fun key (Ljava/lang/String;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
 	public static final fun key (Lnet/kyori/adventure/key/Namespaced;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
-	public static final fun named (Ljava/lang/String;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
-	public static final fun named (Lnet/kyori/adventure/key/Namespaced;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
 	public static final fun toKey (Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
 	public static final fun toKey (Ljava/lang/String;C)Lnet/kyori/adventure/key/Key;
 	public static final fun toKey (Lkotlin/Pair;)Lnet/kyori/adventure/key/Key;
 	public static final fun toKey (Lnet/kyori/adventure/key/Namespaced;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
-	public static final fun withKey (Ljava/lang/String;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
-	public static final fun withKey (Lnet/kyori/adventure/key/Namespaced;Ljava/lang/String;)Lnet/kyori/adventure/key/Key;
 }
 
 public final class dev/slne/surf/api/messages/adventure/Pointered_extensionsKt {

@@ -89,12 +89,16 @@ fun <C : Component, B : ComponentBuilder<C, B>> ComponentBuilder<C, B>.clickCopi
 /**
  * Appends a newline character to the builder the specified number of times.
  *
+ * An [amount] of 0 appends nothing.
+ *
  * @param amount The number of newline characters to append.
  * @return The modified builder instance.
  */
-fun <C : Component, B : ComponentBuilder<C, B>> ComponentBuilder<C, B>.appendNewline(
-    amount: Int,
-): Unit = repeat(amount) { appendNewline() }
+fun <C : Component, B : ComponentBuilder<C, B>> B.appendNewline(amount: Int): B {
+    repeat(amount) { appendNewline() }
+
+    return this
+}
 
 /**
  * Creates a [TextComponent] with the given string [content] and optional [color].
@@ -134,14 +138,5 @@ fun text(boolean: Boolean, color: TextColor? = null): TextComponent = Component.
  * @return A [TextComponent] containing the character.
  */
 fun text(char: Char, color: TextColor? = null): TextComponent = Component.text(char, color)
-
-/**
- * Creates a [TextComponent] with the given object's [toString] value and optional [color].
- *
- * @param any The object to convert to text.
- * @param color The optional text color.
- * @return A [TextComponent] containing the object's string representation.
- */
-fun text(any: Any, color: TextColor? = null): TextComponent = Component.text(any.toString(), color)
 
 fun Component.plain(): String = PlainTextComponentSerializer.plainText().serialize(this)

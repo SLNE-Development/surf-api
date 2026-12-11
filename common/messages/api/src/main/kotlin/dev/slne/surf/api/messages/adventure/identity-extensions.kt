@@ -13,7 +13,7 @@ import java.util.*
  *
  * **Example Usage:**
  * ```kotlin
- * val myKey = "example" defines "custom_data"
+ * val myKey = key("example", "custom_data")
  * val myPointer = pointer<String>(myKey)
  * ```
  */

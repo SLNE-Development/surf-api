@@ -2,7 +2,6 @@ package dev.slne.surf.api.messages.builder
 
 import dev.slne.surf.api.messages.Colors
 import dev.slne.surf.api.messages.CommonComponents
-import dev.slne.surf.api.messages.NoLowercase
 import dev.slne.surf.api.messages.adventure.ClickCallbackWithOptionsBuilder
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.key.Key
@@ -789,9 +788,17 @@ abstract class SurfComponentBuilder internal constructor() : ComponentLike {
         return append(CommonComponents.ELLIPSIS.color(color))
     }
 
+    /**
+     * Appends the translatable component for [key].
+     *
+     * @param key the translation key
+     * @param color the text color, or `null` to inherit it
+     * @param decoration the decorations to apply
+     * @return this builder
+     */
     fun translatable(
         key: String,
-        color: TextColor? = Colors.WHITE,
+        color: TextColor? = null,
         vararg decoration: TextDecoration,
     ): SurfComponentBuilder {
         return append(Component.translatable(key, color, *decoration))
@@ -865,7 +872,7 @@ abstract class SurfComponentBuilder internal constructor() : ComponentLike {
      * @see CommonComponents.renderDisconnectMessage
      */
     inline fun appendDisconnectMessage(
-        disconnectReason: @NoLowercase String,
+        disconnectReason: String,
         suggestHelp: SurfComponentBuilder.() -> Unit,
         footerRenderer: SurfComponentBuilder.() -> Unit = { },
     ): SurfComponentBuilder {
@@ -887,7 +894,7 @@ abstract class SurfComponentBuilder internal constructor() : ComponentLike {
      * @return this builder
      */
     fun appendDisconnectMessage(
-        disconnectReason: @NoLowercase String,
+        disconnectReason: String,
         help: Component,
         footer: Component = Component.empty(),
     ): SurfComponentBuilder {

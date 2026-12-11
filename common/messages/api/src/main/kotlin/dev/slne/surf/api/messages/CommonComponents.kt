@@ -6,7 +6,6 @@ import dev.slne.surf.api.messages.Colors.Companion.PRIMARY
 import dev.slne.surf.api.messages.Colors.Companion.SPACER
 import dev.slne.surf.api.messages.Colors.Companion.VARIABLE_KEY
 import dev.slne.surf.api.messages.Colors.Companion.VARIABLE_VALUE
-import dev.slne.surf.api.messages.CommonComponents.MAP_SEPARATOR
 import dev.slne.surf.api.messages.adventure.appendNewline
 import dev.slne.surf.api.messages.adventure.appendText
 import dev.slne.surf.api.messages.adventure.clickOpensUrl
@@ -232,7 +231,7 @@ object CommonComponents {
      * @return the disconnect message
      */
     inline fun renderDisconnectMessage(
-        disconnectReason: @NoLowercase String,
+        disconnectReason: String,
         suggestHelp: SurfComponentBuilder.() -> Unit,
         footerRenderer: SurfComponentBuilder.() -> Unit = { },
     ): TextComponent {
@@ -253,7 +252,7 @@ object CommonComponents {
      * @return the disconnect message
      */
     inline fun renderDisconnectMessage(
-        disconnectReason: @NoLowercase String,
+        disconnectReason: String,
         suggestHelp: SurfComponentBuilder.() -> Unit,
         issue: Boolean,
     ): TextComponent {
@@ -274,7 +273,7 @@ object CommonComponents {
      * @return the disconnect message
      */
     fun renderDisconnectMessage(
-        disconnectReason: @NoLowercase String,
+        disconnectReason: String,
         help: Component,
         footer: Component = Component.empty(),
     ): TextComponent {
@@ -293,7 +292,7 @@ object CommonComponents {
      * @return the disconnect message
      */
     fun renderDisconnectMessage(
-        disconnectReason: @NoLowercase String,
+        disconnectReason: String,
         help: Component,
         issue: Boolean,
     ): TextComponent {
@@ -636,7 +635,7 @@ inline fun <K, V> Map<K, V>.joinToComponent(
     keyFormatter: (K) -> Component,
     valueFormatter: (V) -> Component,
     linePrefix: Component = PREFIX,
-    keyValueSeparator: Component = MAP_SEPARATOR,
+    keyValueSeparator: Component = CommonComponents.MAP_SEPARATOR,
 ): Component {
     return CommonComponents.formatMap(
         this,

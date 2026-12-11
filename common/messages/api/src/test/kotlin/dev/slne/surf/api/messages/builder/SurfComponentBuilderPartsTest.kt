@@ -8,6 +8,7 @@ import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class SurfComponentBuilderPartsTest {
 
@@ -96,6 +97,31 @@ class SurfComponentBuilderPartsTest {
             TextDecoration.State.TRUE,
             findText(built, "Tipp")?.decoration(TextDecoration.ITALIC),
         )
+    }
+
+    @Test
+    fun `translatable inherits the parent color by default`() {
+        val built = SurfComponentBuilder { translatable("surf.greeting") }
+
+        assertNull(built.children().single().style().color())
+    }
+
+    @Test
+    fun `translatable applies an explicit color`() {
+        val built = SurfComponentBuilder { translatable("surf.greeting", Colors.INFO) }
+
+        assertEquals(Colors.INFO, built.children().single().style().color())
+    }
+
+    @Test
+    fun `appendNewline with an amount returns the builder so calls chain`() {
+        val built = SurfComponentBuilder {
+            text("a")
+            appendNewline(2).text("b")
+            appendNewline(0).text("c")
+        }
+
+        assertEquals("a\n\nbc", plain(built))
     }
 
     private fun coloredParts(component: Component): List<Pair<String, TextColor?>> {
