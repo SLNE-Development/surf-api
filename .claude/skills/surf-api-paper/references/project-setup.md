@@ -224,7 +224,10 @@ owner of an entity, and `async` is `Dispatchers.Default`. The dispatchers park w
 plugin is enabled and reject it once the plugin disables; a rejected block cancels its coroutine
 instead of being dropped. `entity.withEntity { }` runs a non-suspending block on the entity's thread
 and never runs it against a removed entity. `Int.ticks` converts ticks to a `Duration` at 50 ms
-each.
+each, which is wall-clock time. `delayTicks(n)` waits `n` ticks of the scheduler that owns the
+current dispatcher: the global scheduler for `main` and for any dispatcher that owns none, the
+region's for `region(...)` and the entity's for `entity(...)`. It is cancelled when the plugin
+disables or the entity is removed, and a lifecycle hook must not wait for it.
 
 ```kotlin
 @Service

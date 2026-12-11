@@ -218,6 +218,10 @@ public final class dev/slne/surf/api/paper/command/util/AsyncPlayerProfileArgume
 	public static final fun awaitAsyncPlayerProfileOptional (Ldev/jorel/commandapi/executors/CommandArguments;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class dev/slne/surf/api/paper/coroutine/DelayTicksKt {
+	public static final fun delayTicks (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class dev/slne/surf/api/paper/coroutine/PaperDispatchers {
 	public static final field Companion Ldev/slne/surf/api/paper/coroutine/PaperDispatchers$Companion;
 	public abstract fun entity (Lorg/bukkit/entity/Entity;)Lkotlinx/coroutines/CoroutineDispatcher;

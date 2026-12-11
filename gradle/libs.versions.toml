@@ -66,7 +66,7 @@ spongepowered-math = "2.0.1"
 fastutil = "8.5.19"
 dazzleconf = "1.4.0-M2"
 brigadier = "1.0.500"
-configurate = "1.0.0"
+configurate = "4.3.0"
 more-persistent-data-types = "2.4.0"
 inventory-framework = "1.1.2"
 flogger = "0.9"
@@ -219,9 +219,9 @@ spongepowered-math = { module = "org.spongepowered:math", version.ref = "spongep
 fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
 dazzleconf = { module = "space.arim.dazzleconf:dazzleconf-ext-snakeyaml", version.ref = "dazzleconf" }
 brigadier = { module = "com.mojang:brigadier", version.ref = "brigadier" }
-configurate-yaml = { module = "dev.slne.forks.configurate:configurate-yaml", version.ref = "configurate" }
-configurate-jackson = { module = "dev.slne.forks.configurate:configurate-jackson", version.ref = "configurate" }
-configurate-kotlin = { module = "dev.slne.forks.configurate:configurate-extra-kotlin", version.ref = "configurate" }
+configurate-yaml = { module = "org.geysermc.configurate:configurate-yaml", version.ref = "configurate" }
+configurate-jackson = { module = "org.geysermc.configurate:configurate-jackson", version.ref = "configurate" }
+configurate-kotlin = { module = "org.geysermc.configurate:configurate-extra-kotlin", version.ref = "configurate" }
 more-persistent-data-types = { module = "com.jeff-media:MorePersistentDataTypes", version.ref = "more-persistent-data-types" }
 inventory-framework-api = { module = "dev.slne.forks.inventoryframework:inventory-framework-api", version.ref = "inventory-framework" }
 inventory-framework-platform-paper = { module = "dev.slne.forks.inventoryframework:inventory-framework-platform-paper", version.ref = "inventory-framework" }

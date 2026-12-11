@@ -16,6 +16,7 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
 
 /**
  * The [PaperDispatchers] of one plugin, safe to use in every phase of the plugin's lifecycle.
@@ -60,6 +61,11 @@ import kotlin.coroutines.CoroutineContext
  * or is rejected exactly once, whichever of Paper's callbacks, a phase, a state change or a retired
  * entity reaches it first.
  *
+ * A tick wait ([delayTicks]) bypasses the tickets and the loops: Paper's delayed task resumes the
+ * waiting coroutine, and its dispatcher routes the continuation like any other block. A wait is
+ * parked before [enable] and cancelled from [beginDisable] on, because Paper drops the delayed
+ * tasks of a disabled plugin without calling them.
+ *
  * Thread-safe. The owning runtime calls [enable], [beginDisable] and [close] in that order.
  */
 @InternalSurfApi
@@ -77,6 +83,8 @@ class PluginDispatchers internal constructor(
     private var state = State.PARKING
 
     private val tickets: MutableSet<Ticket> = ConcurrentHashMap.newKeySet()
+
+    private val delays: MutableSet<Delay> = ConcurrentHashMap.newKeySet()
 
     /**
      * The number of tickets the running loops of this plugin's phases hold now.
@@ -105,7 +113,8 @@ class PluginDispatchers internal constructor(
     }
 
     /**
-     * Hands the work parked so far to Paper and lets later work through.
+     * Hands the work parked so far to Paper, starts the tick waits parked so far and lets later
+     * work through.
      */
     fun enable() {
         state = State.ENABLED
@@ -114,18 +123,26 @@ class PluginDispatchers internal constructor(
         for (ticket in tickets) {
             admit(ticket)
         }
+
+        for (delay in delays) {
+            admit(delay)
+        }
     }
 
     /**
      * Stops handing work to Paper, which drops the tasks of a disabled plugin, and releases
      * everything Paper still holds: work that a running [lifecycle] phase takes runs there, the
-     * rest is rejected.
+     * rest is rejected. Cancels every tick wait.
      */
     fun beginDisable() {
         state = State.DISABLING
 
         for (ticket in tickets) {
             admit(ticket)
+        }
+
+        for (delay in delays) {
+            admit(delay)
         }
     }
 
@@ -143,6 +160,10 @@ class PluginDispatchers internal constructor(
 
         for (ticket in tickets) {
             admit(ticket)
+        }
+
+        for (delay in delays) {
+            admit(delay)
         }
     }
 
@@ -227,6 +248,38 @@ class PluginDispatchers internal constructor(
 
             continuation.invokeOnCancellation { ticket.discard() }
             submit(ticket)
+        }
+    }
+
+    /**
+     * Suspends for [ticks] ticks of the global region, resuming on the dispatcher of the caller.
+     *
+     * @see delayTicks
+     */
+    internal suspend fun delayTicksOnGlobalRegion(ticks: Int) {
+        delayOn(Target.Main, ticks)
+    }
+
+    /**
+     * Suspends for [ticks] ticks of the scheduler that owns [target].
+     */
+    private suspend fun delayOn(target: Target, ticks: Int) {
+        suspendCancellableCoroutine { continuation ->
+            val delay = Delay(target, ticks, continuation)
+
+            delays += delay
+            continuation.invokeOnCancellation { delay.abandon() }
+            admit(delay)
+        }
+    }
+
+    private fun admit(delay: Delay) {
+        when (state) {
+            State.PARKING -> Unit
+            State.ENABLED -> delay.schedule()
+            State.DISABLING, State.CLOSED -> {
+                delay.cancel(CancellationException("Plugin '$owner' is disabled"))
+            }
         }
     }
 
@@ -349,10 +402,16 @@ class PluginDispatchers internal constructor(
     /**
      * A dispatcher that sends each block to [target] through this plugin's protocol.
      */
-    private inner class TargetDispatcher(private val target: Target) : CoroutineDispatcher() {
+    private inner class TargetDispatcher(
+        private val target: Target,
+    ) : CoroutineDispatcher(), TickDelayDispatcher {
 
         override fun isDispatchNeeded(context: CoroutineContext): Boolean {
             return target.isDispatchNeeded()
+        }
+
+        override suspend fun delayTicks(ticks: Int) {
+            delayOn(target, ticks)
         }
 
         override fun dispatch(context: CoroutineContext, block: Runnable) {
@@ -510,6 +569,106 @@ class PluginDispatchers internal constructor(
             rejectAction = null
 
             return claimed
+        }
+    }
+
+    /**
+     * One wait for a number of ticks, held until the scheduler of [target] has run them.
+     *
+     * Ends exactly once: by resuming [continuation], by cancelling it, or because the caller
+     * cancelled first. Paper's callbacks and the plugin's state changes race for it.
+     */
+    private inner class Delay(
+        private val target: Target,
+        private val ticks: Int,
+        private val continuation: CancellableContinuation<Unit>,
+    ) {
+        private val done = AtomicBoolean()
+        private val handedToPaper = AtomicBoolean()
+
+        @Volatile
+        private var task: DelayedTask? = null
+
+        /**
+         * Hands the wait to Paper once; later calls do nothing.
+         */
+        fun schedule() {
+            if (done.get() || !handedToPaper.compareAndSet(false, true)) return
+
+            try {
+                val scheduled = when (target) {
+                    Target.Main -> scheduler.runGlobalDelayed(
+                        task = this::fire,
+                        delayTicks = ticks.toLong(),
+                    )
+
+                    is Target.Region -> scheduler.runRegionDelayed(
+                        world = target.world,
+                        chunkX = target.chunkX,
+                        chunkZ = target.chunkZ,
+                        task = this::fire,
+                        delayTicks = ticks.toLong(),
+                    )
+
+                    is Target.Entity -> scheduler.runEntityDelayed(
+                        entity = target.entity,
+                        task = this::fire,
+                        retired = this::retire,
+                        delayTicks = ticks.toLong(),
+                    )
+                }
+
+                if (scheduled == null) {
+                    retire()
+
+                    return
+                }
+
+                task = scheduled
+
+                if (done.get()) {
+                    scheduled.cancel()
+                }
+            } catch (exception: RuntimeException) {
+                cancel(
+                    CancellationException("Plugin '$owner' could not schedule a task").apply {
+                        initCause(exception)
+                    },
+                )
+            }
+        }
+
+        fun fire() {
+            if (!finish()) return
+
+            continuation.resume(Unit)
+        }
+
+        fun retire() {
+            cancel(CancellationException("The entity of plugin '$owner' was removed"))
+        }
+
+        fun cancel(cause: CancellationException) {
+            if (!finish()) return
+
+            task?.cancel()
+            continuation.cancel(cause)
+        }
+
+        /**
+         * Ends the wait for a caller that was cancelled.
+         */
+        fun abandon() {
+            finish()
+            task?.cancel()
+        }
+
+        private fun finish(): Boolean {
+            if (!done.compareAndSet(false, true)) return false
+
+            delays -= this
+
+            return true
         }
     }
 

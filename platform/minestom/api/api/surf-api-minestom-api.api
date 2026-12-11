@@ -1520,7 +1520,12 @@ public final class dev/slne/surf/api/minestom/command/suggestion/Tooltip {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/slne/surf/api/minestom/coroutine/DelayTicksKt {
+	public static final fun delayTicks (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class dev/slne/surf/api/minestom/coroutine/Entity_schedulerKt {
+	public static final fun delayTicks (Lnet/minestom/server/entity/Entity;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun withEntities (Ljava/util/Collection;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun withEntity (Lnet/minestom/server/entity/Entity;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

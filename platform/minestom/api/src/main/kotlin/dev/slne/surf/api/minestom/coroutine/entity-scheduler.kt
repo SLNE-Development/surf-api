@@ -3,6 +3,8 @@ package dev.slne.surf.api.minestom.coroutine
 import dev.slne.surf.api.minestom.extension.SchedulerManager
 import kotlinx.coroutines.*
 import net.minestom.server.entity.Entity
+import net.minestom.server.timer.Scheduler
+import net.minestom.server.timer.Task
 import net.minestom.server.timer.TaskSchedule
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -19,6 +21,41 @@ import kotlin.coroutines.resumeWithException
  * @throws CancellationException if the entity is removed before [block] ran
  */
 suspend fun <T : Entity, R> T.withEntity(block: (T) -> R): R {
+    return awaitOnScheduler(
+        schedule = { scheduler, task -> scheduler.scheduleNextTick(task) },
+        block = block,
+    )
+}
+
+/**
+ * Suspends for [ticks] ticks of the entity's own scheduler.
+ *
+ * The scheduler of an entity only counts ticks while the entity is in an instance and not removed.
+ * The caller resumes on its own dispatcher. Use [delayTicks] without a receiver to count ticks of
+ * the server scheduler instead.
+ *
+ * @param ticks the number of ticks to wait; `0` returns without suspending
+ * @throws IllegalArgumentException if [ticks] is negative
+ * @throws IllegalStateException if the entity is removed or not in an instance when called
+ * @throws CancellationException if the entity is removed before the ticks passed
+ */
+suspend fun Entity.delayTicks(ticks: Int) {
+    require(ticks >= 0) { "ticks must not be negative: $ticks" }
+
+    if (ticks == 0) return
+
+    awaitOnScheduler(
+        schedule = { scheduler, task ->
+            scheduler.scheduleTask(task, TaskSchedule.tick(ticks), TaskSchedule.stop())
+        },
+        block = { },
+    )
+}
+
+private suspend fun <T : Entity, R> T.awaitOnScheduler(
+    schedule: (Scheduler, Runnable) -> Task,
+    block: (T) -> R,
+): R {
     check(!isRemoved) { "Cannot run on a removed entity: $this" }
     checkNotNull(instance) { "Cannot run on an entity without an instance: $this" }
 
@@ -37,8 +74,8 @@ suspend fun <T : Entity, R> T.withEntity(block: (T) -> R): R {
             TaskSchedule.tick(1),
             TaskSchedule.tick(1),
         )
-        val entityTask = entity.scheduler().scheduleNextTick {
-            if (!claimed.compareAndSet(false, true)) return@scheduleNextTick
+        val task = Runnable {
+            if (!claimed.compareAndSet(false, true)) return@Runnable
 
             removalWatch.cancel()
 
@@ -48,6 +85,7 @@ suspend fun <T : Entity, R> T.withEntity(block: (T) -> R): R {
                 continuation.resumeWithException(throwable)
             }
         }
+        val entityTask = schedule(entity.scheduler(), task)
         continuation.invokeOnCancellation {
             removalWatch.cancel()
             entityTask.cancel()

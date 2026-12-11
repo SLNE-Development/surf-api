@@ -129,6 +129,29 @@ private class GlobalThreadScheduler : PaperTaskScheduler {
         return true
     }
 
+    override fun runGlobalDelayed(task: Runnable, delayTicks: Long): DelayedTask {
+        throw UnsupportedOperationException()
+    }
+
+    override fun runRegionDelayed(
+        world: World,
+        chunkX: Int,
+        chunkZ: Int,
+        task: Runnable,
+        delayTicks: Long,
+    ): DelayedTask {
+        throw UnsupportedOperationException()
+    }
+
+    override fun runEntityDelayed(
+        entity: Entity,
+        task: Runnable,
+        retired: Runnable,
+        delayTicks: Long,
+    ): DelayedTask? {
+        throw UnsupportedOperationException()
+    }
+
     fun close() {
         executor.shutdownNow()
     }

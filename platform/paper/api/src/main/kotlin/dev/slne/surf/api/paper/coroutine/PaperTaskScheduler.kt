@@ -58,6 +58,51 @@ internal interface PaperTaskScheduler {
      * @return `false` if the entity is already retired; then neither callback runs
      */
     fun runEntity(entity: Entity, task: Runnable, retired: Runnable): Boolean
+
+    /**
+     * Schedules [task] on the global region after [delayTicks] ticks.
+     *
+     * @param delayTicks at least 1
+     */
+    fun runGlobalDelayed(task: Runnable, delayTicks: Long): DelayedTask
+
+    /**
+     * Schedules [task] on the thread that owns the chunk after [delayTicks] ticks of its region.
+     *
+     * @param delayTicks at least 1
+     */
+    fun runRegionDelayed(
+        world: World,
+        chunkX: Int,
+        chunkZ: Int,
+        task: Runnable,
+        delayTicks: Long,
+    ): DelayedTask
+
+    /**
+     * Schedules [task] on the thread that owns [entity] after [delayTicks] ticks of its scheduler,
+     * or runs [retired] once the entity is removed first.
+     *
+     * @param delayTicks at least 1
+     * @return `null` if the entity is already retired; then neither callback runs
+     */
+    fun runEntityDelayed(
+        entity: Entity,
+        task: Runnable,
+        retired: Runnable,
+        delayTicks: Long,
+    ): DelayedTask?
+}
+
+/**
+ * A task scheduled to run after a number of ticks.
+ */
+internal fun interface DelayedTask {
+
+    /**
+     * Stops the task from running, if it did not run yet.
+     */
+    fun cancel()
 }
 
 /**
@@ -114,6 +159,51 @@ internal class BukkitPaperTaskScheduler(private val plugin: Plugin) : PaperTaskS
 
     override fun runEntity(entity: Entity, task: Runnable, retired: Runnable): Boolean {
         return entity.scheduler.run(plugin, { task.run() }, retired) != null
+    }
+
+    override fun runGlobalDelayed(task: Runnable, delayTicks: Long): DelayedTask {
+        val scheduled = Bukkit.getGlobalRegionScheduler().runDelayed(
+            plugin,
+            { task.run() },
+            delayTicks,
+        )
+
+        return DelayedTask { scheduled.cancel() }
+    }
+
+    override fun runRegionDelayed(
+        world: World,
+        chunkX: Int,
+        chunkZ: Int,
+        task: Runnable,
+        delayTicks: Long,
+    ): DelayedTask {
+        val scheduled = Bukkit.getRegionScheduler().runDelayed(
+            plugin,
+            world,
+            chunkX,
+            chunkZ,
+            { task.run() },
+            delayTicks,
+        )
+
+        return DelayedTask { scheduled.cancel() }
+    }
+
+    override fun runEntityDelayed(
+        entity: Entity,
+        task: Runnable,
+        retired: Runnable,
+        delayTicks: Long,
+    ): DelayedTask? {
+        val scheduled = entity.scheduler.runDelayed(
+            plugin,
+            { task.run() },
+            retired,
+            delayTicks,
+        ) ?: return null
+
+        return DelayedTask { scheduled.cancel() }
     }
 
     private companion object {

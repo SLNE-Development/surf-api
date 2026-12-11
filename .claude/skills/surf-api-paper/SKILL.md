@@ -207,7 +207,7 @@ Details and examples: **`references/paper-features.md`**.
 | `region/` | the injected `TickThreadGuard`'s `ensureTickThread(...)` - asserts the current thread owns a position, chunk, entity, bounding box or the global tick, for code that has to be correct on Folia. |
 | `hook/` | the PlaceholderAPI bridge: a `@PapiExpansion` bean with `@Placeholder` methods, registered with its plugin and present only while PlaceholderAPI is installed; hand-built expansions still register through `SurfPaperPapiHook`. |
 | `time/` | smooth time skipping: `SkipOperations` (NEXT_SUNRISE, NEXT_SUNSET, NEXT_DAY, NEXT_NOON, NEXT_NIGHT, NEXT_MIDNIGHT) and `TimeSkipResult`, driven through `skipTimeSmoothly` on the injected `SurfApiPaper`. |
-| `coroutine/` | `PaperDispatchers`, `entity.withEntity { }` and `Int.ticks` - see Folia in `references/project-setup.md`. |
+| `coroutine/` | `PaperDispatchers`, `entity.withEntity { }`, `Int.ticks` and `delayTicks(n)` - see Folia in `references/project-setup.md`. |
 
 Smaller Paper-side helpers worth knowing: `extensions/` (`server`, `pluginManager`), `event/`
 (`plugin.listen<T> { }`, `Listener.register()`), `util/` (`bukkit-util.kt` with `doInChunkAsync`,

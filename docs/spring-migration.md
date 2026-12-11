@@ -455,7 +455,15 @@ cleanup that has to finish after the plugin is disabled stays on `Dispatchers.IO
 `entity.withEntity { }` takes a block that does not suspend, like Minestom's. If the entity is
 removed or the plugin disabled before the block runs, the block never runs and the call fails with a
 `CancellationException`; it is the safe way to touch an entity. `Int.ticks` is the nominal duration
-of that many ticks, 50 ms each.
+of that many ticks, 50 ms each, on Paper and Minestom alike.
+
+`delayTicks(n)` waits for `n` real ticks of the scheduler that owns the current dispatcher: the
+global scheduler for `main` and for a dispatcher that owns none, the region's for `region(...)` and
+the entity's for `entity(...)`. It bypasses the lifecycle loops: Paper's delayed task resumes the
+coroutine, and the dispatcher routes the continuation. A wait is parked until the plugin is enabled
+and cancelled when it starts to disable, because Paper drops the delayed tasks of a disabled plugin
+without calling them. A hook must not wait for it, because no tick passes while the hook blocks the
+thread that ticks the server.
 
 Code that is not a bean, such as the API's extension functions, finds a plugin's scope and
 dispatchers through `SurfPaperPluginRuntime.coroutineScope(plugin)` and `dispatchers(plugin)`.

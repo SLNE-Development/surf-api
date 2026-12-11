@@ -169,7 +169,7 @@ Details and examples: **`references/minestom-features.md`**.
 | `visibility/` | `PlayerVisibility` - restrict what a player sees while the server limits how many players each player sees. Go through it rather than `Player#updateViewerRule`, which would drop the limit. Needs `withPlayerVisibility()`. |
 | `npc/` | `mannequinNpc(name, instance, pos) { }` builds and spawns a `MannequinNpc` - a mannequin entity with a hologram, equipment, scale and click handlers, on top of StomNPCs. Needs `withNpcLib()`. |
 | `highlight/` | `BlockHighlights.show(viewer, instance, position, color)` outlines one block for one player with a block display; `hide`/`hideAll` take it back. No feature needed. |
-| `coroutine/` | `MinestomDispatchers.Main` (the next tick, with working `delay`) and `.Blocking` (virtual threads), the ready-made scopes `minestomScope` / `minestomAsyncScope` / `minestomBlockingScope`, and `entity.withEntity { }` to run on an entity's own scheduler and get its result back. |
+| `coroutine/` | `MinestomDispatchers.Main` (the next tick, with working `delay`) and `.Blocking` (virtual threads), the ready-made scopes `minestomScope` / `minestomAsyncScope` / `minestomBlockingScope`, `entity.withEntity { }` to run on an entity's own scheduler and get its result back, and `delayTicks(n)` / `entity.delayTicks(n)` to wait for `n` real ticks. |
 
 Also Minestom-side: `extension/` (`addListener<T>`, `buildInstance`, and properties for every
 `MinecraftServer` manager and registry), `permission/MinestomPermissions` with

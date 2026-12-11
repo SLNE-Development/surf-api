@@ -9,7 +9,15 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-val Int.ticks: Duration get() = (this * 50L - 25).milliseconds
+/**
+ * The nominal duration of this many server ticks, 50 ms each, as on Paper.
+ *
+ * It is wall-clock time: a server that lags runs fewer ticks in it. Use [delayTicks] to wait for
+ * ticks that really pass.
+ */
+val Int.ticks: Duration get() = (this * MILLIS_PER_TICK).milliseconds
+
+private const val MILLIS_PER_TICK = 50L
 
 fun ServerProcess.launch(
     context: CoroutineContext = MinestomDispatchers.Main,

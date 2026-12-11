@@ -174,6 +174,11 @@ ran; the block then never runs.
 `Collection<T>.withEntities(block)` runs the block for every entity on its own scheduler and
 collects the results in the order of the entities.
 
+`delayTicks(n)` (`DelayTicks.kt`) suspends for `n` ticks of the server scheduler, whatever
+dispatcher the coroutine runs on. `entity.delayTicks(n)` waits for `n` ticks of the entity's own
+scheduler and is cancelled when the entity is removed. `Int.ticks` is `n * 50` ms of wall-clock
+time, so `delay(n.ticks)` on `Main` can resume a tick later than `delayTicks(n)`.
+
 **The tick trap**: nothing dispatched to `Main` or an entity scheduler runs while the server starts
 or stops. A plugin's `onLoad`/`onEnable`/`onDisable`, a feature's `load`/`enable`/`disable` and a
 shutdown action must never wait for such work - launch it in a scope instead.
