@@ -118,7 +118,9 @@ the viewer's region thread must switch with `withContext(dispatchers.entity(view
 plugin's `PaperDispatchers` bean. Rendering for one viewer never overlaps - extra update requests
 while a render is in flight are coalesced into one follow-up - and only changed content is sent.
 A failing renderer is logged and that viewer keeps its previous content. The sidebar closes itself
-when the plugin disables and drops viewers when they leave.
+when the plugin disables and drops viewers when they leave. A sidebar may be created before its
+plugin enables, even while the plugin's context refreshes; it renders once the plugin enables.
+Creating one after the plugin's `PluginDisableEvent` throws `IllegalStateException`.
 
 Building a component off the main thread is fine: components are immutable and the builder is local
 to the lambda. Reading `player.location`, inventory contents or any world state is not - that is what
@@ -128,8 +130,8 @@ The renderers run in the sidebar's own scope, not in the plugin's, so `withEntit
 use the `withContext` form. A `line { viewer -> }` that reads world state without switching reads
 it off-thread.
 
-A player must only ever see one sidebar at a time: all sidebars share the single sidebar display
-slot.
+A player sees one sidebar at a time: all sidebars share the single sidebar display slot. The
+sidebar shown last wins, and closing it or removing the viewer shows the one below it again.
 
 `close()` is terminal: a closed sidebar ignores `update()` and cannot be shown again, so build a new
 one instead. A line's `score` is a fixed `Component` or `null`. The sidebar DSL is Kotlin-only; it

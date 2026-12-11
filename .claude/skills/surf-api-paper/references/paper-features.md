@@ -29,11 +29,13 @@ The contract, from the doc comments on `SurfSidebar`:
 - Rendering never overlaps for the same viewer; extra update requests are coalesced into one
   follow-up render, and only changed content is sent.
 - A failing renderer is logged and that viewer keeps its previous content.
-- The sidebar is active once created. It closes itself when the plugin is disabled, and drops
-  viewers when they leave. `close()` is final: a closed sidebar (`isClosed`) cannot be shown again,
-  so create a new one.
-- One player should view one sidebar at a time - all sidebars share the single sidebar display
-  slot.
+- A sidebar can be created in any phase until its plugin is disabled, including while the plugin's
+  context refreshes. It renders once the plugin is enabled and fails to create with
+  `IllegalStateException` after the plugin's `PluginDisableEvent`. It closes itself when the plugin
+  is disabled, and drops viewers when they leave. `close()` is final: a closed sidebar (`isClosed`)
+  cannot be shown again, so create a new one.
+- All sidebars share the player's single sidebar display slot. The sidebar shown last wins, and
+  closing it or removing the viewer shows the one below it again.
 
 `SidebarBuilder` (`sidebar/SidebarBuilder.kt`) distinguishes three kinds of content:
 

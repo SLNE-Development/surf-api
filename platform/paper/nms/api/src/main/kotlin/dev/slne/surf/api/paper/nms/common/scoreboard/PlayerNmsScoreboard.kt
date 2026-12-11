@@ -33,8 +33,13 @@ import kotlin.math.max
 /**
  * Packet-based sidebar objective of a single player.
  *
+ * The objective is unique to this instance. It occupies the client's single sidebar slot while the
+ * scoreboard is in the foreground, which is the initial state; [moveToBackground] keeps it out of
+ * the slot and [moveToForeground] puts it back.
+ *
  * Not thread-safe: the owner serializes all calls. Nothing is sent before the first [update],
- * which creates and displays the objective; after [delete], further calls do nothing.
+ * which creates the objective and, in the foreground, displays it; after [delete], further calls
+ * do nothing.
  */
 abstract class PlayerNmsScoreboard(protected val player: Player) {
 
@@ -42,6 +47,7 @@ abstract class PlayerNmsScoreboard(protected val player: Player) {
 
     private var shown = false
     private var deleted = false
+    private var foreground = true
     private var title: Component = Component.empty()
     private var lines: List<SidebarLine> = emptyList()
 
@@ -58,6 +64,10 @@ abstract class PlayerNmsScoreboard(protected val player: Player) {
         if (!shown) {
             shown = true
             operation.add(createObjective(title))
+
+            if (foreground) {
+                operation.add(displayObjective())
+            }
         } else if (this.title != title) {
             operation.add(updateObjective(title))
         }
@@ -81,6 +91,30 @@ abstract class PlayerNmsScoreboard(protected val player: Player) {
     }
 
     /**
+     * Puts the objective into the sidebar slot, replacing whichever objective the slot shows.
+     *
+     * If the objective has not been created yet, the first [update] displays it.
+     */
+    fun moveToForeground() {
+        if (deleted) return
+
+        foreground = true
+
+        if (shown) {
+            send(displayObjective())
+        }
+    }
+
+    /**
+     * Stops the first [update] from displaying the objective.
+     *
+     * An objective the client already displays stays there until another objective replaces it.
+     */
+    fun moveToBackground() {
+        foreground = false
+    }
+
+    /**
      * Removes the objective from the client if it was shown.
      */
     fun delete() {
@@ -94,6 +128,7 @@ abstract class PlayerNmsScoreboard(protected val player: Player) {
     }
 
     protected abstract fun createObjective(title: Component): PacketOperation
+    protected abstract fun displayObjective(): PacketOperation
     protected abstract fun updateObjective(title: Component): PacketOperation
     protected abstract fun removeObjective(): PacketOperation
     protected abstract fun setScore(owner: String, score: Int, line: SidebarLine): PacketOperation

@@ -1768,8 +1768,11 @@ surf-api no longer depends on `net.megavex:scoreboard-library`. `surf-api-paper`
 `scoreboard-library-api`, so a plugin that used `net.megavex` classes through surf-api has to
 declare the library itself.
 
-Pass your own plugin to the sidebar functions. A sidebar is active once created and closes when
-that plugin is disabled.
+Pass your own plugin to the sidebar functions. A sidebar is active once its plugin is enabled, so
+you can create it earlier, even in a bean property. Creating one after the plugin's
+`PluginDisableEvent` throws `IllegalStateException`, and a sidebar closes when its plugin is
+disabled. A player sees the sidebar shown last; closing it or removing the viewer shows the one
+below it again.
 
 | 3.x | 4.0 |
 |---|---|

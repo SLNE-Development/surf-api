@@ -23,16 +23,17 @@ import java.util.*
 class V26_1PlayerNmsScoreboardImpl(player: Player) : PlayerNmsScoreboard(player) {
 
     override fun createObjective(title: Component): PacketOperation {
-        val objective = objective(title)
-
-        return V26_1PacketOperationImpl.multi { _, packets ->
-            packets.add(
-                ClientboundSetObjectivePacket(
-                    objective,
-                    ClientboundSetObjectivePacket.METHOD_ADD,
-                ),
+        return V26_1PacketOperationImpl.simple {
+            ClientboundSetObjectivePacket(
+                objective(title),
+                ClientboundSetObjectivePacket.METHOD_ADD,
             )
-            packets.add(ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, objective))
+        }
+    }
+
+    override fun displayObjective(): PacketOperation {
+        return V26_1PacketOperationImpl.simple {
+            ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, objective(Component.empty()))
         }
     }
 

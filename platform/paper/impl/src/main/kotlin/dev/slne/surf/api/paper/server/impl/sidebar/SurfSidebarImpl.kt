@@ -8,6 +8,7 @@ import dev.slne.surf.api.paper.sidebar.*
 import dev.slne.surf.api.paper.util.forEachPlayer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -20,6 +21,7 @@ abstract class SurfSidebarImpl(
     final override val plugin: Plugin,
     private val definition: SidebarDefinition,
     private val registry: SidebarRegistry,
+    private val scoreboards: PlayerNmsScoreboardFactory,
 ) : SurfSidebar {
     private val sessions = ConcurrentHashMap<UUID, ViewerSession>()
     private val lifecycleLock = Any()
@@ -43,35 +45,59 @@ abstract class SurfSidebarImpl(
     private val hasSharedContent = sharedTitle != null || sharedEntries.isNotEmpty()
     private val sharedRefreshRequests = Channel<Unit>(Channel.CONFLATED)
 
-    private val sharedReady = CompletableDeferred<Unit>()
+    private val ready = CompletableDeferred<Unit>()
 
-    init {
-        check(plugin.isEnabled) { "Plugin ${plugin.name} is not enabled" }
-
-        registry.add(this)
-
-        if (!hasSharedContent) {
-            sharedReady.complete(Unit)
-        } else {
-            scope.launch {
-                for (request in sharedRefreshRequests) {
-                    refreshSharedContent()
-                    sharedReady.complete(Unit)
-
-                    for (session in sessions.values) {
-                        session.requestRender()
-                    }
-                }
-            }
-            sharedRefreshRequests.trySend(Unit)
-        }
-    }
+    private var isActivated = false
 
     override val viewers: Collection<Player>
         get() = sessions.values.map { it.player }
 
     override val isClosed: Boolean
         get() = closed
+
+    protected val isActive: Boolean
+        get() = synchronized(lifecycleLock) { isActivated && !closed }
+
+    /**
+     * Starts the sidebar's background work and lets its viewers render for the first time.
+     *
+     * Called once the owner is enabled; calls after the first and after [close] do nothing.
+     */
+    fun activate() {
+        synchronized(lifecycleLock) {
+            if (closed || isActivated) return
+
+            isActivated = true
+        }
+
+        if (hasSharedContent) {
+            launchSharedRefresh()
+        } else {
+            ready.complete(Unit)
+        }
+
+        onActivated()
+    }
+
+    /**
+     * Starts what the subclass runs only for an active sidebar.
+     */
+    protected open fun onActivated() {}
+
+    private fun launchSharedRefresh() {
+        scope.launch {
+            sharedRefreshRequests.consumeEach {
+                refreshSharedContent()
+                ready.complete(Unit)
+
+                for (session in sessions.values) {
+                    session.requestRender()
+                }
+            }
+        }
+
+        sharedRefreshRequests.trySend(Unit)
+    }
 
     override fun update() {
         if (closed) return
@@ -153,18 +179,36 @@ abstract class SurfSidebarImpl(
     }
 
     protected fun addViewerInternal(player: Player) {
+        check(addViewerIfOpen(player)) { "Sidebar is closed" }
+    }
+
+    /**
+     * Adds [player] as a viewer unless the sidebar is closed.
+     *
+     * The session holds the player's sidebar slot before it first renders, so it cannot be covered
+     * by the session it replaces on the slot.
+     *
+     * @return `false` if the sidebar is closed
+     */
+    protected fun addViewerIfOpen(player: Player): Boolean {
         synchronized(lifecycleLock) {
-            check(!closed) { "Sidebar is closed" }
+            if (closed) return false
 
             val existing = sessions[player.uniqueId]
 
             if (existing != null) {
-                if (existing.player === player) return
+                if (existing.player === player) return true
 
                 existing.close()
             }
 
-            sessions[player.uniqueId] = ViewerSession(player)
+            val session = ViewerSession(player)
+
+            registry.claimSlot(player.uniqueId, session)
+            sessions[player.uniqueId] = session
+            session.requestRender()
+
+            return true
         }
     }
 
@@ -182,22 +226,16 @@ abstract class SurfSidebarImpl(
         }
     }
 
-    private inner class ViewerSession(val player: Player) {
+    private inner class ViewerSession(val player: Player) : SidebarSlotHolder {
         private val renderRequests = Channel<Unit>(Channel.CONFLATED)
 
-        private val scoreboard: PlayerNmsScoreboard = PlayerNmsScoreboardFactory.instance.create(
-            player,
-        )
+        private val scoreboard: PlayerNmsScoreboard = scoreboards.create(player)
         private var closed = false
 
         private val renderJob = scope.launch {
             for (request in renderRequests) {
                 render()
             }
-        }
-
-        init {
-            requestRender()
         }
 
         fun requestRender() {
@@ -213,7 +251,7 @@ abstract class SurfSidebarImpl(
                 return
             }
 
-            sharedReady.await()
+            ready.await()
 
             val title: Component
             val lines: List<SidebarLine>
@@ -275,6 +313,18 @@ abstract class SurfSidebarImpl(
             return lines
         }
 
+        override fun moveToForeground() {
+            synchronized(this) {
+                scoreboard.moveToForeground()
+            }
+        }
+
+        override fun moveToBackground() {
+            synchronized(this) {
+                scoreboard.moveToBackground()
+            }
+        }
+
         fun close() {
             renderJob.cancel()
 
@@ -282,6 +332,8 @@ abstract class SurfSidebarImpl(
                 closed = true
                 scoreboard.delete()
             }
+
+            registry.releaseSlot(player.uniqueId, this)
         }
     }
 
@@ -294,7 +346,8 @@ open class SurfViewerSidebarImpl(
     plugin: Plugin,
     definition: SidebarDefinition,
     registry: SidebarRegistry,
-) : SurfSidebarImpl(plugin, definition, registry), SurfViewerSidebar {
+    scoreboards: PlayerNmsScoreboardFactory,
+) : SurfSidebarImpl(plugin, definition, registry, scoreboards), SurfViewerSidebar {
 
     override fun addViewer(player: Player) {
         addViewerInternal(player)
@@ -309,9 +362,13 @@ class SurfAutoUpdatingSidebarImpl(
     plugin: Plugin,
     definition: SidebarDefinition,
     registry: SidebarRegistry,
+    scoreboards: PlayerNmsScoreboardFactory,
     override val updateInterval: Duration,
-) : SurfViewerSidebarImpl(plugin, definition, registry), SurfAutoUpdatingSidebar {
-    init {
+) : SurfViewerSidebarImpl(plugin, definition, registry, scoreboards), SurfAutoUpdatingSidebar {
+
+    override fun onActivated() {
+        super.onActivated()
+
         launchUpdater(updateInterval)
     }
 }
@@ -320,14 +377,20 @@ class SurfGlobalSidebarImpl(
     plugin: Plugin,
     definition: SidebarDefinition,
     registry: SidebarRegistry,
+    scoreboards: PlayerNmsScoreboardFactory,
     override val updateInterval: Duration,
-) : SurfSidebarImpl(plugin, definition, registry), SurfGlobalSidebar {
-    init {
-        forEachPlayer(::addViewerInternal)
+) : SurfSidebarImpl(plugin, definition, registry, scoreboards), SurfGlobalSidebar {
+
+    override fun onActivated() {
+        super.onActivated()
+
+        forEachPlayer { player -> addViewerIfOpen(player) }
         launchUpdater(updateInterval)
     }
 
     override fun onPlayerJoin(player: Player) {
-        addViewerInternal(player)
+        if (isActive) {
+            addViewerIfOpen(player)
+        }
     }
 }
