@@ -9,9 +9,9 @@ import java.util.function.Predicate
 /**
  * Represents an optional double configuration value.
  *
- * Implementations decide what the empty state means:
- * - [Default] uses `default`
- * - [Disabled] uses `disabled`
+ * Only two subtypes exist, and they decide what the empty state means:
+ * - [Default] uses `default` and answers [Default.isDefined]
+ * - [Disabled] uses `disabled` and answers [Disabled.isEnabled] and [Disabled.test]
  *
  * Usage:
  * ```kotlin
@@ -28,7 +28,7 @@ import java.util.function.Predicate
  * }
  * ```
  */
-interface DoubleOr {
+sealed interface DoubleOr {
 
     /**
      * Returns the configured double value, or [fallback] if this value is empty.
@@ -68,6 +68,11 @@ interface DoubleOr {
          * Returns the configured double value, or [fallback] if this value is `default`.
          */
         override fun or(fallback: Double): Double = value ?: fallback
+
+        /**
+         * Returns `true` if this value contains an explicit double.
+         */
+        fun isDefined(): Boolean = value != null
 
         companion object {
             private const val DEFAULT_VALUE = "default"
@@ -136,7 +141,7 @@ interface DoubleOr {
         /**
          * Returns `true` if this value is enabled and its double value matches [predicate].
          */
-        fun test(predicate: (Double) -> Boolean): Boolean {
+        inline fun test(predicate: (Double) -> Boolean): Boolean {
             return value?.let(predicate) ?: false
         }
 

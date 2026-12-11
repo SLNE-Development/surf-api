@@ -26,8 +26,8 @@ import kotlin.time.Duration
  *
  * val timeout = config.timeout or 30.seconds
  *
- * if (config.timeout.isDisabled()) {
- *     // Disable timeout handling
+ * if (config.timeout.isEnabled()) {
+ *     // Handle the timeout
  * }
  * ```
  */
@@ -40,12 +40,24 @@ data class DurationOrDisabled private constructor(val value: Duration?) {
     infix fun or(other: Duration): Duration = value ?: other
 
     /**
-     * Returns `true` if this value is configured as `disabled`.
+     * Returns `true` if this value contains an explicit duration.
      */
-    fun isDisabled(): Boolean = value == null
+    fun isEnabled(): Boolean = value != null
+
+    /**
+     * Returns `true` if this value is enabled and its duration matches [predicate].
+     */
+    inline fun test(predicate: (Duration) -> Boolean): Boolean {
+        return value?.let(predicate) ?: false
+    }
 
     companion object {
         private const val DISABLED_VALUE = "disabled"
+
+        /**
+         * Returns an enabled value holding [duration].
+         */
+        fun of(duration: Duration): DurationOrDisabled = DurationOrDisabled(duration)
 
         /**
          * Represents the `disabled` configuration value.
@@ -93,7 +105,7 @@ data class DurationOrDisabled private constructor(val value: Duration?) {
         ): Any {
             val duration = item.value ?: return DISABLED_VALUE
 
-            return ConfigDuration(duration).rawValue
+            return ConfigDuration.format(duration)
         }
     }
 }

@@ -34,6 +34,11 @@ data class BooleanOrDefault private constructor(val value: Boolean?) {
      */
     infix fun or(other: Boolean): Boolean = value ?: other
 
+    /**
+     * Returns `true` if this value contains an explicit boolean.
+     */
+    fun isDefined(): Boolean = value != null
+
     companion object {
 
         /**

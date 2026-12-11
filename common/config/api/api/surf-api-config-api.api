@@ -440,6 +440,7 @@ public final class dev/slne/surf/api/config/type/BooleanOrDefault {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()Ljava/lang/Boolean;
 	public fun hashCode ()I
+	public final fun isDefined ()Z
 	public final fun or (Z)Z
 	public fun toString ()Ljava/lang/String;
 }
@@ -449,15 +450,9 @@ public final class dev/slne/surf/api/config/type/BooleanOrDefault$Companion {
 
 public final class dev/slne/surf/api/config/type/ConfigDuration {
 	public static final field Companion Ldev/slne/surf/api/config/type/ConfigDuration$Companion;
-	public synthetic fun <init> (JLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun asDuration-UwyO8pc ()J
-	public final fun component1-UwyO8pc ()J
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy-VtjQ1oo (JLjava/lang/String;)Ldev/slne/surf/api/config/type/ConfigDuration;
-	public static synthetic fun copy-VtjQ1oo$default (Ldev/slne/surf/api/config/type/ConfigDuration;JLjava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/config/type/ConfigDuration;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getRawValue ()Ljava/lang/String;
 	public final fun getValue-UwyO8pc ()J
 	public fun hashCode ()I
 	public final fun inWholeSeconds ()J
@@ -476,12 +471,14 @@ public final class dev/slne/surf/api/config/type/DurationOrDisabled {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue-FghU774 ()Lkotlin/time/Duration;
 	public fun hashCode ()I
-	public final fun isDisabled ()Z
+	public final fun isEnabled ()Z
 	public final fun or-wmV0flA (J)J
+	public final fun test (Lkotlin/jvm/functions/Function1;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/config/type/DurationOrDisabled$Companion {
+	public final fun of-LRDsOJo (J)Ldev/slne/surf/api/config/type/DurationOrDisabled;
 }
 
 public final class dev/slne/surf/api/config/type/StringOrDefault {
@@ -491,6 +488,7 @@ public final class dev/slne/surf/api/config/type/StringOrDefault {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getValue ()Ljava/lang/String;
 	public fun hashCode ()I
+	public final fun isDefined ()Z
 	public final fun or (Ljava/lang/String;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
@@ -518,6 +516,7 @@ public final class dev/slne/surf/api/config/type/number/DoubleOr$Default : dev/s
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getValue ()Ljava/lang/Double;
 	public fun hashCode ()I
+	public final fun isDefined ()Z
 	public fun or (D)D
 	public fun toString ()Ljava/lang/String;
 }
@@ -547,7 +546,6 @@ public final class dev/slne/surf/api/config/type/number/DoubleOr$Disabled$Compan
 public abstract interface class dev/slne/surf/api/config/type/number/IntOr {
 	public abstract fun getValue ()Ljava/lang/Integer;
 	public fun intValue ()I
-	public fun isDefined ()Z
 	public abstract fun or (I)I
 }
 
@@ -561,6 +559,7 @@ public final class dev/slne/surf/api/config/type/number/IntOr$Default : dev/slne
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getValue ()Ljava/lang/Integer;
 	public fun hashCode ()I
+	public final fun isDefined ()Z
 	public fun or (I)I
 	public fun toString ()Ljava/lang/String;
 }

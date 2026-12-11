@@ -11,19 +11,30 @@ import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
 /**
- * Encapsulates a configuration value representing a duration, with functionality for parsing,
- * formatting, and serialization.
+ * A configuration value holding a duration, written as an amount and a unit such as `30s`, `5m`,
+ * `2h` or `1d`.
  *
- * @property value The parsed duration value as a [Duration].
- * @property rawValue The original raw input that was used to construct this [ConfigDuration].
- *                    This is stored for serialization purposes.
+ * Equality and hashing depend on [value] only. A value read from a file is written back with its
+ * original spelling; a value built from a [Duration] is written in whole days, hours or minutes
+ * when exact, otherwise in seconds. The class has no `copy`, so a changed duration is always a new
+ * instance and a save writes it.
  */
-data class ConfigDuration(
+class ConfigDuration private constructor(
     val value: Duration,
-    val rawValue: String = format(value),
+    private val text: String,
 ) {
+
+    constructor(value: Duration) : this(value, format(value))
+
     fun asDuration(): Duration = value
+
     fun inWholeSeconds(): Long = value.inWholeSeconds
+
+    override fun equals(other: Any?): Boolean = other is ConfigDuration && value == other.value
+
+    override fun hashCode(): Int = value.hashCode()
+
+    override fun toString(): String = "ConfigDuration($value)"
 
     companion object {
         private val DURATION_PATTERN = Regex(
@@ -92,7 +103,7 @@ data class ConfigDuration(
             item: ConfigDuration,
             typeSupported: Predicate<Class<*>>,
         ): Any {
-            return item.rawValue
+            return item.text
         }
     }
 }

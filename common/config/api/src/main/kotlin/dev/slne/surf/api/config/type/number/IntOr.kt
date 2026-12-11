@@ -9,9 +9,9 @@ import java.util.function.Predicate
 /**
  * Represents an optional integer configuration value.
  *
- * Implementations decide what the empty state means:
- * - [Default] uses `default`
- * - [Disabled] uses `disabled`
+ * Only two subtypes exist, and they decide what the empty state means:
+ * - [Default] uses `default` and answers [Default.isDefined]
+ * - [Disabled] uses `disabled` and answers [Disabled.isEnabled] and [Disabled.test]
  *
  * Usage:
  * ```kotlin
@@ -28,7 +28,7 @@ import java.util.function.Predicate
  * }
  * ```
  */
-interface IntOr {
+sealed interface IntOr {
 
     /**
      * Returns the configured integer value, or [fallback] if this value is empty.
@@ -39,11 +39,6 @@ interface IntOr {
      * The configured integer value, or `null` if this value is empty.
      */
     val value: Int?
-
-    /**
-     * Returns `true` if this value contains an explicit integer.
-     */
-    fun isDefined(): Boolean = value != null
 
     /**
      * Returns the configured integer value.
@@ -71,6 +66,11 @@ interface IntOr {
          * Returns the configured integer value, or [fallback] if this value is `default`.
          */
         override fun or(fallback: Int): Int = value ?: fallback
+
+        /**
+         * Returns `true` if this value contains an explicit integer.
+         */
+        fun isDefined(): Boolean = value != null
 
         companion object {
             private const val DEFAULT_VALUE = "default"

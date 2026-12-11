@@ -85,8 +85,11 @@ val d: Duration = config.timeout.asDuration()
 val secs: Long = config.timeout.inWholeSeconds()
 ```
 
-`ConfigDuration(value: Duration, rawValue: String = format(value))` keeps the raw text so the file
-round-trips unchanged. `format` throws on an infinite duration.
+`ConfigDuration` is a final class built with `ConfigDuration(value: Duration)` or
+`ConfigDuration.parse(text)`. Equality and `hashCode` use the duration only. A value read from a
+file keeps its spelling, so the file round-trips unchanged; a value built from a `Duration` is
+written through `ConfigDuration.format`, which throws on an infinite duration. There is no `copy`:
+to change the duration, pass a new `ConfigDuration` to `update { }`, and the save writes it.
 
 ### `DurationOrDisabled`
 
@@ -96,12 +99,12 @@ A duration or the word `disabled` (case-insensitive).
 var timeout: DurationOrDisabled = DurationOrDisabled.DISABLED
 
 val effective = config.timeout or 30.seconds
-if (config.timeout.isDisabled()) { … }
+if (config.timeout.isEnabled()) { … }
+if (config.timeout.test { it > 1.minutes }) { … }
 ```
 
-Only `DISABLED` is constructible from code: the data class has a `private constructor` and is
-`@ConsistentCopyVisibility`, and the companion exposes no factory. A present duration can therefore
-come only from the file. Use `ConfigDuration` for a field you also want to set programmatically.
+Build one in code with `DurationOrDisabled.of(duration)` or take `DurationOrDisabled.DISABLED`; the
+data class has a `private constructor` and is `@ConsistentCopyVisibility`.
 
 ### `BooleanOrDefault`
 
@@ -129,10 +132,18 @@ Two flavours each, differing only in the keyword they accept:
 | `DoubleOr.Default` | `default` | `DoubleOr.Default.USE_DEFAULT` |
 | `DoubleOr.Disabled` | `disabled` | `DoubleOr.Disabled.DISABLED` |
 
-Common members: `value: Int?` / `Double?`, `or(fallback)`, and `intValue()` / `doubleValue()`, which
-throw `NullPointerException` when the value is empty. `isDefined()` exists on `IntOr` only, not on
-`DoubleOr`. The `Disabled` flavours add `isEnabled()` and `test { … }`, which runs the predicate only
-when a value is present.
+`IntOr` and `DoubleOr` are sealed; `Default` and `Disabled` are their only subtypes. Common members:
+`value: Int?` / `Double?`, `or(fallback)`, and `intValue()` / `doubleValue()`, which throw
+`NullPointerException` when the value is empty.
+
+Every three-state type answers one predicate family, chosen by its keyword:
+
+- `disabled` (`DurationOrDisabled`, `IntOr.Disabled`, `DoubleOr.Disabled`): `isEnabled()` and the
+  inline `test { … }`.
+- `default` (`BooleanOrDefault`, `StringOrDefault`, `IntOr.Default`, `DoubleOr.Default`):
+  `isDefined()`.
+
+`test { … }` runs the predicate only when a value is present.
 
 All four are plain data classes with a public constructor, so `IntOr.Default(5)` or
 `DoubleOr.Disabled(2.5)` work in code. `BooleanOrDefault` and `StringOrDefault` instead have private

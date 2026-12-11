@@ -1353,6 +1353,9 @@ first access of its handle.
 | `SpongeConfigSerializers` with `registerClassSerializer`, `registerTypeTokenSerializer`, `unregisterSerializer`, `unregisterTypeTokenSerializer`, `buildSerializersModule`, `classSerializers` and `typeTokenSerializers`; its platform subclasses `PaperSpongeConfigSerializers`, `VelocitySpongeConfigSerializers`, `MinestomSpongeConfigSerializer` and `StandaloneSpongeConfigSerializers` | A `@SurfConfigSerializer` class per serializer (recipe 6). Nothing is registered at runtime any more, and nothing can be unregistered. |
 | `ConfigSerializerRegistrar`, which earlier 4.0 snapshots offered | A `@SurfConfigSerializer` class per serializer (recipe 6) |
 | `DoubleOr.Disabled.Serializer` | Internal, like the serializers of the other helper types; they still apply to every config file |
+| `ConfigDuration` as a data class: `copy`, `component1()`, `component2()`, `rawValue` and the constructor `ConfigDuration(value, rawValue)` | `ConfigDuration` is a final class with `ConfigDuration(value)`, `parse` and `format`; equality compares the duration only. `copy(value = …)` kept the old `rawValue`, so `update { }` saved the old text. Build a new `ConfigDuration` instead. |
+| `DurationOrDisabled.isDisabled()` | `!isEnabled()`, or `test { }` to check the duration. `DurationOrDisabled.of(duration)` builds an enabled value. |
+| `IntOr.isDefined()` on the interface, which `IntOr.Disabled` inherited | `IntOr.Default.isDefined()`; on `IntOr.Disabled` use `isEnabled()` |
 | `YamlConfigFileNamePattern`, `JsonConfigFileNamePattern` | Nothing; `ConfigHandles.open` takes any path |
 | The fallback that read config classes annotated with Configurate's original `org.spongepowered.configurate` packages | Nothing. surf-api still relocates Configurate to `dev.slne.surf.api.libs.configurate`, and the surf-api Gradle plugins relocate it in a plugin's jar as well. Opening a config class whose annotations were not relocated fails with a `LoadConfigException` that names them. |
 | `DatabaseConfig.load(configApi, directory, fileName)`, `SurfDatabaseAutoConfiguration.surfDatabaseConfig(configApi, environment)` | `DatabaseConfig.load(directory, fileName)`, `surfDatabaseConfig(environment)` |
@@ -1384,6 +1387,13 @@ Behaviour changes:
   - A `@ConfigSerializable` enum is read by the root enum serializer, as in 3.x, because the object
     mapper cannot build an enum.
 - `ConfigHandle` gained `load()`. A class that implements `ConfigHandle` itself implements it too.
+- `IntOr` and `DoubleOr` are sealed interfaces. `Default` and `Disabled` are the only subtypes; a
+  class of your own that implements either no longer compiles.
+- The three-state config types answer one predicate family. Types with `disabled`
+  (`DurationOrDisabled`, `IntOr.Disabled`, `DoubleOr.Disabled`) have `isEnabled()` and an inline
+  `test { }`. Types with `default` (`BooleanOrDefault`, `StringOrDefault`, `IntOr.Default`,
+  `DoubleOr.Default`) have `isDefined()`, which is new on `BooleanOrDefault`, `StringOrDefault`
+  and `DoubleOr.Default`.
 
 #### Recipe 1: static access through a companion
 

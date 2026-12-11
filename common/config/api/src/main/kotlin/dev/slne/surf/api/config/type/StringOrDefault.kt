@@ -29,6 +29,11 @@ data class StringOrDefault private constructor(val value: String?) {
 
     infix fun or(default: String): String = value ?: default
 
+    /**
+     * Returns `true` if this value contains an explicit string.
+     */
+    fun isDefined(): Boolean = value != null
+
     override fun toString(): String {
         return value ?: DEFAULT_MARKER
     }
