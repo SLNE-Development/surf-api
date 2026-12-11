@@ -1618,6 +1618,12 @@ and Velocity, compile against the server's Netty with `compileOnly`. On Minestom
 runtime; code that needs another Netty module, such as transport, handler or codec, brings it
 itself.
 
+**PacketEvents.** `surf-api-common-api` does not export `packetevents-api`. `surf-api-core-api` and
+every aggregate coordinate still export it. A project that depends on `surf-api-common-api`,
+`surf-api-command-api`, `surf-api-config-api`, `surf-api-inventory-api`, `surf-api-luckperms-api`,
+`surf-api-messages-api` or `surf-api-reflection-api` without `surf-api-core-api` loses PacketEvents
+on its compile classpath and declares `packetevents-api` itself if it uses it.
+
 **Ktor and OkHttp.** `surf-api-core-api` does not export the Ktor client (`ktor-client-core`,
 `ktor-client-okhttp`, content negotiation, `ktor-serialization-kotlinx-json`) or OkHttp, and the
 platform modules no longer ship OkHttp at runtime. A plugin that used either through surf-api

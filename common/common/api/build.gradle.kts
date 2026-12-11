@@ -16,7 +16,6 @@ dependencies {
     compileOnlyApi(libs.slf4j)
     compileOnlyApi(libs.caffeine)
     compileOnlyApi(libs.commons.math3)
-    compileOnlyApi(libs.packetevents.api)
     compileOnlyApi(libs.spongepowered.math)
 }
 
