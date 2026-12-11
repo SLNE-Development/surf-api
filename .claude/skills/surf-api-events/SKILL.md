@@ -120,26 +120,31 @@ auto-registered bean, the plugin's enable fails):
 ```kotlin
 @Service
 class AfkAudit(private val eventBus: SurfEventBus) : SurfLifecycle {
-    private val tokens = mutableListOf<Any>()
+    private val subscriptions = ArrayList<SurfEventSubscription>()
 
     override suspend fun onEnable() {
-        tokens += eventBus.on<PlayerAfkStateChangeEvent> { event -> … }
-        tokens += eventBus.onAsync<ShopRestockEvent>(priority = SurfEventPriority.MONITOR) { event ->
+        subscriptions += eventBus.on<PlayerAfkStateChangeEvent> { event -> … }
+        subscriptions += eventBus.onAsync<ShopRestockEvent>(
+            priority = SurfEventPriority.MONITOR,
+        ) { event ->
             audit(event)
         }
     }
 
     override suspend fun onDisable() {
-        tokens.forEach(eventBus::unregisterListeners)
+        for (subscription in subscriptions) {
+            subscription.unsubscribe()
+        }
     }
 }
 ```
 
 `on` / `onAsync` are reified extensions on a `SurfEventBus` receiver over
 `registerHandler(eventClass, priority, ignoreCancelled, handler)` and `registerAsyncHandler(…)`.
-Both default to `priority = SurfEventPriority.NORMAL, ignoreCancelled = true`, and both return an
-opaque token - **keep it**, it is the only way to unregister. surf-api does not unregister lambda
-handlers for you.
+Both default to `priority = SurfEventPriority.NORMAL, ignoreCancelled = true`, and both return a
+`SurfEventSubscription` - **keep it**, it is the only way to unregister. `unsubscribe()` removes
+exactly that handler, and so does `close()`, which makes `use { }` work for a handler with a limited
+lifetime. A second call does nothing. surf-api does not unregister lambda handlers for you.
 
 ## Priority, ordering and cancellation
 
@@ -189,12 +194,13 @@ Paper declares. On Minestom, `EventRegistrar` contributes listeners to the serve
   (`isAssignableFrom`). Narrow the parameter type if you only want one event.
 - **Cancellation is re-read before every handler.** A handler that sets `isCancelled = false` again
   makes all later handlers run, and the event's `call()` then returns `true`.
-- **Keep the lambda token.** `unregisterListeners` matches by identity. Passing the event class, or
-  the enclosing object, removes nothing.
+- **Keep the subscription.** `unregisterListeners` is for objects passed to `registerListeners` and
+  matches by identity. Passing it a subscription, the event class or the enclosing object of a
+  lambda removes nothing.
 - **Unregister what you registered by hand.** Handlers live in the root context's bus, which
-  outlives every plugin. surf-api unregisters `@SurfEventHandler` beans on disable; a lambda token
-  or an object passed to `registerListeners` keeps firing, and keeps its plugin's classes alive,
-  until you unregister it in `onDisable`.
+  outlives every plugin. surf-api unregisters `@SurfEventHandler` beans on disable; a lambda
+  handler or an object passed to `registerListeners` keeps firing, and keeps its plugin's classes
+  alive, until you unsubscribe or unregister it in `onDisable`.
 - **Async handlers inherit the publisher's coroutine context.** `callAsync` calls `ensureActive()`
   before each handler, so cancelling the publishing coroutine stops the remaining handlers
   mid-dispatch. A `CancellationException` thrown by a handler itself is only logged.

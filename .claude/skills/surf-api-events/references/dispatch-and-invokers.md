@@ -33,8 +33,10 @@ val skipWhenCancelled get() = ignoreCancelled && priority != SurfEventPriority.M
 is the whole of the cancellation policy: `MONITOR` can never be skipped.
 
 The `token` is the listener instance for annotated handlers, and a freshly allocated `Any()` for
-lambda handlers - which is why `registerHandler`/`on` hand that object back and why
-`unregisterListeners` compares with `===`.
+lambda handlers. `unregisterListeners` removes every entry whose token is `===` the listener, so it
+never matches a lambda handler. `registerHandler`/`on` instead return a `SurfEventSubscription`
+that holds the entry: `unsubscribe()` removes that entry, by identity, from the list of its event
+type and priority and clears `dispatchCache`. A second call finds nothing to remove.
 
 Any registration or unregistration clears `dispatchCache` wholesale.
 

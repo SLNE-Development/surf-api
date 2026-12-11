@@ -345,6 +345,7 @@ exception: it sees only surf-api's bootstrap components (section 15).
 | `SurfConfigApi.instance`, `surfConfigApi` | Removed with `SurfConfigApi`. Declare the file with `@SurfConfig` or open it with `ConfigHandles.open` (section 17). |
 | `surfSpongeConfigSerializers` | Removed. Declare each serializer as a `@SurfConfigSerializer` class (section 17). |
 | `SurfEventBus.INSTANCE`, `SurfEventBus.registerListeners(…)` and the other delegated calls | Inject `SurfEventBus`, or annotate methods of a bean with `@SurfEventHandler` (section 17). `call()` on an event is unchanged. |
+| `SurfEventBus.registerHandler`, `registerAsyncHandler`, `on` and `onAsync`, which returned an untyped `Any` that only `unregisterListeners(token)` took back | They return a `SurfEventSubscription`. `unsubscribe()` or `close()` removes exactly that handler, and a second call does nothing. `unregisterListeners` is for the objects passed to `registerListeners`; given a subscription it removes nothing. Recompile plugins built against 3.x. |
 | `SurfReflection.INSTANCE`, `surfReflection` | Removed with `SurfReflection`. Inject the `@ReflectionProxy` interface or call `reflectionProxy<T>()` (section 20). |
 | `ActionBarService.instance` | Removed. Call the `Audience.sendActionBar(…)` extension, or inject `ActionBarService`. |
 | `InternalPaginationBridge.INSTANCE` | Internal to surf-api; no replacement. |

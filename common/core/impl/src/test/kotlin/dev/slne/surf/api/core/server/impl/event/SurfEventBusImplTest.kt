@@ -1,9 +1,7 @@
 package dev.slne.surf.api.core.server.impl.event
 
 import dev.slne.surf.api.core.server.impl.event.invoker.SurfEventInvokerFactory
-import dev.slne.surf.api.event.SurfAsyncEvent
-import dev.slne.surf.api.event.SurfEventHandler
-import dev.slne.surf.api.event.SurfSyncEvent
+import dev.slne.surf.api.event.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import kotlin.test.Test
@@ -105,6 +103,142 @@ class SurfEventBusImplTest {
         val event = bus.callSync(SyncEvent()) as SyncEvent
 
         assertTrue(event.received.isEmpty())
+    }
+
+    @Test
+    fun `unsubscribing a sync handler removes only that handler`() {
+        val removed = bus.on<SyncEvent> { event -> event.received += "removed" }
+        bus.on<SyncEvent> { event -> event.received += "kept" }
+
+        removed.unsubscribe()
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertEquals(listOf("kept"), event.received)
+    }
+
+    @Test
+    fun `unsubscribing an async handler removes only that handler`() = runTest {
+        val removed = bus.onAsync<AsyncEvent> { event -> event.received += "removed" }
+        bus.onAsync<AsyncEvent> { event -> event.received += "kept" }
+
+        removed.unsubscribe()
+        val event = bus.callAsync(AsyncEvent()) as AsyncEvent
+
+        assertEquals(listOf("kept"), event.received)
+    }
+
+    @Test
+    fun `unsubscribing a handler registered through the bus methods removes it`() = runTest {
+        val sync = bus.registerHandler(SyncEvent::class.java) { event -> event.received += "sync" }
+        val async = bus.registerAsyncHandler(AsyncEvent::class.java) { event ->
+            event.received += "async"
+        }
+
+        sync.unsubscribe()
+        async.unsubscribe()
+        val syncEvent = bus.callSync(SyncEvent()) as SyncEvent
+        val asyncEvent = bus.callAsync(AsyncEvent()) as AsyncEvent
+
+        assertTrue(syncEvent.received.isEmpty())
+        assertTrue(asyncEvent.received.isEmpty())
+    }
+
+    @Test
+    fun `unsubscribing a handler leaves the handlers of other priorities`() {
+        val high = bus.on<SyncEvent>(SurfEventPriority.HIGH) { event -> event.received += "high" }
+        bus.on<SyncEvent>(SurfEventPriority.LOW) { event -> event.received += "low" }
+        bus.on<SyncEvent>(SurfEventPriority.MONITOR) { event -> event.received += "monitor" }
+
+        high.unsubscribe()
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertEquals(listOf("low", "monitor"), event.received)
+    }
+
+    @Test
+    fun `unsubscribing one of two handlers of the same priority keeps the other`() {
+        bus.on<SyncEvent> { event -> event.received += "first" }
+        val second = bus.on<SyncEvent> { event -> event.received += "second" }
+        bus.on<SyncEvent> { event -> event.received += "third" }
+
+        second.unsubscribe()
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertEquals(listOf("first", "third"), event.received)
+    }
+
+    @Test
+    fun `unsubscribing a handler of a base type stops it for subclass events`() {
+        val subscription = bus.on<SyncEvent> { event -> event.received += "base" }
+        val before = bus.callSync(SpecificSyncEvent()) as SyncEvent
+
+        subscription.unsubscribe()
+        val after = bus.callSync(SpecificSyncEvent()) as SyncEvent
+
+        assertEquals(listOf("base"), before.received)
+        assertTrue(after.received.isEmpty())
+    }
+
+    @Test
+    fun `unsubscribing twice is harmless and removes nothing else`() = runTest {
+        val sync = bus.on<SyncEvent> { event -> event.received += "removed" }
+        val async = bus.onAsync<AsyncEvent> { event -> event.received += "removed" }
+        bus.on<SyncEvent> { event -> event.received += "kept" }
+        bus.onAsync<AsyncEvent> { event -> event.received += "kept" }
+
+        sync.unsubscribe()
+        sync.unsubscribe()
+        sync.close()
+        async.unsubscribe()
+        async.unsubscribe()
+        val syncEvent = bus.callSync(SyncEvent()) as SyncEvent
+        val asyncEvent = bus.callAsync(AsyncEvent()) as AsyncEvent
+
+        assertEquals(listOf("kept"), syncEvent.received)
+        assertEquals(listOf("kept"), asyncEvent.received)
+    }
+
+    @Test
+    fun `closing a subscription removes the handler`() {
+        val subscription = bus.on<SyncEvent> { event -> event.received += "closed" }
+
+        subscription.close()
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertTrue(event.received.isEmpty())
+    }
+
+    @Test
+    fun `unsubscribing a handler keeps the annotated listeners`() {
+        bus.registerListeners(Listener())
+        val subscription = bus.on<SyncEvent> { event -> event.received += "lambda" }
+
+        subscription.unsubscribe()
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertEquals(listOf("sync"), event.received)
+    }
+
+    @Test
+    fun `unregistering a listener keeps the lambda handlers`() {
+        val listener = Listener()
+        bus.registerListeners(listener)
+        bus.on<SyncEvent> { event -> event.received += "lambda" }
+
+        bus.unregisterListeners(listener)
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertEquals(listOf("lambda"), event.received)
+    }
+
+    @Test
+    fun `unregistering a subscription as a listener removes nothing`() {
+        val subscription = bus.on<SyncEvent> { event -> event.received += "lambda" }
+
+        bus.unregisterListeners(subscription)
+        val event = bus.callSync(SyncEvent()) as SyncEvent
+
+        assertEquals(listOf("lambda"), event.received)
     }
 
     @Test

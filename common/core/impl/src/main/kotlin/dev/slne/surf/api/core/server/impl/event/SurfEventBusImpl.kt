@@ -57,7 +57,7 @@ class SurfEventBusImpl : SurfEventBus {
         priority: SurfEventPriority,
         ignoreCancelled: Boolean,
         handler: (T) -> Unit,
-    ): Any {
+    ): SurfEventSubscription {
         val token = Any()
 
         @Suppress("UNCHECKED_CAST")
@@ -68,9 +68,8 @@ class SurfEventBusImpl : SurfEventBus {
             ignoreCancelled,
             nextOrder.getAndIncrement(),
         )
-        addHandler(eventClass, entry)
 
-        return token
+        return subscribe(eventClass, entry)
     }
 
     override fun <T : SurfAsyncEvent> registerAsyncHandler(
@@ -78,7 +77,7 @@ class SurfEventBusImpl : SurfEventBus {
         priority: SurfEventPriority,
         ignoreCancelled: Boolean,
         handler: suspend (T) -> Unit,
-    ): Any {
+    ): SurfEventSubscription {
         val token = Any()
 
         @Suppress("UNCHECKED_CAST")
@@ -89,9 +88,8 @@ class SurfEventBusImpl : SurfEventBus {
             ignoreCancelled,
             nextOrder.getAndIncrement(),
         )
-        addHandler(eventClass, entry)
 
-        return token
+        return subscribe(eventClass, entry)
     }
 
     override fun callSync(event: SurfSyncEvent): SurfSyncEvent {
@@ -167,6 +165,23 @@ class SurfEventBusImpl : SurfEventBus {
             .add(handler)
 
         dispatchCache.clear()
+    }
+
+    private fun subscribe(
+        eventType: Class<out SurfEvent>,
+        entry: SurfEventHandlerEntry,
+    ): SurfEventSubscription {
+        addHandler(eventType, entry)
+
+        return HandlerSubscription(eventType, entry)
+    }
+
+    private fun removeHandler(eventType: Class<out SurfEvent>, entry: SurfEventHandlerEntry) {
+        val priorityHandlers = handlers[eventType]?.get(entry.priority) ?: return
+
+        if (priorityHandlers.remove(entry)) {
+            dispatchCache.clear()
+        }
     }
 
     private fun collectMatching(concreteType: Class<out SurfEvent>): Array<SurfEventHandlerEntry>? {
@@ -315,6 +330,15 @@ class SurfEventBusImpl : SurfEventBus {
 
         @Suppress("UNCHECKED_CAST")
         return eventParam as Class<out SurfEvent>
+    }
+
+    private inner class HandlerSubscription(
+        private val eventType: Class<out SurfEvent>,
+        private val entry: SurfEventHandlerEntry,
+    ) : SurfEventSubscription {
+        override fun unsubscribe() {
+            removeHandler(eventType, entry)
+        }
     }
 
     private data class HandlerMethod(
