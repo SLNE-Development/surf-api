@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.BeanCreationException
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.config.BeanDefinitionCustomizer
 import org.springframework.beans.factory.support.AbstractBeanDefinition
@@ -38,6 +39,10 @@ import kotlin.test.*
 class NatsContextContributorTest {
 
     class NotifierConsumer(val notifier: NotifierService)
+
+    class LazyNotifierConsumer(val notifier: ObjectProvider<NotifierService>)
+
+    class NotifierImplConsumer(val notifier: NotifierImpl)
 
     @NatsService(NotifierService::class)
     class NotifierImpl : NotifierService {
@@ -411,12 +416,42 @@ class NatsContextContributorTest {
     }
 
     @Test
-    fun `a local service bean wins over the service proxy and is named after its class`() {
+    fun `a service bean and a bean injecting its interface fail the refresh`() {
         contribute()
         context.register(NotifierImpl::class.java, NotifierConsumer::class.java)
+
+        val failure = assertFailsWith<IllegalStateException> { context.refresh() }
+
+        val message = failure.message.orEmpty()
+        val proxyName = NatsServiceProxyRegistrar.proxyBeanName(NotifierService::class.java)
+        assertContains(message, NotifierService::class.java.name)
+        assertContains(message, NotifierImpl::class.java.name)
+        assertContains(message, proxyName)
+        assertContains(message, "NatsClient.service<NotifierService>()")
+    }
+
+    @Test
+    fun `a service bean and a bean asking for its interface through a wrapper fail the refresh`() {
+        contribute()
+        context.register(NotifierImpl::class.java, LazyNotifierConsumer::class.java)
+
+        val failure = assertFailsWith<IllegalStateException> { context.refresh() }
+
+        val message = failure.message.orEmpty()
+        assertContains(message, NotifierService::class.java.name)
+        assertContains(message, "NatsClient.service<NotifierService>()")
+    }
+
+    @Test
+    fun `a service bean serves a bean injecting its class and is named after its class`() {
+        contribute()
+        context.register(NotifierImpl::class.java, NotifierImplConsumer::class.java)
         context.refresh()
 
-        assertIs<NotifierImpl>(context.getBean(NotifierConsumer::class.java).notifier)
+        assertSame(
+            context.getBean(NotifierImpl::class.java),
+            context.getBean(NotifierImplConsumer::class.java).notifier,
+        )
         val beanName = context.getBeanNamesForType(NotifierImpl::class.java).single()
         assertTrue(
             beanName.endsWith("NotifierImpl"),
@@ -473,7 +508,7 @@ class NatsContextContributorTest {
     fun `an own client named like the plugin does not collide with the fallback`() {
         contribute()
         val own = registerOwnClient(NatsClientNames.of(plugin.name))
-        context.register(NotifierConsumer::class.java, NotifierImpl::class.java)
+        context.register(NotifierImplConsumer::class.java, NotifierImpl::class.java)
 
         context.refresh()
 
@@ -508,13 +543,17 @@ class NatsContextContributorTest {
     @Test
     fun `global lazy initialization does not defer service and listener beans`() {
         contribute()
-        context.register(NotifierImpl::class.java, ListenerImpl::class.java, Facade::class.java)
+        context.register(
+            NotifierImpl::class.java,
+            ListenerImpl::class.java,
+            NotifierImplConsumer::class.java,
+        )
         context.addBeanFactoryPostProcessor(LazyInitializationBeanFactoryPostProcessor())
         context.refresh()
 
         assertTrue(isCreated(NotifierImpl::class.java))
         assertTrue(isCreated(ListenerImpl::class.java))
-        assertFalse(isCreated(Facade::class.java), "other beans stay lazy")
+        assertFalse(isCreated(NotifierImplConsumer::class.java), "other beans stay lazy")
     }
 
     @Test

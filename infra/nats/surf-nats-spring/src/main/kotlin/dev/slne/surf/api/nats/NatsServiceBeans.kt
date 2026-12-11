@@ -54,6 +54,18 @@ internal object NatsServiceBeans {
     }
 
     /**
+     * Whether [beanClass] carries `@NatsService`. A class that cannot be reflected because a class
+     * it mentions is missing does not.
+     */
+    fun isNatsService(beanClass: Class<*>): Boolean {
+        return try {
+            AnnotatedElementUtils.hasAnnotation(beanClass, NatsService::class.java)
+        } catch (_: LinkageError) {
+            false
+        }
+    }
+
+    /**
      * Whether a bean of class [beanClass] takes part in NATS: it is a `@NatsService`,
      * `@NatsTransactional` or has `@NatsListener` methods. Reads the annotations only, so it never
      * fails for a misconfigured bean.

@@ -72,8 +72,9 @@ class ConsumerNatsProbe(private val client: NatsClient) {
      * Calls [CalcService] through a service proxy and publishes an event to this class's own
      * listener.
      *
-     * A service proxy obtained from the client reaches the service through the broker. The injected
-     * [CalcService] would be [ConsumerCalcService] itself, because a local implementation wins.
+     * A service proxy obtained from the client reaches the service through the broker. Injecting
+     * [CalcService] here would fail the context refresh, because this plugin implements it through
+     * [ConsumerCalcService].
      *
      * @return `ok` for each round trip that came back as expected, otherwise the failure
      */

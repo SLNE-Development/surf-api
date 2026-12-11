@@ -31,8 +31,8 @@ private const val HEALTH_INDICATOR_CLASS =
  *   listeners and is the one that connects.
  * - A registry post-processor, [NatsServiceProxyRegistrar], that adds a lazy fallback service proxy
  *   for every generated service interface a bean of the context asks to have injected, also through
- *   the members of a `@Bean` method's result. A `@NatsService` bean of the same plugin implements
- *   the interface without being a fallback, so it wins.
+ *   the members of a `@Bean` method's result. The registrar fails the refresh when a `@NatsService`
+ *   bean of the same plugin implements such an interface.
  * - A bean factory post-processor, [NatsEagerComponents], that makes the plugin's `@NatsService`
  *   and `@NatsListener` bean definitions eager, so they exist when the plugin is enabled.
  * - A bean post-processor that records the context's `NatsClient` beans and validates and records

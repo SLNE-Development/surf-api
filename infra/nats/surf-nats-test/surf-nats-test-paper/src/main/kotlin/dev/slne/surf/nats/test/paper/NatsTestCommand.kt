@@ -33,8 +33,9 @@ class NatsTestCommand(
     private val log = logger()
 
     /**
-     * A [PaperTestService] injected here would be this plugin's own implementation, so the call to
-     * the test paper servers goes through the client, which sends it over NATS.
+     * Injecting [PaperTestService] here would fail the context refresh, because this plugin
+     * implements it itself. The proxy of the client sends the call to the test paper servers over
+     * NATS.
      */
     private val paper by lazy { client.service<PaperTestService>() }
 

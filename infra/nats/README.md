@@ -76,6 +76,11 @@ plugin context registers them when the plugin is enabled. The connection opens w
 loads, and closes with the last one. A plugin that uses nothing of NATS never connects. The surf-api plugin cannot
 connect during Paper's bootstrap phase, so create no client there.
 
+A plugin that implements a service with `@NatsService` cannot inject that interface. Both the local
+bean and the service proxy would satisfy the injection, so the start fails with a message that
+names the interface and both candidates. Inject the implementation class to use the local bean, or
+call `NatsClient.service<T>()` to reach the remote proxy.
+
 ### Microservices
 
 A microservice applies only the surf-api standalone plugin and `dev.slne.surf.api.gradle.nats`:
@@ -730,6 +735,14 @@ val name = profiles.findName(FindNameRequest(playerId = "alice")).name
 ```
 
 `service()` returns the same proxy every time for a given interface, so you can fetch it once and keep it.
+
+In a Spring context, a bean can also inject the interface, and surf-api provides the proxy. It does
+so only where no `@NatsService` bean of the context implements that interface. A local bean would
+win the injection, and its calls would run in this instance: an `ALL_INSTANCES` call would reach no
+other instance, a persistent call would skip JetStream, and a `@NatsTransactional` handler would run
+without its transaction. The context therefore fails to start, and its message names the interface,
+the `@NatsService` bean and the proxy. Call `NatsClient.service<T>()` to reach the remote proxy from
+the instance that also serves the interface.
 
 ### What a call does
 
