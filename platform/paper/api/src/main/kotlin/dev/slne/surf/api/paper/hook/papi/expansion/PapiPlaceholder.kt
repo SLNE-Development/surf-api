@@ -4,7 +4,7 @@ import dev.slne.surf.api.paper.hook.papi.requirePlaceholderName
 import org.bukkit.OfflinePlayer
 
 /**
- * One placeholder of a [PapiExpansion] built by hand.
+ * One placeholder of a [ManualPapiExpansion].
  *
  * @property placeholder the placeholder's name; it must not be empty or contain `%`, `{`, `}` or
  * `_`

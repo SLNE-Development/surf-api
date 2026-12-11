@@ -14,7 +14,7 @@ import dev.slne.surf.api.paper.plugin.SurfPaperPlugin
 import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
 import dev.slne.surf.api.paper.server.hook.papi.PapiExpansionBeans
 import dev.slne.surf.api.paper.server.hook.papi.PapiExpansionRegistration
-import dev.slne.surf.api.paper.server.hook.papi.SurfPaperPAPIHookImpl
+import dev.slne.surf.api.paper.server.hook.papi.SurfPaperPapiHookImpl
 import dev.slne.surf.api.spring.ManualListenerRegistration
 import dev.slne.surf.api.spring.PluginPresence
 import dev.slne.surf.api.spring.SurfContexts
@@ -391,8 +391,8 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         }
     }
 
-    private fun papiHook(): SurfPaperPAPIHookImpl? {
-        return root?.context?.getBean<SurfPaperPAPIHookImpl>()
+    private fun papiHook(): SurfPaperPapiHookImpl? {
+        return root?.context?.getBean<SurfPaperPapiHookImpl>()
     }
 
     /**

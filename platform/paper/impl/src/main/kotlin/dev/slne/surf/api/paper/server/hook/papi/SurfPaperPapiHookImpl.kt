@@ -1,8 +1,8 @@
 package dev.slne.surf.api.paper.server.hook.papi
 
 import dev.slne.surf.api.common.util.logger
-import dev.slne.surf.api.paper.hook.papi.SurfPaperPAPIHook
-import dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion
+import dev.slne.surf.api.paper.hook.papi.SurfPaperPapiHook
+import dev.slne.surf.api.paper.hook.papi.expansion.ManualPapiExpansion
 import dev.slne.surf.api.spring.SurfLifecycle
 import org.springframework.stereotype.Service
 import java.util.*
@@ -16,19 +16,19 @@ import java.util.*
  * and the enabled state.
  */
 @Service
-class SurfPaperPAPIHookImpl internal constructor(
+class SurfPaperPapiHookImpl internal constructor(
     private val holders: ExpansionHolderFactory,
-) : SurfPaperPAPIHook, SurfLifecycle {
+) : SurfPaperPapiHook, SurfLifecycle {
 
     private val lock = Any()
     private val registrations = HashMap<String, Registration>()
     private var isEnabled = false
 
-    override fun register(expansion: PapiExpansion) {
+    override fun register(expansion: ManualPapiExpansion) {
         register(ManualExpansionResolver.define(expansion))
     }
 
-    override fun unregister(expansion: PapiExpansion) {
+    override fun unregister(expansion: ManualPapiExpansion) {
         unregister(expansion.identifier, owner = expansion)
     }
 

@@ -3,7 +3,7 @@ package dev.slne.surf.api.paper.server.hook.papi
 import org.bukkit.OfflinePlayer
 
 /**
- * An expansion as [SurfPaperPAPIHookImpl] registers it, independent of how it was declared.
+ * An expansion as [SurfPaperPapiHookImpl] registers it, independent of how it was declared.
  *
  * @property identifier the expansion's identifier, unique across the hook
  * @property author the author reported to PlaceholderAPI

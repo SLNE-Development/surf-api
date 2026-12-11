@@ -21,7 +21,7 @@ import kotlin.test.*
 class PapiExpansionRegistrationTest {
 
     private val holders = RecordingHolders()
-    private val hook = SurfPaperPAPIHookImpl(holders)
+    private val hook = SurfPaperPapiHookImpl(holders)
     private val plugin = mockk<Plugin> {
         every { pluginMeta } returns mockk<PluginMeta> {
             every { authors } returns listOf("first", "second")

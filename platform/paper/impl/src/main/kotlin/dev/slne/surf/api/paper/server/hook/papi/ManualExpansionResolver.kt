@@ -1,14 +1,13 @@
 package dev.slne.surf.api.paper.server.hook.papi
 
-import dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion
+import dev.slne.surf.api.paper.hook.papi.expansion.ManualPapiExpansion
 import org.bukkit.OfflinePlayer
 
 /**
- * Resolves the requests of a [PapiExpansion] built by hand; requests without a player resolve to
- * `null`.
+ * Resolves the requests of a [ManualPapiExpansion]; requests without a player resolve to `null`.
  */
 internal class ManualExpansionResolver(
-    private val expansion: PapiExpansion,
+    private val expansion: ManualPapiExpansion,
 ) : PlaceholderResolver {
 
     override fun resolve(player: OfflinePlayer?, params: String): String? {
@@ -29,7 +28,7 @@ internal class ManualExpansionResolver(
          * @param expansion the expansion to describe
          * @return the definition
          */
-        fun define(expansion: PapiExpansion): ExpansionDefinition {
+        fun define(expansion: ManualPapiExpansion): ExpansionDefinition {
             return ExpansionDefinition(
                 identifier = expansion.identifier,
                 author = expansion.author,

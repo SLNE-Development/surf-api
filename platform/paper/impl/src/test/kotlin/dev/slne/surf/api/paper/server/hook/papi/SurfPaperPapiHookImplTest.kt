@@ -1,6 +1,6 @@
 package dev.slne.surf.api.paper.server.hook.papi
 
-import dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion
+import dev.slne.surf.api.paper.hook.papi.expansion.ManualPapiExpansion
 import dev.slne.surf.api.paper.hook.papi.expansion.PapiPlaceholder
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -10,10 +10,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-class SurfPaperPAPIHookImplTest {
+class SurfPaperPapiHookImplTest {
 
     private val holders = RecordingHolders()
-    private val hook = SurfPaperPAPIHookImpl(holders)
+    private val hook = SurfPaperPapiHookImpl(holders)
 
     @Test
     fun `registrations before enable are attached on enable`() = runTest {
@@ -89,7 +89,7 @@ class SurfPaperPAPIHookImplTest {
 
     @Test
     fun `manual expansions resolve through their placeholders`() {
-        val expansion = object : PapiExpansion(
+        val expansion = object : ManualPapiExpansion(
             identifier = "manual",
             placeholder = listOf(EchoPlaceholder()),
             author = "author",
@@ -108,7 +108,12 @@ class SurfPaperPAPIHookImplTest {
 
     @Test
     fun `manual expansions register through the hook`() = runTest {
-        val expansion = PapiExpansion("manual", emptyList(), author = "author", version = "1.0")
+        val expansion = ManualPapiExpansion(
+            identifier = "manual",
+            placeholder = emptyList(),
+            author = "author",
+            version = "1.0",
+        )
         hook.onEnable()
 
         hook.register(expansion)
@@ -120,10 +125,10 @@ class SurfPaperPAPIHookImplTest {
     @Test
     fun `manual expansions reject empty and reserved names`() {
         assertFailsWith<IllegalArgumentException> {
-            PapiExpansion("", emptyList(), author = "author", version = "1.0")
+            ManualPapiExpansion("", emptyList(), author = "author", version = "1.0")
         }
         assertFailsWith<IllegalArgumentException> {
-            PapiExpansion("with}brace", emptyList(), author = "author", version = "1.0")
+            ManualPapiExpansion("with}brace", emptyList(), author = "author", version = "1.0")
         }
         assertFailsWith<IllegalArgumentException> { EmptyPlaceholder() }
     }

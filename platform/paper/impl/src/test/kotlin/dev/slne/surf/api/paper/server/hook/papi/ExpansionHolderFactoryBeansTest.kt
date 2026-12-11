@@ -12,7 +12,7 @@ class ExpansionHolderFactoryBeansTest {
     fun `PlaceholderAPI holders are created while PlaceholderAPI is installed`() {
         withHookContext(installed = setOf("PlaceholderAPI")) { context ->
             assertIs<PapiExpansionHolderFactory>(context.getBean<ExpansionHolderFactory>())
-            context.getBean<SurfPaperPAPIHookImpl>()
+            context.getBean<SurfPaperPapiHookImpl>()
         }
     }
 
@@ -21,7 +21,7 @@ class ExpansionHolderFactoryBeansTest {
         withHookContext(installed = emptySet()) { context ->
             val factory = context.getBean<ExpansionHolderFactory>()
             assertIs<NoopExpansionHolderFactory>(factory)
-            context.getBean<SurfPaperPAPIHookImpl>()
+            context.getBean<SurfPaperPapiHookImpl>()
 
             val holder = factory.create(definition())
             holder.attach()
@@ -66,7 +66,7 @@ class ExpansionHolderFactoryBeansTest {
 
     private fun registerHookBeans(context: AnnotationConfigApplicationContext) {
         context.register(
-            SurfPaperPAPIHookImpl::class.java,
+            SurfPaperPapiHookImpl::class.java,
             PapiExpansionHolderFactory::class.java,
             NoopExpansionHolderFactory::class.java,
         )

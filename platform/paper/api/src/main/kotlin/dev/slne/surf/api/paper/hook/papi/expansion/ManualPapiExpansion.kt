@@ -8,7 +8,7 @@ import org.bukkit.OfflinePlayer
 
 /**
  * A PlaceholderAPI expansion built by hand and registered through
- * [dev.slne.surf.api.paper.hook.papi.SurfPaperPAPIHook].
+ * [dev.slne.surf.api.paper.hook.papi.SurfPaperPapiHook].
  *
  * A request `%<identifier>_<placeholder>_<arg>_<arg>%` calls the [PapiPlaceholder] named
  * `<placeholder>` with the remaining segments split at `_`; `%<identifier>_%` calls
@@ -25,7 +25,7 @@ import org.bukkit.OfflinePlayer
  * @property version the expansion's version; defaults to the version of the constructing plugin
  * @property name the expansion's display name
  */
-open class PapiExpansion(
+open class ManualPapiExpansion(
     val identifier: String,
     val placeholder: List<PapiPlaceholder>,
     val author: String = getCallingPlugin(1).pluginMeta.authors.joinToString(", "),

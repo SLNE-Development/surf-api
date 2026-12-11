@@ -67,7 +67,7 @@ class CallingPluginTest {
     }
 
     @Test
-    fun `PapiExpansion defaults resolve the plugin that constructs it`() {
+    fun `ManualPapiExpansion defaults resolve the plugin that constructs it`() {
         probe.viaExpansion()
 
         assertEquals(
@@ -77,7 +77,7 @@ class CallingPluginTest {
     }
 
     @Test
-    fun `PapiExpansion defaults resolve the plugin of a subclass`() {
+    fun `ManualPapiExpansion defaults resolve the plugin of a subclass`() {
         probe.viaExpansionSubclass()
 
         val subclass = Class.forName("${CallingPluginProbe::class.java.name}\$ProbeExpansion")

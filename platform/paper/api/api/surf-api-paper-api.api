@@ -789,16 +789,12 @@ public abstract interface annotation class dev/slne/surf/api/paper/hook/papi/Pla
 	public abstract fun value ()Ljava/lang/String;
 }
 
-public abstract interface class dev/slne/surf/api/paper/hook/papi/SurfPaperPAPIHook {
-	public static final field Companion Ldev/slne/surf/api/paper/hook/papi/SurfPaperPAPIHook$Companion;
-	public abstract fun register (Ldev/slne/surf/api/paper/hook/papi/expansion/PapiExpansion;)V
-	public abstract fun unregister (Ldev/slne/surf/api/paper/hook/papi/expansion/PapiExpansion;)V
+public abstract interface class dev/slne/surf/api/paper/hook/papi/SurfPaperPapiHook {
+	public abstract fun register (Ldev/slne/surf/api/paper/hook/papi/expansion/ManualPapiExpansion;)V
+	public abstract fun unregister (Ldev/slne/surf/api/paper/hook/papi/expansion/ManualPapiExpansion;)V
 }
 
-public final class dev/slne/surf/api/paper/hook/papi/SurfPaperPAPIHook$Companion {
-}
-
-public class dev/slne/surf/api/paper/hook/papi/expansion/PapiExpansion {
+public class dev/slne/surf/api/paper/hook/papi/expansion/ManualPapiExpansion {
 	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAuthor ()Ljava/lang/String;

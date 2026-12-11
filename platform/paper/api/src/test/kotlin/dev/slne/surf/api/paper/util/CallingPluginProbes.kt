@@ -1,6 +1,6 @@
 package dev.slne.surf.api.paper.util
 
-import dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion
+import dev.slne.surf.api.paper.hook.papi.expansion.ManualPapiExpansion
 import org.bukkit.NamespacedKey
 import org.bukkit.plugin.java.JavaPlugin
 
@@ -18,11 +18,11 @@ class CallingPluginProbe {
 
     fun viaNamespacedKey(): NamespacedKey = namespacedKey("probe")
 
-    fun viaExpansion(): PapiExpansion = PapiExpansion("probe", emptyList())
+    fun viaExpansion(): ManualPapiExpansion = ManualPapiExpansion("probe", emptyList())
 
-    fun viaExpansionSubclass(): PapiExpansion = ProbeExpansion()
+    fun viaExpansionSubclass(): ManualPapiExpansion = ProbeExpansion()
 
-    private class ProbeExpansion : PapiExpansion("probe", emptyList())
+    private class ProbeExpansion : ManualPapiExpansion("probe", emptyList())
 }
 
 /**

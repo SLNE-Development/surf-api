@@ -475,22 +475,22 @@ class CoinsExpansion(private val coins: CoinService) : PapiExpansionFallback {
 - Methods are called through hidden-class invokers (`PlaceholderInvokers`), on whatever thread
   PlaceholderAPI resolves the placeholder, so they must be thread-safe.
 
-Expansions built by hand still go through `SurfPaperPAPIHook`:
+Expansions built by hand still go through `SurfPaperPapiHook`:
 
 ```kotlin
 class CoinsPlaceholder : PapiPlaceholder("coins") {
     override fun parse(player: OfflinePlayer, args: List<String>) = coins(player).toString()
 }
 
-papiHook.register(PapiExpansion("example", listOf(CoinsPlaceholder())))
+papiHook.register(ManualPapiExpansion("example", listOf(CoinsPlaceholder())))
 ```
 
-`expansion.PapiExpansion(identifier, placeholder, author, version, name)` defaults `author` and
-`version` from the calling plugin's `pluginMeta`. Its placeholders get the request's arguments split
-at `_`, `parseWithNoParams(player)` handles `%example_%`, and requests without a player resolve to
-`null`. PlaceholderAPI never resolves `%example%` without an underscore.
+`expansion.ManualPapiExpansion(identifier, placeholder, author, version, name)` defaults `author`
+and `version` from the calling plugin's `pluginMeta`. Its placeholders get the request's arguments
+split at `_`, `parseWithNoParams(player)` handles `%example_%`, and requests without a player
+resolve to `null`. PlaceholderAPI never resolves `%example%` without an underscore.
 
-`SurfPaperPAPIHookImpl` is a root `SurfLifecycle` bean: it attaches registrations to PlaceholderAPI
+`SurfPaperPapiHookImpl` is a root `SurfLifecycle` bean: it attaches registrations to PlaceholderAPI
 in surf-api's `onEnable` (or right away once enabled) and detaches all of them in `onDisable`. One
 lock guards the registry; identifiers are unique, ignoring case, across annotated and hand-built
 expansions. PlaceholderAPI fires a synchronous Bukkit event on registration, so registration

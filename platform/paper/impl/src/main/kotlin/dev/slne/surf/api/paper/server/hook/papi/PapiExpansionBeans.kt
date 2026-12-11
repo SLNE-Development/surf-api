@@ -17,7 +17,7 @@ import org.springframework.util.ClassUtils
 import org.springframework.util.ReflectionUtils
 
 /**
- * Registers the [PapiExpansion] beans of a plugin's context with the [SurfPaperPAPIHookImpl].
+ * Registers the [PapiExpansion] beans of a plugin's context with the [SurfPaperPapiHookImpl].
  *
  * Only the beans defined in the context itself are considered, never those of its ancestors.
  */
@@ -42,7 +42,7 @@ internal object PapiExpansionBeans {
     fun register(
         context: ConfigurableApplicationContext,
         plugin: Plugin,
-        hook: SurfPaperPAPIHookImpl,
+        hook: SurfPaperPapiHookImpl,
         registration: PapiExpansionRegistration,
     ) {
         val beanFactory = context.beanFactory
@@ -70,7 +70,7 @@ internal object PapiExpansionBeans {
      * @param hook the hook they were registered with
      * @param registration the registration [register] filled
      */
-    fun unregister(hook: SurfPaperPAPIHookImpl, registration: PapiExpansionRegistration) {
+    fun unregister(hook: SurfPaperPapiHookImpl, registration: PapiExpansionRegistration) {
         for (definition in registration.definitions) {
             hook.unregister(definition.identifier, definition.owner)
         }

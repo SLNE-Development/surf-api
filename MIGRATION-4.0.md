@@ -348,7 +348,8 @@ exception: it sees only surf-api's bootstrap components (section 15).
 | `ActionBarService.instance` | Removed. Call the `Audience.sendActionBar(…)` extension, or inject `ActionBarService`. |
 | `InternalPaginationBridge.INSTANCE` | Internal to surf-api; no replacement. |
 | `InternalNbtBridge.INSTANCE` | Removed. `CompoundBinaryTag.fast()` no longer needs a bean. |
-| Paper: `SurfGlowingApi`, `SurfPaperPacketApi`, `SurfPaperPacketListenerApi`, `SurfPaperVisualizerApi`, `TickThreadGuard`, `SurfPaperPAPIHook`, `SuspendRequirementService` | Inject the interface. |
+| Paper: `SurfGlowingApi`, `SurfPaperPacketApi`, `SurfPaperPacketListenerApi`, `SurfPaperVisualizerApi`, `TickThreadGuard`, `SuspendRequirementService` | Inject the interface. |
+| Paper: `SurfPaperPAPIHook.instance` | Inject `SurfPaperPapiHook`, the new name of the interface (section 17). |
 | Paper: `BlockPdcProvider.INSTANCE` | Call the `Block.pdc()` extension, or inject `BlockPdcProvider`. |
 | Paper NMS: `SurfPaperNmsBridge`, `SurfPaperNmsCommonBridge`, `SurfPaperNmsCommandArgumentTypesBridge`, `SurfPaperNmsEntityBridge`, `SurfPaperNmsGlowingBridge`, `SurfPaperNmsItemBridge`, `SurfPaperNmsLootTableBridge`, `SurfPaperNmsNbtBridge`, `SurfPaperNmsPlayerBridge`, `SurfPaperNmsPortalBridge`, `SurfPaperNmsStatsBridge`, `SurfPaperNmsPacketBridges`, `SurfPaperNmsBlockPackets`, `SurfPaperNmsSpawnPackets`, `SurfPaperNmsPlayerChatPackets`, `SurfPaperNmsPlayerPackets`, `SurfPaperNmsPlayerToastPackets` | Inject the interface. |
 | Paper: `SurfSidebarFactory.INSTANCE` | Call `sidebar(plugin) { }`, `autoUpdatingSidebar(plugin) { }` or `globalSidebar(plugin) { }`. |
@@ -1566,7 +1567,17 @@ skips requests without a player, and `Player` skips players that are offline; bo
 its Kotlin `object`, as its bean in the plugin's context, or created through the context and
 destroyed on disable; several matching beans fail the plugin's enable.
 
-The hand-built `PapiExpansion` class and `SurfPaperPAPIHook` still work, with these changes:
+Two types were renamed, so that no two public types share the name `PapiExpansion`:
+
+| 3.x | 4.0 |
+| --- | --- |
+| `paper.hook.papi.expansion.PapiExpansion` | `paper.hook.papi.expansion.ManualPapiExpansion` |
+| `paper.hook.papi.SurfPaperPAPIHook` | `paper.hook.papi.SurfPaperPapiHook` |
+
+Both live under `dev.slne.surf.api`. The annotation keeps the name `@PapiExpansion`.
+`SurfPaperPapiHook` loses its `Companion` and the `instance` it held; inject the hook as a bean.
+
+The hand-built `ManualPapiExpansion` class and `SurfPaperPapiHook` still work, with these changes:
 
 - `%identifier_%` now reaches `parseWithNoParams`; before, it never did.
 - A request without a player resolves to `null`; before, it threw.
@@ -1785,6 +1796,8 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | `getMicroservice<M>()` | Constructor injection (section 8) of what the call read from the instance: `getMicroservice<M>().database` becomes the injected `R2dbcDatabase`, and the name and data directory come from the `MicroserviceInfo` bean (section 14). |
 | Minestom `ArgumentSuggestions.stringCollection`, `stringCollectionAsync`, `stringsWithTooltipsCollection`, `stringsWithTooltipsCollectionAsync` and `SafeSuggestions.suggestCollection`, `suggestCollectionAsync`, `tooltipCollection`, `tooltipCollectionAsync`, aliases that only served Java call sites | The overload they forwarded to: `ArgumentSuggestions.strings { }`, `stringsAsync { }`, `stringsWithTooltips { }`, `stringsWithTooltipsAsync { }` and `SafeSuggestions.suggest { }`, `suggestAsync { }`, `tooltips { }`, `tooltipsAsync { }` with the same lambda. The ABI dump of `surf-api-minestom-api` loses the eight functions. |
 | `TransformingObjectSet` and `TransformingSet2ObjectSet` in `dev.slne.surf.api.core.api.collection` and `dev.slne.surf.api.core.collection` (a `MutableSet` view with a transformer per direction) | Guava (`com.google.guava:guava`, which `surf-api-core-api` declares `compileOnlyApi`; see section 19): `Sets.filter(set, predicate)` for a live filtered `Set`, `Collections2.transform(collection, function)` for a live transformed `Collection` that supports removal but not `add`, or `Iterables.transform(iterable, function)` to read only. Both classes broke the `Set` contract: `TransformingObjectSet` returned a `null` from its transformer as an element and wrote a `null` from the other transformer into the base set on `add`, and `TransformingSet2ObjectSet` skipped such elements while iterating but counted them in `size`. A two-way mapped `Set` view has no Guava counterpart. |
+| Paper: `dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion` (the hand-built expansion class) | `ManualPapiExpansion` in the same package, so that it no longer shares a name with the `@PapiExpansion` annotation (section 17). |
+| Paper: `SurfPaperPAPIHook`, and its public `Companion` that held the internal `instance` | `SurfPaperPapiHook`; inject it (section 17). |
 
 ### Nested values in the kotlinx serializers resolve through the serializers module
 
@@ -1914,8 +1927,8 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
   `CommandAPIHook.reportUnknown`. Call them through the companion or the `object`, as Kotlin always
   did.
 - **`@JvmOverloads` removed:** `ConfigHandles.open`, `RandomSelector.fromFlow`, `fromIterable` and
-  both `fromWeightedIterable` factories, and the constructors of `SurfMessageBundle`, `PapiExpansion`
-  and `RedisCodecException`. Default arguments still work from Kotlin.
+  both `fromWeightedIterable` factories, and the constructors of `SurfMessageBundle`,
+  `ManualPapiExpansion` and `RedisCodecException`. Default arguments still work from Kotlin.
 - **`ConfigHandles.open` picks the format from the extension.** Its `format` parameter is
   `ConfigFormat?` and defaults to `null`: `.json` opens as JSON, every other extension as YAML. A
   `.json` file opened without a format was read as YAML before.
