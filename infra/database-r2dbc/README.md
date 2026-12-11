@@ -160,7 +160,9 @@ when there was nothing to do; `result.initialVersion` is `null` the first time a
 an empty schema.
 
 **Do not call `migrate()` inside an open transaction.** Flyway uses its own JDBC connection, and on
-MariaDB the metadata locks held by your open transaction can block Flyway's DDL indefinitely.
+MariaDB the metadata locks held by your open transaction can block Flyway's DDL indefinitely. Both
+`migrate` overloads therefore throw an `IllegalStateException` inside an open transaction, before
+anything runs.
 
 ### SQL files
 
@@ -689,7 +691,7 @@ transaction {
 
 `SurfMigrationRunner.migrate` is a suspend function, and it must run outside every transaction.
 Flyway uses its own JDBC connection, so a metadata lock held by your open transaction can block
-its DDL indefinitely:
+its DDL indefinitely. Inside an open transaction, `migrate` throws an `IllegalStateException`:
 
 ```kotlin
 // BAD

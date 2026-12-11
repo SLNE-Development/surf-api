@@ -10,7 +10,9 @@ import dev.slne.surf.database.testing.DatabaseContainers
 import dev.slne.surf.database.testing.TestDatabase
 import dev.slne.surf.database.testing.toTestDatabase
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcTransaction
+import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -29,6 +31,19 @@ import kotlin.test.*
 
 @Testcontainers(disabledWithoutDocker = true)
 class FlywayMigrationIT {
+
+    private class HookRecordingSet : MigrationSet {
+        override val name = "plugin_a"
+        var hasBeforeMigrateRun = false
+
+        override fun MigrationSpec.describe() {
+            sql("migrations/plugin_a")
+        }
+
+        override suspend fun beforeMigrate(database: R2dbcDatabase) {
+            hasBeforeMigrateRun = true
+        }
+    }
 
     companion object {
         @JvmStatic
@@ -331,6 +346,51 @@ class FlywayMigrationIT {
 
         assertContains(assertNotNull(error.message), "V1_init.sql")
         assertFalse(testDb.tableExists("misnamed_items"))
+    }
+
+    @ParameterizedTest
+    @MethodSource("databases")
+    fun migrateInAnOpenTransactionFailsAndStillRunsOutsideOne(
+        db: String,
+    ) = withTestDatabase(db) { testDb ->
+        suspendTransaction(testDb.database) {
+            val error = assertFailsWith<IllegalStateException> {
+                testDb.migrate("plugin_a") { sql("migrations/plugin_a") }
+            }
+
+            assertContains(assertNotNull(error.message), "open transaction")
+        }
+
+        assertFalse(testDb.tableExists("flyway_schema_history_plugin_a"))
+
+        val result = testDb.migrate("plugin_a") { sql("migrations/plugin_a") }
+
+        assertEquals(1, result.migrationsExecuted)
+        assertTrue(testDb.tableExists("a_items"))
+    }
+
+    @ParameterizedTest
+    @MethodSource("databases")
+    fun migrateSetInAnOpenTransactionFailsBeforeItsHooksAndStillRunsOutsideOne(
+        db: String,
+    ) = withTestDatabase(db) { testDb ->
+        val set = HookRecordingSet()
+
+        suspendTransaction(testDb.database) {
+            val error = assertFailsWith<IllegalStateException> {
+                testDb.migrationRunner.migrate(set)
+            }
+
+            assertContains(assertNotNull(error.message), "open transaction")
+        }
+
+        assertFalse(set.hasBeforeMigrateRun)
+        assertFalse(testDb.tableExists("flyway_schema_history_plugin_a"))
+
+        val result = testDb.migrationRunner.migrate(set)
+
+        assertEquals(1, result.migrationsExecuted)
+        assertTrue(set.hasBeforeMigrateRun)
     }
 
     @ParameterizedTest
