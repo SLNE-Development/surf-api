@@ -768,7 +768,7 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
 | Removed | Replacement |
 |---|---|
 | `Microservice` | A `@SpringBootApplication` class and `runMicroservice<App>(args)` |
-| `Microservice.name`, `Microservice.dataPath` overrides | The `MicroserviceInfo` bean. The name comes from `SURF_MICROSERVICE_NAME`, then `spring.application.name`, then the class name without an `Application` or `Microservice` suffix. The directory comes from `SURF_MICROSERVICE_CONFIG_DIR`, default `config`, and is also the property `surf.config-directory`. |
+| `Microservice.name`, `Microservice.dataPath` overrides | The `MicroserviceInfo` bean. Keep the 3.x name, as "The microservice name" below explains. The name comes from `SURF_MICROSERVICE_NAME`, then `spring.application.name`, then the class name without an `Application` or `Microservice` suffix. The directory comes from `SURF_MICROSERVICE_CONFIG_DIR`, default `config`, and is also the property `surf.config-directory`. |
 | `onBootstrap(args)` | `onLoad` or `onEnable` of a `SurfLifecycle` bean. Open resources in the constructors and `@Bean` methods of the beans that own them. The arguments are Spring Boot's `ApplicationArguments`. |
 | `onDisable()` | `onDisable` of a `SurfLifecycle` bean, or `@PreDestroy` and `destroyMethod` of the bean that owns the resource |
 | `DatabaseApi`, `DatabaseApi.create`, `TestOnlyDatabaseApi`, `Microservice.database` | The injected `R2dbcDatabase` and `SurfMigrationRunner` beans. The Spring context opens and closes the pool. |
@@ -875,6 +875,14 @@ For every service that keeps its database:
    sessions. Shorten them, or raise `pool.timeouts.lock-timeout-millis` in `database.yml` or the
    environment variable above.
 
+**The microservice name.** Give the service the name it had at 3.x: set `SURF_MICROSERVICE_NAME`
+or `spring.application.name` to the value of the old `Microservice.name`, because the default
+derived from the application class can differ. The name keys data that outlives the process. It
+names the database pool and the migration history table `flyway_schema_history_<name>`, where
+hyphens become underscores, and it owns the stored replies of `@NatsTransactional` services. Under
+a new name, the history table starts empty and Flyway applies every migration again, and a retried
+call no longer finds its stored reply, so its handler can run a second time.
+
 **The NATS client name.** At 3.x a microservice created its own client, for example
 `NatsClient.create("punish-service")`. In 4.0 the context names the client after the microservice,
 so the default is `punish` if that is the microservice name. The client name is the queue group of
@@ -882,11 +890,11 @@ so the default is `punish` if that is the microservice name. The client name is 
 Service queue groups come from the contract, and durable consumers do not use the client name.
 The stored replies of `@NatsTransactional` services belong to the microservice name, as before.
 
-A service whose old client name differs from its microservice name is affected while old and new
-instances run together. Each queue group handles an `ANY_INSTANCE` event once, so the event is
-handled twice, and a listener that filters on the origin `punish-service@…` stops matching the new
-instances. To keep the old name, declare a `NatsClient` bean. A bean of the application wins over
-the client of the context, and every service proxy, service and listener uses it:
+A service whose old client name differs from its microservice name joins another queue group, and
+its events carry another origin, so a listener that filters on the origin `punish-service@…` stops
+matching them. To keep the old name, declare a `NatsClient` bean permanently. A bean of the
+application wins over the client of the context, and every service proxy, service and listener
+uses it:
 
 ```kotlin
 @Bean(destroyMethod = "close")
@@ -894,8 +902,7 @@ fun natsClient(): NatsClient = NatsClient.create("punish-service")
 ```
 
 Do not set `SURF_MICROSERVICE_NAME` for this: it also renames the database pool, the migration
-history table `flyway_schema_history_<name>` and the owner of the stored replies. Remove the bean
-once every instance of the old version is gone.
+history table `flyway_schema_history_<name>` and the owner of the stored replies.
 
 **Added.** `MigrationSpec.classNames(vararg binaryNames)` loads exactly the named migration
 classes. `SurfProperties.CONFIG_DIRECTORY` names the directory property.
@@ -1968,9 +1975,10 @@ Minestom dialog change.
     relocation)` with `withSurfRedis()`, and remove the surf-redis and surf-nats plugin
     dependencies and jars from the servers; surf-api copies their config on first start
     (section 13). Item 24 covers the data of the database.
-17. Turn every microservice into a Spring Boot application, and check its NATS client name if a
-    rolling deploy mixes old and new instances (section 14). If a service relied on Exposed's
-    implicit retries, call `retryingTransaction` or restore them in a `SurfDatabaseConfigurer`.
+17. Turn every microservice into a Spring Boot application that keeps its 3.x name, and declare a
+    `NatsClient` bean if its old client name differs from that name (section 14). If a service
+    relied on Exposed's implicit retries, call `retryingTransaction` or restore them in a
+    `SurfDatabaseConfigurer`.
 18. Add `surf-api-standalone-testing` to the test runtime of modules whose tests use surf-api's
     beans (section 13).
 19. Convert Java sources in your plugin to Kotlin; Java consumers are no longer supported

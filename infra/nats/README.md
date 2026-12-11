@@ -114,12 +114,11 @@ come from the contract and do not depend on it.
 
 A microservice built for surf-api 3.x named its client itself, for example with
 `NatsClient.create("punish-service")`. If that name differs from the microservice name, the upgraded service joins
-another queue group. During a rolling deploy, old and new instances sit in different groups, so each `ANY_INSTANCE`
-event is handled once per group, which is twice. A listener that filters on the origin of an event stops matching the
-instances of the other version.
+another queue group, and its events carry another origin, so a listener that filters on the old origin stops matching
+them.
 
-To keep the old name, declare a `NatsClient` bean. The bean of the application wins over the default client, and every
-service proxy, service and listener of the context uses it:
+To keep the old name, declare a `NatsClient` bean permanently. The bean of the application wins over the default client,
+and every service proxy, service and listener of the context uses it:
 
 ```kotlin
 @Bean(destroyMethod = "close")
@@ -128,7 +127,7 @@ fun natsClient(): NatsClient = NatsClient.create("punish-service")
 
 To change the name instead, set `SURF_MICROSERVICE_NAME` or `spring.application.name`. Both also rename the database
 pool, the migration history table (a new name starts with an empty history) and the owner of stored replies, so prefer
-the bean when you only need the old client name. Switch to the default name once every instance of the old version is gone.
+the bean when you only need the old client name.
 
 ### NATS server
 
@@ -1140,8 +1139,8 @@ publish the call again.
   deleted streams or consumers while running.
 - A new major version, or a renamed service, uses a new stream. The old stream and its unprocessed calls stay
   behind.
-- Instances that share a consumer use the consumer settings of the instance that registered last. Keep versions
-  aligned during rolling updates.
+- Instances that share a consumer use the consumer settings of the instance that registered last. Give every such
+  instance the same consumer settings.
 - Repeated warnings about expired calls can point to clock skew between hosts (see [Deadlines](#deadlines)).
 
 ### Upgrading from earlier snapshots

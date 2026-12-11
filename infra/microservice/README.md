@@ -689,8 +689,10 @@ maps every removed type to its replacement. To move a v3 microservice:
    group `dev.slne.surf.api`. The Kotlin packages of the microservice modules stay the same.
 2. Replace the `Microservice` subclass with a `@SpringBootApplication` class and a `main` function with a block body
    that calls `runMicroservice`. Remove `@AutoService(Microservice::class)`.
-3. Delete the `name` and `dataPath` overrides. Set `spring.application.name` or `SURF_MICROSERVICE_NAME` if the default
-   name does not fit.
+3. Delete the `name` and `dataPath` overrides. Set `SURF_MICROSERVICE_NAME` or `spring.application.name` to the old
+   `Microservice.name` when the derived default differs. The name keys the migration history, the database pool and the
+   stored replies, so a new name starts with an empty history and loses the stored replies. See
+   [MIGRATION-4.0.md](../../MIGRATION-4.0.md#14-microservices-became-spring-boot-applications).
 4. Move the body of `onBootstrap` and `onDisable` into a `SurfLifecycle` bean, or into the constructors and
    `@Bean` methods of the beans that own the resources.
 5. Replace `DatabaseApi` and `microservice.database` with the injected `R2dbcDatabase`. Replace `DatabaseCustomizer`
@@ -699,8 +701,7 @@ maps every removed type to its replacement. To move a v3 microservice:
 6. Declare each command as a `MicroserviceCommand` bean and each health check as a `HealthIndicator` bean. Delete the
    `MicroserviceIntegration` classes and open their resources in beans.
 7. Remove your own `NatsClient.create(...)` call. The context provides the client, named after the microservice. To
-   keep the old client name during a rolling deploy, see
-   [Microservice client name](../nats/README.md#microservice-client-name).
+   keep the old client name, see [Microservice client name](../nats/README.md#microservice-client-name).
 8. Replace `registerTransactionalService` with `@NatsTransactional` on the `@NatsService` bean, `microservice.events`
    with the injected `TransactionalEvents`, and `ReliabilityCustomizer` with a `ReliabilityConfig` bean.
 9. Regenerate the Dockerfile with `generateMicroserviceDockerfile` and set `overwrite = true` once if the old file
