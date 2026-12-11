@@ -7,7 +7,6 @@ import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.coroutine.PaperDispatchersElement
 import dev.slne.surf.api.paper.coroutine.PaperSchedulers
 import dev.slne.surf.api.paper.coroutine.PluginDispatchers
-import dev.slne.surf.api.paper.event.BukkitListener
 import dev.slne.surf.api.paper.nms.common.NmsVersionResolver
 import dev.slne.surf.api.paper.plugin.SurfPaperBootstrapper
 import dev.slne.surf.api.paper.plugin.SurfPaperPlugin
@@ -15,7 +14,6 @@ import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
 import dev.slne.surf.api.paper.server.hook.papi.PapiExpansionBeans
 import dev.slne.surf.api.paper.server.hook.papi.PapiExpansionRegistration
 import dev.slne.surf.api.paper.server.hook.papi.SurfPaperPapiHookImpl
-import dev.slne.surf.api.spring.ManualListenerRegistration
 import dev.slne.surf.api.spring.PluginPresence
 import dev.slne.surf.api.spring.SurfContexts
 import dev.slne.surf.api.spring.context.*
@@ -27,12 +25,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import org.bukkit.Bukkit
-import org.bukkit.event.Listener
 import org.bukkit.plugin.Plugin
-import org.springframework.beans.factory.ListableBeanFactory
-import org.springframework.beans.factory.findAnnotationOnBean
 import org.springframework.beans.factory.getBean
-import org.springframework.beans.factory.getBeanNamesForAnnotation
 import org.springframework.beans.factory.support.RootBeanDefinition
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.nio.file.Path
@@ -157,7 +151,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         rootBootstrap.enable()
 
         val root = root ?: return
-        registerListeners(root.context, attachedRootPlugin())
+        BukkitListenerBeans.register(root.context, attachedRootPlugin())
         root.enable()
     }
 
@@ -232,7 +226,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         }
 
         for (context in pluginContext.beanContexts) {
-            registerListeners(context, plugin)
+            BukkitListenerBeans.register(context, plugin)
         }
 
         CommandApiCommandBeans.register(pluginContext.beanContexts)
@@ -393,28 +387,6 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
     private fun papiHook(): SurfPaperPapiHookImpl? {
         return root?.context?.getBean<SurfPaperPapiHookImpl>()
-    }
-
-    /**
-     * Registers the Bukkit listener beans of [context] itself, not those of its ancestors, for
-     * [plugin], except those marked with [ManualListenerRegistration].
-     *
-     * @throws IllegalStateException if a bean marked with [BukkitListener] is no [Listener]
-     */
-    private fun registerListeners(context: ListableBeanFactory, plugin: Plugin) {
-        for (name in context.getBeanNamesForAnnotation<BukkitListener>()) {
-            check(context.isTypeMatch(name, Listener::class.java)) {
-                "Bean '$name' is annotated with @BukkitListener but does not implement Listener"
-            }
-        }
-
-        val names = context.getBeanNamesForType(Listener::class.java).filter { name ->
-            context.findAnnotationOnBean<ManualListenerRegistration>(name) == null
-        }
-
-        for (name in names) {
-            plugin.server.pluginManager.registerEvents(context.getBean<Listener>(name), plugin)
-        }
     }
 
     private fun attachedRootPlugin(): Plugin {

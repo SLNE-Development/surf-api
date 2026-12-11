@@ -211,7 +211,7 @@ Details and examples: **`references/paper-features.md`**.
 | `coroutine/` | `PaperDispatchers`, `entity.withEntity { }` and `Int.ticks` - see Folia in `references/project-setup.md`. |
 
 Smaller Paper-side helpers worth knowing: `extensions/` (`server`, `pluginManager`), `event/`
-(`listen<T> { }`, `Listener.register()`), `util/` (`bukkit-util.kt` with `doInChunkAsync`,
+(`plugin.listen<T> { }`, `Listener.register()`), `util/` (`bukkit-util.kt` with `doInChunkAsync`,
 `chunkX`/`chunkZ`, `position-util.kt`), `builder/item-stack.kt` and
 `serializer/bukkit/` (Configurate serializers for `ItemStack`, `Location`, `BlockData`, players and
 more).

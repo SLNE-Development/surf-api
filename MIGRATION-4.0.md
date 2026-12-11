@@ -1657,6 +1657,44 @@ A failure in the enable handler shuts the proxy down before it binds its port, s
 for players with plugins loaded but not enabled. The process exits with status 0. A plugin whose
 own enable fails is still disabled and closed, and the others continue.
 
+### Bukkit listener helpers
+
+`listen<T> { }` was an extension on `Any` that registered under the plugin which provided the
+receiver's class, so a call from surf-api's own classes registered under surf-api. It is now an
+extension on `Plugin` and registers under that plugin:
+
+```kotlin
+// before
+listen<PlayerJoinEvent> { player.sendMessage("Welcome") }
+
+// after
+plugin.listen<PlayerJoinEvent> { player.sendMessage("Welcome") }
+```
+
+The argument-less `SingleListener.register()` was removed for the same reason. A call such as
+`plugin.listen<T>(register = false) { }.register()` still compiles, because it now resolves to
+`Listener.register()`, which calls `registerEvents` and registers no handler for a `SingleListener`.
+Search for every such call and replace it with `listener.register(plugin, PlayerJoinEvent::class)`,
+or with `plugin.listen<PlayerJoinEvent> { }`. The same holds for `singleListener.register(plugin)`.
+
+A `SingleListener` bean was registered through `registerEvents`, which finds no `@EventHandler`
+method on it, so it never fired. surf-api now registers the bean with `registerEvent` for the event
+class named by its type argument; the subclass has to state that argument:
+
+```kotlin
+@Component
+class JoinGreeter : SingleListener<PlayerJoinEvent>() {
+    override fun PlayerJoinEvent.onEvent() {
+        player.sendMessage("Welcome")
+    }
+}
+```
+
+`PlayerAfkStateChangeEvent`, `PlayerJoinMessageEvent`, `PlayerQuitMessageEvent` and
+`PlayerDeathMessageEvent` are plain classes now. They lost the generated `copy`, `componentN`,
+`equals`, `hashCode` and `toString`; `copy` also dropped the cancellation state of a copied event.
+Read the properties instead of destructuring, and compare events by identity.
+
 ### PlaceholderAPI expansions
 
 On Paper, a class annotated with `@PapiExpansion` (`dev.slne.surf.api.paper.hook.papi`) is a
@@ -2181,7 +2219,8 @@ Minestom dialog change.
     every registered serializer into a `@SurfConfigSerializer` class (recipe 6).
 13. Remove your own listener and command registration for beans that surf-api registers
     (section 17), and consider turning hand-built PlaceholderAPI expansions into `@PapiExpansion`
-    classes.
+    classes. Search for `listen<` and for `register()` calls on a `SingleListener`, and pass the
+    plugin (section 17).
 14. Search for `dev.slne.surf.api.paper.scoreboard` and `net.megavex`, and move scoreboards to the
     sidebar API (section 18).
 15. Remove any bundled Spring from your plugin jar, and declare DataFixerUpper, Reactor Netty,

@@ -18,7 +18,7 @@ import org.bukkit.event.entity.EntityDamageEvent
  * @property message the death message that will be sent
  * @property lastDamageCause the last damage cause that resulted in the player's death
  */
-data class PlayerDeathMessageEvent(
+class PlayerDeathMessageEvent(
     val player: Player,
     var message: Component,
     val lastDamageCause: EntityDamageEvent.DamageCause,

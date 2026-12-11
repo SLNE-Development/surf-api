@@ -16,7 +16,7 @@ import org.bukkit.entity.Player
  * @property player the player that left the server
  * @property message the quit message that will be sent
  */
-data class PlayerQuitMessageEvent(
+class PlayerQuitMessageEvent(
     val player: Player,
     var message: Component,
 ) : SurfSyncEvent(), SurfCancellableEvent {

@@ -5,6 +5,7 @@ import org.bukkit.event.*
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.java.JavaPlugin
 import kotlin.reflect.KClass
+import kotlin.reflect.cast
 
 /**
  * Shortcut for unregistering all events in this listener.
@@ -44,8 +45,10 @@ inline fun <reified T : Event> Listener.register(
 }
 
 /**
- * This class represents a [Listener] with
- * only one event to listen to.
+ * A [Listener] for exactly one event type [T].
+ *
+ * surf-api registers a bean of a subclass that states [T] through [register] for the plugin that
+ * owns its context.
  */
 abstract class SingleListener<T : Event>(
     val priority: EventPriority = EventPriority.NORMAL,
@@ -54,27 +57,25 @@ abstract class SingleListener<T : Event>(
     abstract fun T.onEvent()
 }
 
-@Suppress("UNCHECKED_CAST")
+/**
+ * Registers this listener for [eventClass] under [plugin].
+ */
 fun <T : Event> SingleListener<T>.register(
     plugin: Plugin,
     eventClass: KClass<T>,
 ) {
-    pluginManager.registerEvent(
+    plugin.server.pluginManager.registerEvent(
         eventClass.java,
         this,
         priority,
-        { _, event -> (event as? T)?.onEvent() },
+        { _, event ->
+            if (eventClass.isInstance(event)) {
+                eventClass.cast(event).onEvent()
+            }
+        },
         plugin,
         ignoreCancelled,
     )
-}
-
-/**
- * Registers the [SingleListener] with its
- * event listener.
- */
-inline fun <reified T : Event> SingleListener<T>.register() {
-    register(JavaPlugin.getProvidingPlugin(this::class.java), T::class)
 }
 
 fun Listener.register(plugin: Plugin): Unit = pluginManager.registerEvents(this, plugin)
@@ -104,25 +105,27 @@ fun <T : Event> listen(
 }
 
 /**
+ * Listens to [T] under this plugin.
+ *
  * @param T the type of event to listen to
  * @param priority the priority when multiple listeners handle this event
  * @param ignoreCancelled if manual cancellation should be ignored
  * @param register if the event should be registered immediately
  * @param onEvent the event callback
  */
-inline fun <reified T : Event> Any.listen(
+inline fun <reified T : Event> Plugin.listen(
     priority: EventPriority = EventPriority.NORMAL,
     ignoreCancelled: Boolean = false,
     register: Boolean = true,
     noinline onEvent: T.() -> Unit,
 ): SingleListener<T> {
     return listen(
-        JavaPlugin.getProvidingPlugin(this::class.java),
-        T::class,
-        priority,
-        ignoreCancelled,
-        register,
-        onEvent,
+        plugin = this,
+        eventClass = T::class,
+        priority = priority,
+        ignoreCancelled = ignoreCancelled,
+        register = register,
+        onEvent = onEvent,
     )
 }
 

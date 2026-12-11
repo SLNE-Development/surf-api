@@ -15,7 +15,7 @@ import java.util.*
  * @param fromState The player's previous AFK state (true if they were AFK, false otherwise).
  * @param toState The player's new AFK state (true if now AFK, false otherwise).
  */
-data class PlayerAfkStateChangeEvent(
+class PlayerAfkStateChangeEvent(
     val playerUuid: UUID,
     val fromState: Boolean,
     val toState: Boolean,

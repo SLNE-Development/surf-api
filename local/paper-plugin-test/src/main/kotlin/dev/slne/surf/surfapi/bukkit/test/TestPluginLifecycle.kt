@@ -53,14 +53,14 @@ class TestPluginLifecycle(
 
         Runtime.getRuntime().addShutdownHook(thread(start = false) { clearInventories() })
 
-        listen<ServerTickStartEvent> {
+        plugin.listen<ServerTickStartEvent> {
             if (!MinecraftServer.getServer().isRunning) {
                 print("Running action on shutdown in tick start event!")
                 clearInventories()
             }
         }
 
-        listen<ServerTickEndEvent> {
+        plugin.listen<ServerTickEndEvent> {
             if (!MinecraftServer.getServer().isRunning) {
                 print("Running action on shutdown in tick end event!")
                 clearInventories()

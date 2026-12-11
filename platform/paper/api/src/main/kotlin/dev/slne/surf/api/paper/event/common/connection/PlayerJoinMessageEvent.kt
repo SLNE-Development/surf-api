@@ -16,7 +16,7 @@ import org.bukkit.entity.Player
  * @property player the player that joined the server
  * @property message the join message that will be sent
  */
-data class PlayerJoinMessageEvent(
+class PlayerJoinMessageEvent(
     val player: Player,
     var message: Component,
 ) : SurfSyncEvent(), SurfCancellableEvent {

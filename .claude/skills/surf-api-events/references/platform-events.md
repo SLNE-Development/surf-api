@@ -61,16 +61,16 @@ listener.unregister()                // HandlerList.unregisterAll(this)
 | `Listener.unregister()` | unregisters all of the listener's handlers |
 | `Listener.register(plugin, eventClass, priority = EventPriority.NORMAL, ignoreCancelled = false, executor)` | one event with a custom `(Listener, Event) -> Unit` executor |
 | `Listener.register<T>(priority, ignoreCancelled, executor)` | reified form of the above |
-| `SingleListener<T>(priority, ignoreCancelled)` | abstract `Listener` with a single `abstract fun T.onEvent()` |
-| `SingleListener<T>.register(plugin, eventClass)` / `register<T>()` | registers that one event |
-| `listen<T>(priority, ignoreCancelled, register = true) { … }` | builds and (by default) registers an anonymous `SingleListener<T>`; extension on `Any`, returns the listener so you can `unregister()` later |
+| `SingleListener<T>(priority, ignoreCancelled)` | abstract `Listener` with a single `abstract fun T.onEvent()`; as a bean, surf-api registers it with `registerEvent` for the event class its type argument names, so the subclass must state `T` |
+| `SingleListener<T>.register(plugin, eventClass)` | registers that one event under `plugin` |
+| `plugin.listen<T>(priority, ignoreCancelled, register = true) { … }` | builds and (by default) registers an anonymous `SingleListener<T>` under `plugin`; returns the listener so you can `unregister()` later |
 | `Cancellable.cancel()` | `isCancelled = true` |
 
 Note that Bukkit's `ignoreCancelled` default here is `false`, unlike `@SurfEventHandler`'s `true`.
 
 ### Surf-bus events Paper declares
 
-All in `event/common/`, all `SurfSyncEvent`:
+All in `event/common/`, all plain `SurfSyncEvent` classes without `copy` or `componentN`:
 
 | Event | Payload | Cancellable |
 | --- | --- | --- |

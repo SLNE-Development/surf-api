@@ -26,7 +26,7 @@ dispatched:
 | `SurfAsyncEvent` | `callAsync`, a `suspend` function | yes |
 
 ```kotlin
-data class PlayerAfkStateChangeEvent(
+class PlayerAfkStateChangeEvent(
     val playerUuid: UUID,
     val fromState: Boolean,
     val toState: Boolean,
@@ -40,7 +40,7 @@ data class ShopRestockEvent(
 Make it cancellable by also implementing `SurfCancellableEvent`, which needs one override:
 
 ```kotlin
-data class PlayerJoinMessageEvent(
+class PlayerJoinMessageEvent(
     val player: Player,
     var message: Component,
 ) : SurfSyncEvent(), SurfCancellableEvent {
@@ -170,11 +170,11 @@ Handlers always run **sequentially**, one after another, never in parallel, for 
 A plugin's platform listeners are beans too: surf-api registers Paper `Listener` beans, Velocity
 beans with `@Subscribe` methods and Minestom `EventNode` beans in the enable phase. On Paper,
 `platform/paper/api/.../paper/event/listener-extension.kt` gives you Bukkit registration helpers for
-listeners that are not beans (`Listener.register()`, `Listener.unregister()`, `listen<T> { }`,
-`SingleListener<T>`), and `platform/paper/api/.../paper/event/common/` holds the surf-bus events
-Paper declares. On Minestom, `EventRegistrar` contributes listeners to the server's `EventNode` from
-`surfMinestomServer { }`, and `SuspendingEventNode` backs the suspending events such as
-`AsyncPlayerChatEvent`. Details: `references/platform-events.md`.
+listeners that are not beans (`Listener.register()`, `Listener.unregister()`,
+`plugin.listen<T> { }`, `SingleListener<T>`), and `platform/paper/api/.../paper/event/common/` holds
+the surf-bus events Paper declares. On Minestom, `EventRegistrar` contributes listeners to the
+server's `EventNode` from `surfMinestomServer { }`, and `SuspendingEventNode` backs the suspending
+events such as `AsyncPlayerChatEvent`. Details: `references/platform-events.md`.
 
 ## Traps
 
