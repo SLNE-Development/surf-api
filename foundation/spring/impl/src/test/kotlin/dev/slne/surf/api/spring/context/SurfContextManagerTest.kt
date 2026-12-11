@@ -13,11 +13,7 @@ import dev.slne.surf.api.spring.context.fixture.provider.ProviderGreeting
 import dev.slne.surf.api.spring.context.fixture.qualified.QualifiedConsumer
 import dev.slne.surf.api.spring.context.fixture.scope.ScopeUser
 import dev.slne.surf.api.spring.context.fixture.transitive.TransitiveConsumer
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.job
+import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -32,12 +28,7 @@ import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class SurfContextManagerTest {
 
@@ -148,6 +139,31 @@ class SurfContextManagerTest {
     fun `an export implementing Lifecycle fails its provider`() {
         assertFailsWith<PluginContextException> { start("badexport", "badexport") }
         assertNull(manager.find("badexport"))
+    }
+
+    @Test
+    fun `PluginApi on a class fails its provider and names the bean`() {
+        val failure = assertFailsWith<PluginContextException> { start("classapi", "classapi") }
+
+        assertContains(failure.cause?.message.orEmpty(), "annotatedClassBean")
+        assertNull(manager.find("classapi"))
+    }
+
+    @Test
+    fun `an export that is not a singleton fails its provider and names the bean`() {
+        val failure = assertFailsWith<PluginContextException> {
+            start("prototypeexport", "prototypeexport")
+        }
+
+        assertContains(failure.cause?.message.orEmpty(), "prototypeGreeting")
+        assertNull(manager.find("prototypeexport"))
+    }
+
+    @Test
+    fun `a non-singleton bean without a PluginApi interface starts and exports nothing`() {
+        val plugin = start("prototypeprivate", "prototypeprivate")
+
+        assertTrue(plugin.exports.isEmpty())
     }
 
     @Test

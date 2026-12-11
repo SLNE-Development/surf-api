@@ -110,7 +110,8 @@ class PluginExport internal constructor(
  * dependencies are never passed on. Beans that are no autowire candidates are not exported.
  * Only a plain `@Qualifier` value travels with an export; custom qualifier annotations do not.
  *
- * @throws IllegalStateException if an exported bean implements [Lifecycle] or [ApplicationListener]
+ * @throws IllegalStateException if an exported bean is not a singleton or implements [Lifecycle]
+ * or [ApplicationListener], or if the class of a bean carries [PluginApi]
  */
 internal fun collectExports(
     provider: String,
@@ -120,7 +121,7 @@ internal fun collectExports(
     val beanFactory = context.beanFactory
 
     return beanFactory.beanDefinitionNames.mapNotNull { name ->
-        exportedBeanType(beanFactory, name)?.let { type ->
+        exportedBeanType(beanFactory, provider = provider, name = name)?.let { type ->
             createExport(provider, context, classLoader, name, type)
         }
     }
@@ -148,23 +149,45 @@ internal fun collectReferences(
         }
 }
 
-private fun isCandidate(definition: BeanDefinition): Boolean {
+private fun isApplicationBean(definition: BeanDefinition): Boolean {
     return !definition.isAbstract &&
-        definition.isSingleton &&
         definition.isAutowireCandidate &&
         definition.role == BeanDefinition.ROLE_APPLICATION
 }
 
+private fun isCandidate(definition: BeanDefinition): Boolean {
+    return isApplicationBean(definition) && definition.isSingleton
+}
+
 private fun exportedBeanType(
     beanFactory: ConfigurableListableBeanFactory,
+    provider: String,
     name: String,
 ): Class<*>? {
-    if (!isCandidate(beanFactory.getMergedBeanDefinition(name))) return null
+    val definition = beanFactory.getMergedBeanDefinition(name)
+    if (!isApplicationBean(definition)) return null
 
     val type = beanFactory.getType(name, false) ?: return null
+    checkNotAnnotatedClass(provider = provider, beanName = name, type = type)
 
-    return type.takeIf { type ->
-        ClassUtils.getAllInterfacesForClassAsSet(type).any { api -> api.isPluginApi() }
+    val isExported = ClassUtils.getAllInterfacesForClassAsSet(type).any { api -> api.isPluginApi() }
+    if (!isExported) return null
+
+    check(definition.isSingleton) {
+        "Plugin '$provider' exports bean '$name', which is not a singleton."
+    }
+
+    return type
+}
+
+private fun checkNotAnnotatedClass(provider: String, beanName: String, type: Class<*>) {
+    val isAnnotatedClass = !type.isInterface &&
+        MergedAnnotations.from(type, MergedAnnotations.SearchStrategy.SUPERCLASS)
+            .isPresent(PluginApi::class.java)
+
+    check(!isAnnotatedClass) {
+        "Plugin '$provider' declares bean '$beanName' of class ${type.name}, " +
+            "which carries @PluginApi."
     }
 }
 

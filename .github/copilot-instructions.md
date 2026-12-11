@@ -122,8 +122,8 @@ The types in `dev.slne.surf.api.spring` (`surf-api-spring-api`):
   (`onDisable` in reverse); `@Order` moves a bean ahead of unordered ones
 - `SurfBootstrapLifecycle`: `onBootstrap`, Paper only
 - `@BootstrapComponent`: puts a bean into Paper's bootstrap context
-- `@PluginApi`: on an interface; every bean implementing it is exported to plugins that declare the
-  owner as a direct dependency. All other beans stay private to their plugin.
+- `@PluginApi`: on an interface; every singleton bean implementing it is exported to plugins that
+  declare the owner as a direct dependency. All other beans stay private to their plugin.
 - `@ConditionalOnPlugin("Name")`: registers an adapter bean only if the plugin is installed; Spring
   evaluates it without loading the class. Several names are alternatives for one plugin (its
   names on different platforms); repeat the annotation to require several plugins. Inject the adapter's interface as `T?`.

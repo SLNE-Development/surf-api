@@ -196,6 +196,9 @@ Paper that is `surfPluginDependency("Economy")` in `surfPaperPluginApi { }`. The
   closes.
 - An exported bean must not implement Spring's `Lifecycle` or `ApplicationListener`; such an
   export fails the provider's start.
+- Only singleton beans are exported. A bean of another scope that implements a `@PluginApi`
+  interface, and a bean whose class, not an interface, carries `@PluginApi`, fail the provider's
+  start.
 - When two providers export the same type, a single-valued injection fails the consumer's start,
   also as `T?`. `@Primary`, `@Fallback` and load order never pick a provider; `@Qualifier` at the
   injection point does. `ObjectProvider.getIfUnique()` returns `null`.
@@ -308,6 +311,8 @@ wraps a failed plugin start in `PluginContextException` ("Failed to build the co
 | `NoUniqueBeanDefinitionException` | several candidates, nothing to choose between them | `@Primary` or `@Fallback` inside one context; `@Qualifier` at the injection point, which is the only choice across providers |
 | `BeanCurrentlyInCreationException` | a constructor cycle | take one side as `ObjectProvider<T>` or `@Lazy`, or move the shared part into a third bean |
 | `Plugin '<p>' exports bean '<b>', which implements Lifecycle or ApplicationListener.` | an export would be started or registered twice | move that part into a bean that implements no `@PluginApi` interface |
+| `Plugin '<p>' exports bean '<b>', which is not a singleton.` | a non-singleton bean implements a `@PluginApi` interface | make the bean a singleton, or move it away from the `@PluginApi` interface |
+| `Plugin '<p>' declares bean '<b>' of class <c>, which carries @PluginApi.` | the annotation sits on a class | move `@PluginApi` to an interface that the bean implements |
 | `Plugin '<c>' imports several beans under the names [...]` | two different exports collide under one import name | fix the provider's bean names |
 | `Plugin '<p>' is closed; its export '<b>' is no longer available` | a lookup reached an export after its provider closed | resolve the export while the provider runs |
 | `'<p>' shares surf-api's class loader, and its packages [...] overlap dev.slne.surf.api` | a plugin on surf-api's class loader would be scanned by the root | move the plugin to a package of its own |

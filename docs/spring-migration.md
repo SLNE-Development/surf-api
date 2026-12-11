@@ -103,6 +103,9 @@ Exports follow these rules:
   type such as `Repo<Foo>`, which would let the export satisfy a `Repo<Bar>` dependency.
 - An export that also implements Spring's `Lifecycle` or `ApplicationListener` is rejected at
   startup, because the consumer context would otherwise start, stop or register it a second time.
+- Only singleton beans are exported. A non-singleton bean that implements a `@PluginApi` interface,
+  and a bean whose class carries `@PluginApi` instead of an interface, fail the provider's start
+  with a message naming the bean; the exporter would otherwise skip them without a report.
 - `@Qualifier` and `@Primary` travel on the export's definition.
 - Two different exports under one import name fail the consumer's start; a dependency listed under
   its name and an alias is imported once.
