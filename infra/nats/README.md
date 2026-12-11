@@ -349,6 +349,10 @@ value through an existing serializer, such as one from `surf-api-serialization-a
 object TagSerializer : ProtoWrapperSerializer<Tag>("surf.profiles.v1.Tag", TagStringSerializer, fieldName = "name")
 ```
 
+The wrapped serializer must write a single primitive, string, enum or byte array. A serializer
+that writes a structure, such as a class, a map or a list of anything but bytes, fails at
+construction with an `IllegalArgumentException`.
+
 Events cannot be mapped. `google.protobuf.Any` and other types without a mapping are not supported. Use a `oneof`
 instead.
 
