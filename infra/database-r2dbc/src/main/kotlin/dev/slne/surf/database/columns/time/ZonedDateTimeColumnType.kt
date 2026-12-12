@@ -24,5 +24,7 @@ fun Table.zonedDateTime(name: String): Column<ZonedDateTime> {
     return registerColumn(name, ZonedDateTimeColumnType())
 }
 
-class CurrentZonedDateTime(includeUpdate: Boolean = false) :
-    CurrentTimestampBase<ZonedDateTime>(ZonedDateTimeColumnType.INSTANCE, includeUpdate)
+/**
+ * The database's current time for a [ZonedDateTimeColumnType] column.
+ */
+object CurrentZonedDateTime : CurrentTimestampBase<ZonedDateTime>(ZonedDateTimeColumnType.INSTANCE)

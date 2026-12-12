@@ -872,6 +872,35 @@ The ABI dump of `surf-api-database-r2dbc` loses the classes
 `dev/slne/surf/database/utils/ExposedR2dbcExceptionUtilsKt`, and gains
 `dev/slne/surf/database/util/DatabaseExceptionsKt`. The README of the library lists the predicates.
 
+**The current-timestamp defaults and the auditable tables changed.** `CurrentOffsetDateTime` and
+`CurrentZonedDateTime` are objects without a flag. The `includeUpdate` flag had no effect on
+PostgreSQL, and `CurrentZonedDateTime` had no `WithUpdate` counterpart. The update flag is now
+internal to `AuditableTable` and `AuditableULongIdTable`, and no other column can ask for
+`ON UPDATE`. `AuditableLongIdTable` is renamed `AuditableULongIdTable`, after the `ULongIdTable`
+it extends:
+
+| Removed | Replacement |
+|---|---|
+| `CurrentOffsetDateTime.WithoutUpdate`, `CurrentOffsetDateTime()` and `CurrentOffsetDateTime(false)` | `CurrentOffsetDateTime` |
+| `CurrentOffsetDateTime.WithUpdate` and `CurrentOffsetDateTime(true)` | None. Extend `AuditableTable` or `AuditableULongIdTable` for a column that follows updates. |
+| `CurrentZonedDateTime()`, `CurrentZonedDateTime(false)` and `CurrentZonedDateTime(true)` | `CurrentZonedDateTime` |
+| `CurrentTimestampBase(columnType: IColumnType<T & Any>, includeUpdate: Boolean)` | `CurrentTimestampBase(columnType: UtcInstantDateTimeColumnType<T>)`, with `T : Any`. |
+| `AuditableLongIdTable` | `AuditableULongIdTable` |
+
+The emitted DDL does not change, so no table needs a migration. `updated_at` stays current only when
+`createStatement()` of the table produces the DDL, which `SchemaUtils` runs: MariaDB gets an
+`ON UPDATE CURRENT_TIMESTAMP` clause on the column and PostgreSQL gets the trigger. A table that a
+hand-written migration creates needs the clause or the trigger itself.
+
+The ABI dump of `surf-api-database-r2dbc` loses the classes
+`dev/slne/surf/database/columns/time/CurrentOffsetDateTime$Companion` and
+`dev/slne/surf/database/table/AuditableLongIdTable`, the constructors `CurrentOffsetDateTime(Z)`,
+`CurrentZonedDateTime(Z)` and `CurrentTimestampBase(IColumnType, Z)` with their default-argument
+variants, the `Companion` field and the no-argument constructor of `CurrentOffsetDateTime`, and
+the no-argument constructor of `CurrentZonedDateTime`. It gains the class
+`dev/slne/surf/database/table/AuditableULongIdTable`, the `INSTANCE` fields of the two objects and
+the constructor `CurrentTimestampBase(UtcInstantDateTimeColumnType)`.
+
 ## 14. Microservices became Spring Boot applications
 
 A surf microservice is a Spring Boot application. The `Microservice` base class, its launcher and
@@ -973,10 +1002,10 @@ table of affected column types: [Upgrading data from surf-database-r2dbc before
   statement waited as long as the server setting allowed: 50 s by default on MariaDB, without limit
   on PostgreSQL. Now it fails once the timeout has passed. The Flyway connections keep the server
   settings, so a migration still waits for running transactions.
-- **`updated_at` trigger on PostgreSQL.** A table of `AuditableTable` or `AuditableLongIdTable` gets
-  a `BEFORE UPDATE` trigger `<table>_set_updated_at`, which calls `surf_set_updated_at()`. Before
-  2.4.0 the library dropped the trigger right after it created it, so `updated_at` never changed on
-  an update. Tables that exist already do not get the trigger.
+- **`updated_at` trigger on PostgreSQL.** A table of `AuditableTable` or `AuditableULongIdTable`
+  gets a `BEFORE UPDATE` trigger `<table>_set_updated_at`, which calls `surf_set_updated_at()`.
+  Before 2.4.0 the library dropped the trigger right after it created it, so `updated_at` never
+  changed on an update. Tables that exist already do not get the trigger.
 
 For every service that keeps its database:
 

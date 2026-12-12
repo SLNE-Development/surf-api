@@ -40,7 +40,7 @@ internal object PostgreSQLUpdateHook {
 
         // Shared, idempotent trigger function. Mirrors CurrentTimestampBase by storing the UTC
         // wall-clock so the value stays consistent with the UTC instants written by the app.
-        // Every AuditableLongIdTable names the column `updated_at`, so the single shared function
+        // Every auditable table names the column `updated_at`, so the single shared function
         // is consistent across tables.
         val createFunction = """
             CREATE OR REPLACE FUNCTION $UPDATED_AT_FUNCTION() RETURNS trigger AS $$

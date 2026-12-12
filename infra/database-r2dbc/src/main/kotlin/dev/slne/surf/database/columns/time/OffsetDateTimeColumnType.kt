@@ -24,11 +24,8 @@ fun Table.offsetDateTime(name: String): Column<OffsetDateTime> {
     return registerColumn(name, OffsetDateTimeColumnType())
 }
 
-class CurrentOffsetDateTime(includeUpdate: Boolean = false) :
-    CurrentTimestampBase<OffsetDateTime>(OffsetDateTimeColumnType.INSTANCE, includeUpdate) {
-
-    companion object {
-        val WithUpdate = CurrentOffsetDateTime(true)
-        val WithoutUpdate = CurrentOffsetDateTime(false)
-    }
-}
+/**
+ * The database's current time for an [OffsetDateTimeColumnType] column.
+ */
+object CurrentOffsetDateTime :
+    CurrentTimestampBase<OffsetDateTime>(OffsetDateTimeColumnType.INSTANCE)

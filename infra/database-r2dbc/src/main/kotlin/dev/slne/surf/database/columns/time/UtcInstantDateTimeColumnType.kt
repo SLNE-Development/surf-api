@@ -177,14 +177,18 @@ abstract class UtcInstantDateTimeColumnType<T : Any> :
 /**
  * `CURRENT_TIMESTAMP` as default or expression for an [UtcInstantDateTimeColumnType] column.
  *
- * On PostgreSQL it yields the UTC wall-clock time and ignores [includeUpdate]; `AuditableTable`
- * keeps `updated_at` current with a trigger instead. On MariaDB it relies on the session time zone
- * UTC and appends `ON UPDATE CURRENT_TIMESTAMP` when [includeUpdate] is set.
+ * On PostgreSQL it yields the UTC wall-clock time; on MariaDB the session time zone must be UTC.
  */
-open class CurrentTimestampBase<T>(
-    columnType: IColumnType<T & Any>,
-    private val includeUpdate: Boolean = false,
+open class CurrentTimestampBase<T : Any> internal constructor(
+    columnType: UtcInstantDateTimeColumnType<T>,
+    private val includeUpdate: Boolean,
 ) : Function<T>(columnType) {
+
+    constructor(columnType: UtcInstantDateTimeColumnType<T>) : this(
+        columnType,
+        includeUpdate = false,
+    )
+
     override fun toQueryBuilder(queryBuilder: QueryBuilder) {
         queryBuilder {
             +when (val dialect = currentDialect) {

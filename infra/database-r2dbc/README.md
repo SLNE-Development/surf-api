@@ -446,7 +446,7 @@ MariaDB:
 ```kotlin
 val banned = BansTable.selectAll().where {
     allOf(
-        BansTable.createdAt greaterEq (CurrentOffsetDateTime() - 30.days),
+        BansTable.createdAt greaterEq (CurrentOffsetDateTime - 30.days),
         query?.let { BansTable.reason containsIgnoringCase it },
         playerId?.let { BansTable.player eq it },
     )
@@ -825,7 +825,7 @@ SELECT CONVERT_TZ('2030-01-01 00:00:00', 'Europe/Berlin', '+00:00') IS NULL;
 
 A fix must not change other columns. On MariaDB, an `UPDATE` sets every column with
 `ON UPDATE CURRENT_TIMESTAMP` to the current time unless the statement assigns it. Besides
-`updated_at` of `AuditableTable` and `AuditableLongIdTable`, this affects columns created by
+`updated_at` of `AuditableTable` and `AuditableULongIdTable`, this affects columns created by
 Exposed's `timestamp()` on MariaDB before 10.10, or later with
 `explicit_defaults_for_timestamp = OFF`: there the first `TIMESTAMP` column of a table that is
 declared without a default silently gets `DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`.
@@ -845,9 +845,9 @@ UPDATE t SET c = (c AT TIME ZONE 'J') AT TIME ZONE 'UTC';
 ALTER TABLE t ENABLE TRIGGER t_set_updated_at;
 ```
 
-Before 2.4.0, the PostgreSQL `updated_at` trigger of `AuditableTable` and `AuditableLongIdTable` was
-dropped right after it was created, so `updated_at` never changed on update. Tables created with 2.4.0
-or later get a working trigger; for an older table run once:
+Before 2.4.0, the PostgreSQL `updated_at` trigger of `AuditableTable` and `AuditableULongIdTable`
+was dropped right after it was created, so `updated_at` never changed on update. Tables created with
+2.4.0 or later get a working trigger; for an older table run once:
 
 ```sql
 CREATE TRIGGER <table>_set_updated_at BEFORE UPDATE ON <table>

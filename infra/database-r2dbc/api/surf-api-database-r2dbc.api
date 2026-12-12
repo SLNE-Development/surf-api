@@ -47,27 +47,16 @@ public final class dev/slne/surf/database/columns/NativeUuidColumnTypeKt {
 }
 
 public final class dev/slne/surf/database/columns/time/CurrentOffsetDateTime : dev/slne/surf/database/columns/time/CurrentTimestampBase {
-	public static final field Companion Ldev/slne/surf/database/columns/time/CurrentOffsetDateTime$Companion;
-	public fun <init> ()V
-	public fun <init> (Z)V
-	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class dev/slne/surf/database/columns/time/CurrentOffsetDateTime$Companion {
-	public final fun getWithUpdate ()Ldev/slne/surf/database/columns/time/CurrentOffsetDateTime;
-	public final fun getWithoutUpdate ()Ldev/slne/surf/database/columns/time/CurrentOffsetDateTime;
+	public static final field INSTANCE Ldev/slne/surf/database/columns/time/CurrentOffsetDateTime;
 }
 
 public class dev/slne/surf/database/columns/time/CurrentTimestampBase : org/jetbrains/exposed/v1/core/Function {
-	public fun <init> (Lorg/jetbrains/exposed/v1/core/IColumnType;Z)V
-	public synthetic fun <init> (Lorg/jetbrains/exposed/v1/core/IColumnType;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/slne/surf/database/columns/time/UtcInstantDateTimeColumnType;)V
 	public fun toQueryBuilder (Lorg/jetbrains/exposed/v1/core/QueryBuilder;)V
 }
 
 public final class dev/slne/surf/database/columns/time/CurrentZonedDateTime : dev/slne/surf/database/columns/time/CurrentTimestampBase {
-	public fun <init> ()V
-	public fun <init> (Z)V
-	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final field INSTANCE Ldev/slne/surf/database/columns/time/CurrentZonedDateTime;
 }
 
 public final class dev/slne/surf/database/columns/time/OffsetDateTimeColumnType : dev/slne/surf/database/columns/time/UtcInstantDateTimeColumnType {
@@ -434,7 +423,7 @@ public abstract interface class dev/slne/surf/database/spring/SurfDatabaseConfig
 	public abstract fun configure (Lorg/jetbrains/exposed/v1/r2dbc/R2dbcDatabaseConfig$Builder;)V
 }
 
-public class dev/slne/surf/database/table/AuditableLongIdTable : org/jetbrains/exposed/v1/core/dao/id/ULongIdTable {
+public class dev/slne/surf/database/table/AuditableTable : org/jetbrains/exposed/v1/core/Table {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -443,7 +432,7 @@ public class dev/slne/surf/database/table/AuditableLongIdTable : org/jetbrains/e
 	public final fun getUpdatedAt ()Lorg/jetbrains/exposed/v1/core/Column;
 }
 
-public class dev/slne/surf/database/table/AuditableTable : org/jetbrains/exposed/v1/core/Table {
+public class dev/slne/surf/database/table/AuditableULongIdTable : org/jetbrains/exposed/v1/core/dao/id/ULongIdTable {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

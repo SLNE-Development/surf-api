@@ -35,8 +35,7 @@ class SessionTimeZoneIT {
     private class Events : Table("tz_events") {
         val id = integer("id")
         val occurredAt = offsetDateTime("occurred_at")
-        val createdAt = offsetDateTime("created_at")
-            .defaultExpression(CurrentOffsetDateTime.WithoutUpdate)
+        val createdAt = offsetDateTime("created_at").defaultExpression(CurrentOffsetDateTime)
 
         override val primaryKey = PrimaryKey(id)
     }
