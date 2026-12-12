@@ -13,12 +13,7 @@ import dev.slne.surf.nats.js.codec.statusCode
 import dev.slne.surf.nats.js.error.NatsCallTimeoutError
 import dev.slne.surf.nats.js.error.NatsRemoteError
 import dev.slne.surf.nats.js.error.NatsRpcError
-import dev.slne.surf.nats.js.external.nats.core.Msg
-import dev.slne.surf.nats.js.external.nats.core.MsgHdrs
-import dev.slne.surf.nats.js.external.nats.core.NatsPublishOptions
-import dev.slne.surf.nats.js.external.nats.core.RequestOptions
-import dev.slne.surf.nats.js.external.nats.core.SubscriptionOptions
-import dev.slne.surf.nats.js.external.nats.core.createInbox
+import dev.slne.surf.nats.js.external.nats.core.*
 import dev.slne.surf.nats.js.external.nats.jetstream.JetStreamPublishOptions
 import dev.slne.surf.nats.js.external.nats.jetstream.StreamExpectations
 import dev.slne.surf.nats.js.interop.positiveTimeoutOrNull
@@ -43,6 +38,7 @@ import kotlin.time.Duration
 internal class RpcCaller(private val client: NatsClientImpl) {
     private val connection get() = client.connection
     private val payloads get() = client.payloads
+    private val presenceTrackers = HashMap<String, PresenceTracker>()
 
     /**
      * Returns `undefined` for UNIT methods, the decoded response for VALUE methods and an [Answer]
@@ -105,9 +101,11 @@ internal class RpcCaller(private val client: NatsClientImpl) {
 
     /**
      * Publishes a fan-out without a reply subject for UNIT methods. For ANSWER methods, collects
-     * the replies on an inbox until the first decodable known answer, a no-responders status or
-     * [timeout]. Without a known answer the first recorded failure is thrown, otherwise the answer
-     * is unknown.
+     * the replies on an inbox until the first decodable known answer, a no-responders status, a
+     * reply of every live instance or [timeout]. Without a known answer the first recorded failure
+     * is thrown. At the timeout, the answer is unknown only if the presence warm-up has ended and
+     * at least one live instance is known, all of which have answered. Otherwise
+     * [NatsCallTimeoutError] is thrown.
      */
     private suspend fun callAll(
         method: MethodDescriptor,
@@ -123,8 +121,7 @@ internal class RpcCaller(private val client: NatsClientImpl) {
             return undefined
         }
 
-        // Without presence tracking the call ends with the first known answer, no responders or the
-        // timeout
+        val presence = presenceOf(method)
         val inbox = createInbox()
         val replies = Channel<Msg>(Channel.UNLIMITED)
         val subscription = connection.subscribe(
@@ -139,11 +136,11 @@ internal class RpcCaller(private val client: NatsClientImpl) {
         try {
             connection.publish(subject, body, NatsPublishOptions(reply = inbox, headers = headers))
 
-            val call = AllCall()
+            val call = AllCall(presence)
 
             return withTimeoutOrNull(timeout) {
                 collect(method, replies, call)
-            } ?: call.noAnswer()
+            } ?: call.endAtTimeout(subject, timeout)
         } finally {
             subscription.unsubscribe()
             replies.close()
@@ -164,9 +161,11 @@ internal class RpcCaller(private val client: NatsClientImpl) {
 
             when (kind) {
                 AllReply.NO_RESPONDERS -> return call.noAnswer()
-                AllReply.OTHER_STATUS, AllReply.UNKNOWN -> continue
+                AllReply.OTHER_STATUS -> continue
+                AllReply.UNKNOWN -> call.answeredBy(reply.header(ProtocolHeaders.ORIGIN))
                 AllReply.REMOTE_ERROR -> {
                     val origin = reply.header(ProtocolHeaders.ORIGIN)
+                    call.answeredBy(origin)
                     val remoteType = reply.header(ProtocolHeaders.ERROR)!!
                     call.record(NatsRemoteError(remoteType, reply.data.decodeToString()))
                     client.logger.warn(
@@ -176,6 +175,7 @@ internal class RpcCaller(private val client: NatsClientImpl) {
 
                 AllReply.ANSWER -> {
                     val origin = reply.header(ProtocolHeaders.ORIGIN)
+                    call.answeredBy(origin)
                     val decoded = try {
                         decodeBody(method, reply)
                     } catch (e: CancellationException) {
@@ -191,9 +191,19 @@ internal class RpcCaller(private val client: NatsClientImpl) {
                     if (decoded != null) return Answer(known = true, value = decoded)
                 }
             }
+
+            if (call.hasEveryoneAnswered()) return call.noAnswer()
         }
 
         error("reply channel closed")
+    }
+
+    private fun presenceOf(method: MethodDescriptor): PresenceTracker {
+        val subject = method.service.names.presenceSubject
+
+        return presenceTrackers.getOrPut(subject) {
+            PresenceTracker(client, subject).also { tracker -> tracker.start() }
+        }
     }
 
     private suspend fun decodeReply(method: MethodDescriptor, reply: Msg): Any? {
@@ -362,11 +372,33 @@ internal class RpcCaller(private val client: NatsClientImpl) {
         }
     }
 
-    private class AllCall : FailureRecorder() {
+    /**
+     * The state of one `ALL_INSTANCES` call: the origins that have answered and the failures.
+     */
+    private class AllCall(private val presence: PresenceTracker) : FailureRecorder() {
+        private val answered = HashSet<String>()
+
+        fun answeredBy(origin: String?) {
+            if (origin == null) return
+
+            answered.add(origin)
+            presence.seen(origin)
+        }
+
+        fun hasEveryoneAnswered(): Boolean = presence.allAnswered(answered)
+
         fun noAnswer(): Answer {
             throwIfAny()
 
             return Answer(known = false)
+        }
+
+        fun endAtTimeout(subject: String, timeout: Duration): Answer {
+            if (hasEveryoneAnswered()) return noAnswer()
+
+            throwIfAny()
+
+            throw NatsCallTimeoutError(subject, timeout.inWholeMilliseconds.toInt())
         }
     }
 }

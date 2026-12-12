@@ -63,7 +63,8 @@ public class NatsNoRespondersException @InternalNatsApi constructor(
  * A fire call throws it when the server has not confirmed the storage in time. Calls that wait for
  * a response, including [Recipients.ANY_INSTANCE] methods returning [Unit], throw it when the
  * response does not arrive in time, also when the handler exceeded the time left until the caller's
- * deadline. Not thrown by [Recipients.ALL_INSTANCES] calls.
+ * deadline. An [Recipients.ALL_INSTANCES] call with an [Answer] throws it when the timeout passes
+ * before every live instance has answered.
  *
  * @property subject the subject addressed by the call.
  * @property timeout the timeout used for the call.

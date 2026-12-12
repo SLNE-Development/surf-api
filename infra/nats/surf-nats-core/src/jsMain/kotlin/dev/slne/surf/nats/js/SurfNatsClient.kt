@@ -2,15 +2,7 @@
 
 package dev.slne.surf.nats.js
 
-import dev.slne.surf.nats.js.api.Answer
-import dev.slne.surf.nats.js.api.CallOptions
-import dev.slne.surf.nats.js.api.EventContext
-import dev.slne.surf.nats.js.api.ListenOptions
-import dev.slne.surf.nats.js.api.MessageSchema
-import dev.slne.surf.nats.js.api.MethodSchema
-import dev.slne.surf.nats.js.api.ProtoMessage
-import dev.slne.surf.nats.js.api.ProtoMessageInit
-import dev.slne.surf.nats.js.api.PublishOptions
+import dev.slne.surf.nats.js.api.*
 import dev.slne.surf.nats.js.client.NatsClientImpl
 import dev.slne.surf.nats.js.client.apiScope
 import dev.slne.surf.nats.js.event.NatsRegistration
@@ -179,10 +171,16 @@ class SurfNatsClient internal constructor(private val client: NatsClientImpl) {
      * Calls the `ALL_INSTANCES` [method] with a response message on every instance and resolves
      * with the first known answer.
      *
-     * An instance answers with a value or marks its answer as unknown. The client does not track
-     * which instances are running, so without a known answer the promise resolves only after the
-     * timeout, unless no instance serves the method. A timeout never rejects with
-     * `NatsCallTimeoutError`.
+     * An instance answers with a value or marks its answer as unknown. `{ known: false }` means a
+     * complete negative: every running instance answered unknown, or no instance serves the method.
+     *
+     * The client tracks the running instances on the presence subject of the service. It subscribes
+     * and queries on the first call to a service and after a reconnect, and a call without a known
+     * answer ends early only after the one-second warm-up that follows, once every running instance
+     * has answered. If the timeout passes first, the promise resolves with `{ known: false }` only
+     * if the warm-up has ended, at least one instance is known and every known instance has
+     * answered. Otherwise it rejects with `NatsCallTimeoutError`, so a timeout shorter than the
+     * warm-up rejects when no known answer arrived.
      *
      * ```ts
      * const located = await nats.callAnswer(PlayerService.method.locate, { name: "Steve" }, { timeoutMs: 1000 });
@@ -196,9 +194,11 @@ class SurfNatsClient internal constructor(private val client: NatsClientImpl) {
      * @return a promise of `{ known: true, value }` with the first known answer, or of
      * `{ known: false }`. Without a known answer it rejects with the first failure of an instance,
      * a [NatsRemoteError][dev.slne.surf.nats.js.error.NatsRemoteError] or the error of an
-     * undecodable answer. It also rejects with [IllegalArgumentException] if [method] is not an
-     * `ALL_INSTANCES` method with a response message or the request or options are invalid, and
-     * with [IllegalStateException] if the client is closed.
+     * undecodable answer, or with a
+     * [NatsCallTimeoutError][dev.slne.surf.nats.js.error.NatsCallTimeoutError] if a running
+     * instance had not answered at the timeout. It also rejects with [IllegalArgumentException] if
+     * [method] is not an `ALL_INSTANCES` method with a response message or the request or options
+     * are invalid, and with [IllegalStateException] if the client is closed.
      */
     fun callAnswer(
         method: MethodSchema,

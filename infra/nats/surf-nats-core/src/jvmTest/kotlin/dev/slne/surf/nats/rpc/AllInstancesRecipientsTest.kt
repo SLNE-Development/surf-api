@@ -203,24 +203,20 @@ class AllInstancesRecipientsTest {
     }
 
     @Test
-    fun `hanging instance delays Unknown until the timeout`() = withClient { client ->
+    fun `silent live instance makes the call throw a timeout`() = withClient { client ->
         withInstances(
             FakeInstance(client) { Behaviour.Unknown },
             FakeInstance(client) { Behaviour.Unknown },
             FakeInstance(client) { Behaviour.Hang },
         ) {
             val finder = warmFinder(client)
-            val (answer, elapsed) = timed {
-                withNatsCallTimeout(2.seconds) {
-                    finder.find(
-                        FindRequest(
-                            "1",
-                        ),
-                    )
+            val (exception, elapsed) = timed {
+                assertFailsWith<NatsCallTimeoutException> {
+                    withNatsCallTimeout(2.seconds) { finder.find(FindRequest("1")) }
                 }
             }
 
-            assertEquals(Answer.Unknown, answer)
+            assertEquals(2.seconds, exception.timeout)
             assertTrue(elapsed >= 1.5.seconds, "ended early after $elapsed")
         }
     }
@@ -376,20 +372,16 @@ class AllInstancesRecipientsTest {
                 announce = false,
             ) { if (hang.get()) Behaviour.Hang else Behaviour.Unknown }.use {
                 val finder = warmFinder(client)
-                assertEquals(
-                    Answer.Unknown,
-                    withNatsCallTimeout(1.seconds) { finder.find(FindRequest("1")) },
-                )
+                assertFailsWith<NatsCallTimeoutException> {
+                    withNatsCallTimeout(1.seconds) { finder.find(FindRequest("1")) }
+                }
 
                 hang.set(true)
-                val (answer, elapsed) = timed {
-                    withNatsCallTimeout(2.seconds) {
-                        finder.find(
-                            FindRequest("2"),
-                        )
+                val (_, elapsed) = timed {
+                    assertFailsWith<NatsCallTimeoutException> {
+                        withNatsCallTimeout(2.seconds) { finder.find(FindRequest("2")) }
                     }
                 }
-                assertEquals(Answer.Unknown, answer)
                 assertTrue(elapsed >= 1.5.seconds, "ended early after $elapsed")
             }
         }

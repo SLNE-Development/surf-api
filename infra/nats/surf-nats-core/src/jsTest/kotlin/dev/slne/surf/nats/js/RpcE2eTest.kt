@@ -14,13 +14,7 @@ import dev.slne.surf.nats.runtime.epochMillis
 import js.objects.unsafeJso
 import kotlinx.coroutines.await
 import kotlinx.coroutines.delay
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 import kotlin.time.Duration.Companion.milliseconds
 
 class RpcE2eTest {
@@ -35,7 +29,17 @@ class RpcE2eTest {
 
     private val service = "surf.natsjs.test.v1.PlayerService"
 
+    private val presenceWarmup = 1_300.milliseconds
+
     private fun subject(method: String) = "surf.rpc.$service.$method"
+
+    private fun RawNats.answerUnknown(origin: String) {
+        subscribe(subject("Locate")) { message ->
+            val headers = jvmHeaders(origin)
+            headers.set(ProtocolHeaders.ANSWER, ProtocolHeaders.ANSWER_UNKNOWN)
+            respond(message, NatsHeaders.EMPTY_BODY, headers)
+        }
+    }
 
     @Test
     fun coreCallSendsTheProtocolHeadersAndDecodesTheResponse() = e2eTest {
@@ -267,36 +271,109 @@ class RpcE2eTest {
     }
 
     @Test
-    fun allInstancesUnknownErrorsAndNoResponders() = e2eTest {
+    fun allInstancesNoRespondersIsACompleteNegative() = e2eTest {
+        val raw = rawNats()
+        val client = TestNats.client(uniqueName("rpc-caller"))
+
+        try {
+            val started = epochMillis()
+            val none = client.callAnswer(
+                method(PlayerService, "locate"),
+                findRequest("Steve"),
+                callOptions(5_000),
+            ).await()
+
+            assertEquals(false, none.known)
+            assertTrue(epochMillis() - started < 4_000, "no responders ends the call")
+        } finally {
+            client.close().await()
+            raw.close()
+        }
+    }
+
+    @Test
+    fun allInstancesEveryLiveInstanceUnknownEndsBeforeTheTimeout() = e2eTest {
         val raw = rawNats()
         val client = TestNats.client(uniqueName("rpc-caller"))
 
         try {
             val locate = method(PlayerService, "locate")
             val request = findRequest("Steve")
-
-            val started = epochMillis()
-            val none = client.callAnswer(locate, request, callOptions(5_000)).await()
-            assertEquals(false, none.known)
-            assertTrue(epochMillis() - started < 4_000, "no responders ends the call")
-
-            val unknownSubscription = raw.subscribe(subject("Locate")) { message ->
-                val headers = raw.jvmHeaders()
-                headers.set(ProtocolHeaders.ANSWER, ProtocolHeaders.ANSWER_UNKNOWN)
-                raw.respond(message, NatsHeaders.EMPTY_BODY, headers)
+            for (origin in listOf("lobby-1@a", "lobby-2@b")) {
+                raw.announce(service = service, origin = origin)
+                raw.answerUnknown(origin)
             }
             raw.flush()
-            assertEquals(false, client.callAnswer(locate, request, callOptions(400)).await().known)
 
+            // The first call starts the presence tracker, which ends no call early in its warm-up
+            assertFailsWith<NatsCallTimeoutError> {
+                client.callAnswer(locate, request, callOptions(300)).await()
+            }
+            delay(presenceWarmup)
+
+            val started = epochMillis()
+            val answer = client.callAnswer(locate, request, callOptions(5_000)).await()
+            assertEquals(false, answer.known)
+            assertTrue(epochMillis() - started < 3_000, "every live instance answered")
+        } finally {
+            client.close().await()
+            raw.close()
+        }
+    }
+
+    @Test
+    fun allInstancesSilentLiveInstanceThrowsNatsCallTimeoutError() = e2eTest {
+        val raw = rawNats()
+        val client = TestNats.client(uniqueName("rpc-caller"))
+
+        try {
+            val locate = method(PlayerService, "locate")
+            val request = findRequest("Steve")
+            raw.announce(service = service, origin = "lobby-1@a")
+            raw.answerUnknown("lobby-1@a")
+            raw.announce(service = service, origin = "lobby-2@b")
+            raw.flush()
+
+            assertFailsWith<NatsCallTimeoutError> {
+                client.callAnswer(locate, request, callOptions(300)).await()
+            }
+            delay(presenceWarmup)
+
+            val started = epochMillis()
+            val error = assertFailsWith<NatsCallTimeoutError> {
+                client.callAnswer(locate, request, callOptions(1_000)).await()
+            }
+            assertEquals(subject("Locate"), error.subject)
+            assertEquals(1_000, error.timeoutMs)
+            assertTrue(epochMillis() - started >= 900, "the silent instance holds the call back")
+        } finally {
+            client.close().await()
+            raw.close()
+        }
+    }
+
+    @Test
+    fun allInstancesErrorWithoutKnownAnswerIsThrownAtTheTimeout() = e2eTest {
+        val raw = rawNats()
+        val client = TestNats.client(uniqueName("rpc-caller"))
+
+        try {
+            raw.answerUnknown("lobby-1@a")
             raw.subscribe(subject("Locate")) { message ->
                 val headers = raw.jvmHeaders()
                 headers.set(ProtocolHeaders.ERROR, "java.lang.RuntimeException")
                 raw.respond(message, utf8Bytes("broken"), headers)
             }
             raw.flush()
-            val error = assertFails { client.callAnswer(locate, request, callOptions(400)).await() }
+
+            val error = assertFails {
+                client.callAnswer(
+                    method(PlayerService, "locate"),
+                    findRequest("Steve"),
+                    callOptions(400),
+                ).await()
+            }
             assertEquals("java.lang.RuntimeException", assertIs<NatsRemoteError>(error).type)
-            unknownSubscription.unsubscribe()
         } finally {
             client.close().await()
             raw.close()

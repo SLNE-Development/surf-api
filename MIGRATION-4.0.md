@@ -794,6 +794,37 @@ reply-subject-prefixes:
   - "billing.replies."
 ```
 
+**An `ALL_INSTANCES` call with an `Answer` throws when instances are still missing at the
+timeout.** `Answer.Unknown` used to cover two cases: every instance answered unknown, and the
+timeout passed with replies missing. It now means only the first. A call whose timeout passes
+before every running instance has answered throws `NatsCallTimeoutException`, as an `ANY_INSTANCE`
+call does, and the TS client rejects with `NatsCallTimeoutError`. A failure of one instance still
+wins over the timeout and is thrown instead. A call with no instance serving the method still
+returns `Unknown` at once. The call tracks the running instances through the presence messages,
+so a silent live instance keeps it from ending early, and an instance that left or stopped
+announcing for 15 seconds no longer counts.
+
+The presence tracking has a warm-up of one second after the first `service()` call of a client
+and after a reconnect. A call in that window that gets no `Known` answer cannot end early and
+waits for its timeout. It then returns `Unknown` only if the warm-up has ended, at least one
+instance is known and every known instance has answered. Otherwise it throws. So a call without a
+known answer throws when its timeout is shorter than the warm-up, and when the last running
+instance stopped while it waited. Code that read `Unknown` as "offline" or "not found" handles the
+exception:
+
+```kotlin
+val answer = try {
+    players.findServer(FindServerRequest(playerId = "alice"))
+} catch (_: NatsCallTimeoutException) {
+    null // an instance did not answer in time: the player may still be online
+}
+```
+
+The TS client used to wait for the full timeout and resolve `{ known: false }`. It now tracks the
+instances itself: on the first `callAnswer` of a service it subscribes to `surf.presence.<service>`
+and publishes a `query` there, which needs the permission for both, and it ends early once every
+running instance has answered. Its first call to a service falls into the warm-up.
+
 **Database exceptions are classified by one family of predicates.** The package
 `dev.slne.surf.database.utils` is now `dev.slne.surf.database.util`, and its two classifier
 families merged into one set of extension functions on `Throwable`. Every predicate walks the whole

@@ -27,12 +27,12 @@
  * @packageDocumentation
  */
 import type {
-    DescMessage,
-    DescMethod,
-    JsonObject,
-    JsonValue,
-    MessageInitShape,
-    MessageShape,
+  DescMessage,
+  DescMethod,
+  JsonObject,
+  JsonValue,
+  MessageInitShape,
+  MessageShape,
 } from "@bufbuild/protobuf";
 
 /*
@@ -43,7 +43,8 @@ import type {
  * - `NatsNoRespondersError`: no instance serves the method. Only non-persistent `ANY_INSTANCE` calls reject with it.
  *   `subject` names the method's subject.
  * - `NatsCallTimeoutError`: no reply, or for a persistent method no storage confirmation from JetStream, arrived
- *   within the timeout. Carries `subject` and `timeoutMs`.
+ *   within the timeout, or a running instance had not answered an `ALL_INSTANCES` call at the timeout. Carries
+ *   `subject` and `timeoutMs`.
  * - `NatsRpcError` itself: JetStream rejected a persistent call, for example because its stream does not exist.
  *
  * Other failures, such as invalid arguments or options, an undecodable response or a closed client, are an `Error`
@@ -198,7 +199,7 @@ export interface EventContext {
  * The result of an `ALL_INSTANCES` method with a response message.
  *
  * `{ known: true, value }` holds the first known answer of an instance. `{ known: false }` means that no known
- * answer arrived: no instance serves the method, or none answered with a known value within the timeout.
+ * answer exists: no instance serves the method, or every running instance answered unknown.
  *
  * @example
  * ```ts
@@ -369,16 +370,23 @@ export interface SurfNatsOperations {
      * Calls an `ALL_INSTANCES` method with a response message on every instance and resolves with the first known
      * answer.
      *
-     * An instance answers with a value or marks its answer as unknown. The client does not track which instances
-     * are running, so without a known answer the promise resolves only after the timeout, unless no instance serves
-     * the method. Choose a short `timeoutMs` for methods that often have no known answer.
+     * An instance answers with a value or marks its answer as unknown. `{ known: false }` is a complete negative:
+     * every running instance answered unknown, or no instance serves the method.
+     *
+     * The client tracks the running instances on the presence subject of the service. It subscribes to it and
+     * publishes a query on the first call to a service and after a reconnect, which needs the permission for both.
+     * A call without a known answer ends early only after the warm-up of about one second that follows, once every
+     * running instance has answered, so the first call to a service takes the full timeout.
      *
      * @param method - The method descriptor that protoc-gen-es generates, such as `PlayerService.method.locate`.
      * @param request - The request, as a message or as an init object that the client converts with `create`.
      * @param options - The timeout. See {@link CallOptions}.
-     * @returns `{ known: true, value }` with the first known answer, or `{ known: false }` if none arrived in time.
+     * @returns `{ known: true, value }` with the first known answer, or `{ known: false }` if every running
+     *   instance answered unknown or none serves the method.
      * @throws NatsRemoteError if no known answer arrived and an instance threw. With several failures, the first
-     *   one is thrown. A timeout never rejects with `NatsCallTimeoutError`.
+     *   one is thrown.
+     * @throws NatsCallTimeoutError if no known answer arrived and the timeout passed before every running instance
+     *   had answered, or while the warm-up after the first call or a reconnect was still running.
      * @throws Error if the method is not an `ALL_INSTANCES` method with a response message, the request or options
      *   are invalid, no known answer arrived and an answer could not be decoded, or the client is closed. Every
      *   error arrives as a rejected promise.

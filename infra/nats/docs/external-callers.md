@@ -277,10 +277,19 @@ await roles.whitelist({ action: WhitelistAction.ADD, userId: 42n }, { timeoutMs:
 replace with a fake. Each method takes an init object of the request message and optional `CallOptions`. It returns
 the response message, or nothing for a response of type `google.protobuf.Empty`. An `ALL_INSTANCES` method with a
 response message returns an `Answer` instead: `{ known: true, value }` for the first known answer, or
-`{ known: false }` without one. If no instance knows an answer and some threw, it throws the first error an instance
-replied with. The TS client does not track which instances are running, so without a known answer it resolves only
-after `timeoutMs`, whereas a Kotlin caller returns as soon as every running instance has answered. Pick a short
-`timeoutMs` for methods that often answer unknown.
+`{ known: false }` when every running instance answered unknown or none serves the method. If no
+instance knows an answer and some threw, it throws the first error an instance replied with. If
+`timeoutMs` passes before every running instance has answered, it throws a `NatsCallTimeoutError`.
+
+Like a Kotlin caller, the TS client learns the running instances from the presence messages (see
+[Subjects](#subjects)). It subscribes to the presence subject of a service and publishes a `query`
+on the first call to that service, and again after a reconnect. For about one second after each
+query a call ends only at its first known answer or at `timeoutMs`, so the first call to a service
+that often answers unknown takes the full `timeoutMs`. At `timeoutMs` the call resolves with
+`{ known: false }` only if that second has passed, at least one instance is known and every known
+instance has answered. Otherwise it throws, so without a known answer a `timeoutMs` below one
+second on the first call to a service always throws. A client with restricted NATS permissions
+needs the right to subscribe to and publish on `surf.presence.>`.
 
 The generated methods delegate to `nats.call` and `nats.callAnswer`, which also take the method descriptors of
 protoc-gen-es directly, for example `nats.call(RolesService.method.lookup, { userId: 42n })`. `call` handles every
@@ -412,9 +421,13 @@ The full name includes the package, which ends with the major version `.v<N>`, s
 never share a subject. `<rpc>` is the name of the `rpc` as written in the contract. Neither `java_package` nor the
 names in generated code affect a subject.
 
-Kotlin instances that serve an `ALL_INSTANCES` method with a response message announce themselves on the presence
-subject, so Kotlin callers know when every running instance has answered. External callers neither publish nor need
-these messages.
+Kotlin instances that serve an `ALL_INSTANCES` method with a response message announce themselves
+on the presence subject. Each message carries `Surf-Origin` and a `Surf-Presence` header: `join`
+when the instance starts, `beat` every 5 seconds and in answer to a `query`, and `leave` when it
+stops. A caller treats an instance as running for 15 seconds after its last `join` or `beat`.
+Kotlin callers and the TS client use these messages to know when every running instance has
+answered. Other external callers neither publish nor need them, but without them they cannot tell
+a silent instance from a missing one.
 
 The examples travel on these subjects:
 
@@ -496,8 +509,12 @@ Every instance answers once, with a known value or with unknown. Collect the rep
 2. Publish the call with that reply subject.
 3. Read the replies as described under [Reading a reply](#reading-a-reply). The first reply with a value is the
    answer, and you can stop listening.
-4. Stop after a timeout you choose, for example 5 seconds, the default of Kotlin callers. If no reply had a value,
-   the answer is unknown. If some instances threw and none had a value, treat the call as failed.
+4. Stop after a timeout you choose, for example 5 seconds, the default of Kotlin callers. If no
+   reply had a value and every running instance replied, the answer is unknown. If some instances
+   threw and none had a value, treat the call as failed. A timeout before every running instance
+   replied is a failure as well, because a silent instance may know the answer. Without the
+   presence messages (see [Subjects](#subjects)) you cannot tell which instances are running, so
+   treat any timeout without a value as a failure.
 
 #### Persistent methods without a result
 

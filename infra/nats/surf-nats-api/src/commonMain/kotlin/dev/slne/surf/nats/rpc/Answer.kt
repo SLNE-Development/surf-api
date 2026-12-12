@@ -5,8 +5,9 @@ package dev.slne.surf.nats.rpc
  *
  * Every [Recipients.ALL_INSTANCES] method with a response message returns [Answer] of that message.
  * Each handler returns [Known] when it has the answer and [Unknown] otherwise. The caller receives
- * the first [Known] of any instance, or [Unknown] when none arrives in time, as described in
- * [Recipients].
+ * the first [Known] of any instance, or [Unknown] when every live instance answered [Unknown]. A
+ * call whose timeout passes before every live instance has answered throws
+ * [NatsCallTimeoutException], as described in [Recipients].
  *
  * ```kotlin
  * override suspend fun find(request: FindRequest): Answer<FindReply> =
@@ -24,7 +25,8 @@ public sealed interface Answer<out T> {
     public data class Known<T>(val value: T) : Answer<T>
 
     /**
-     * Indicates that no answer is known.
+     * Indicates that no instance knows an answer: every live instance answered [Unknown], or none
+     * serves the method.
      */
     public data object Unknown : Answer<Nothing>
 }

@@ -2,6 +2,7 @@ package dev.slne.surf.nats.js
 
 import dev.slne.surf.nats.js.api.ProtoMessage
 import dev.slne.surf.nats.js.api.ProtoMessageInit
+import dev.slne.surf.nats.js.codec.NatsHeaders
 import dev.slne.surf.nats.js.codec.header
 import dev.slne.surf.nats.js.external.nats.core.*
 import dev.slne.surf.nats.js.external.nats.jetstream.*
@@ -54,6 +55,28 @@ internal class RawNats(val connection: NatsConnection) {
             ProtocolHeaders.ORIGIN to origin,
             ProtocolHeaders.SENDER_VERSION to "jvm",
         )
+    }
+
+    /**
+     * Announces the JVM responder [origin] of [service] like the JVM `PresenceAnnouncer`: `join` at
+     * once and `beat` for every `query`. Unsubscribe the result to stop answering queries.
+     */
+    fun announce(service: String, origin: String): Subscription {
+        val subject = ServiceNames(service).presenceSubject
+        val subscription = subscribe(subject) { message ->
+            if (header(message, ProtocolHeaders.PRESENCE) == ProtocolHeaders.PRESENCE_QUERY) {
+                presence(subject = subject, origin = origin, kind = ProtocolHeaders.PRESENCE_BEAT)
+            }
+        }
+        presence(subject = subject, origin = origin, kind = ProtocolHeaders.PRESENCE_JOIN)
+
+        return subscription
+    }
+
+    private fun presence(subject: String, origin: String, kind: String) {
+        val headers = jvmHeaders(origin)
+        headers.set(ProtocolHeaders.PRESENCE, kind)
+        publish(subject, NatsHeaders.EMPTY_BODY, headers)
     }
 
     fun respond(request: Msg, data: Uint8Array<*>, headers: MsgHdrs = jvmHeaders()) {

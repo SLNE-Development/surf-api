@@ -718,8 +718,10 @@ registered them.
 A call works like an event with a reply. The proxy publishes the call as a NATS message, an instance that listens
 for it runs the method, and the result travels back as another message. Like events, NATS does not store these
 messages. If no instance is running, the call reaches nobody, and if the instance stops while it runs the method,
-the result never arrives. Depending on the method, the caller then gets an exception (see [Errors](#errors)) or
-`Answer.Unknown`. [Persistent methods](#persistent-methods) store calls in JetStream instead.
+the result never arrives. The caller then gets an exception (see [Errors](#errors)), except for an
+`ALL_INSTANCES` call: one returning `Unit` does not wait for the instances, and one with an
+`Answer` returns `Answer.Unknown` when no instance is running.
+[Persistent methods](#persistent-methods) store calls in JetStream instead.
 
 Register the implementation on the instances that serve the calls:
 
@@ -833,15 +835,20 @@ when (val answer = players.findServer(FindServerRequest(playerId = "alice"))) {
 }
 ```
 
-The first `Known` answer ends the call. The call returns `Unknown` once every instance has answered `Unknown`, when
-no instance serves the method, or when the timeout expires. If no instance answers `Known` and one of them threw,
-the call throws that exception.
+The first `Known` answer ends the call. `Unknown` is a complete negative: every running instance
+answered `Unknown`, or no instance serves the method. If no instance answers `Known` and one of
+them threw, the call throws that exception, also when the timeout expires first.
 
-surf-nats tracks which instances are running, so a call can end as soon as all of them have answered. For about
-one second after the first `service()` call and after a reconnect, it does not know the instances yet. A call in
-that window that gets no `Known` answer waits for its timeout. The call checks for missing answers only when an
-answer arrives, so if the last instance that has not answered stops during the call, the call also waits for its
-timeout.
+surf-nats tracks which instances are running, so a call can end as soon as all of them have
+answered. For about one second after the first `service()` call and after a reconnect, it does not
+know the instances yet. A call in that window that gets no `Known` answer waits for its timeout.
+At the timeout it returns `Unknown` only if the warm-up has ended, at least one running instance is
+known and every known instance has answered. Otherwise it throws `NatsCallTimeoutException`,
+because an instance that stayed silent may know the answer. That includes a timeout inside the
+warm-up, even if every instance answered. The call checks for missing answers only when an answer
+arrives, so an instance that stops during the call is noticed at the timeout: the call returns
+`Unknown` if running instances remain and all of them have answered, and throws if none remains. An
+instance that crashed without announcing its departure counts as running for 15 seconds.
 
 ### Timeouts
 
@@ -873,7 +880,7 @@ Calls throw `NatsRpcException` or one of its subclasses:
 | Exception                   | Cause                                                                                                   |
 |-----------------------------|---------------------------------------------------------------------------------------------------------|
 | `NatsNoRespondersException` | No instance serves the method. Thrown at once, only for non-persistent `ANY_INSTANCE` calls.            |
-| `NatsCallTimeoutException`  | No result or storage confirmation within the timeout. Never thrown by `ALL_INSTANCES` calls.            |
+| `NatsCallTimeoutException`  | No result or storage confirmation within the timeout, or a silent instance of `ALL_INSTANCES`.          |
 | `NatsRemoteException`       | The implementation threw. Carries the exception's class name and message, without stack trace or cause. |
 | `NatsRpcException`          | The NATS server rejected a persistent call.                                                             |
 

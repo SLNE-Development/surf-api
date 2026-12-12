@@ -37,6 +37,9 @@ import kotlin.time.toJavaDuration
  * of the method. Core calls are NATS requests: `ANY_INSTANCE` waits for one reply, and
  * `ALL_INSTANCES` either publishes a fan-out without waiting or collects replies until the first
  * known answer, the end of the timeout or, with presence, until every live instance has answered.
+ * At the timeout, an `ALL_INSTANCES` call returns [Answer.Unknown] only if the presence warm-up has
+ * ended and presence shows at least one live instance, all of which have answered. Otherwise it
+ * throws [NatsCallTimeoutException].
  * Persistent calls are published to the work-queue stream and republished with the same
  * `Nats-Msg-Id` until the server acknowledges them.
  *
@@ -134,7 +137,7 @@ internal class RpcCallerImpl(
 
             return withTimeoutOrNull(timeout) {
                 collect(method, replies, call)
-            } ?: call.noAnswer()
+            } ?: endAtTimeout(method, timeout, call)
         } finally {
             runCatching { replyDispatcher.unsubscribe(subscription) }
             replies.close()
@@ -193,7 +196,18 @@ internal class RpcCallerImpl(
         error("reply channel closed")
     }
 
-    // Records the responder of a reply for the presence-based early end and returns its origin
+    private fun endAtTimeout(
+        method: MethodDescriptor,
+        timeout: Duration,
+        call: AllCall,
+    ): Answer<*> {
+        if (presence?.allAnswered(call.answered) == true) return call.noAnswer()
+
+        call.throwIfAny()
+
+        throw NatsCallTimeoutException(method.subject, timeout)
+    }
+
     private fun answered(call: AllCall, reply: Message): String? {
         val origin = reply.header(ProtocolHeaders.ORIGIN)
 

@@ -17,6 +17,12 @@ internal object JsRuntimeDefaults {
     var drainTimeout: Duration = RuntimeDefaults.DRAIN_TIMEOUT_SECONDS.seconds
 
     /**
+     * Time after a presence query during which an `ALL_INSTANCES` call with an answer does not end
+     * early, so the instances can announce themselves first. Same as the JVM client.
+     */
+    var presenceWarmup: Duration = 1.seconds
+
+    /**
      * Timeout of one JetStream publish attempt, or `null` for the nats.js default.
      */
     var jetStreamPublishTimeout: Duration? = null

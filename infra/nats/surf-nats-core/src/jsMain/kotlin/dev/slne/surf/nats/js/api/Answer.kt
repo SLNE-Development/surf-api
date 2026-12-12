@@ -5,7 +5,8 @@ package dev.slne.surf.nats.js.api
 import kotlinx.js.JsPlainObject
 
 /**
- * The result of `callAnswer`: the first known answer of an `ALL_INSTANCES` method, or none.
+ * The result of `callAnswer`: the first known answer of an `ALL_INSTANCES` method, or the complete
+ * negative that no running instance knows one.
  *
  * TypeScript callers see it as the discriminated union `Answer<T>` of `index.d.mts`.
  */
@@ -13,7 +14,8 @@ import kotlinx.js.JsPlainObject
 @JsPlainObject
 external interface Answer {
     /**
-     * `true` if an instance answered with a value, `false` if no known answer arrived.
+     * `true` if an instance answered with a value, `false` if every running instance answered
+     * unknown or none serves the method.
      */
     val known: Boolean
 

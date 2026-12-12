@@ -30,14 +30,18 @@ package dev.slne.surf.nats.rpc
  *   receive the request after the call timeout drop it. Handlers that have started run to
  *   completion without a time limit.
  * - [ALL_INSTANCES] with [Answer]: every instance is asked and the first [Answer.Known] is returned
- *   at once. The call returns [Answer.Unknown] when every instance answered [Answer.Unknown], no
- *   instance serves the method, or the timeout passes. A failure of one instance is thrown, as
- *   [NatsRemoteException] or as the decoding error, only when no instance answered [Answer.Known].
- *   Never throws [NatsCallTimeoutException]. Without an [Answer.Known], the call ends before the
- *   timeout only when no instance serves the method or a reply shows that every live instance has
- *   answered. During the first second after the first proxy of the service is created on a client,
- *   and during the first second after the first such call following a reconnect, the call does not
- *   end early because every instance has answered.
+ *   at once. A failure of one instance is thrown, as [NatsRemoteException] or as the decoding
+ *   error, only when no instance answered [Answer.Known], and it takes precedence over the
+ *   timeout. [Answer.Unknown] is a complete negative: every live instance answered
+ *   [Answer.Unknown] or no instance serves the method. Without an [Answer.Known], the call ends
+ *   before the timeout only when no instance serves the method or a reply shows that every live
+ *   instance has answered. During the first second after the first proxy of the service is created
+ *   on a client, and during the first second after the first such call following a reconnect, the
+ *   call does not end early because every instance has answered. At the timeout the call returns
+ *   [Answer.Unknown] only if that second has ended, at least one live instance is known and every
+ *   known instance has answered. Otherwise it throws [NatsCallTimeoutException], because a silent
+ *   instance may know the answer, so a timeout inside the second throws unless an [Answer.Known]
+ *   arrived.
  * - Persistent with [Unit] (fire): the request is stored durably and the call returns once the
  *   server has confirmed the storage. One instance handles it, also when no instance is running at
  *   call time. A failed delivery is repeated with backoff, up to five deliveries, then moved to the

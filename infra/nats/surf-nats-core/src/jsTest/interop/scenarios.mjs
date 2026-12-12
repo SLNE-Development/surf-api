@@ -3,20 +3,20 @@
 import assert from "node:assert/strict";
 import {isFieldSet} from "@bufbuild/protobuf";
 import {
-    NatsCallTimeoutError,
-    NatsNoRespondersError,
-    NatsRemoteError,
-    NatsRpcError,
+  NatsCallTimeoutError,
+  NatsNoRespondersError,
+  NatsRemoteError,
+  NatsRpcError,
 } from "@slne/surf-api-nats";
 import {
-    createUnservedServiceClient
+  createUnservedServiceClient
 } from "./gen/surf/nats/test/interop/v1/unserved_nats.js";
 import {createBlobServiceClient} from "./gen/surf/nats/test/v1/blobs_nats.js";
 import {createCalcServiceClient} from "./gen/surf/nats/test/v1/calc_nats.js";
 import {Color} from "./gen/surf/nats/test/v1/colors_pb.js";
 import {NumberSchema, TextSchema} from "./gen/surf/nats/test/v1/common_pb.js";
 import {
-    createFinderServiceClient
+  createFinderServiceClient
 } from "./gen/surf/nats/test/v1/finder_nats.js";
 import {FindReplySchema} from "./gen/surf/nats/test/v1/finder_pb.js";
 import {InteropEventSchema} from "./gen/surf/nats/test/v1/interop_pb.js";
@@ -24,27 +24,27 @@ import {createOrderServiceClient} from "./gen/surf/nats/test/v1/orders_nats.js";
 import {LookupReplySchema} from "./gen/surf/nats/test/v1/orders_pb.js";
 import {createRolesServiceClient} from "./gen/surf/nats/test/v1/roles_nats.js";
 import {
-    createVersionedServiceClient as createV1VersionedClient
+  createVersionedServiceClient as createV1VersionedClient
 } from "./gen/surf/nats/test/v1/versioned_nats.js";
 import {
-    VersionedPingReplySchema as V1PingReplySchema
+  VersionedPingReplySchema as V1PingReplySchema
 } from "./gen/surf/nats/test/v1/versioned_pb.js";
 import {
-    createVersionedServiceClient as createV2VersionedClient
+  createVersionedServiceClient as createV2VersionedClient
 } from "./gen/surf/nats/test/v2/versioned_nats.js";
 import {
-    VersionedPingReplySchema as V2PingReplySchema
+  VersionedPingReplySchema as V2PingReplySchema
 } from "./gen/surf/nats/test/v2/versioned_pb.js";
 import {
-    assertMessage,
-    blob,
-    LARGE,
-    passed,
-    ready,
-    SETTLE_MS,
-    sleep,
-    until,
-    UUID_BYTES
+  assertMessage,
+  blob,
+  LARGE,
+  passed,
+  ready,
+  SETTLE_MS,
+  sleep,
+  until,
+  UUID_BYTES
 } from "./support.mjs";
 import {runVectors} from "./vectors.mjs";
 
@@ -162,8 +162,12 @@ export const scenarios = {
         assert.equal(known.known, true, "known answer");
         assertMessage(FindReplySchema, known.value, { value: "from-secondary" }, "known answer");
         passed("known");
-        const unknown = await finder.find({ key: "nobody" }, { timeoutMs: 1000 });
+        // The first call started the presence tracker, which ends no call early for a second
+        await new Promise((resolve) => setTimeout(resolve, 1300));
+        const started = Date.now();
+        const unknown = await finder.find({ key: "nobody" }, { timeoutMs: 5000 });
         assert.equal(unknown.known, false, "unknown answer");
+        assert.ok(Date.now() - started < 3000, "every live instance answered unknown");
         passed("unknown");
     },
 
