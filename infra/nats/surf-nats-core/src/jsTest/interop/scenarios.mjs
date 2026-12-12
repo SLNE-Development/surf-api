@@ -59,6 +59,7 @@ const EVENT = {
         fixedSmall: 4294967295,
         ratio: 0.5,
         flag: true,
+        fixedLarge: 18446744073709551615n,
     },
     types: {
         uuid: { value: UUID_BYTES },

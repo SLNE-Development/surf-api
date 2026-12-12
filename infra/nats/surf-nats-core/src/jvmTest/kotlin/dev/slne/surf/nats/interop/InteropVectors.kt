@@ -1,21 +1,7 @@
 package dev.slne.surf.nats.interop
 
 import dev.slne.surf.nats.TEST_UUID
-import dev.slne.surf.nats.test.proto.v1.Color
-import dev.slne.surf.nats.test.proto.v1.ColorHolder
-import dev.slne.surf.nats.test.proto.v1.InteropDefaults
-import dev.slne.surf.nats.test.proto.v1.InteropEmpty
-import dev.slne.surf.nats.test.proto.v1.InteropEvolved
-import dev.slne.surf.nats.test.proto.v1.InteropEvolvedV2
-import dev.slne.surf.nats.test.proto.v1.InteropMaps
-import dev.slne.surf.nats.test.proto.v1.InteropNullables
-import dev.slne.surf.nats.test.proto.v1.InteropOneof
-import dev.slne.surf.nats.test.proto.v1.InteropPacked
-import dev.slne.surf.nats.test.proto.v1.InteropRequired
-import dev.slne.surf.nats.test.proto.v1.InteropScalars
-import dev.slne.surf.nats.test.proto.v1.InteropTypes
-import dev.slne.surf.nats.test.proto.v1.WideColor
-import dev.slne.surf.nats.test.proto.v1.WideColorHolder
+import dev.slne.surf.nats.test.proto.v1.*
 import java.time.Instant
 import java.util.*
 import kotlin.time.Duration
@@ -30,7 +16,17 @@ internal object InteropVectors {
     val INSTANT: Instant = Instant.ofEpochSecond(1_700_000_000, 123_456_789)
     val NEGATIVE_DURATION: Duration = (-1_500).milliseconds
 
-    private val zeroScalars = InteropScalars(0, 0L, 0L, 0, 0L, 0, 0.0, false)
+    private val zeroScalars = InteropScalars(
+        unsignedSmall = 0u,
+        unsignedLarge = 0uL,
+        signedLarge = 0L,
+        small = 0,
+        large = 0L,
+        fixedSmall = 0u,
+        ratio = 0.0,
+        flag = false,
+        fixedLarge = 0uL,
+    )
 
     // Kotlin decodes WIDE_COLOR_PURPLE (4) as ColorHolder to UNSPECIFIED in every position (spec
     // 12.9 E).
@@ -52,27 +48,29 @@ internal object InteropVectors {
         InteropVector(
             "scalars-extremes", InteropScalars.serializer(),
             InteropScalars(
-                unsignedSmall = -1,
-                unsignedLarge = -1L,
+                unsignedSmall = UInt.MAX_VALUE,
+                unsignedLarge = ULong.MAX_VALUE,
                 signedLarge = Long.MIN_VALUE,
                 small = Int.MIN_VALUE,
                 large = Long.MIN_VALUE,
-                fixedSmall = -1,
+                fixedSmall = UInt.MAX_VALUE,
                 ratio = -0.25,
                 flag = true,
+                fixedLarge = ULong.MAX_VALUE,
             ),
         ),
         InteropVector(
             "scalars-2^31", InteropScalars.serializer(),
             InteropScalars(
-                unsignedSmall = Int.MIN_VALUE,
-                unsignedLarge = Long.MIN_VALUE,
+                unsignedSmall = 2_147_483_648u,
+                unsignedLarge = 9_223_372_036_854_775_808uL,
                 signedLarge = Long.MAX_VALUE,
                 small = Int.MAX_VALUE,
                 large = Long.MAX_VALUE,
-                fixedSmall = Int.MIN_VALUE,
+                fixedSmall = 2_147_483_648u,
                 ratio = 1e300,
                 flag = false,
+                fixedLarge = 9_223_372_036_854_775_808uL,
             ),
         ),
         InteropVector("scalars-zero", InteropScalars.serializer(), zeroScalars),
@@ -86,10 +84,10 @@ internal object InteropVectors {
                     "max" to Long.MAX_VALUE,
                 ),
                 namesByFixed = mapOf(
-                    0 to "zero",
-                    1 to "one",
-                    Int.MIN_VALUE to "2^31",
-                    -1 to "2^32-1",
+                    0u to "zero",
+                    1u to "one",
+                    2_147_483_648u to "2^31",
+                    UInt.MAX_VALUE to "2^32-1",
                 ),
             ),
         ),
@@ -139,7 +137,7 @@ internal object InteropVectors {
                 ratio = 0.0,
                 color = Color.RED,
                 data = byteArrayOf(),
-                unsignedSmall = 0,
+                unsignedSmall = 0u,
             ),
         ),
         InteropVector("defaults-sent-by-js", InteropDefaults.serializer(), InteropDefaults()),

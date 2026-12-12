@@ -30,6 +30,24 @@ class NatsCodecTest {
     }
 
     @Test
+    fun `unsigned maxima roundtrip and decode from the varints of other implementations`() {
+        val maxima = UnsignedRequest(id = ULong.MAX_VALUE, small = UInt.MAX_VALUE)
+        val shortestUint = byteArrayOf(-1, -1, -1, -1, 0x0f)
+        val ulongVarint = byteArrayOf(-1, -1, -1, -1, -1, -1, -1, -1, -1, 0x01)
+        val fromProtobufEs = byteArrayOf(0x08) + ulongVarint + byteArrayOf(0x10) + shortestUint
+
+        assertEquals(maxima, roundtrip(UnsignedRequest.serializer(), maxima))
+        assertEquals(
+            maxima,
+            NatsCodec.decode(
+                UnsignedRequest.serializer(),
+                fromProtobufEs,
+                ProtocolHeaders.PROTOBUF_CONTENT_TYPE,
+            ),
+        )
+    }
+
+    @Test
     fun `missing content type is rejected naming the supported type`() {
         val bytes = NatsCodec.encode(Created.serializer(), Created(1))
 

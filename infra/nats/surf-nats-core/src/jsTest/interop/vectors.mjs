@@ -7,25 +7,30 @@
 // `expect`). `raw` vectors come from RawVectorService (RawVectorResponder); `reject` vectors must fail on the JS side.
 // `unknownFields` lists the field numbers the decoded message keeps as unknown fields (a newer sender's fields).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { create, isFieldSet, toBinary } from "@bufbuild/protobuf";
-import { createRawVectorServiceClient } from "./gen/surf/nats/test/interop/v1/raw_vectors_nats.js";
-import { Color, ColorHolderSchema } from "./gen/surf/nats/test/v1/colors_pb.js";
-import { createInteropServiceClient, createInteropVectorServiceClient } from "./gen/surf/nats/test/v1/interop_nats.js";
+import {readFileSync} from "node:fs";
+import {create, isFieldSet, toBinary} from "@bufbuild/protobuf";
 import {
-    InteropDefaultsSchema,
-    InteropEmptySchema,
-    InteropEvolvedSchema,
-    InteropEvolvedV2Schema,
-    InteropMapsSchema,
-    InteropNullablesSchema,
-    InteropOneofSchema,
-    InteropPackedSchema,
-    InteropRequiredSchema,
-    InteropScalarsSchema,
-    InteropTypesSchema,
+  createRawVectorServiceClient
+} from "./gen/surf/nats/test/interop/v1/raw_vectors_nats.js";
+import {Color, ColorHolderSchema} from "./gen/surf/nats/test/v1/colors_pb.js";
+import {
+  createInteropServiceClient,
+  createInteropVectorServiceClient
+} from "./gen/surf/nats/test/v1/interop_nats.js";
+import {
+  InteropDefaultsSchema,
+  InteropEmptySchema,
+  InteropEvolvedSchema,
+  InteropEvolvedV2Schema,
+  InteropMapsSchema,
+  InteropNullablesSchema,
+  InteropOneofSchema,
+  InteropPackedSchema,
+  InteropRequiredSchema,
+  InteropScalarsSchema,
+  InteropTypesSchema,
 } from "./gen/surf/nats/test/v1/interop_pb.js";
-import { assertMessage, hex, UUID_BYTES, vectorPassed } from "./support.mjs";
+import {assertMessage, hex, UUID_BYTES, vectorPassed} from "./support.mjs";
 
 // Per kind: the schema, the method that fetches the vector (on InteropVectorService, or RawVectorService for `raw`
 // vectors) and the InteropService method that echoes it.
@@ -53,6 +58,7 @@ const ZERO_SCALARS = {
     fixedSmall: 0,
     ratio: 0,
     flag: false,
+    fixedLarge: 0n,
 };
 
 // What protobuf-es exposes for unset fields: the proto [default], or the zero entry for the enum field
@@ -100,8 +106,10 @@ const VECTORS = [
             fixedSmall: 4294967295,
             ratio: -0.25,
             flag: true,
+            fixedLarge: 18446744073709551615n,
         },
-        // Kotlin writes uint32 values >= 2^31 as 10-byte varints (int32 encoding), protobuf-es as 5 bytes
+        // Kotlin writes uint32 values >= 2^31 as 10-byte varints (int32 encoding of the UInt
+        // bit pattern), protobuf-es as 5 bytes
         sameBytes: false,
     },
     {
@@ -116,6 +124,7 @@ const VECTORS = [
             fixedSmall: 2147483648,
             ratio: 1e300,
             flag: false,
+            fixedLarge: 9223372036854775808n,
         },
         sameBytes: false,
     },

@@ -85,18 +85,21 @@ class ServiceProxyTest {
 
         respond(client, "unsigned") { request ->
             received.add(decodeRequest(unsigned, request))
-            reply(client, unsigned, UnsignedReply(1, 2), request)
+            reply(client, unsigned, UnsignedReply(1u, 2u), request)
         }.use {
             respond(client, "inline") { request ->
                 received.add(decodeRequest(inline, request))
                 reply(client, inline, Text("ok"), request)
             }.use {
-                assertEquals(UnsignedReply(1, 2), calc.unsigned(UnsignedRequest(1, 2)))
+                assertEquals(UnsignedReply(1u, 2u), calc.unsigned(UnsignedRequest(1u, 2u)))
                 assertEquals(Text("ok"), calc.inline(InlineRequest(1.seconds, tag = Tag("t"))))
             }
         }
 
-        assertEquals(UnsignedRequest(1, 2, null), received.poll(5, TimeUnit.SECONDS))
+        assertEquals(
+            UnsignedRequest(id = 1u, small = 2u, optionalId = null),
+            received.poll(5, TimeUnit.SECONDS),
+        )
         assertEquals(
             InlineRequest(1.seconds, null, Tag("t"), null),
             received.poll(5, TimeUnit.SECONDS),

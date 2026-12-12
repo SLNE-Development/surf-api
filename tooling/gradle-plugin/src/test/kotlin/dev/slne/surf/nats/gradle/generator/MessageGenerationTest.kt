@@ -62,13 +62,13 @@ class MessageGenerationTest {
             "@ProtoNumber(1)\n    public val d: Double,",
             "@ProtoNumber(2)\n    public val f: Float,",
             "@ProtoNumber(3)\n    public val i32: Int,",
-            "@ProtoNumber(4)\n    public val u32: Int,",
-            "@ProtoNumber(5)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val f32: Int,",
+            "@ProtoNumber(4)\n    public val u32: UInt,",
+            "@ProtoNumber(5)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val f32: UInt,",
             "@ProtoNumber(6)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val sf32: Int,",
             "@ProtoNumber(7)\n    public val i64: Long,",
-            "@ProtoNumber(8)\n    public val u64: Long,",
+            "@ProtoNumber(8)\n    public val u64: ULong,",
             "@ProtoNumber(9)\n    @ProtoType(ProtoIntegerType.SIGNED)\n    public val s64: Long,",
-            "@ProtoNumber(10)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val f64: Long,",
+            "@ProtoNumber(10)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val f64: ULong,",
             "@ProtoNumber(11)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val sf64: Long,",
             "@ProtoNumber(12)\n    public val b: Boolean,",
             "@ProtoNumber(13)\n    public val s: String,",
@@ -660,9 +660,9 @@ class MessageGenerationTest {
         assertContainsAll(
             text,
             "@ProtoNumber(1)\n    @ProtoType(ProtoIntegerType.SIGNED)\n    public val signedValues: Map<String, Long>",
-            "@ProtoNumber(2)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val fixedKeys: Map<Int, String>",
+            "@ProtoNumber(2)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val fixedKeys: Map<UInt, String>",
             "@ProtoNumber(3)\n    public val colors: Map<Int, Color>",
-            "@ProtoNumber(4)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val fixedDoubles: Map<Long, Double>",
+            "@ProtoNumber(4)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val fixedDoubles: Map<ULong, Double>",
             "@ProtoNumber(5)\n    public val plain: Map<String, Int>",
         )
     }
@@ -679,6 +679,8 @@ class MessageGenerationTest {
               repeated double packed_doubles = 4 [packed = true];
               repeated bool flags = 5 [packed = false];
               repeated fixed32 fixed_values = 6;
+              repeated uint32 packed_unsigned = 7 [packed = true];
+              repeated uint64 packed_unsigned_longs = 8 [packed = true];
             }
             """,
         )
@@ -689,7 +691,9 @@ class MessageGenerationTest {
             "@ProtoNumber(3)\n    @ProtoPacked\n    public val packedColors: List<Color>",
             "@ProtoNumber(4)\n    @ProtoPacked\n    public val packedDoubles: List<Double>",
             "@ProtoNumber(5)\n    public val flags: List<Boolean>",
-            "@ProtoNumber(6)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val fixedValues: List<Int>",
+            "@ProtoNumber(6)\n    @ProtoType(ProtoIntegerType.FIXED)\n    public val fixedValues: List<UInt>",
+            "@ProtoNumber(7)\n    @ProtoPacked\n    public val packedUnsigned: List<UInt>",
+            "@ProtoNumber(8)\n    @ProtoPacked\n    public val packedUnsignedLongs: List<ULong>",
         )
     }
 

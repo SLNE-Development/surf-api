@@ -133,12 +133,22 @@ class ServiceResponderTest {
     }
 
     @Test
-    fun `unsigned values roundtrip as two's complement`() = withService {
-        assertEquals(
-            UnsignedReply(-1L, -1, Long.MIN_VALUE),
-            calc.unsigned(UnsignedRequest(-1L, -1, Long.MIN_VALUE)),
+    fun `unsigned values roundtrip without turning negative`() = withService {
+        val maximum = UnsignedRequest(
+            id = ULong.MAX_VALUE,
+            small = UInt.MAX_VALUE,
+            optionalId = 1uL shl 63,
         )
-        assertEquals(UnsignedReply(7, 0, null), calc.unsigned(UnsignedRequest(7, 0, null)))
+        val unset = UnsignedRequest(id = 7u, small = 0u, optionalId = null)
+
+        assertEquals(
+            UnsignedReply(id = ULong.MAX_VALUE, small = UInt.MAX_VALUE, optionalId = 1uL shl 63),
+            calc.unsigned(maximum),
+        )
+        assertEquals(
+            UnsignedReply(id = 7u, small = 0u, optionalId = null),
+            calc.unsigned(unset),
+        )
     }
 
     @Test
@@ -162,7 +172,10 @@ class ServiceResponderTest {
 
     @Test
     fun `omitted request fields roundtrip with their defaults`() = withService {
-        assertEquals(UnsignedReply(1, 2, null), calc.unsigned(UnsignedRequest(1, 2)))
+        assertEquals(
+            UnsignedReply(id = 1u, small = 2u, optionalId = null),
+            calc.unsigned(UnsignedRequest(id = 1u, small = 2u)),
+        )
         assertEquals(Text("1s|null|t|null"), calc.inline(InlineRequest(1.seconds, tag = Tag("t"))))
     }
 

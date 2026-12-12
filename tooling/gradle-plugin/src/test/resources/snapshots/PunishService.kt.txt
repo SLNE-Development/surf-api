@@ -27,6 +27,7 @@ import kotlin.Int
 import kotlin.Long
 import kotlin.OptIn
 import kotlin.String
+import kotlin.UInt
 import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
@@ -49,7 +50,7 @@ public data class FindPunishmentsRequest(
     public val limit: Int = 10,
     @ProtoNumber(3)
     @ProtoType(ProtoIntegerType.FIXED)
-    public val flags: Int = 16,
+    public val flags: UInt = 16u,
     @ProtoNumber(4)
     @ProtoPacked
     public val ids: List<Int> = emptyList(),
@@ -59,7 +60,7 @@ public data class FindPunishmentsRequest(
     public val server: String? = null,
     @ProtoNumber(8)
     @ProtoType(ProtoIntegerType.FIXED)
-    public val labels: Map<Int, String> = emptyMap(),
+    public val labels: Map<UInt, String> = emptyMap(),
 ) {
     @Serializable
     public sealed interface Filter {

@@ -466,8 +466,8 @@ class JsInteropTest {
         // never elided
         assertEquals("32020102", hex["defaults-elided"])
         assertEquals("32020102", hex["defaults-sent-by-js"])
-        // uint32 values >= 2^31 are written as sign-extended 10-byte varints (int32 encoding of a
-        // negative Int)
+        // uint32 values >= 2^31 are written as sign-extended 10-byte varints (the UInt serializer
+        // encodes the int32 bit pattern)
         assertTrue(
             hex.getValue("scalars-extremes").startsWith("08ffffffffffffffffff01"),
             "uint32 0xffffffff",
@@ -573,14 +573,15 @@ class JsInteropTest {
         // Mirrors EVENT in src/jsTest/interop/scenarios.mjs
         val EVENT = InteropEvent(
             scalars = InteropScalars(
-                unsignedSmall = Int.MIN_VALUE,
-                unsignedLarge = -1L,
+                unsignedSmall = 2_147_483_648u,
+                unsignedLarge = ULong.MAX_VALUE,
                 signedLarge = -5L,
                 small = -7,
                 large = Long.MAX_VALUE,
-                fixedSmall = -1,
+                fixedSmall = UInt.MAX_VALUE,
                 ratio = 0.5,
                 flag = true,
+                fixedLarge = ULong.MAX_VALUE,
             ),
             types = InteropTypes(
                 TEST_UUID,

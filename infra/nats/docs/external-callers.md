@@ -377,7 +377,9 @@ surf-nats reads messages with these rules:
   again.
 - An enum number that the reader does not know becomes the zero value, also in lists and maps. Other proto2
   implementations leave such a field unset or drop the list element or map entry instead.
-- Kotlin reads `uint32` and `uint64` as signed `Int` and `Long`. The wire value stays the same.
+- Kotlin reads `uint32` and `fixed32` as `UInt`, and `uint64` and `fixed64` as `ULong`. A value
+  up to 2^32-1 or 2^64-1 keeps its value in both directions. Kotlin writes a `uint32` from 2^31
+  as a 10-byte varint and reads the shorter encoding of other implementations.
 
 The shared types have these fields, all of them `required` except `Location.world`, `InetSocketAddress.address`,
 `Sound.seed`, and `Title.times`, which are `optional`, the enum field `Sound.source`, and the fields with a default

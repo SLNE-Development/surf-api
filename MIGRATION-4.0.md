@@ -794,6 +794,24 @@ reply-subject-prefixes:
   - "billing.replies."
 ```
 
+**The generator maps unsigned protobuf integers to `UInt` and `ULong`.** In 3.x a `uint32` field
+was an `Int` and a `uint64` field a `Long`, so a value from 2^31 or 2^63 upwards read as negative
+in Kotlin and not in TypeScript. The generated properties, constructor parameters, list elements
+and map keys and values change as follows:
+
+| Proto type | 3.x Kotlin | 4.0 Kotlin |
+|------------|------------|------------|
+| `uint32`   | `Int`      | `UInt`     |
+| `fixed32`  | `Int`      | `UInt`     |
+| `uint64`   | `Long`     | `ULong`    |
+| `fixed64`  | `Long`     | `ULong`    |
+
+`int32`, `sint64`, `int64`, `sfixed32` and `sfixed64` are signed in protobuf and keep `Int` and
+`Long`. A `[default]` becomes an unsigned literal, for example `4_294_967_295u` instead of `-1`.
+The wire encoding is unchanged, so 3.x and 4.0 services and TypeScript callers keep talking to each
+other during the rollout. Kotlin code that reads or builds these fields converts at the boundary,
+for example `request.id.toLong()` or `1L.toULong()`.
+
 **An `ALL_INSTANCES` call with an `Answer` throws when instances are still missing at the
 timeout.** `Answer.Unknown` used to cover two cases: every instance answered unknown, and the
 timeout passed with replies missing. It now means only the first. A call whose timeout passes

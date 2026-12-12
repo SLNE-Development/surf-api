@@ -14,6 +14,7 @@ import dev.slne.surf.nats.rpc.Recipients
 import dev.slne.surf.nats.types.EmptySerializer
 import kotlin.Long
 import kotlin.OptIn
+import kotlin.ULong
 import kotlin.Unit
 import kotlin.jvm.JvmField
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -30,7 +31,7 @@ public data class Pong(
     @ProtoType(ProtoIntegerType.FIXED)
     public val at: Long = Long.MIN_VALUE,
     @ProtoNumber(2)
-    public val big: Long = -1L,
+    public val big: ULong = 18_446_744_073_709_551_615uL,
 )
 
 public interface VersionedService {

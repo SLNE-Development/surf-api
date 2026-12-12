@@ -388,6 +388,10 @@ internal class KotlinTypeResolver(
      * Determines the Kotlin primitive type, integer encoding, and whether
      * the scalar supports packed repeated fields.
      *
+     * `uint32` and `fixed32` map to `UInt`, and `uint64` and `fixed64` to `ULong`. The signed
+     * `sfixed32`, `sfixed64`, and `sint64` map to `Int` and `Long`. Unsigned types use the same
+     * wire encoding as their signed counterparts.
+     *
      * `sint32` is explicitly unsupported because kotlinx-serialization-protobuf
      * cannot correctly decode values greater than or equal to 2^30.
      *
@@ -397,11 +401,15 @@ internal class KotlinTypeResolver(
         val (kotlinType, encoding, packable) = when (protoType) {
             ProtoType.DOUBLE -> Triple(DOUBLE, null, true)
             ProtoType.FLOAT -> Triple(FLOAT, null, true)
-            ProtoType.INT32, ProtoType.UINT32 -> Triple(INT, IntEncoding.DEFAULT, true)
-            ProtoType.INT64, ProtoType.UINT64 -> Triple(LONG, IntEncoding.DEFAULT, true)
+            ProtoType.INT32 -> Triple(INT, IntEncoding.DEFAULT, true)
+            ProtoType.UINT32 -> Triple(U_INT, IntEncoding.DEFAULT, true)
+            ProtoType.INT64 -> Triple(LONG, IntEncoding.DEFAULT, true)
+            ProtoType.UINT64 -> Triple(U_LONG, IntEncoding.DEFAULT, true)
             ProtoType.SINT64 -> Triple(LONG, IntEncoding.SIGNED, false)
-            ProtoType.FIXED32, ProtoType.SFIXED32 -> Triple(INT, IntEncoding.FIXED, false)
-            ProtoType.FIXED64, ProtoType.SFIXED64 -> Triple(LONG, IntEncoding.FIXED, false)
+            ProtoType.FIXED32 -> Triple(U_INT, IntEncoding.FIXED, false)
+            ProtoType.SFIXED32 -> Triple(INT, IntEncoding.FIXED, false)
+            ProtoType.FIXED64 -> Triple(U_LONG, IntEncoding.FIXED, false)
+            ProtoType.SFIXED64 -> Triple(LONG, IntEncoding.FIXED, false)
             ProtoType.BOOL -> Triple(BOOLEAN, IntEncoding.DEFAULT, true)
             ProtoType.STRING -> Triple(STRING, null, false)
             ProtoType.BYTES -> Triple(BYTE_ARRAY, null, false)

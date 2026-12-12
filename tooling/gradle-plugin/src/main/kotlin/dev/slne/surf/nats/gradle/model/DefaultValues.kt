@@ -24,8 +24,7 @@ internal object DefaultValues {
      * Converts a Protobuf scalar default into a Kotlin expression.
      *
      * Supports signed and unsigned 32-bit and 64-bit integers, floating-point
-     * numbers, and booleans. Unsigned integers are represented using their
-     * corresponding signed Kotlin bit patterns.
+     * numbers, and booleans. Unsigned integers become `UInt` and `ULong` literals.
      *
      * @param protoType the Protobuf scalar type name
      * @param literal the default value as declared in the schema
@@ -40,7 +39,7 @@ internal object DefaultValues {
 
             ProtoType.UINT32, ProtoType.FIXED32 -> {
                 val parsed = integer(literal, BigInteger.ZERO, UINT_MAX)
-                parsed?.let { int(it.toLong().toInt()) }
+                parsed?.let { uint(it.toLong()) }
             }
 
             ProtoType.INT64, ProtoType.SINT64, ProtoType.SFIXED64 -> {
@@ -50,7 +49,7 @@ internal object DefaultValues {
 
             ProtoType.UINT64, ProtoType.FIXED64 -> {
                 val parsed = integer(literal, BigInteger.ZERO, ULONG_MAX)
-                parsed?.let { long(it.toLong()) }
+                parsed?.let { ulong(it) }
             }
 
             ProtoType.FLOAT -> {
@@ -114,6 +113,10 @@ internal object DefaultValues {
             CodeBlock.of("%LL", value)
         }
     }
+
+    private fun uint(value: Long): CodeBlock = CodeBlock.of("%Lu", value)
+
+    private fun ulong(value: BigInteger): CodeBlock = CodeBlock.of("%LuL", value)
 
     /**
      * Generates a single-line Kotlin string literal.

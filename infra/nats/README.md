@@ -288,9 +288,11 @@ Every message becomes a Kotlin `data class`, and every field a property in `lowe
 - `repeated` becomes `List<T> = emptyList()`, and `map<K, V>` becomes `Map<K, V> = emptyMap()`.
 - A `oneof` becomes a nullable property whose type is a `sealed interface` with one `data class` per case. Each case
   class holds its value in `value`.
-- `int32`, `fixed32`, and `sfixed32` become `Int`. `int64`, `sint64`, `fixed64`, and `sfixed64` become `Long`.
-  `uint32` and `uint64` become `Int` and `Long` in two's complement, so values of 2^31 or 2^63 and above are
-  negative in Kotlin. The plugin rejects `sint32`. Use `sint64` or `int32`.
+- `int32` and `sfixed32` become `Int`. `int64`, `sint64`, and `sfixed64` become `Long`.
+- `uint32` and `fixed32` become `UInt`. `uint64` and `fixed64` become `ULong`. Values of 2^31 or
+  2^63 and above stay non-negative, as in TypeScript. The wire encoding does not change, so 3.x
+  and 4.0 services still understand each other.
+- The plugin rejects `sint32`. Use `sint64` or `int32`.
 - `bytes` becomes `ByteArray`. The generated `equals` and `hashCode` compare its content.
 - Constructor parameters follow the field numbers, not the order in the file. Give new fields a number above the
   current maximum, and call generated constructors with named arguments.

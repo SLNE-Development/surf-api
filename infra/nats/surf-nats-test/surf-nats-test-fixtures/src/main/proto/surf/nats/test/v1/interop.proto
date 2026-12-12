@@ -12,7 +12,7 @@ import "surf/types/v1/uuid.proto";
 
 // Kotlin/JVM <-> protobuf-es interop fixtures (spec 12.7). Unknown enums: ColorHolder and WideColorHolder.
 
-// uint32/uint64 values >= 2^31 / 2^63 in both directions.
+// uint32/uint64 and fixed32/fixed64 values up to 2^32-1 / 2^64-1 in both directions.
 message InteropScalars {
   required uint32 unsigned_small = 1;
   required uint64 unsigned_large = 2;
@@ -22,6 +22,7 @@ message InteropScalars {
   required fixed32 fixed_small = 6;
   required double ratio = 7;
   required bool flag = 8;
+  required fixed64 fixed_large = 9;
 }
 
 message InteropMaps {
