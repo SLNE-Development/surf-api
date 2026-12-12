@@ -1455,6 +1455,11 @@ Behaviour changes:
     `@ConfigSerializable`, such as `Location`.
   - A `@ConfigSerializable` enum is read by the root enum serializer, as in 3.x, because the object
     mapper cannot build an enum.
+- On Paper, a `Location` in a config keeps Paper's form, and reading it resolves the world, as in
+  3.x. Paper loads an eager `@SurfConfig` before any world exists, so a `Location` there fails the
+  plugin's start. Declare the new `dev.slne.surf.api.paper.config.type.ConfigLocation` instead: it
+  is stored with the same keys, keeps the world key and resolves the world in `toLocation()`;
+  `ConfigLocation.of(location)` converts back.
 - `ConfigHandle` gained `load()`. A class that implements `ConfigHandle` itself implements it too.
 - `IntOr` and `DoubleOr` are sealed interfaces. `Default` and `Disabled` are the only subtypes; a
   class of your own that implements either no longer compiles.

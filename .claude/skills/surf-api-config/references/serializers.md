@@ -87,10 +87,20 @@ Each of these throws `SerializationException` on a value it cannot read, which t
 
 ### Paper additions
 
-Paper's root adds `NamespacedKeySerializer`, `MaterialSerializer`, `ItemStackSerializer` and
-`BukkitConfigurationSerializableSerializer`, a catch-all for anything implementing Bukkit's
-`ConfigurationSerializable`, such as `Location`. The specificity order keeps the catch-all behind
-`ItemStack`, and the object mapper keeps it away from `@ConfigSerializable` classes.
+Paper's root adds `NamespacedKeySerializer`, `MaterialSerializer`, `ItemStackSerializer`,
+`ConfigLocationSerializer` and `BukkitConfigurationSerializableSerializer`, a catch-all for
+anything implementing Bukkit's `ConfigurationSerializable`. The specificity order keeps the
+catch-all behind `ItemStack`, and the object mapper keeps it away from `@ConfigSerializable`
+classes. The catch-all writes a nested `ConfigurationSerializable` with Bukkit's `==` alias and
+reads it back as an object. A nested value whose class is not registered with Bukkit is written as
+a plain map.
+
+A `Location` goes through the catch-all in Paper's own form: `world_key`, `x`, `y`, `z`, `yaw` and
+`pitch`. Reading it resolves the world and fails the load while that world is not loaded, so an
+eager config, which Paper loads before any world exists, stores a `ConfigLocation` (package
+`dev.slne.surf.api.paper.config.type`). `ConfigLocationSerializer` writes the same keys, requires
+`world_key` and never looks the world up while reading; `toLocation()` resolves the world on use
+and throws `IllegalStateException` while it is not loaded.
 
 `RegistryConfigSerializers` (`DefaultConfigSerializerSource`) supplies a `RegistryValueSerializer`
 for every Bukkit/Paper registry it can resolve: block, item, biome, structure, enchantment,

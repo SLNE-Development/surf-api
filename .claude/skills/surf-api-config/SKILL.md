@@ -193,10 +193,14 @@ class PriceSerializer : ScalarSerializer<Price>(Price::class.java) {
 
 The root defaults cover Adventure `Component` (MiniMessage), `Key`, `TextColor`, enums, `UUID`,
 `Regex`, `Pattern`, `URI`, `URL`, `Path`, `File`, `LinkedList`, maps (fault-tolerant) and the surf
-helper types. Paper adds `NamespacedKey`, `Material`, `ItemStack`, every Bukkit registry type and a
-`ConfigurationSerializable` catch-all (`Location` and friends). A class that is both
-`@ConfigSerializable` and `ConfigurationSerializable` goes through the object mapper, not the
-catch-all. A `@ConfigSerializable` enum skips the object mapper and is read by the enum serializer.
+helper types. Paper adds `NamespacedKey`, `Material`, `ItemStack`, `Location`, `ConfigLocation`,
+every Bukkit registry type and a `ConfigurationSerializable` catch-all, which also stores a
+`Location` in Paper's form (`world_key`, `x`, `y`, `z`, `yaw`, `pitch`). A `Location` resolves its
+world while it is read, so an eager config, loaded before any world exists, holds a
+`ConfigLocation` with the same keys, which resolves the world in `toLocation()`.
+A class that is both `@ConfigSerializable` and `ConfigurationSerializable` goes through the object
+mapper, not the catch-all. A `@ConfigSerializable` enum skips the object mapper and is read by the
+enum serializer.
 
 Full list, type resolution, generic types and how surf-api adds a root default:
 `references/serializers.md`.
