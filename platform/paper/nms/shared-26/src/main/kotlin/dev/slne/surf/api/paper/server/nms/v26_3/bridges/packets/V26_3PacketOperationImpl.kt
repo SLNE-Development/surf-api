@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.server.nms.v26_3.bridges.packets
 
 import dev.slne.surf.api.paper.nms.bridges.packets.PacketOperation
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
+import net.minecraft.network.protocol.BundlerInfo
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
@@ -28,7 +29,13 @@ class V26_3PacketOperationImpl private constructor(
             return
         }
 
-        connection.send(ClientboundBundlePacket(packets))
+        for (bundle in packets.chunked(BundlerInfo.BUNDLE_SIZE_LIMIT)) {
+            if (bundle.size == 1) {
+                connection.send(bundle.first())
+            } else {
+                connection.send(ClientboundBundlePacket(bundle))
+            }
+        }
     }
 
     internal fun collectPackets(player: Player): LinkedList<Packet<in ClientGamePacketListener>> {

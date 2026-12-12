@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.network.ServerGamePacketListenerImpl
 import net.minecraft.util.FutureChain
 import org.bukkit.craftbukkit.entity.CraftPlayer
-import sun.misc.Unsafe
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -163,32 +162,6 @@ class FR0062ReproTest {
         setField(player, "entity", nmsPlayer)
 
         return player
-    }
-
-    private inline fun <reified T : Any> allocate(): T {
-        val unsafeField = Unsafe::class.java.getDeclaredField("theUnsafe")
-        unsafeField.isAccessible = true
-        val unsafe = unsafeField.get(null) as Unsafe
-
-        return unsafe.allocateInstance(T::class.java) as T
-    }
-
-    private fun setField(target: Any, name: String, value: Any) {
-        var type: Class<*>? = target.javaClass
-
-        while (type != null) {
-            val field = type.declaredFields.firstOrNull { field -> field.name == name }
-
-            if (field != null) {
-                field.isAccessible = true
-                field.set(target, value)
-                return
-            }
-
-            type = type.superclass
-        }
-
-        error("No field $name on ${target.javaClass}")
     }
 
     private object RefusingDispatcher : CoroutineDispatcher() {
