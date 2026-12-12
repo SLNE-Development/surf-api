@@ -99,8 +99,9 @@ after the library's defaults are set:
 fun statementLimits() = SurfDatabaseConfigurer { it.defaultFetchSize = 500 }
 ```
 
-Replacing `typeMapping` drops the library's UTC mapping of Exposed's `timestamp()` columns (see
-[Time zones](#time-zones)).
+A configurer that replaces `typeMapping` keeps the library's UTC mapping of Exposed's `timestamp()`
+columns (see [Time zones](#time-zones)): the library registers it on the replacement. A replacement
+that is not an `R2dbcRegistryTypeMapping` fails the start.
 
 The library also sets Exposed's `defaultMaxAttempts` to `1`. A transaction therefore runs its block once
 and never repeats on its own; retry explicitly with
@@ -428,6 +429,10 @@ repeat. The function fails inside an open transaction, whose rollback it cannot 
 `isTransientConflict()` in `dev.slne.surf.database.util` tells such a conflict apart for your own
 retry logic.
 
+Each attempt runs at the database's default isolation level, `READ COMMITTED` unless a
+`SurfDatabaseConfigurer` sets `defaultR2dbcIsolationLevel`. Pass `isolation` to use another level
+for one call.
+
 ### Query helpers
 
 `dev.slne.surf.database.query` adds SQL that Exposed does not offer, rendered for PostgreSQL and
@@ -521,8 +526,8 @@ library sees them, so three cases still depend on that zone:
 * `timestampLiteral(...)` and `.default(instant)` render wall-clock time in the JVM default zone.
 
 If these cases matter, use `offsetDateTime()` for instants or run the JVM in UTC. The library
-handles Exposed's columns with an R2DBC type mapper; a `SurfDatabaseConfigurer` that replaces
-`typeMapping` removes it.
+handles Exposed's columns with an R2DBC type mapper, which stays in place when a
+`SurfDatabaseConfigurer` replaces `typeMapping`.
 
 In a `JdbcMigration`, the JDBC drivers convert some parameter types through the JVM default zone,
 although the session zone is UTC:

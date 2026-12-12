@@ -21,8 +21,8 @@ import org.jetbrains.exposed.v1.r2dbc.mappers.R2dbcTypeMapping
  * per transaction, so MariaDB's session variable `@@tx_isolation` does not show it.
  *
  * The type mapping registers [UtcSessionTypeMapper] on top of Exposed's defaults. A [customize]
- * that replaces `typeMapping` drops it, and Exposed's `timestamp()` columns then convert through
- * the JVM default zone again.
+ * that replaces `typeMapping` gets the mapper registered on the replacement, which therefore has to
+ * be an [R2dbcRegistryTypeMapping]; any other replacement fails with [IllegalStateException].
  */
 internal object DatabaseConnector {
 
@@ -36,19 +36,34 @@ internal object DatabaseConnector {
             connectionFactory,
             R2dbcDatabaseConfig {
                 explicitDialect = dialect
-                typeMapping = utcTypeMapping()
+                val utcMapping = utcTypeMapping()
+                typeMapping = utcMapping
                 this.sqlLogger = sqlLogger
                 defaultR2dbcIsolationLevel = IsolationLevel.READ_COMMITTED
                 customize()
+
+                if (typeMapping !== utcMapping) {
+                    typeMapping = withUtcMapper(typeMapping)
+                }
             },
         )
     }
 
-    private fun utcTypeMapping(): R2dbcTypeMapping {
+    private fun utcTypeMapping(): R2dbcRegistryTypeMapping {
         val mapping = R2dbcRegistryTypeMapping.default() as R2dbcRegistryTypeMapping
         mapping.register(UtcSessionTypeMapper)
 
         return mapping
+    }
+
+    private fun withUtcMapper(replacement: R2dbcTypeMapping): R2dbcTypeMapping {
+        check(replacement is R2dbcRegistryTypeMapping) {
+            "typeMapping must be an R2dbcRegistryTypeMapping to carry the UTC type mapper, " +
+                "but is ${replacement.javaClass.name}"
+        }
+        replacement.register(UtcSessionTypeMapper)
+
+        return replacement
     }
 }
 

@@ -973,6 +973,13 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
   `1`, where Exposed's default is `3`, so a transaction runs its block once. Retry a transient
   conflict with `R2dbcDatabase.retryingTransaction`, or restore Exposed's retries for every
   transaction with a `SurfDatabaseConfigurer` bean that sets `defaultMaxAttempts = 3`.
+- `R2dbcDatabase.retryingTransaction` takes `isolation: IsolationLevel? = null`. Without an
+  `isolation` argument it runs at the database's default level, `defaultR2dbcIsolationLevel`, which
+  is `READ COMMITTED` unless a `SurfDatabaseConfigurer` sets another. The default is no longer a
+  fixed `READ COMMITTED`.
+- A `SurfDatabaseConfigurer` that replaces `typeMapping` keeps the UTC mapping of Exposed's
+  `timestamp()` and `datetime()` columns: surf-api registers it on the replacement. A replacement
+  that is not an `R2dbcRegistryTypeMapping` fails the start.
 - `AtomicOperations` and `ReliabilityConfig` beans of the application replace the defaults of the
   reliability module.
 - A command registered before the runtime registers its built-ins replaces a built-in. A

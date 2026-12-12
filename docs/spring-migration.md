@@ -886,7 +886,12 @@ The database library is built on Exposed with R2DBC and serves microservices onl
 - `R2dbcDatabase.retryingTransaction` runs the whole transaction again after a transient conflict:
   deadlock or serialization failure (PostgreSQL `40P01` and `40001`, MariaDB `1213`), and on
   MariaDB under REPEATABLE READ a row changed since the snapshot (`1020`, from
-  `innodb_snapshot_isolation`). `Throwable.isTransientConflict()` exposes the check.
+  `innodb_snapshot_isolation`). `Throwable.isTransientConflict()` exposes the check. Without an
+  `isolation` argument it runs at the database's default level, so a configurer that sets
+  `defaultR2dbcIsolationLevel` applies to it as well.
+- A `SurfDatabaseConfigurer` that replaces `typeMapping` keeps the UTC type mapper: after the
+  configurers ran, `DatabaseConnector` registers it on the replacement. It rejects a replacement
+  that is not an `R2dbcRegistryTypeMapping`, because only a registry takes another mapper.
 - Exposed's implicit retries are off: `SurfDatabaseAutoConfiguration` sets `defaultMaxAttempts = 1`,
   so a plain `suspendTransaction` runs its block once and a block with side effects outside the
   database never repeats unnoticed. Retries go through `retryingTransaction`. The setting is applied

@@ -14,7 +14,10 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
  * fun statementLimits() = SurfDatabaseConfigurer { it.defaultFetchSize = 500 }
  * ```
  *
- * Replacing `typeMapping` drops the library's UTC mapping of Exposed's `timestamp()` columns.
+ * A bean that replaces `typeMapping` keeps the library's UTC mapping of Exposed's `timestamp()`
+ * columns: the library registers its mapper on the replacement after the last bean ran. A
+ * replacement that is not an `R2dbcRegistryTypeMapping` fails the start with an
+ * [IllegalStateException].
  */
 fun interface SurfDatabaseConfigurer {
 

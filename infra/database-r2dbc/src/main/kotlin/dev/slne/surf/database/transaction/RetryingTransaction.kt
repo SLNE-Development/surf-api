@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcTransaction
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.r2dbc.transactions.inTopLevelSuspendTransaction
+import org.jetbrains.exposed.v1.r2dbc.transactions.transactionManager
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -28,7 +29,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * }
  * ```
  *
- * @param isolation the isolation level of each attempt
+ * @param isolation the isolation level of each attempt; `null` uses the default isolation level of
+ * the database, which is READ COMMITTED unless its configuration sets another
  * @param maxAttempts how often [block] runs at most; at least 1
  * @return the result of the attempt that committed
  * @throws IllegalArgumentException if [maxAttempts] is less than 1
@@ -36,7 +38,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * cannot repeat
  */
 suspend fun <T> R2dbcDatabase.retryingTransaction(
-    isolation: IsolationLevel = IsolationLevel.READ_COMMITTED,
+    isolation: IsolationLevel? = null,
     maxAttempts: Int = 3,
     block: suspend R2dbcTransaction.() -> T,
 ): T {
@@ -45,11 +47,12 @@ suspend fun <T> R2dbcDatabase.retryingTransaction(
         "retryingTransaction must not run inside an open transaction; it owns its transaction"
     }
 
+    val attemptIsolation = isolation ?: transactionManager.defaultIsolationLevel
     var attempt = 1
 
     while (true) {
         try {
-            return singleAttempt(isolation, block)
+            return singleAttempt(attemptIsolation, block)
         } catch (exception: Exception) {
             if (attempt == maxAttempts || !exception.isTransientConflict()) throw exception
         }
@@ -60,7 +63,7 @@ suspend fun <T> R2dbcDatabase.retryingTransaction(
 }
 
 private suspend fun <T> R2dbcDatabase.singleAttempt(
-    isolation: IsolationLevel,
+    isolation: IsolationLevel?,
     block: suspend R2dbcTransaction.() -> T,
 ): T {
     return inTopLevelSuspendTransaction(db = this, transactionIsolation = isolation) {

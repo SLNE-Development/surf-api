@@ -2,8 +2,13 @@ package dev.slne.surf.database.config
 
 import dev.slne.surf.database.testing.withOfflineDatabase
 import io.r2dbc.spi.IsolationLevel
+import io.r2dbc.spi.Row
+import io.r2dbc.spi.Statement
+import org.jetbrains.exposed.v1.core.IColumnType
+import org.jetbrains.exposed.v1.core.vendors.DatabaseDialect
 import org.jetbrains.exposed.v1.core.vendors.H2Dialect
 import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
+import org.jetbrains.exposed.v1.r2dbc.mappers.R2dbcTypeMapping
 import org.jetbrains.exposed.v1.r2dbc.transactions.transactionManager
 import org.junit.jupiter.api.Test
 import kotlin.test.assertContains
@@ -46,6 +51,15 @@ class DatabaseConnectorTest {
     }
 
     @Test
+    fun customizerReplacingTheTypeMappingWithoutARegistryFailsTheConnection() {
+        val failure = assertFailsWith<IllegalStateException> {
+            withOfflineDatabase(customize = { typeMapping = UnregisteredTypeMapping }) {}
+        }
+
+        assertContains(failure.message.orEmpty(), "R2dbcRegistryTypeMapping")
+    }
+
+    @Test
     fun databaseTypeIsDerivedFromTheDialect() {
         assertEquals(DatabaseType.MARIADB, withOfflineDatabase { it.databaseType })
         assertEquals(
@@ -66,5 +80,24 @@ class DatabaseConnectorTest {
     @Test
     fun vendorIsTheLowercaseTypeName() {
         assertEquals(listOf("mariadb", "postgresql"), DatabaseType.entries.map { it.vendor })
+    }
+
+    private object UnregisteredTypeMapping : R2dbcTypeMapping {
+
+        override fun setValue(
+            statement: Statement,
+            dialect: DatabaseDialect,
+            columnType: IColumnType<*>,
+            value: Any?,
+            index: Int,
+        ): Boolean = false
+
+        override fun <T> getValue(
+            row: Row,
+            type: Class<T>?,
+            index: Int,
+            dialect: DatabaseDialect,
+            columnType: IColumnType<*>,
+        ): T? = null
     }
 }

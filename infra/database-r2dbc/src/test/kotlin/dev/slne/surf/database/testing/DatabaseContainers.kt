@@ -13,6 +13,7 @@ import io.r2dbc.pool.ConnectionPool
 import io.r2dbc.pool.ConnectionPoolConfiguration
 import io.r2dbc.spi.Connection
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
 import org.slf4j.event.Level
 import org.testcontainers.containers.JdbcDatabaseContainer
 import org.testcontainers.mariadb.MariaDBContainer
@@ -126,9 +127,13 @@ internal fun JdbcDatabaseContainer<*>.connectionDetails(fresh: Boolean = false):
  * Builds a working [TestDatabase] (R2DBC pool plus JDBC migration data source) for these details.
  *
  * [sessionSetupSql], if set, runs once on every new R2DBC connection, for example to change a
- * session setting.
+ * session setting. [customize] runs last on the database configuration, as a
+ * `SurfDatabaseConfigurer` does.
  */
-internal fun ConnectionDetails.toTestDatabase(sessionSetupSql: String? = null): TestDatabase {
+internal fun ConnectionDetails.toTestDatabase(
+    sessionSetupSql: String? = null,
+    customize: R2dbcDatabaseConfig.Builder.() -> Unit = {},
+): TestDatabase {
     val pool = ConnectionPool(
         ConnectionPoolConfiguration.builder()
             .connectionFactory(
@@ -153,6 +158,7 @@ internal fun ConnectionDetails.toTestDatabase(sessionSetupSql: String? = null): 
             connectionFactory = pool,
             dialect = databaseType.newDialect(),
             sqlLogger = ComponentSqlLogger(ComponentLogger.logger("TestDatabase"), Level.DEBUG),
+            customize = customize,
         ),
         migrationDataSource = JdbcDataSources.create(this),
         releaseResources = { pool.dispose() },
