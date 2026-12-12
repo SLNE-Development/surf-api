@@ -11,8 +11,6 @@ import java.util.*
 @Service
 class SurfApiVelocityImpl : SurfApiCoreImpl(), SurfApiVelocity {
 
-    override val executorService get() = plugin.executorService
-
     override fun sendPlayerToServer(playerUuid: UUID, server: String) {
         val proxy = plugin.server
         proxy.getPlayer(playerUuid).ifPresent { player ->

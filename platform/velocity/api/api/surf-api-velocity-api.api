@@ -1,5 +1,4 @@
 public abstract interface class dev/slne/surf/api/velocity/SurfApiVelocity : dev/slne/surf/api/core/SurfApiCore {
-	public abstract fun getExecutorService ()Ljava/util/concurrent/ExecutorService;
 }
 
 public class dev/slne/surf/api/velocity/api/metrics/Metrics {

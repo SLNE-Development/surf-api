@@ -23,7 +23,6 @@ import dev.slne.surf.api.velocity.server.spring.VelocitySpringRuntime
 import kotlinx.coroutines.*
 import org.slf4j.Logger
 import java.nio.file.Path
-import java.util.concurrent.ExecutorService
 
 @Plugin(
     id = "surf-api-velocity",
@@ -42,7 +41,6 @@ class VelocityMain @Inject constructor(
     val logger: Logger,
     val pluginContainer: PluginContainer,
     @param:DataDirectory val dataDirectory: Path,
-    val executorService: ExecutorService,
     private val metricsFactory: Metrics.Factory,
 ) : CoreInstance() {
 

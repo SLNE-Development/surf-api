@@ -2,9 +2,8 @@ package dev.slne.surf.api.velocity
 
 import dev.slne.surf.api.core.SurfApiCore
 import dev.slne.surf.api.spring.SurfApiBean
-import java.util.concurrent.ExecutorService
+import org.jetbrains.annotations.ApiStatus
 
+@ApiStatus.NonExtendable
 @SurfApiBean
-interface SurfApiVelocity : SurfApiCore {
-    val executorService: ExecutorService?
-}
+interface SurfApiVelocity : SurfApiCore
