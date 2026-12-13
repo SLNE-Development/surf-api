@@ -19,7 +19,7 @@ inline fun InstanceContainer.generator(crossinline block: GenerationUnit.() -> U
     }
 }
 
-inline fun buildInstance(
+fun buildInstance(
     dimensionType: RegistryKey<DimensionType> = DimensionType.OVERWORLD,
     dimensionName: Key = dimensionType.key(),
     register: Boolean = true,

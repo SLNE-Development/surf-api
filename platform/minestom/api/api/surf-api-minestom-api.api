@@ -1981,7 +1981,7 @@ public final class dev/slne/surf/api/minestom/event/SuspendingEventNode$Registra
 }
 
 public final class dev/slne/surf/api/minestom/extension/EntityKt {
-	public static final fun getDisplayName (Lnet/minestom/server/entity/Entity;)Lnet/kyori/adventure/text/Component;
+	public static final fun getNameComponent (Lnet/minestom/server/entity/Entity;)Lnet/kyori/adventure/text/Component;
 }
 
 public final class dev/slne/surf/api/minestom/extension/InstanceKt {
@@ -2700,35 +2700,44 @@ public final class dev/slne/surf/api/minestom/inventory/framework/view/state/Sta
 	public final fun setNextIndex (I)V
 }
 
-public final class dev/slne/surf/api/minestom/npc/MannequinNpc : codes/bed/minestom/npc/types/AbstractNpcEntity, net/minestom/server/inventory/EquipmentHandler {
-	public static final field Companion Ldev/slne/surf/api/minestom/npc/MannequinNpc$Companion;
-	public fun <init> (Ljava/lang/String;Lnet/kyori/adventure/text/Component;Lnet/minestom/server/network/player/ResolvableProfile;DLnet/minestom/server/coordinate/Vec;Lnet/kyori/adventure/text/Component;Ljava/util/UUID;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;)V
-	public synthetic fun <init> (Ljava/lang/String;Lnet/kyori/adventure/text/Component;Lnet/minestom/server/network/player/ResolvableProfile;DLnet/minestom/server/coordinate/Vec;Lnet/kyori/adventure/text/Component;Ljava/util/UUID;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;Lnet/minestom/server/item/ItemStack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun getDisplayName ()Ljava/lang/String;
-	public fun getEquipment (Lnet/minestom/server/entity/EquipmentSlot;)Lnet/minestom/server/item/ItemStack;
-	public fun getKind ()Lcodes/bed/minestom/npc/api/NpcKind;
-	public fun setEquipment (Lnet/minestom/server/entity/EquipmentSlot;Lnet/minestom/server/item/ItemStack;)V
-	public final fun updateDisplayName (Lnet/kyori/adventure/text/Component;)V
+public final class dev/slne/surf/api/minestom/npc/MannequinInteraction {
+	public final fun getHand ()Lnet/minestom/server/entity/PlayerHand;
+	public final fun getNpc ()Ldev/slne/surf/api/minestom/npc/MannequinNpc;
+	public final fun getPlayer ()Lnet/minestom/server/entity/Player;
+	public final fun getType ()Ldev/slne/surf/api/minestom/npc/MannequinInteractionType;
 }
 
-public final class dev/slne/surf/api/minestom/npc/MannequinNpc$Companion {
+public final class dev/slne/surf/api/minestom/npc/MannequinInteractionType : java/lang/Enum {
+	public static final field LEFT_CLICK Ldev/slne/surf/api/minestom/npc/MannequinInteractionType;
+	public static final field RIGHT_CLICK Ldev/slne/surf/api/minestom/npc/MannequinInteractionType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/minestom/npc/MannequinInteractionType;
+	public static fun values ()[Ldev/slne/surf/api/minestom/npc/MannequinInteractionType;
+}
+
+public abstract interface class dev/slne/surf/api/minestom/npc/MannequinNpc {
+	public abstract fun getEntity ()Lnet/minestom/server/entity/Entity;
+	public abstract fun getEquipment (Lnet/minestom/server/entity/EquipmentSlot;)Lnet/minestom/server/item/ItemStack;
+	public abstract fun getId ()Ljava/util/UUID;
+	public abstract fun remove ()V
+	public abstract fun setEquipment (Lnet/minestom/server/entity/EquipmentSlot;Lnet/minestom/server/item/ItemStack;)V
+	public abstract fun updateHologram (Lnet/kyori/adventure/text/Component;)V
 }
 
 public final class dev/slne/surf/api/minestom/npc/MannequinNpcBuilder {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getDescription ()Lnet/kyori/adventure/text/Component;
-	public final fun getDisplayName ()Lnet/kyori/adventure/text/Component;
-	public final fun getDisplayNameOffset ()Lnet/minestom/server/coordinate/Vec;
+	public final fun getHologram ()Lnet/kyori/adventure/text/Component;
+	public final fun getHologramOffset ()Lnet/minestom/server/coordinate/Vec;
 	public final fun getProfile ()Lnet/minestom/server/network/player/ResolvableProfile;
 	public final fun getScale ()D
 	public final fun onInteract (Lkotlin/jvm/functions/Function1;)V
 	public final fun setDescription (Lnet/kyori/adventure/text/Component;)V
-	public final fun setDisplayName (Lnet/kyori/adventure/text/Component;)V
-	public final fun setDisplayNameOffset (Lnet/minestom/server/coordinate/Vec;)V
 	public final fun setEquipment (Lnet/minestom/server/entity/EquipmentSlot;Lnet/minestom/server/item/ItemStack;)V
+	public final fun setHologram (Lnet/kyori/adventure/text/Component;)V
+	public final fun setHologramOffset (Lnet/minestom/server/coordinate/Vec;)V
 	public final fun setProfile (Lnet/minestom/server/network/player/ResolvableProfile;)V
 	public final fun setScale (D)V
-	public final fun spawn (Lnet/minestom/server/instance/Instance;Lnet/minestom/server/coordinate/Pos;)Ldev/slne/surf/api/minestom/npc/MannequinNpc;
 }
 
 public final class dev/slne/surf/api/minestom/npc/MannequinNpcBuilderKt {

@@ -6,7 +6,10 @@ import net.minestom.server.component.DataComponents
 import net.minestom.server.entity.Entity
 import net.minestom.server.entity.metadata.EntityMeta
 
-val Entity.displayName: Component
+/**
+ * The custom name of the entity, or its entity type name when it has none.
+ */
+val Entity.nameComponent: Component
     get() = get(DataComponents.CUSTOM_NAME) ?: text(this.entityType.key().asMinimalString())
 
 inline fun <reified M : EntityMeta> Entity.editEntityMeta(noinline editor: (M) -> Unit) {

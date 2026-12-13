@@ -107,7 +107,7 @@ From `local/minestom-example/.../ExampleNpcs.kt`:
 
 ```kotlin
 mannequinNpc("guide", instance, Pos(3.5, 41.0, 3.5, 135f, 0f)) {
-    displayName = Component.text("Guide", NamedTextColor.GREEN)
+    hologram = Component.text("Guide", NamedTextColor.GREEN)
     setEquipment(EquipmentSlot.MAIN_HAND, ItemStack.of(Material.COMPASS))
     onInteract { interaction ->
         interaction.player.sendMessage(Component.text("Try /example highlight!"))
@@ -115,12 +115,17 @@ mannequinNpc("guide", instance, Pos(3.5, 41.0, 3.5, 135f, 0f)) {
 }
 ```
 
-`MannequinNpcBuilder` has `displayName` (the hologram above the NPC), `profile`
-(`ResolvableProfile?`, `null` for the default), `scale` (`1.0` is player-sized),
-`displayNameOffset` (defaults to just above the head, following `scale`), `description` (what the
-client renders *below* the mannequin; empty hides the client's default label), `setEquipment(slot,
-item)` and `onInteract { }`, which may be called more than once. `mannequinNpc(...)` builds **and
-spawns**.
+`MannequinNpcBuilder` has `hologram` (the text above the NPC), `profile` (`ResolvableProfile?`,
+`null` for the default), `scale` (`1.0` is player-sized), `hologramOffset` (defaults to just above
+the head, following `scale`), `description` (what the client renders *below* the mannequin; empty
+hides the client's default label), `setEquipment(slot, item)` and `onInteract { }`, which may be
+called more than once and receives a `MannequinInteraction` (`npc`, `player`, `hand`, `type`).
+`mannequinNpc(...)` builds **and spawns**, and throws `IllegalStateException` when the NPC feature
+is not installed.
+
+The returned `MannequinNpc` is a surf interface, not a StomNPCs type: `id`, `entity` (the mannequin
+`Entity`, for teleporting it), `updateHologram(text)`, `getEquipment(slot)` / `setEquipment(slot,
+item)` and `remove()`.
 
 ## `highlight/` - outlining a single block for a single player
 
@@ -186,9 +191,10 @@ shutdown action must never wait for such work - launch it in a scope instead.
 ## `extension/` and `event/`
 
 `extension/events.kt` has the reified `EventNode<Event>.addListener<T> { }` used everywhere.
-`extension/instance.kt` has `buildInstance { }`. `extension/server.kt` exposes every
-`MinecraftServer` manager and registry as a property (`ConnectionManager`, `SchedulerManager`,
-`CommandManager`, `GlobalEventHandler`, the registries, ...), which is why example code reads
+`extension/instance.kt` has `buildInstance { }`. `extension/entity.kt` has `Entity.nameComponent`,
+the custom name or the entity type name. `extension/server.kt` exposes every `MinecraftServer`
+manager and registry as a property (`ConnectionManager`, `SchedulerManager`, `CommandManager`,
+`GlobalEventHandler`, the registries, ...), which is why example code reads
 `ConnectionManager.onlinePlayers` rather than `MinecraftServer.getConnectionManager()`.
 `extension/entity.kt` and `extension/registry.kt` cover entity metadata editing and registry
 lookups.

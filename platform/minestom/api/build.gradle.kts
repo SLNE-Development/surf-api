@@ -13,7 +13,6 @@ dependencies {
 
     compileOnlyApi(libs.minestom.server)
     compileOnlyApi(libs.minestom.brigadier)
-    compileOnlyApi(libs.minestom.npc) { exclude(group = "net.minestom") }
 
     compileOnlyApi(libs.adventure.text.minimessage)
 

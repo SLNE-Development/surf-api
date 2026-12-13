@@ -2409,6 +2409,49 @@ longer runs the search on Escape. The rows are grouped by platform.
   creates it; its constructor, `copy`, `componentN`, `equals`, `hashCode` and `toString` are gone.
   Read `context.player` and `context.payload` instead of destructuring it.
 
+### Minestom mannequin NPCs are a surf interface
+
+`MannequinNpc` was a StomNPCs entity class, so StomNPCs 0.1.3 was part of surf-api's ABI. It is an
+interface now, and the StomNPCs implementation sits in `surf-api-minestom-npc-impl`, which no API
+type exposes. `surf-api-minestom` no longer puts StomNPCs on a plugin's compile class path; code
+that used a StomNPCs type directly declares `codes.bed.minestom:npc` itself.
+
+- **`MannequinNpc` is an interface** with `id`, `entity`, `updateHologram(hologram)`,
+  `getEquipment(slot)`, `setEquipment(slot, item)` and `remove()`. It no longer extends `Entity`,
+  `AbstractNpcEntity` or `EquipmentHandler`. Reach the Minestom entity through `npc.entity` for
+  `teleport`, `setInstance`, `position`, `instance`, `entityType` and `entityMeta`. `npc.uuid` is
+  `npc.id`, which equals `npc.entity.uuid`.
+- **`updateDisplayName(text)` is `updateHologram(text)`.**
+- **The public constructor is gone,** with its `$default` synthetic. It built an NPC that was not
+  registered with StomNPCs and not spawned. `mannequinNpc(name, instance, position) { }` is the only
+  way to create one. `MannequinNpcBuilder.spawn` is internal.
+- **`MannequinNpc.displayName`, the internal name, and `kind` are gone.** The name you pass to
+  `mannequinNpc` is only used by StomNPCs.
+- **The builder renames `displayName` and `displayNameOffset`.** `displayName` was the hologram
+  text, so it is `hologram`; `displayNameOffset` is `hologramOffset`. `profile`, `scale`,
+  `description`, `setEquipment` and `onInteract` keep their names.
+- **`onInteract` takes a `MannequinInteraction`,** not StomNPCs' `NpcInteraction`. It has `npc`
+  (a `MannequinNpc`, where the old `npc` was a StomNPCs `Npc`), `player`, `hand` and `type`; `type`
+  is a `MannequinInteractionType` (`RIGHT_CLICK` or `LEFT_CLICK`) instead of `NpcInteractionType`.
+  Only surf-api creates a `MannequinInteraction`. A lambda that only reads `interaction.player`
+  compiles unchanged.
+- **`mannequinNpc` and `buildInstance` are regular functions,** no longer `inline`. Recompile; the
+  calls are unchanged, except that a bare `return` inside the block now needs a label
+  (`return@mannequinNpc`, `return@buildInstance`). `mannequinNpc` throws `IllegalStateException`
+  when the server did not install the NPC feature (`withNpcLib()`).
+- **`Entity.displayName` is `Entity.nameComponent`.** The extension in
+  `dev.slne.surf.api.minestom.extension` was hidden by `Player.getDisplayName()` whenever the static
+  type was `Player`. Replace the import `…extension.displayName` with `…extension.nameComponent`
+  and every `entity.displayName` that meant the extension with `entity.nameComponent`.
+
+The ABI dump of `surf-api-minestom-api` loses `MannequinNpc` as a class (its superclass
+`AbstractNpcEntity`, the `Companion`, both constructors, `getDisplayName`, `getKind` and
+`updateDisplayName`), `MannequinNpcBuilder.getDisplayName`, `setDisplayName`,
+`getDisplayNameOffset`, `setDisplayNameOffset` and `spawn`, and `EntityKt.getDisplayName`. It gains
+the `MannequinNpc` interface, `MannequinInteraction` (without a public constructor),
+`MannequinInteractionType`, `MannequinNpcBuilder.getHologram`, `setHologram`, `getHologramOffset`,
+`setHologramOffset` and `EntityKt.getNameComponent`.
+
 ## 21. Checklist for a downstream repository
 
 1. Replace or drop any coordinate from sections 3 and 4; the others keep working.
@@ -2481,3 +2524,6 @@ longer runs the search on Escape. The rows are grouped by platform.
     can be rebuilt. Guava's `BloomFilter` is on the classpath on every platform but lives in one
     JVM; for a set that several servers share, use Redisson's `RBloomFilter` through
     `RedisApi.redisson`.
+27. On Minestom, search for `MannequinNpc`, `mannequinNpc` and the `…extension.displayName` import:
+    use `npc.entity`, `hologram`, `hologramOffset`, `MannequinInteraction` and `nameComponent`
+    (section 20).
