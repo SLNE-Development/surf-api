@@ -1,0 +1,188 @@
+// Klib ABI Dump
+// Targets: [js]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.slne.surf.api:surf-api-nats-core>
+abstract interface dev.slne.surf.nats.js.api/Answer { // dev.slne.surf.nats.js.api/Answer|null[0]
+    abstract val known // dev.slne.surf.nats.js.api/Answer.known|{}known[0]
+        abstract fun <get-known>(): kotlin/Boolean // dev.slne.surf.nats.js.api/Answer.known.<get-known>|<get-known>(){}[0]
+    abstract val value // dev.slne.surf.nats.js.api/Answer.value|{}value[0]
+        abstract fun <get-value>(): dev.slne.surf.nats.js.api/ProtoMessage? // dev.slne.surf.nats.js.api/Answer.value.<get-value>|<get-value>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/Answer.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/Answer, noinline kotlin/Boolean = ..., noinline dev.slne.surf.nats.js.api/ProtoMessage? = ...): dev.slne.surf.nats.js.api/Answer // dev.slne.surf.nats.js.api/Answer.Companion.copy|copy(dev.slne.surf.nats.js.api.Answer;kotlin.Boolean;dev.slne.surf.nats.js.api.ProtoMessage?){}[0]
+        final inline fun invoke(noinline kotlin/Boolean, noinline dev.slne.surf.nats.js.api/ProtoMessage? = ...): dev.slne.surf.nats.js.api/Answer // dev.slne.surf.nats.js.api/Answer.Companion.invoke|invoke(kotlin.Boolean;dev.slne.surf.nats.js.api.ProtoMessage?){}[0]
+    }
+}
+
+abstract interface dev.slne.surf.nats.js.api/CallOptions { // dev.slne.surf.nats.js.api/CallOptions|null[0]
+    abstract val idempotencyKey // dev.slne.surf.nats.js.api/CallOptions.idempotencyKey|{}idempotencyKey[0]
+        abstract fun <get-idempotencyKey>(): kotlin/String? // dev.slne.surf.nats.js.api/CallOptions.idempotencyKey.<get-idempotencyKey>|<get-idempotencyKey>(){}[0]
+    abstract val timeoutMs // dev.slne.surf.nats.js.api/CallOptions.timeoutMs|{}timeoutMs[0]
+        abstract fun <get-timeoutMs>(): kotlin/Int? // dev.slne.surf.nats.js.api/CallOptions.timeoutMs.<get-timeoutMs>|<get-timeoutMs>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/CallOptions.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/CallOptions, noinline kotlin/Int? = ..., noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/CallOptions // dev.slne.surf.nats.js.api/CallOptions.Companion.copy|copy(dev.slne.surf.nats.js.api.CallOptions;kotlin.Int?;kotlin.String?){}[0]
+        final inline fun invoke(noinline kotlin/Int? = ..., noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/CallOptions // dev.slne.surf.nats.js.api/CallOptions.Companion.invoke|invoke(kotlin.Int?;kotlin.String?){}[0]
+    }
+}
+
+abstract interface dev.slne.surf.nats.js.api/ConnectOptions { // dev.slne.surf.nats.js.api/ConnectOptions|null[0]
+    abstract val connectTimeoutMs // dev.slne.surf.nats.js.api/ConnectOptions.connectTimeoutMs|{}connectTimeoutMs[0]
+        abstract fun <get-connectTimeoutMs>(): kotlin/Int? // dev.slne.surf.nats.js.api/ConnectOptions.connectTimeoutMs.<get-connectTimeoutMs>|<get-connectTimeoutMs>(){}[0]
+    abstract val credsFile // dev.slne.surf.nats.js.api/ConnectOptions.credsFile|{}credsFile[0]
+        abstract fun <get-credsFile>(): kotlin/String? // dev.slne.surf.nats.js.api/ConnectOptions.credsFile.<get-credsFile>|<get-credsFile>(){}[0]
+    abstract val name // dev.slne.surf.nats.js.api/ConnectOptions.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.slne.surf.nats.js.api/ConnectOptions.name.<get-name>|<get-name>(){}[0]
+    abstract val pass // dev.slne.surf.nats.js.api/ConnectOptions.pass|{}pass[0]
+        abstract fun <get-pass>(): kotlin/String? // dev.slne.surf.nats.js.api/ConnectOptions.pass.<get-pass>|<get-pass>(){}[0]
+    abstract val servers // dev.slne.surf.nats.js.api/ConnectOptions.servers|{}servers[0]
+        abstract fun <get-servers>(): kotlin/Any? // dev.slne.surf.nats.js.api/ConnectOptions.servers.<get-servers>|<get-servers>(){}[0]
+    abstract val token // dev.slne.surf.nats.js.api/ConnectOptions.token|{}token[0]
+        abstract fun <get-token>(): kotlin/String? // dev.slne.surf.nats.js.api/ConnectOptions.token.<get-token>|<get-token>(){}[0]
+    abstract val user // dev.slne.surf.nats.js.api/ConnectOptions.user|{}user[0]
+        abstract fun <get-user>(): kotlin/String? // dev.slne.surf.nats.js.api/ConnectOptions.user.<get-user>|<get-user>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/ConnectOptions.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/ConnectOptions, noinline kotlin/String = ..., noinline kotlin/Any? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/Int? = ...): dev.slne.surf.nats.js.api/ConnectOptions // dev.slne.surf.nats.js.api/ConnectOptions.Companion.copy|copy(dev.slne.surf.nats.js.api.ConnectOptions;kotlin.String;kotlin.Any?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int?){}[0]
+        final inline fun invoke(noinline kotlin/String, noinline kotlin/Any? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/Int? = ...): dev.slne.surf.nats.js.api/ConnectOptions // dev.slne.surf.nats.js.api/ConnectOptions.Companion.invoke|invoke(kotlin.String;kotlin.Any?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int?){}[0]
+    }
+}
+
+abstract interface dev.slne.surf.nats.js.api/EventContext { // dev.slne.surf.nats.js.api/EventContext|null[0]
+    abstract val eventId // dev.slne.surf.nats.js.api/EventContext.eventId|{}eventId[0]
+        abstract fun <get-eventId>(): kotlin/String? // dev.slne.surf.nats.js.api/EventContext.eventId.<get-eventId>|<get-eventId>(){}[0]
+    abstract val isFromThisClient // dev.slne.surf.nats.js.api/EventContext.isFromThisClient|{}isFromThisClient[0]
+        abstract fun <get-isFromThisClient>(): kotlin/Boolean // dev.slne.surf.nats.js.api/EventContext.isFromThisClient.<get-isFromThisClient>|<get-isFromThisClient>(){}[0]
+    abstract val origin // dev.slne.surf.nats.js.api/EventContext.origin|{}origin[0]
+        abstract fun <get-origin>(): kotlin/String? // dev.slne.surf.nats.js.api/EventContext.origin.<get-origin>|<get-origin>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/EventContext.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/EventContext, noinline kotlin/String? = ..., noinline kotlin/Boolean = ..., noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/EventContext // dev.slne.surf.nats.js.api/EventContext.Companion.copy|copy(dev.slne.surf.nats.js.api.EventContext;kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
+        final inline fun invoke(noinline kotlin/String? = ..., noinline kotlin/Boolean, noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/EventContext // dev.slne.surf.nats.js.api/EventContext.Companion.invoke|invoke(kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+abstract interface dev.slne.surf.nats.js.api/ListenOptions { // dev.slne.surf.nats.js.api/ListenOptions|null[0]
+    abstract val ignoreFromThisClient // dev.slne.surf.nats.js.api/ListenOptions.ignoreFromThisClient|{}ignoreFromThisClient[0]
+        abstract fun <get-ignoreFromThisClient>(): kotlin/Boolean? // dev.slne.surf.nats.js.api/ListenOptions.ignoreFromThisClient.<get-ignoreFromThisClient>|<get-ignoreFromThisClient>(){}[0]
+    abstract val recipients // dev.slne.surf.nats.js.api/ListenOptions.recipients|{}recipients[0]
+        abstract fun <get-recipients>(): kotlin/String? // dev.slne.surf.nats.js.api/ListenOptions.recipients.<get-recipients>|<get-recipients>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/ListenOptions.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/ListenOptions, noinline kotlin/String? = ..., noinline kotlin/Boolean? = ...): dev.slne.surf.nats.js.api/ListenOptions // dev.slne.surf.nats.js.api/ListenOptions.Companion.copy|copy(dev.slne.surf.nats.js.api.ListenOptions;kotlin.String?;kotlin.Boolean?){}[0]
+        final inline fun invoke(noinline kotlin/String? = ..., noinline kotlin/Boolean? = ...): dev.slne.surf.nats.js.api/ListenOptions // dev.slne.surf.nats.js.api/ListenOptions.Companion.invoke|invoke(kotlin.String?;kotlin.Boolean?){}[0]
+    }
+}
+
+abstract interface dev.slne.surf.nats.js.api/MessageSchema { // dev.slne.surf.nats.js.api/MessageSchema|null[0]
+    abstract val kind // dev.slne.surf.nats.js.api/MessageSchema.kind|{}kind[0]
+        abstract fun <get-kind>(): kotlin/String // dev.slne.surf.nats.js.api/MessageSchema.kind.<get-kind>|<get-kind>(){}[0]
+    abstract val typeName // dev.slne.surf.nats.js.api/MessageSchema.typeName|{}typeName[0]
+        abstract fun <get-typeName>(): kotlin/String // dev.slne.surf.nats.js.api/MessageSchema.typeName.<get-typeName>|<get-typeName>(){}[0]
+}
+
+abstract interface dev.slne.surf.nats.js.api/MethodSchema { // dev.slne.surf.nats.js.api/MethodSchema|null[0]
+    abstract val kind // dev.slne.surf.nats.js.api/MethodSchema.kind|{}kind[0]
+        abstract fun <get-kind>(): kotlin/String // dev.slne.surf.nats.js.api/MethodSchema.kind.<get-kind>|<get-kind>(){}[0]
+    abstract val name // dev.slne.surf.nats.js.api/MethodSchema.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.slne.surf.nats.js.api/MethodSchema.name.<get-name>|<get-name>(){}[0]
+}
+
+abstract interface dev.slne.surf.nats.js.api/ProtoMessage : dev.slne.surf.nats.js.api/ProtoMessageInit { // dev.slne.surf.nats.js.api/ProtoMessage|null[0]
+    abstract val $typeName // dev.slne.surf.nats.js.api/ProtoMessage.$typeName|{}$typeName[0]
+        abstract fun <get-$typeName>(): kotlin/String // dev.slne.surf.nats.js.api/ProtoMessage.$typeName.<get-$typeName>|<get-$typeName>(){}[0]
+}
+
+abstract interface dev.slne.surf.nats.js.api/ProtoMessageInit { // dev.slne.surf.nats.js.api/ProtoMessageInit|null[0]
+    abstract val $typeName // dev.slne.surf.nats.js.api/ProtoMessageInit.$typeName|{}$typeName[0]
+        abstract fun <get-$typeName>(): kotlin/String? // dev.slne.surf.nats.js.api/ProtoMessageInit.$typeName.<get-$typeName>|<get-$typeName>(){}[0]
+}
+
+abstract interface dev.slne.surf.nats.js.api/PublishOptions { // dev.slne.surf.nats.js.api/PublishOptions|null[0]
+    abstract val eventId // dev.slne.surf.nats.js.api/PublishOptions.eventId|{}eventId[0]
+        abstract fun <get-eventId>(): kotlin/String? // dev.slne.surf.nats.js.api/PublishOptions.eventId.<get-eventId>|<get-eventId>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/PublishOptions.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/PublishOptions, noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/PublishOptions // dev.slne.surf.nats.js.api/PublishOptions.Companion.copy|copy(dev.slne.surf.nats.js.api.PublishOptions;kotlin.String?){}[0]
+        final inline fun invoke(noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/PublishOptions // dev.slne.surf.nats.js.api/PublishOptions.Companion.invoke|invoke(kotlin.String?){}[0]
+    }
+}
+
+abstract interface dev.slne.surf.nats.js.api/UuidMessage { // dev.slne.surf.nats.js.api/UuidMessage|null[0]
+    abstract val $typeName // dev.slne.surf.nats.js.api/UuidMessage.$typeName|{}$typeName[0]
+        abstract fun <get-$typeName>(): kotlin/String // dev.slne.surf.nats.js.api/UuidMessage.$typeName.<get-$typeName>|<get-$typeName>(){}[0]
+    abstract val value // dev.slne.surf.nats.js.api/UuidMessage.value|{}value[0]
+        abstract fun <get-value>(): js.typedarrays/Uint8Array<js.buffer/ArrayBuffer> // dev.slne.surf.nats.js.api/UuidMessage.value.<get-value>|<get-value>(){}[0]
+
+    final object Companion { // dev.slne.surf.nats.js.api/UuidMessage.Companion|null[0]
+        final inline fun copy(noinline dev.slne.surf.nats.js.api/UuidMessage, noinline kotlin/String = ..., noinline js.typedarrays/Uint8Array<js.buffer/ArrayBuffer> = ...): dev.slne.surf.nats.js.api/UuidMessage // dev.slne.surf.nats.js.api/UuidMessage.Companion.copy|copy(dev.slne.surf.nats.js.api.UuidMessage;kotlin.String;js.typedarrays.Uint8Array<js.buffer.ArrayBuffer>){}[0]
+        final inline fun invoke(noinline kotlin/String, noinline js.typedarrays/Uint8Array<js.buffer/ArrayBuffer>): dev.slne.surf.nats.js.api/UuidMessage // dev.slne.surf.nats.js.api/UuidMessage.Companion.invoke|invoke(kotlin.String;js.typedarrays.Uint8Array<js.buffer.ArrayBuffer>){}[0]
+    }
+}
+
+final class dev.slne.surf.nats.js.error/NatsCallTimeoutError : dev.slne.surf.nats.js.error/NatsRpcError { // dev.slne.surf.nats.js.error/NatsCallTimeoutError|null[0]
+    final val subject // dev.slne.surf.nats.js.error/NatsCallTimeoutError.subject|{}subject[0]
+        final fun <get-subject>(): kotlin/String // dev.slne.surf.nats.js.error/NatsCallTimeoutError.subject.<get-subject>|<get-subject>(){}[0]
+    final val timeoutMs // dev.slne.surf.nats.js.error/NatsCallTimeoutError.timeoutMs|{}timeoutMs[0]
+        final fun <get-timeoutMs>(): kotlin/Int // dev.slne.surf.nats.js.error/NatsCallTimeoutError.timeoutMs.<get-timeoutMs>|<get-timeoutMs>(){}[0]
+}
+
+final class dev.slne.surf.nats.js.error/NatsNoRespondersError : dev.slne.surf.nats.js.error/NatsRpcError { // dev.slne.surf.nats.js.error/NatsNoRespondersError|null[0]
+    final val subject // dev.slne.surf.nats.js.error/NatsNoRespondersError.subject|{}subject[0]
+        final fun <get-subject>(): kotlin/String // dev.slne.surf.nats.js.error/NatsNoRespondersError.subject.<get-subject>|<get-subject>(){}[0]
+}
+
+final class dev.slne.surf.nats.js.error/NatsRemoteError : dev.slne.surf.nats.js.error/NatsRpcError { // dev.slne.surf.nats.js.error/NatsRemoteError|null[0]
+    final val remoteMessage // dev.slne.surf.nats.js.error/NatsRemoteError.remoteMessage|{}remoteMessage[0]
+        final fun <get-remoteMessage>(): kotlin/String // dev.slne.surf.nats.js.error/NatsRemoteError.remoteMessage.<get-remoteMessage>|<get-remoteMessage>(){}[0]
+    final val type // dev.slne.surf.nats.js.error/NatsRemoteError.type|{}type[0]
+        final fun <get-type>(): kotlin/String // dev.slne.surf.nats.js.error/NatsRemoteError.type.<get-type>|<get-type>(){}[0]
+}
+
+final class dev.slne.surf.nats.js.event/NatsRegistration { // dev.slne.surf.nats.js.event/NatsRegistration|null[0]
+    final val isClosed // dev.slne.surf.nats.js.event/NatsRegistration.isClosed|{}isClosed[0]
+        final fun <get-isClosed>(): kotlin/Boolean // dev.slne.surf.nats.js.event/NatsRegistration.isClosed.<get-isClosed>|<get-isClosed>(){}[0]
+
+    final fun close() // dev.slne.surf.nats.js.event/NatsRegistration.close|close(){}[0]
+}
+
+final class dev.slne.surf.nats.js/SurfNatsClient { // dev.slne.surf.nats.js/SurfNatsClient|null[0]
+    final val isClosed // dev.slne.surf.nats.js/SurfNatsClient.isClosed|{}isClosed[0]
+        final fun <get-isClosed>(): kotlin/Boolean // dev.slne.surf.nats.js/SurfNatsClient.isClosed.<get-isClosed>|<get-isClosed>(){}[0]
+    final val name // dev.slne.surf.nats.js/SurfNatsClient.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.slne.surf.nats.js/SurfNatsClient.name.<get-name>|<get-name>(){}[0]
+    final val origin // dev.slne.surf.nats.js/SurfNatsClient.origin|{}origin[0]
+        final fun <get-origin>(): kotlin/String // dev.slne.surf.nats.js/SurfNatsClient.origin.<get-origin>|<get-origin>(){}[0]
+
+    final fun call(dev.slne.surf.nats.js.api/MethodSchema, dev.slne.surf.nats.js.api/ProtoMessageInit?, dev.slne.surf.nats.js.api/CallOptions? = ...): kotlin.js/Promise<dev.slne.surf.nats.js.api/ProtoMessage?> // dev.slne.surf.nats.js/SurfNatsClient.call|call(dev.slne.surf.nats.js.api.MethodSchema;dev.slne.surf.nats.js.api.ProtoMessageInit?;dev.slne.surf.nats.js.api.CallOptions?){}[0]
+    final fun callAnswer(dev.slne.surf.nats.js.api/MethodSchema, dev.slne.surf.nats.js.api/ProtoMessageInit?, dev.slne.surf.nats.js.api/CallOptions? = ...): kotlin.js/Promise<dev.slne.surf.nats.js.api/Answer> // dev.slne.surf.nats.js/SurfNatsClient.callAnswer|callAnswer(dev.slne.surf.nats.js.api.MethodSchema;dev.slne.surf.nats.js.api.ProtoMessageInit?;dev.slne.surf.nats.js.api.CallOptions?){}[0]
+    final fun close(): kotlin.js/Promise<kotlin/Unit> // dev.slne.surf.nats.js/SurfNatsClient.close|close(){}[0]
+    final fun listen(dev.slne.surf.nats.js.api/MessageSchema, kotlin/Function2<dev.slne.surf.nats.js.api/ProtoMessage, dev.slne.surf.nats.js.api/EventContext, kotlin/Any?>, dev.slne.surf.nats.js.api/ListenOptions? = ...): kotlin.js/Promise<dev.slne.surf.nats.js.event/NatsRegistration> // dev.slne.surf.nats.js/SurfNatsClient.listen|listen(dev.slne.surf.nats.js.api.MessageSchema;kotlin.Function2<dev.slne.surf.nats.js.api.ProtoMessage,dev.slne.surf.nats.js.api.EventContext,kotlin.Any?>;dev.slne.surf.nats.js.api.ListenOptions?){}[0]
+    final fun publish(dev.slne.surf.nats.js.api/MessageSchema, dev.slne.surf.nats.js.api/ProtoMessageInit?, dev.slne.surf.nats.js.api/PublishOptions? = ...) // dev.slne.surf.nats.js/SurfNatsClient.publish|publish(dev.slne.surf.nats.js.api.MessageSchema;dev.slne.surf.nats.js.api.ProtoMessageInit?;dev.slne.surf.nats.js.api.PublishOptions?){}[0]
+}
+
+open class dev.slne.surf.nats.js.error/NatsRpcError : kotlin/Throwable // dev.slne.surf.nats.js.error/NatsRpcError|null[0]
+
+final fun dev.slne.surf.nats.js.protoc/runProtocGenSurfNats(): kotlin.js/Promise<kotlin/Unit> // dev.slne.surf.nats.js.protoc/runProtocGenSurfNats|runProtocGenSurfNats(){}[0]
+final fun dev.slne.surf.nats.js/connect(dev.slne.surf.nats.js.api/ConnectOptions): kotlin.js/Promise<dev.slne.surf.nats.js/SurfNatsClient> // dev.slne.surf.nats.js/connect|connect(dev.slne.surf.nats.js.api.ConnectOptions){}[0]
+final fun dev.slne.surf.nats.js/toPlain(dev.slne.surf.nats.js.api/MessageSchema, dev.slne.surf.nats.js.api/ProtoMessage): kotlin/Any? // dev.slne.surf.nats.js/toPlain|toPlain(dev.slne.surf.nats.js.api.MessageSchema;dev.slne.surf.nats.js.api.ProtoMessage){}[0]
+final fun dev.slne.surf.nats.js/uuidFromString(kotlin/String?): dev.slne.surf.nats.js.api/UuidMessage // dev.slne.surf.nats.js/uuidFromString|uuidFromString(kotlin.String?){}[0]
+final fun dev.slne.surf.nats.js/uuidToString(kotlin/Any?): kotlin/String // dev.slne.surf.nats.js/uuidToString|uuidToString(kotlin.Any?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_Answer_Companion_z5mjro_copy_1tks5(noinline dev.slne.surf.nats.js.api/Answer, noinline kotlin/Boolean = ..., noinline dev.slne.surf.nats.js.api/ProtoMessage? = ...): dev.slne.surf.nats.js.api/Answer // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_Answer_Companion_z5mjro_copy_1tks5|dev_slne_surf_nats_js_api_Answer_Companion_z5mjro_copy_1tks5(dev.slne.surf.nats.js.api.Answer;kotlin.Boolean;dev.slne.surf.nats.js.api.ProtoMessage?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_Answer_Companion_z5mjro_invoke_jkqnwo(noinline kotlin/Boolean, noinline dev.slne.surf.nats.js.api/ProtoMessage? = ...): dev.slne.surf.nats.js.api/Answer // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_Answer_Companion_z5mjro_invoke_jkqnwo|dev_slne_surf_nats_js_api_Answer_Companion_z5mjro_invoke_jkqnwo(kotlin.Boolean;dev.slne.surf.nats.js.api.ProtoMessage?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_CallOptions_Companion_h8mvo2_copy_1tks5(noinline dev.slne.surf.nats.js.api/CallOptions, noinline kotlin/Int? = ..., noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/CallOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_CallOptions_Companion_h8mvo2_copy_1tks5|dev_slne_surf_nats_js_api_CallOptions_Companion_h8mvo2_copy_1tks5(dev.slne.surf.nats.js.api.CallOptions;kotlin.Int?;kotlin.String?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_CallOptions_Companion_h8mvo2_invoke_jkqnwo(noinline kotlin/Int? = ..., noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/CallOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_CallOptions_Companion_h8mvo2_invoke_jkqnwo|dev_slne_surf_nats_js_api_CallOptions_Companion_h8mvo2_invoke_jkqnwo(kotlin.Int?;kotlin.String?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ConnectOptions_Companion_sjvzb2_copy_1tks5(noinline dev.slne.surf.nats.js.api/ConnectOptions, noinline kotlin/String = ..., noinline kotlin/Any? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/Int? = ...): dev.slne.surf.nats.js.api/ConnectOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ConnectOptions_Companion_sjvzb2_copy_1tks5|dev_slne_surf_nats_js_api_ConnectOptions_Companion_sjvzb2_copy_1tks5(dev.slne.surf.nats.js.api.ConnectOptions;kotlin.String;kotlin.Any?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ConnectOptions_Companion_sjvzb2_invoke_jkqnwo(noinline kotlin/String, noinline kotlin/Any? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/String? = ..., noinline kotlin/Int? = ...): dev.slne.surf.nats.js.api/ConnectOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ConnectOptions_Companion_sjvzb2_invoke_jkqnwo|dev_slne_surf_nats_js_api_ConnectOptions_Companion_sjvzb2_invoke_jkqnwo(kotlin.String;kotlin.Any?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_EventContext_Companion_4ywn1f_copy_1tks5(noinline dev.slne.surf.nats.js.api/EventContext, noinline kotlin/String? = ..., noinline kotlin/Boolean = ..., noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/EventContext // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_EventContext_Companion_4ywn1f_copy_1tks5|dev_slne_surf_nats_js_api_EventContext_Companion_4ywn1f_copy_1tks5(dev.slne.surf.nats.js.api.EventContext;kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_EventContext_Companion_4ywn1f_invoke_jkqnwo(noinline kotlin/String? = ..., noinline kotlin/Boolean, noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/EventContext // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_EventContext_Companion_4ywn1f_invoke_jkqnwo|dev_slne_surf_nats_js_api_EventContext_Companion_4ywn1f_invoke_jkqnwo(kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ListenOptions_Companion_l3k7v_copy_1tks5(noinline dev.slne.surf.nats.js.api/ListenOptions, noinline kotlin/String? = ..., noinline kotlin/Boolean? = ...): dev.slne.surf.nats.js.api/ListenOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ListenOptions_Companion_l3k7v_copy_1tks5|dev_slne_surf_nats_js_api_ListenOptions_Companion_l3k7v_copy_1tks5(dev.slne.surf.nats.js.api.ListenOptions;kotlin.String?;kotlin.Boolean?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ListenOptions_Companion_l3k7v_invoke_jkqnwo(noinline kotlin/String? = ..., noinline kotlin/Boolean? = ...): dev.slne.surf.nats.js.api/ListenOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_ListenOptions_Companion_l3k7v_invoke_jkqnwo|dev_slne_surf_nats_js_api_ListenOptions_Companion_l3k7v_invoke_jkqnwo(kotlin.String?;kotlin.Boolean?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_PublishOptions_Companion_rudxf_copy_1tks5(noinline dev.slne.surf.nats.js.api/PublishOptions, noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/PublishOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_PublishOptions_Companion_rudxf_copy_1tks5|dev_slne_surf_nats_js_api_PublishOptions_Companion_rudxf_copy_1tks5(dev.slne.surf.nats.js.api.PublishOptions;kotlin.String?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_PublishOptions_Companion_rudxf_invoke_jkqnwo(noinline kotlin/String? = ...): dev.slne.surf.nats.js.api/PublishOptions // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_PublishOptions_Companion_rudxf_invoke_jkqnwo|dev_slne_surf_nats_js_api_PublishOptions_Companion_rudxf_invoke_jkqnwo(kotlin.String?){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_UuidMessage_Companion_4bwuw6_copy_1tks5(noinline dev.slne.surf.nats.js.api/UuidMessage, noinline kotlin/String = ..., noinline js.typedarrays/Uint8Array<js.buffer/ArrayBuffer> = ...): dev.slne.surf.nats.js.api/UuidMessage // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_UuidMessage_Companion_4bwuw6_copy_1tks5|dev_slne_surf_nats_js_api_UuidMessage_Companion_4bwuw6_copy_1tks5(dev.slne.surf.nats.js.api.UuidMessage;kotlin.String;js.typedarrays.Uint8Array<js.buffer.ArrayBuffer>){}[0]
+final inline fun dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_UuidMessage_Companion_4bwuw6_invoke_jkqnwo(noinline kotlin/String, noinline js.typedarrays/Uint8Array<js.buffer/ArrayBuffer>): dev.slne.surf.nats.js.api/UuidMessage // dev.slne.surf.nats.js.api/dev_slne_surf_nats_js_api_UuidMessage_Companion_4bwuw6_invoke_jkqnwo|dev_slne_surf_nats_js_api_UuidMessage_Companion_4bwuw6_invoke_jkqnwo(kotlin.String;js.typedarrays.Uint8Array<js.buffer.ArrayBuffer>){}[0]

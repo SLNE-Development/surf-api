@@ -120,11 +120,15 @@ It is **not** part of `surf.module-api`. Three mechanisms produce a tracked dump
   and the implementation modules `platform/minestom/impl` and `platform/standalone/impl`, whose
   surface an aggregate re-exports
 - `` `api-validation` `` next to the surf Gradle plugin in the infra modules with a JVM dump:
-  `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `database-r2dbc` and the four
-  `infra/microservice` modules. Those that have an internal annotation of their own exclude it in
-  an additional `kotlin { abiValidation { filters { ... } } }` block
-- `surf-nats-api` is Kotlin Multiplatform, which `api-validation` does not support; its own
-  `abiValidation` block also writes a `.klib.api` for the JS target
+  `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-types-common`,
+  `surf-nats-types-paper`, `database-r2dbc` and the four `infra/microservice` modules. Those that
+  have an internal annotation of their own exclude it in an additional
+  `kotlin { abiValidation { filters { ... } } }` block
+- `surf-nats-api` and `surf-nats-core` are Kotlin Multiplatform, which `api-validation` does not
+  support; their own `abiValidation` blocks also write a `.klib.api` for the JS target. Both
+  exclude `@InternalNatsApi`, and `surf-nats-core` also the generated helpers of its internal
+  `dev.slne.surf.nats.js.external` bindings. Its JVM dump is empty: every declaration there is
+  `internal` or carries `@InternalNatsApi`
 
 `foundation/registry-keys` stays out on purpose: its surface is generated, so a dump would change
 with every Minecraft version. CI runs `./gradlew checkKotlinAbi`; refresh with

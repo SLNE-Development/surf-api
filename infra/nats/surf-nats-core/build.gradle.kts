@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalAbiValidation::class)
+
 import dev.petuska.npm.publish.task.NodeExecTask
 import dev.petuska.npm.publish.task.NpmAssembleTask
 import dev.petuska.npm.publish.task.NpmPublishTask
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest
 import java.io.ByteArrayOutputStream
@@ -285,6 +288,15 @@ kotlin {
     }
 
     jvm()
+
+    abiValidation {
+        filters {
+            exclude {
+                annotatedWith.add("dev.slne.surf.nats.InternalNatsApi")
+                byNames.add("dev.slne.surf.nats.js.external.**")
+            }
+        }
+    }
 
     js {
         nodejs {

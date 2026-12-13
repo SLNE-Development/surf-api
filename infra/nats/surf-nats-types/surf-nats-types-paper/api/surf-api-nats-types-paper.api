@@ -1,0 +1,13 @@
+public final class dev/slne/surf/nats/paper/types/ItemStackSerializer : dev/slne/surf/nats/types/ProtoWrapperSerializer {
+	public static final field INSTANCE Ldev/slne/surf/nats/paper/types/ItemStackSerializer;
+}
+
+public final class dev/slne/surf/nats/paper/types/LocationSerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Ldev/slne/surf/nats/paper/types/LocationSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lorg/bukkit/Location;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lorg/bukkit/Location;)V
+}
+

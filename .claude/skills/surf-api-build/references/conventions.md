@@ -105,12 +105,14 @@ Applied by `foundation/annotations`, `foundation/spring/api`, the `common/*/api`
 `messages`, `event`, `nbt`, `reflection`, `command`, `luckperms`, `core`, `inventory`,
 `serialization`, `config`), `platform/paper/api`, `platform/minestom/api`, `platform/velocity/api`,
 `platform/minestom/impl` and `platform/standalone/impl`, and next to the surf Gradle plugin by the
-infra modules `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `infra/database-r2dbc`
-and the four `infra/microservice` modules. Infra modules with an internal annotation of their own
-exclude it in an additional `kotlin { abiValidation { filters { ... } } }` block.
+infra modules `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-types-common`,
+`surf-nats-types-paper`, `infra/database-r2dbc` and the four `infra/microservice` modules. Infra
+modules with an internal annotation of their own exclude it in an additional
+`kotlin { abiValidation { filters { ... } } }` block.
 
-`surf-nats-api` is Kotlin Multiplatform and keeps its own `abiValidation` block, which also writes a
-`.klib.api` for its JS target. Every checked-in dump is a file matching `*/api/*.api`.
+`surf-nats-api` and `surf-nats-core` are Kotlin Multiplatform and keep their own `abiValidation`
+blocks, which also write a `.klib.api` for their JS target. Every checked-in dump is a file
+matching `*/api/*.api`.
 
 `surf.module-api`'s doc comment states why this is not bundled into the api role: a module whose
 surface is generated from the Minecraft version has a dump that changes with every version bump,
