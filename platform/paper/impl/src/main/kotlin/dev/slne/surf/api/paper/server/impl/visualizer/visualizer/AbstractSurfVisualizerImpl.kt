@@ -11,13 +11,19 @@ import kotlinx.coroutines.launch
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import java.lang.ref.Cleaner
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-abstract class AbstractSurfVisualizerImpl : SurfVisualizer {
+/**
+ * Base of the visualizers that send packets themselves.
+ *
+ * @property plugin The plugin that owns the visualizer; the visualizer closes when it is disabled.
+ */
+abstract class AbstractSurfVisualizerImpl(val plugin: Plugin) : SurfVisualizer {
     protected val log = logger()
 
     companion object {

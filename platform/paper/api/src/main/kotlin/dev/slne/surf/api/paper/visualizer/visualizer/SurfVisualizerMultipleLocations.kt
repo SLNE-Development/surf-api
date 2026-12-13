@@ -1,14 +1,17 @@
+@file:Suppress("UnstableApiUsage")
+
 package dev.slne.surf.api.paper.visualizer.visualizer
 
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
+import io.papermc.paper.math.FinePosition
 import org.jetbrains.annotations.UnmodifiableView
-import org.spongepowered.math.vector.Vector3d
 
 /**
- * Represents a specialized visualizer interface that supports managing and displaying
- * visualizations across multiple locations simultaneously. It extends the base functionality
- * of the SurfVisualizer interface, allowing the addition, removal, and management of
- * visual locations along with associated display settings.
+ * A visualizer that shows a block display at each of several positions of one world, fixed at
+ * creation.
+ *
+ * Positions and settings are copied when they are added: a later change to a passed
+ * [org.bukkit.Location] or [BlockDisplaySettings] does not reach the visualizer.
  *
  * This interface is part of an experimental API and may be subject to changes in the
  * future.
@@ -16,77 +19,75 @@ import org.spongepowered.math.vector.Vector3d
 @ExperimentalVisualizerApi
 interface SurfVisualizerMultipleLocations : SurfVisualizer {
     /**
-     * Represents an unmodifiable set of locations associated with the visualizer.
-     * The locations within this set are used to define specific points for visualization purposes.
+     * The positions of the visualizer, as an unmodifiable snapshot.
      *
-     * This collection cannot be modified directly and is intended to be managed
-     * through appropriate methods provided in the respective visualizer interface.
-     *
-     * Part of the experimental `SurfVisualizerMultipleLocations` API, which is subject to change.
+     * Change them through the add and remove functions.
      */
-    val visualLocations: @UnmodifiableView Set<Vector3d>
+    val visualLocations: @UnmodifiableView Set<FinePosition>
 
     /**
-     * Adds a visual location to the visualizer with optional display settings configuration.
-     * This method allows associating a new `Location` object with the visualizer while applying
-     * customized display settings using the provided consumer function.
+     * Adds a position, configuring its display settings with [consumer].
      *
-     * @param visualLocation The location to be added for visualization.
+     * @param visualLocation The position to add.
      * @param consumer A lambda for configuring display settings using `BlockDisplaySettings`.
      * Defaults to an empty lambda.
      */
     fun addVisualLocation(
-        visualLocation: Vector3d,
+        visualLocation: FinePosition,
         consumer: BlockDisplaySettings.() -> Unit = {},
     ): Unit = addVisualLocation(visualLocation, BlockDisplaySettings.create(consumer))
 
     /**
-     * Adds a visual location with the specified settings to the visualizer.
+     * Adds a position with the specified settings.
      *
-     * @param visualLocation The location to be added as a visual point.
-     * @param settings The display settings to be used for the visual representation at the
-     * specified location.
+     * @param visualLocation The position to add.
+     * @param settings The display settings of the position; the visualizer keeps a copy.
      */
-    fun addVisualLocation(
-        visualLocation: Vector3d,
-        settings: BlockDisplaySettings,
-    )
+    fun addVisualLocation(visualLocation: FinePosition, settings: BlockDisplaySettings)
 
+    /**
+     * Adds several positions that share one set of settings.
+     *
+     * @param visualLocations The positions to add.
+     * @param settings The display settings of every position; the visualizer keeps a copy.
+     */
     fun addVisualLocations(
-        visualLocations: Collection<Vector3d>,
+        visualLocations: Collection<FinePosition>,
         settings: BlockDisplaySettings,
     ) {
         addVisualLocations(visualLocations.map { it to settings })
     }
 
+    /**
+     * Adds several positions that share the settings that [consumer] configures.
+     *
+     * @param visualLocations The positions to add.
+     * @param consumer A lambda for configuring display settings using `BlockDisplaySettings`.
+     */
     fun addVisualLocations(
-        visualLocations: Collection<Vector3d>,
+        visualLocations: Collection<FinePosition>,
         consumer: BlockDisplaySettings.() -> Unit = {},
     ) {
         addVisualLocations(visualLocations, BlockDisplaySettings.create(consumer))
     }
 
-    fun addVisualLocations(
-        locations: Collection<Pair<Vector3d, BlockDisplaySettings>>,
-    )
-
     /**
-     * Removes the specified visual location from the current visualizer.
+     * Adds several positions with their own settings.
      *
-     * @param visualLocation The `Location` instance representing the visual location to be removed.
+     * @param locations The positions with their display settings; the visualizer keeps copies.
      */
-    fun removeVisualLocation(visualLocation: Vector3d)
+    fun addVisualLocations(locations: Collection<Pair<FinePosition, BlockDisplaySettings>>)
 
     /**
-     * Clears all visual locations currently associated with this visualizer.
+     * Removes a position.
      *
-     * This method removes all the visual locations from the internal storage,
-     * effectively resetting the visualized locations for this instance.
-     * After calling this method, no visual locations will remain until new ones
-     * are explicitly added.
-     *
-     * Typically used when resetting or reconfiguring the visualizer's state, or
-     * when performing cleanup operations.
+     * @param visualLocation The position to remove; a [org.bukkit.Location] matches the position
+     * with the same coordinates.
+     */
+    fun removeVisualLocation(visualLocation: FinePosition)
+
+    /**
+     * Removes every position of the visualizer.
      */
     fun clearVisualLocations()
 }

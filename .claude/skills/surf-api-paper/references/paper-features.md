@@ -176,9 +176,18 @@ Kotlin compiler options, as `platform/paper/impl/build.gradle.kts` does).
 
 | Factory | Visualizer |
 | --- | --- |
-| `createSingleLocationVisualizer(location)` | `SurfVisualizerSingleLocation` |
-| `createMultiLocationVisualizer(world)` | `SurfVisualizerMultipleLocations` |
-| `createAreaVisualizer(world, initialSettings = null, initialEdges = emptyList(), useHighestYBlock = false, placeDelay = Duration.ZERO)` | `SurfVisualizerArea` |
+| `createSingleLocationVisualizer(plugin, location)` | `SurfVisualizerSingleLocation` |
+| `createMultiLocationVisualizer(plugin, world)` | `SurfVisualizerMultipleLocations` |
+| `createAreaVisualizer(plugin, world, initialSettings = null, initialCorners = emptyList(), useHighestYBlock = false, placeDelay = Duration.ZERO)` | `SurfVisualizerArea` |
+
+Every visualizer belongs to the `plugin` that creates it, and surf-api closes a plugin's
+visualizers, area visualizers included, when the plugin is disabled. One created for a plugin that
+is already disabled stays open until closed. The world of a multi or area visualizer is
+fixed at creation, so its positions are `FinePosition`s; the single visualizer is anchored to a
+`Location`. The visualizers copy every `Location`, position and `BlockDisplaySettings` they receive
+and hand out copies, so changing such an object later changes nothing. The area visualizer outlines
+the convex hull of its corners, and every one of its mutators throws `IllegalStateException` after
+`close()`.
 
 `getByUid(uid)` finds a live one. Every `SurfVisualizer` is `AutoCloseable` and has `uid`,
 `startVisualizing()`, `stopVisualizing()`, `isVisualizing()`, `viewerUuids`, `addViewer(player)`,

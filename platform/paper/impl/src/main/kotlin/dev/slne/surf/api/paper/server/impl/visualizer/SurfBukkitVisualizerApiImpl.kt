@@ -1,24 +1,23 @@
 @file:OptIn(ExperimentalVisualizerApi::class)
+@file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.server.impl.visualizer
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
-import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.AbstractSurfVisualizerImpl
-import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.SurfVisualizerAreaImpl
-import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.SurfVisualizerMultipleLocationsImpl
-import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.SurfVisualizerSingleLocationImpl
+import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.*
 import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizer
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation
 import dev.slne.surf.api.spring.surfBean
+import io.papermc.paper.math.FinePosition
 import org.bukkit.Chunk
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.entity.Player
-import org.spongepowered.math.vector.Vector3d
+import org.bukkit.plugin.Plugin
 import org.springframework.stereotype.Service
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -35,27 +34,36 @@ class SurfBukkitVisualizerApiImpl : SurfPaperVisualizerApi {
 
     private val playerToVisualizers = ConcurrentHashMap<UUID, MutableSet<UUID>>()
 
-    override fun createSingleLocationVisualizer(location: Location): SurfVisualizerSingleLocation {
-        return SurfVisualizerSingleLocationImpl(location).also { visualizers.put(it.uid, it) }
+    override fun createSingleLocationVisualizer(
+        plugin: Plugin,
+        location: Location,
+    ): SurfVisualizerSingleLocation {
+        return SurfVisualizerSingleLocationImpl(plugin, location, defaultVisualizerSettings())
+            .also { visualizers.put(it.uid, it) }
     }
 
-    override fun createMultiLocationVisualizer(world: World): SurfVisualizerMultipleLocationsImpl {
-        return SurfVisualizerMultipleLocationsImpl(world).also { visualizers.put(it.uid, it) }
+    override fun createMultiLocationVisualizer(
+        plugin: Plugin,
+        world: World,
+    ): SurfVisualizerMultipleLocationsImpl {
+        return SurfVisualizerMultipleLocationsImpl(plugin, world)
+            .also { visualizers.put(it.uid, it) }
     }
 
     override fun createAreaVisualizer(
+        plugin: Plugin,
         world: World,
         initialSettings: BlockDisplaySettings?,
-        initialEdges: Collection<Vector3d>,
+        initialCorners: Collection<FinePosition>,
         useHighestYBlock: Boolean,
         placeDelay: Duration,
     ): SurfVisualizerArea {
         return SurfVisualizerAreaImpl(
-            world,
             useHighestYBlock,
             initialSettings,
-            initialEdges,
+            initialCorners,
             placeDelay,
+            createMultiLocationVisualizer(plugin, world),
         ).also { areaVisualizers.put(it.uid, it) }
     }
 
@@ -121,6 +129,32 @@ class SurfBukkitVisualizerApiImpl : SurfPaperVisualizerApi {
     fun onVisualizerClose(visualizer: AbstractSurfVisualizerImpl) {
         visualizers.invalidate(visualizer.uid)
         areaVisualizers.invalidate(visualizer.uid)
+    }
+
+    /**
+     * Closes the visualizers of [plugin], area visualizers included.
+     *
+     * An area visualizer closes before its multi-location delegate, so that it cancels its own
+     * work. Owners are compared by identity, because `PluginBase` equality is by name.
+     */
+    fun closeVisualizersOf(plugin: Plugin) {
+        val owned = ArrayList<AutoCloseable>()
+
+        for (area in areaVisualizers.asMap().values) {
+            if (area.plugin === plugin) {
+                owned += area
+            }
+        }
+
+        for (visualizer in visualizers.asMap().values) {
+            if (visualizer.plugin === plugin) {
+                owned += visualizer
+            }
+        }
+
+        for (visualizer in owned) {
+            visualizer.close()
+        }
     }
 
     companion object {

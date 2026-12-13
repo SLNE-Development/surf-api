@@ -1,3 +1,5 @@
+@file:Suppress("UnstableApiUsage")
+
 package dev.slne.surf.api.paper.server.impl.visualizer.visualizer
 
 import com.github.benmanes.caffeine.cache.Caffeine
@@ -6,13 +8,14 @@ import dev.slne.surf.api.common.math.VoxelLineTracer
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import dev.slne.surf.api.paper.server.coroutine.surfDispatchers
 import dev.slne.surf.api.paper.server.coroutine.surfScope
-import dev.slne.surf.api.paper.server.impl.visualizer.SurfBukkitVisualizerApiImpl
 import dev.slne.surf.api.paper.util.getHighestBlockYAtBlockCoordinates
 import dev.slne.surf.api.paper.util.getXFromChunkKey
 import dev.slne.surf.api.paper.util.getZFromChunkKey
 import dev.slne.surf.api.paper.util.isChunkVisible
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizer
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
+import io.papermc.paper.math.FinePosition
+import io.papermc.paper.math.Position
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -23,23 +26,30 @@ import org.bukkit.Chunk
 import org.bukkit.ChunkSnapshot
 import org.bukkit.World
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import org.bukkit.util.NumberConversions
 import org.spongepowered.math.vector.Vector3d
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
+/**
+ * A visualizer of an area, drawn through a multi-location [delegate].
+ *
+ * The outline is the convex hull of the corners. Corners and settings are copies, and every
+ * mutator throws [IllegalStateException] once the visualizer is closed.
+ */
 class SurfVisualizerAreaImpl(
-    world: World,
     private val useHighestYBlock: Boolean,
     initialSettings: BlockDisplaySettings?,
-    initialEdges: Collection<Vector3d>,
-    private val placeDelay: Duration = Duration.ZERO,
-    private val delegate: SurfVisualizerMultipleLocationsImpl = SurfBukkitVisualizerApiImpl.instance
-        .createMultiLocationVisualizer(world),
+    initialCorners: Collection<FinePosition>,
+    private val placeDelay: Duration,
+    private val delegate: SurfVisualizerMultipleLocationsImpl,
 ) : SurfVisualizer by delegate, SurfVisualizerArea {
 
-    private val corners = ConcurrentHashMap.newKeySet<Vector3d>(initialEdges.size)
-    override val cornerLocations: Set<Vector3d> get() = corners.toSet()
+    val plugin: Plugin get() = delegate.plugin
+
+    private val corners = ConcurrentHashMap.newKeySet<FinePosition>(initialCorners.size)
+    override val cornerLocations: Set<FinePosition> get() = corners.toSet()
     private val computationChannel = Channel<Unit>(Channel.CONFLATED)
 
     private val scope = surfScope.let { root ->
@@ -52,11 +62,14 @@ class SurfVisualizerAreaImpl(
 
     private var workerJob: Job? = null
 
-    override var settings: BlockDisplaySettings = initialSettings ?: BlockDisplaySettings.create {
-        blockData = SurfVisualizer.DEFAULT_BLOCK_TYPE.createBlockData()
-    }
+    @Volatile
+    private var currentSettings = initialSettings?.clone() ?: defaultVisualizerSettings()
+
+    override var settings: BlockDisplaySettings
+        get() = currentSettings.clone()
         set(value) {
-            field = value
+            ensureNotClosed()
+            currentSettings = value.clone()
             launchRecompute()
         }
 
@@ -83,8 +96,8 @@ class SurfVisualizerAreaImpl(
     private var pendingSettings: BlockDisplaySettings? = null
 
     init {
-        initialEdges.requireFiniteCorners()
-        corners.addAll(initialEdges)
+        initialCorners.requireFiniteCorners()
+        corners.addAll(initialCorners.map { it.toImmutablePosition() })
 
         if (corners.isNotEmpty()) {
             launchRecompute()
@@ -92,39 +105,52 @@ class SurfVisualizerAreaImpl(
     }
 
     override fun settings(consumer: BlockDisplaySettings.() -> Unit) {
-        settings.consumer()
+        ensureNotClosed()
+        currentSettings.consumer()
         launchRecompute()
     }
 
-    override fun addCornerLocation(location: Vector3d) {
+    override fun addCornerLocation(location: FinePosition) {
+        ensureNotClosed()
         location.requireFiniteCorner()
 
-        if (corners.add(location)) {
+        if (corners.add(location.toImmutablePosition())) {
             launchRecompute()
         }
     }
 
-    override fun removeCornerLocation(location: Vector3d) {
-        if (corners.remove(location)) {
+    override fun removeCornerLocation(location: FinePosition) {
+        ensureNotClosed()
+
+        if (corners.remove(location.toImmutablePosition())) {
             launchRecompute()
         }
     }
 
     override fun clearCornerLocations() {
+        ensureNotClosed()
+
         if (corners.isNotEmpty()) {
             corners.clear()
             launchRecompute()
         }
     }
 
-    override fun setCornerLocations(locations: Collection<Vector3d>) {
+    override fun setCornerLocations(locations: Collection<FinePosition>) {
+        ensureNotClosed()
         locations.requireFiniteCorners()
 
-        if (corners != locations) {
+        val newCorners = locations.mapTo(HashSet()) { it.toImmutablePosition() }
+
+        if (corners != newCorners) {
             corners.clear()
-            corners.addAll(locations)
+            corners.addAll(newCorners)
             launchRecompute()
         }
+    }
+
+    private fun ensureNotClosed() {
+        check(!delegate.isClosed()) { "Visualizer is already closed!" }
     }
 
     private fun launchRecompute() {
@@ -143,8 +169,8 @@ class SurfVisualizerAreaImpl(
     private suspend fun recompute() {
         if (delegate.isClosed()) return
 
-        val cornersSnapshot = LinkedHashSet(corners)
-        val settingsSnapshot = settings.clone()
+        val cornersSnapshot = corners.mapTo(LinkedHashSet()) { it.toVector3d() }
+        val settingsSnapshot = currentSettings.clone()
 
         delegate.clearVisualLocations()
         pendingByChunk.clear()
@@ -174,14 +200,17 @@ class SurfVisualizerAreaImpl(
             if (placeDelay.isPositive()) {
                 for ((i, point) in edgePoints.withIndex()) {
                     currentCoroutineContext().ensureActive()
-                    delegate.addVisualLocation(point, settingsSnapshot)
+                    delegate.addVisualLocation(point.toFinePosition(), settingsSnapshot)
 
                     if (i < edgePoints.size - 1) {
                         delay(placeDelay)
                     }
                 }
             } else {
-                delegate.addVisualLocations(edgePoints, settingsSnapshot)
+                delegate.addVisualLocations(
+                    edgePoints.map { it.toFinePosition() },
+                    settingsSnapshot,
+                )
             }
 
             return
@@ -245,7 +274,7 @@ class SurfVisualizerAreaImpl(
                 NumberConversions.floor(point.x()),
                 NumberConversions.floor(point.z()),
             )
-            Vector3d(point.x(), (y + 1).toDouble(), point.z()) to settingsSnapshot
+            Position.fine(point.x(), (y + 1).toDouble(), point.z()) to settingsSnapshot
         }
 
         if (placeDelay.isPositive()) {
@@ -295,7 +324,7 @@ class SurfVisualizerAreaImpl(
                 NumberConversions.floor(point.x()),
                 NumberConversions.floor(point.z()),
             )
-            Vector3d(point.x(), (y + 1).toDouble(), point.z()) to settingsSnapshot
+            Position.fine(point.x(), (y + 1).toDouble(), point.z()) to settingsSnapshot
         }
 
         // Add to delegate — this will also spawn for the player since
@@ -347,6 +376,7 @@ class SurfVisualizerAreaImpl(
     }
 
     override fun toString(): String {
-        return "SurfVisualizerAreaImpl(useHighestYBlock=$useHighestYBlock, corners=$corners, settings=$settings)"
+        return "SurfVisualizerAreaImpl(useHighestYBlock=$useHighestYBlock, corners=$corners, " +
+            "settings=$currentSettings)"
     }
 }

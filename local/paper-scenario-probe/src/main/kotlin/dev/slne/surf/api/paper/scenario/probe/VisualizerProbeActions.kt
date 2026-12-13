@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalVisualizerApi::class)
+@file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.scenario.probe
 
@@ -7,9 +8,11 @@ import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerMultipleLocations
 import dev.slne.surf.api.spring.SpringComponent
+import io.papermc.paper.math.FinePosition
+import io.papermc.paper.math.Position
 import kotlinx.coroutines.withContext
 import org.bukkit.Server
-import org.spongepowered.math.vector.Vector3d
+import org.bukkit.plugin.Plugin
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
@@ -43,6 +46,7 @@ class ProbeVisualizers {
  */
 @SpringComponent
 class VisualizeProbe(
+    private val plugin: Plugin,
     private val server: Server,
     private val dispatchers: PaperDispatchers,
     private val visualizerApi: SurfPaperVisualizerApi,
@@ -58,7 +62,7 @@ class VisualizeProbe(
             .map(::point)
 
         val visualizer = withContext(dispatchers.entity(player)) {
-            val visualizer = visualizerApi.createMultiLocationVisualizer(player.world)
+            val visualizer = visualizerApi.createMultiLocationVisualizer(plugin, player.world)
             visualizers.add(visualizer)
 
             visualizer.addVisualLocations(points)
@@ -93,8 +97,8 @@ class RemoveVisualPointProbe(private val visualizers: ProbeVisualizers) : ProbeA
     }
 }
 
-private fun point(coordinates: List<String>): Vector3d {
+private fun point(coordinates: List<String>): FinePosition {
     val (x, y, z) = coordinates.map(String::toDouble)
 
-    return Vector3d(x, y, z)
+    return Position.fine(x, y, z)
 }

@@ -14,6 +14,7 @@ import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation
 import dev.slne.surf.api.spring.surfBean
+import dev.slne.surf.surfapi.bukkit.test.plugin
 import net.kyori.adventure.text.Component
 import org.bukkit.Location
 import org.bukkit.Registry
@@ -30,17 +31,17 @@ class SingleLocationVisualizerTest(name: String) : CommandAPICommand(name) {
             locationArgument("location", LocationType.BLOCK_POSITION)
             anyExecutor { sender, args ->
                 val location: Location by args
-                val visualizer = visualizerApi.createSingleLocationVisualizer(location).apply {
-                    if (sender is Player) {
-                        addViewer(sender)
-                    }
+                val visualizer = visualizerApi.createSingleLocationVisualizer(plugin, location)
 
-                    settings {
-                        blockData = randomBlock.pick().createBlockData()
-                    }
-
-                    startVisualizing()
+                if (sender is Player) {
+                    visualizer.addViewer(sender)
                 }
+
+                visualizer.settings {
+                    blockData = randomBlock.pick().createBlockData()
+                }
+
+                visualizer.startVisualizing()
                 visualizers[visualizer.uid] = visualizer
 
                 println("Visualizer created with UID: ${visualizer.uid}")

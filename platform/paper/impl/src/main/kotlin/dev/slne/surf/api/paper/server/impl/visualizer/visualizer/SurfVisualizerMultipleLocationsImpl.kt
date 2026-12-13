@@ -1,4 +1,5 @@
 @file:OptIn(NmsUseWithCaution::class, ExperimentalVisualizerApi::class)
+@file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.server.impl.visualizer.visualizer
 
@@ -13,6 +14,7 @@ import dev.slne.surf.api.paper.util.isChunkVisible
 import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerMultipleLocations
 import dev.slne.surf.api.paper.visualizer.visualizer.UpdateStrategy
+import io.papermc.paper.math.FinePosition
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
@@ -23,16 +25,23 @@ import org.bukkit.Bukkit
 import org.bukkit.Chunk
 import org.bukkit.World
 import org.bukkit.entity.Player
-import org.spongepowered.math.vector.Vector3d
+import org.bukkit.plugin.Plugin
 import java.lang.ref.WeakReference
 import java.util.*
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
+/**
+ * A visualizer of several positions of one world.
+ *
+ * It copies every position and every settings object it receives, so no caller holds a reference
+ * to the state it displays.
+ */
 class SurfVisualizerMultipleLocationsImpl(
+    plugin: Plugin,
     world: World,
-) : AbstractSurfVisualizerImpl(), SurfVisualizerMultipleLocations {
+) : AbstractSurfVisualizerImpl(plugin), SurfVisualizerMultipleLocations {
     private val worldReference = WeakReference(world)
     val world: World
         get() = worldReference.get() ?: error("World reference is no longer valid")
@@ -54,8 +63,8 @@ class SurfVisualizerMultipleLocationsImpl(
 
     private val lock = ReentrantReadWriteLock()
 
-    override val visualLocations: Set<Vector3d>
-        get() = readLocked { id2point.values.mapTo(mutableSetOf()) { it.location } }
+    override val visualLocations: Set<FinePosition>
+        get() = readLocked { id2point.values.mapTo(HashSet()) { it.location } }
 
     private inline fun <R> readLocked(block: () -> R): R = lock.read(block)
     private inline fun <R> writeLocked(block: () -> R): R = lock.write(block)
@@ -105,7 +114,7 @@ class SurfVisualizerMultipleLocationsImpl(
     }
 
     override fun startVisualizingInternal() {
-        update()
+        update(UpdateStrategy.ALL)
     }
 
     override fun stopVisualizingInternal() {
@@ -234,13 +243,13 @@ class SurfVisualizerMultipleLocationsImpl(
         }
     }
 
-    override fun addVisualLocation(
-        visualLocation: Vector3d,
-        settings: BlockDisplaySettings,
-    ) {
+    override fun addVisualLocation(visualLocation: FinePosition, settings: BlockDisplaySettings) {
+        addPoint(VisualPoint(visualLocation.toImmutablePosition(), settings.clone()))
+    }
+
+    private fun addPoint(point: VisualPoint) {
         ensureNotClosed()
         val id = SurfPaperNmsCommonBridge.instance.nextEntityId()
-        val point = VisualPoint(visualLocation, settings)
         put(id, point)
 
         if (!visualizing.get()) return
@@ -258,19 +267,23 @@ class SurfVisualizerMultipleLocationsImpl(
         }
     }
 
-    override fun addVisualLocations(locations: Collection<Pair<Vector3d, BlockDisplaySettings>>) {
+    override fun addVisualLocations(
+        locations: Collection<Pair<FinePosition, BlockDisplaySettings>>,
+    ) {
         ensureNotClosed()
         if (locations.isEmpty()) return
 
-        if (locations.size == 1) {
-            addVisualLocation(locations.first().first, locations.first().second)
+        val points = copiedPoints(locations)
+
+        if (points.size == 1) {
+            addPoint(points.single())
 
             return
         }
 
         if (!visualizing.get()) {
-            for ((loc, setting) in locations) {
-                addVisualLocation(loc, setting)
+            for (point in points) {
+                addPoint(point)
             }
 
             return
@@ -278,9 +291,8 @@ class SurfVisualizerMultipleLocationsImpl(
 
         val toSpawn = Int2ObjectOpenHashMap<VisualPoint>()
 
-        for ((loc, setting) in locations) {
+        for (point in points) {
             val id = SurfPaperNmsCommonBridge.instance.nextEntityId()
-            val point = VisualPoint(loc, setting)
             put(id, point)
             toSpawn.put(id, point)
         }
@@ -323,9 +335,26 @@ class SurfVisualizerMultipleLocationsImpl(
         }
     }
 
-    override fun removeVisualLocation(visualLocation: Vector3d) {
+    /**
+     * Copies the positions and the settings of [locations]. A settings object that several entries
+     * share is copied once.
+     */
+    private fun copiedPoints(
+        locations: Collection<Pair<FinePosition, BlockDisplaySettings>>,
+    ): List<VisualPoint> {
+        val copies = IdentityHashMap<BlockDisplaySettings, BlockDisplaySettings>()
+
+        return locations.map { (location, settings) ->
+            VisualPoint(
+                location.toImmutablePosition(),
+                copies.getOrPut(settings) { settings.clone() },
+            )
+        }
+    }
+
+    override fun removeVisualLocation(visualLocation: FinePosition) {
         ensureNotClosed()
-        val result = remove(visualLocation) ?: return
+        val result = remove(visualLocation.toImmutablePosition()) ?: return
 
         val (id, point) = result
 
@@ -385,7 +414,7 @@ class SurfVisualizerMultipleLocationsImpl(
         }
     }
 
-    private fun remove(location: Vector3d): Pair<Int, VisualPoint>? {
+    private fun remove(location: FinePosition): Pair<Int, VisualPoint>? {
         writeLocked {
             val point = point2Id.keys.find { it.location == location } ?: return null
             val id = point2Id.removeInt(point)
@@ -481,11 +510,15 @@ class SurfVisualizerMultipleLocationsImpl(
     }
 
     private fun spawnPacket(id: Int, point: VisualPoint): PacketOperation {
-        return SurfPaperNmsSpawnPackets.instance.spawnBlockDisplay(id, point.pos, point.settings)
+        return SurfPaperNmsSpawnPackets.instance.spawnBlockDisplay(
+            id,
+            point.location,
+            point.settings,
+        )
     }
 
     private fun updatePositionPacket(id: Int, point: VisualPoint): PacketOperation {
-        return SurfPaperNmsSpawnPackets.instance.teleport(id, point.pos)
+        return SurfPaperNmsSpawnPackets.instance.teleport(id, point.location)
     }
 
     override fun onPlayerReceiveChunk(player: Player, chunk: Chunk) {

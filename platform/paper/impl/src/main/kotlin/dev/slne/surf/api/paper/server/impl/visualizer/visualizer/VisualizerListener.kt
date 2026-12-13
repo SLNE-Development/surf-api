@@ -7,6 +7,7 @@ import io.papermc.paper.event.packet.PlayerChunkUnloadEvent
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
+import org.bukkit.event.server.PluginDisableEvent
 
 @BukkitListener
 internal class VisualizerListener(
@@ -26,5 +27,10 @@ internal class VisualizerListener(
     @EventHandler
     fun onPlayerQuit(event: PlayerQuitEvent) {
         visualizers.processPlayerQuit(event.player)
+    }
+
+    @EventHandler
+    fun onPluginDisable(event: PluginDisableEvent) {
+        visualizers.closeVisualizersOf(event.plugin)
     }
 }

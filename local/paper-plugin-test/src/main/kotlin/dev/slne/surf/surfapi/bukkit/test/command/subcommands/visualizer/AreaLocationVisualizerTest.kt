@@ -5,11 +5,11 @@ import dev.jorel.commandapi.arguments.ArgumentSuggestions
 import dev.jorel.commandapi.arguments.LocationType
 import dev.jorel.commandapi.kotlindsl.*
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
-import dev.slne.surf.api.paper.util.toVector3d
 import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
 import dev.slne.surf.api.spring.surfBean
+import dev.slne.surf.surfapi.bukkit.test.plugin
 import org.bukkit.Location
 import org.bukkit.block.BlockType
 import org.spongepowered.math.vector.Vector3f
@@ -33,18 +33,14 @@ class AreaLocationVisualizerTest(name: String) : CommandAPICommand(name) {
                 val loc4: Location by args
 
                 visualizerApi.createAreaVisualizer(
+                    plugin,
                     sender.world,
                     useHighestYBlock = true,
                     initialSettings = BlockDisplaySettings {
                         blockData = BlockType.DIRT.createBlockData()
                         scale = Vector3f(1f, 5f, 1f)
                     },
-                    initialEdges = listOf(
-                        loc1.toVector3d(),
-                        loc2.toVector3d(),
-                        loc3.toVector3d(),
-                        loc4.toVector3d(),
-                    ),
+                    initialCorners = listOf(loc1, loc2, loc3, loc4),
                 ).apply {
                     addViewer(sender)
                     startVisualizing()
@@ -72,14 +68,7 @@ class AreaLocationVisualizerTest(name: String) : CommandAPICommand(name) {
                 val loc4: Location by args
 
                 visualizers[uid]?.apply {
-                    setCornerLocations(
-                        listOf(
-                            loc1.toVector3d(),
-                            loc2.toVector3d(),
-                            loc3.toVector3d(),
-                            loc4.toVector3d(),
-                        ),
-                    )
+                    setCornerLocations(listOf(loc1, loc2, loc3, loc4))
                     println("Visualizer edges updated for UID: $uid")
                 } ?: run {
                     println("No visualizer found with UID: $uid")

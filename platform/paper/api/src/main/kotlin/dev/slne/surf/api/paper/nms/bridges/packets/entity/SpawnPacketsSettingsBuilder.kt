@@ -25,12 +25,12 @@ sealed class DisplaySettings : Cloneable {
     var rightRotation: Quaternionf? = null
     var billboardConstraints: Billboard = Billboard.FIXED
 
-    abstract fun build(): DisplaySettings
+    internal abstract fun build(): DisplaySettings
     public override fun clone(): DisplaySettings = super.clone() as DisplaySettings
 
     companion object {
         @Suppress("UNCHECKED_CAST")
-        inline fun <T : DisplaySettings> buildSettings(builder: T, block: T.() -> Unit): T {
+        fun <T : DisplaySettings> buildSettings(builder: T, block: T.() -> Unit): T {
             builder.apply(block)
 
             return builder.build() as T
@@ -78,7 +78,16 @@ class BlockDisplaySettings : DisplaySettings() {
     var blockData: BlockData = Material.AIR.createBlockData()
 
     override fun build(): BlockDisplaySettings = this
-    override fun clone(): BlockDisplaySettings = super.clone() as BlockDisplaySettings
+
+    /**
+     * Copies these settings, block data included.
+     */
+    override fun clone(): BlockDisplaySettings {
+        val copy = super.clone() as BlockDisplaySettings
+        copy.blockData = blockData.clone()
+
+        return copy
+    }
 
     companion object {
         fun create(block: BlockDisplaySettings.() -> Unit): BlockDisplaySettings {

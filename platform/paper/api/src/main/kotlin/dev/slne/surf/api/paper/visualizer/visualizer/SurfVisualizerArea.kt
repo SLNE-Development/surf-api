@@ -1,17 +1,19 @@
+@file:Suppress("UnstableApiUsage")
+
 package dev.slne.surf.api.paper.visualizer.visualizer
 
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
+import io.papermc.paper.math.FinePosition
 import org.jetbrains.annotations.Unmodifiable
-import org.spongepowered.math.vector.Vector3d
 
 /**
- * Represents a specific visualizer area that extends the core functionality
- * of the `SurfVisualizer` interface by introducing corner-based location
- * management capabilities. This visualizer allows precise visualization control
- * by defining specific corner locations for rendering or delimiting areas.
+ * A visualizer that outlines an area given by its corners, in the world fixed at creation.
  *
- * The X and Z of every corner snap to block coordinates when the outline is traced. A corner with
- * a NaN or infinite coordinate is rejected with an [IllegalArgumentException].
+ * The outline is the convex hull of the corners seen from above. The X and Z of every corner snap
+ * to block coordinates when the outline is traced. A corner with a NaN or infinite coordinate is
+ * rejected with an [IllegalArgumentException].
+ *
+ * Every mutator throws [IllegalStateException] after [close].
  *
  * This API is experimental and subject to change. Use with caution as
  * it may contain bugs or undergo significant modifications in future updates.
@@ -20,44 +22,61 @@ import org.spongepowered.math.vector.Vector3d
 interface SurfVisualizerArea : SurfVisualizer {
 
     /**
-     * Represents an unmodifiable set of corner locations associated with the visualizer area. These
-     * locations define the boundaries or reference points for the visualizer's area of operation.
+     * The corners of the area, as an unmodifiable snapshot.
      *
-     * The set is unmodifiable, meaning any attempts to modify it directly will result in an
-     * exception. Modifications can only be done through specific methods provided by the containing
-     * interface, such as `addCornerLocation`, `removeCornerLocation`, or `clearCornerLocations`.
-     *
-     * This property is part of the experimental API and may be subject to changes in the future.
+     * Change them through [addCornerLocation], [removeCornerLocation], [clearCornerLocations] and
+     * [setCornerLocations].
      */
-    val cornerLocations: @Unmodifiable Set<Vector3d>
+    val cornerLocations: @Unmodifiable Set<FinePosition>
 
     /**
-     * Adds a location to the set of corner locations in the visualizer area.
+     * Adds a corner to the area.
      *
-     * @param location The location to be added as a corner point for defining the visualizer area.
+     * @param location The corner; the visualizer keeps a copy.
+     * @throws IllegalArgumentException if a coordinate is NaN or infinite
+     * @throws IllegalStateException if the visualizer is closed
      */
-    fun addCornerLocation(location: Vector3d)
+    fun addCornerLocation(location: FinePosition)
 
     /**
-     * Removes a specific location from the set of corner locations in the visualizer area.
+     * Removes a corner from the area.
      *
-     * @param location The location to be removed from the corner locations.
+     * @param location The corner to remove.
+     * @throws IllegalStateException if the visualizer is closed
      */
-    fun removeCornerLocation(location: Vector3d)
+    fun removeCornerLocation(location: FinePosition)
 
     /**
-     * Clears all currently registered corner locations associated with the visualizer area.
+     * Removes every corner of the area.
      *
-     * This method removes all entries from the internal collection of corner locations,
-     * effectively resetting the state of corners for the current visualizer instance.
-     *
-     * Once called, the visualizer will no longer have any corner locations defined
-     * until new ones are explicitly added.
+     * @throws IllegalStateException if the visualizer is closed
      */
     fun clearCornerLocations()
 
-    fun setCornerLocations(locations: Collection<Vector3d>)
+    /**
+     * Replaces the corners of the area.
+     *
+     * @param locations The new corners; the visualizer keeps copies.
+     * @throws IllegalArgumentException if a coordinate of a corner is NaN or infinite
+     * @throws IllegalStateException if the visualizer is closed
+     */
+    fun setCornerLocations(locations: Collection<FinePosition>)
 
+    /**
+     * The settings of the outline blocks.
+     *
+     * The getter returns a copy and the setter stores one, so a change to the object changes
+     * nothing until it is assigned again. Use [settings] with a lambda to change them in place.
+     *
+     * @throws IllegalStateException if the visualizer is closed when the setter runs
+     */
     var settings: BlockDisplaySettings
+
+    /**
+     * Changes the settings of the outline blocks in place.
+     *
+     * @param consumer The change to apply to the settings.
+     * @throws IllegalStateException if the visualizer is closed
+     */
     fun settings(consumer: BlockDisplaySettings.() -> Unit)
 }

@@ -2174,8 +2174,7 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/packets/bloc
 public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings : dev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings$Companion;
 	public fun <init> ()V
-	public fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;
-	public synthetic fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
+	public synthetic fun build$dev_slne_surf_api_surf_api_paper_api ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public fun clone ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;
 	public synthetic fun clone ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public synthetic fun clone ()Ljava/lang/Object;
@@ -2190,7 +2189,6 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDispl
 
 public abstract class dev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings : java/lang/Cloneable {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings$Companion;
-	public abstract fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public fun clone ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public synthetic fun clone ()Ljava/lang/Object;
 	public final fun getBillboardConstraints ()Lorg/bukkit/entity/Display$Billboard;
@@ -2216,8 +2214,7 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySet
 public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/ItemDisplaySettings : dev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/packets/entity/ItemDisplaySettings$Companion;
 	public fun <init> ()V
-	public synthetic fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
-	public fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/ItemDisplaySettings;
+	public synthetic fun build$dev_slne_surf_api_surf_api_paper_api ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public final fun getItemDisplayTransform ()Lorg/bukkit/entity/ItemDisplay$ItemDisplayTransform;
 	public final fun getItemStack ()Lorg/bukkit/inventory/ItemStack;
 	public final fun setItemDisplayTransform (Lorg/bukkit/entity/ItemDisplay$ItemDisplayTransform;)V
@@ -2288,8 +2285,7 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperN
 public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/TextDisplaySettings : dev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/packets/entity/TextDisplaySettings$Companion;
 	public fun <init> ()V
-	public synthetic fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
-	public fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/TextDisplaySettings;
+	public synthetic fun build$dev_slne_surf_api_surf_api_paper_api ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/DisplaySettings;
 	public final fun getBackgroundColor ()Lnet/kyori/adventure/util/ARGBLike;
 	public final fun getLineWidth ()I
 	public final fun getText ()Lnet/kyori/adventure/text/Component;
@@ -2778,10 +2774,10 @@ public final class dev/slne/surf/api/paper/util/UtilPlayerProfile {
 
 public abstract interface class dev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi {
 	public static final field Companion Ldev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi$Companion;
-	public abstract fun createAreaVisualizer-9VgGkz4 (Lorg/bukkit/World;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;Ljava/util/Collection;ZJ)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea;
-	public static synthetic fun createAreaVisualizer-9VgGkz4$default (Ldev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi;Lorg/bukkit/World;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;Ljava/util/Collection;ZJILjava/lang/Object;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea;
-	public abstract fun createMultiLocationVisualizer (Lorg/bukkit/World;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;
-	public abstract fun createSingleLocationVisualizer (Lorg/bukkit/Location;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerSingleLocation;
+	public abstract fun createAreaVisualizer-17CK4j0 (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/World;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;Ljava/util/Collection;ZJ)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea;
+	public static synthetic fun createAreaVisualizer-17CK4j0$default (Ldev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/World;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;Ljava/util/Collection;ZJILjava/lang/Object;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea;
+	public abstract fun createMultiLocationVisualizer (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/World;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;
+	public abstract fun createSingleLocationVisualizer (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/Location;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerSingleLocation;
 	public abstract fun getByUid (Ljava/util/UUID;)Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer;
 }
 
@@ -2814,27 +2810,27 @@ public final class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer$
 }
 
 public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerArea : dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer {
-	public abstract fun addCornerLocation (Lorg/spongepowered/math/vector/Vector3d;)V
+	public abstract fun addCornerLocation (Lio/papermc/paper/math/FinePosition;)V
 	public abstract fun clearCornerLocations ()V
 	public abstract fun getCornerLocations ()Ljava/util/Set;
 	public abstract fun getSettings ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;
-	public abstract fun removeCornerLocation (Lorg/spongepowered/math/vector/Vector3d;)V
+	public abstract fun removeCornerLocation (Lio/papermc/paper/math/FinePosition;)V
 	public abstract fun setCornerLocations (Ljava/util/Collection;)V
 	public abstract fun setSettings (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;)V
 	public abstract fun settings (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations : dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer {
-	public abstract fun addVisualLocation (Lorg/spongepowered/math/vector/Vector3d;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;)V
-	public fun addVisualLocation (Lorg/spongepowered/math/vector/Vector3d;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun addVisualLocation$default (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Lorg/spongepowered/math/vector/Vector3d;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public abstract fun addVisualLocation (Lio/papermc/paper/math/FinePosition;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;)V
+	public fun addVisualLocation (Lio/papermc/paper/math/FinePosition;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun addVisualLocation$default (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Lio/papermc/paper/math/FinePosition;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public abstract fun addVisualLocations (Ljava/util/Collection;)V
 	public fun addVisualLocations (Ljava/util/Collection;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/BlockDisplaySettings;)V
 	public fun addVisualLocations (Ljava/util/Collection;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun addVisualLocations$default (Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerMultipleLocations;Ljava/util/Collection;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public abstract fun clearVisualLocations ()V
 	public abstract fun getVisualLocations ()Ljava/util/Set;
-	public abstract fun removeVisualLocation (Lorg/spongepowered/math/vector/Vector3d;)V
+	public abstract fun removeVisualLocation (Lio/papermc/paper/math/FinePosition;)V
 }
 
 public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizerSingleLocation : dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer {

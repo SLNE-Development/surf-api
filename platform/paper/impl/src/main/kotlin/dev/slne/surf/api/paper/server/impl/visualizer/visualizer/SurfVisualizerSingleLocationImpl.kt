@@ -12,34 +12,48 @@ import dev.slne.surf.api.paper.util.chunkX
 import dev.slne.surf.api.paper.util.chunkZ
 import dev.slne.surf.api.paper.util.isChunkVisible
 import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
-import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizer
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation
 import dev.slne.surf.api.paper.visualizer.visualizer.UpdateStrategy
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
 import org.bukkit.Location
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import java.util.*
 
+/**
+ * A visualizer of one location.
+ *
+ * It keeps copies of the location and the settings it receives and hands out copies, so no caller
+ * holds a reference to the state it displays.
+ */
 class SurfVisualizerSingleLocationImpl(
+    plugin: Plugin,
     location: Location,
-) : AbstractSurfVisualizerImpl(), SurfVisualizerSingleLocation {
+    settings: BlockDisplaySettings,
+) : AbstractSurfVisualizerImpl(plugin), SurfVisualizerSingleLocation {
     private val entityId = SurfPaperNmsCommonBridge.instance.nextEntityId()
 
-    override var location: Location = location
+    @Volatile
+    private var anchor: Location = location.clone()
+
+    @Volatile
+    private var currentSettings: BlockDisplaySettings = settings.clone()
+
+    override var location: Location
+        get() = anchor.clone()
         set(value) {
             ensureNotClosed()
-            field = value
+            anchor = value.clone()
             update(UpdateStrategy.POSITION)
         }
 
-    override var settings: BlockDisplaySettings = BlockDisplaySettings.create {
-        blockData = SurfVisualizer.DEFAULT_BLOCK_TYPE.createBlockData()
-    }
+    override var settings: BlockDisplaySettings
+        get() = currentSettings.clone()
         set(value) {
             ensureNotClosed()
-            field = value
-            update()
+            currentSettings = value.clone()
+            update(UpdateStrategy.ALL)
         }
 
     init {
@@ -83,9 +97,9 @@ class SurfVisualizerSingleLocationImpl(
     override fun onPlayerReceiveChunk(player: Player, chunk: Chunk) {
         ensureNotClosed()
 
-        if (chunk.world == location.world &&
-            location.chunkX == chunk.x &&
-            location.chunkZ == chunk.z
+        if (chunk.world == anchor.world &&
+            anchor.chunkX == chunk.x &&
+            anchor.chunkZ == chunk.z
         ) {
             spawnPacket().execute(player)
         }
@@ -94,9 +108,9 @@ class SurfVisualizerSingleLocationImpl(
     override fun onPlayerUnloadChunk(player: Player, chunk: Chunk) {
         ensureNotClosed()
 
-        if (chunk.world == location.world &&
-            location.chunkX == chunk.x &&
-            location.chunkZ == chunk.z
+        if (chunk.world == anchor.world &&
+            anchor.chunkX == chunk.x &&
+            anchor.chunkZ == chunk.z
         ) {
             despawnPacket().execute(player)
         }
@@ -126,7 +140,7 @@ class SurfVisualizerSingleLocationImpl(
                         despawn.execute(player)
                         if (!visualizing.get()) return@enterContextIfNeeded
 
-                        val seesLocation = player.isChunkVisible(location)
+                        val seesLocation = player.isChunkVisible(anchor)
 
                         if (seesLocation) {
                             spawn.execute(player)
@@ -142,7 +156,7 @@ class SurfVisualizerSingleLocationImpl(
                     val player = Bukkit.getPlayer(viewer) ?: continue
 
                     player.enterContextIfNeeded {
-                        if (player.isChunkVisible(location)) {
+                        if (player.isChunkVisible(anchor)) {
                             if (!visualizing.get()) return@enterContextIfNeeded
 
                             updatePosition.execute(player)
@@ -157,25 +171,30 @@ class SurfVisualizerSingleLocationImpl(
 
     override fun settings(consumer: BlockDisplaySettings.() -> Unit) {
         ensureNotClosed()
-        settings.consumer()
-        update()
+        currentSettings.consumer()
+        update(UpdateStrategy.ALL)
     }
 
     private fun spawnPacket(): PacketOperation {
-        return SurfPaperNmsSpawnPackets.instance.spawnBlockDisplay(entityId, location, settings)
+        return SurfPaperNmsSpawnPackets.instance.spawnBlockDisplay(
+            entityId,
+            anchor,
+            currentSettings,
+        )
     }
 
     private fun despawnPacket() = SurfPaperNmsSpawnPackets.instance.despawn(entityId)
     private fun updatePositionPacket(): PacketOperation {
         return SurfPaperNmsSpawnPackets.instance.teleport(
             entityId,
-            location,
-            location.yaw,
-            location.pitch,
+            anchor,
+            anchor.yaw,
+            anchor.pitch,
         )
     }
 
     override fun toString(): String {
-        return "SurfVisualizerSingleLocationImpl(entityId=$entityId, location=$location, settings=$settings)"
+        return "SurfVisualizerSingleLocationImpl(entityId=$entityId, location=$anchor, " +
+            "settings=$currentSettings)"
     }
 }
