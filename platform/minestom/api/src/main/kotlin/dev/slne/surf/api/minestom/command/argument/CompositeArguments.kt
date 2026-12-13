@@ -22,16 +22,16 @@ import java.util.concurrent.CompletableFuture
 import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException as ApiCommandSyntaxException
 
 /**
- * Input of a [CustomArgument] parser.
+ * Input of a [CustomArgument] parser, with the meaning of CommandAPI's `CustomArgumentInfo`.
  *
  * @property sender the sender running the command
- * @property currentInput the text consumed by the base argument
- * @property baseValue the value the base argument parsed from [currentInput]
+ * @property input the raw text consumed by the base argument
+ * @property currentInput the value the base argument parsed from [input]
  */
-data class CustomArgumentInfo<B>(
+class CustomArgumentInfo<B> internal constructor(
     val sender: CommandSender,
-    val currentInput: String,
-    val baseValue: B,
+    val input: String,
+    val currentInput: B,
 )
 
 /**
@@ -43,25 +43,20 @@ data class CustomArgumentInfo<B>(
  * a command source, so the argument cannot be parsed without one.
  *
  * The optional flag, default value, permissions and requirements of [base] carry over; a default
- * value is passed through the parser with an empty [CustomArgumentInfo.currentInput]. Suggestions
- * come from the raw type of [base]; suggestion providers set on [base] are not inherited.
- * Values are stringified with `toString()`.
+ * value is passed through the parser with an empty [CustomArgumentInfo.input]. Suggestions come
+ * from the raw type of [base]; suggestion providers set on [base] are not inherited.
  *
  * @param base argument that reads the raw value
- * @param parser converts the base value to [T]
+ * @param formatter converts a value to the text used for safe suggestions
+ * @param parser converts the base value to [T]; last, so that a trailing lambda binds to it
  * @throws CommandValidationException when [base] is a [LiteralArgument] or a
  * [SignedMessageArgument], which have no parser to wrap
  */
-open class CustomArgument<T, B> internal constructor(
+open class CustomArgument<T, B>(
     private val base: Argument<B>,
-    private val formatter: (T) -> String,
+    private val formatter: (T) -> String = { value -> value.toString() },
     private val parser: (CustomArgumentInfo<B>) -> T,
 ) : Argument<T>(base.nodeName) {
-    constructor(
-        base: Argument<B>,
-        parser: (CustomArgumentInfo<B>) -> T,
-    ) : this(base, { value -> value.toString() }, parser)
-
     init {
         val baseDefinition = base.toDefinition()
         requireParsable(baseDefinition.kind, nodeName, "base")
@@ -69,7 +64,7 @@ open class CustomArgument<T, B> internal constructor(
 
         when {
             defaultValue != null -> setOptional { sender ->
-                parser(CustomArgumentInfo(sender, "", defaultValue(sender)))
+                parser(CustomArgumentInfo(sender, input = "", currentInput = defaultValue(sender)))
             }
 
             baseDefinition.optional -> setOptional(optional = true)
@@ -135,7 +130,7 @@ private class CustomArgumentType<T, B>(
 
         val baseValue = baseType.parse(reader, source)
         val consumed = reader.string.substring(start, reader.cursor)
-        val info = CustomArgumentInfo(sender, consumed, baseValue)
+        val info = CustomArgumentInfo(sender, input = consumed, currentInput = baseValue)
 
         return try {
             parser(info)
@@ -317,7 +312,21 @@ private class ListArgumentType<T>(
  * The result is stringified with `toString()`, which matters for safe suggestions.
  */
 fun <T, R> Argument<T>.map(mapper: (T) -> R): Argument<R> {
-    return CustomArgument(this, parser = { info -> mapper(info.baseValue) })
+    return map(formatter = { value -> value.toString() }, mapper = mapper)
+}
+
+/**
+ * Returns an argument that parses like this one and converts the value with [mapper].
+ *
+ * @param formatter converts a mapped value to the text used for safe suggestions
+ * @param mapper converts the parsed value; last, so that a trailing lambda binds to it
+ */
+fun <T, R> Argument<T>.map(formatter: (R) -> String, mapper: (T) -> R): Argument<R> {
+    return CustomArgument(
+        base = this,
+        formatter = formatter,
+        parser = { info -> mapper(info.currentInput) },
+    )
 }
 
 /**
@@ -331,13 +340,13 @@ fun <T> Argument<T>.filter(predicate: (T) -> Boolean): Argument<T> {
 
     return CustomArgument(
         base = this,
+        formatter = definition.stringify,
         parser = { info ->
-            if (!predicate(info.baseValue)) {
+            if (!predicate(info.currentInput)) {
                 CommandAPI.failWithString("Invalid value for $nodeName")
             }
 
-            info.baseValue
+            info.currentInput
         },
-        formatter = definition.stringify,
     )
 }

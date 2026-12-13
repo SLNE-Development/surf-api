@@ -49,12 +49,12 @@ class CompositeArgumentIntegrationTest {
                         customInfo.set(
                             CustomSnapshot(
                                 info.sender,
+                                info.input,
                                 info.currentInput,
-                                info.baseValue,
                             ),
                         )
-                        users[info.currentInput]
-                            ?: CommandAPI.failWithString("Unknown user ${info.currentInput}")
+                        users[info.input]
+                            ?: CommandAPI.failWithString("Unknown user ${info.input}")
                     },
                     IntegerArgument("amount").map { value -> value * 2 },
                     IntegerArgument("positive").filter { value -> value > 0 },
@@ -98,7 +98,7 @@ class CompositeArgumentIntegrationTest {
         val declarations = NodeDeclarations()
         val sender = env.process().command().consoleSender
         val greedy = CustomArgument(GreedyStringArgument("message")) { info ->
-            info.baseValue to info.currentInput
+            info.currentInput to info.input
         }.toDefinition()
         val modes = ListArgument(
             "modes",
@@ -134,11 +134,11 @@ class CompositeArgumentIntegrationTest {
                 defaultInfo.set(
                     CustomSnapshot(
                         info.sender,
-                        info.currentInput,
-                        info.baseValue.toString(),
+                        info.input,
+                        info.currentInput.toString(),
                     ),
                 )
-                info.baseValue * 2
+                info.currentInput * 2
             }
             val definition = doubled.toDefinition()
             CommandAPICommand("default-composite")
@@ -201,11 +201,11 @@ class CompositeArgumentIntegrationTest {
         val sender = env.process().command().consoleSender
         val styled = Component.text("Amount is reserved", NamedTextColor.GOLD)
         val definition = CustomArgument(IntegerArgument("amount", 1, 8)) { info ->
-            if (info.baseValue == 3) {
+            if (info.currentInput == 3) {
                 throw CommandSyntaxException(styled, input = "reserved-three")
             }
 
-            info.baseValue
+            info.currentInput
         }.toDefinition()
 
         val declaration = NodeDeclarations().of(definition)
@@ -235,12 +235,12 @@ class CompositeArgumentIntegrationTest {
     @Test
     fun `custom and list arguments reject a literal or signed message kind at construction`() {
         val failure = assertThrows(CommandValidationException::class.java) {
-            CustomArgument(LiteralArgument("fixed")) { info -> info.baseValue }
+            CustomArgument(LiteralArgument("fixed")) { info -> info.currentInput }
         }
         assertEquals("Argument 'fixed' cannot use a literal argument as its base", failure.message)
 
         assertThrows(CommandValidationException::class.java) {
-            CustomArgument(SignedMessageArgument("message")) { info -> info.baseValue }
+            CustomArgument(SignedMessageArgument("message")) { info -> info.currentInput }
         }
         assertThrows(CommandValidationException::class.java) {
             LiteralArgument("fixed").map { value -> value.length }
@@ -261,7 +261,7 @@ class CompositeArgumentIntegrationTest {
         env: Env,
     ) {
         withPlatform(env) { manager ->
-            val argument = CustomArgument(PositionArgument("pos")) { info -> info.baseValue }
+            val argument = CustomArgument(PositionArgument("pos")) { info -> info.currentInput }
                 .replaceSuggestions(ArgumentSuggestions.strings("~ ~ ~"))
             val failure = assertThrows(CommandValidationException::class.java) {
                 CommandAPICommand("custom-reject-position")
@@ -280,12 +280,12 @@ class CompositeArgumentIntegrationTest {
     @Test
     fun `composite DSL builders attach root tree and child arguments`() {
         val command = CommandAPICommand("dsl-root")
-            .customArgument(StringArgument("user"), parser = { info -> info.baseValue.length })
+            .customArgument(StringArgument("user"), parser = { info -> info.currentInput.length })
             .listArgument("ids", UUIDArgument("id"), delimiter = ';')
             .anyExecutor { _, _ -> }
             .toDefinition()
         val tree = CommandTree("dsl-tree")
-            .customArgument(StringArgument("user"), parser = { info -> info.baseValue.length }) {
+            .customArgument(StringArgument("user"), parser = { info -> info.currentInput.length }) {
                 anyExecutor { _, _ -> }
             }
             .toDefinition()
@@ -312,7 +312,7 @@ class CompositeArgumentIntegrationTest {
             CommandAPICommand("dsl-command-preserve")
                 .customArgument(
                     IntegerArgument("amount").setOptional(3),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                 )
                 .anyExecutor { _, arguments -> commandValue.set(arguments[0]) }
                 .register()
@@ -322,7 +322,7 @@ class CompositeArgumentIntegrationTest {
                         assertSame(manager.consoleSender, sender)
                         4
                     },
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                 ) {
                     anyExecutor { _, arguments -> treeValue.set(arguments[0]) }
                 }
@@ -331,7 +331,7 @@ class CompositeArgumentIntegrationTest {
                 .then(
                     StringArgument("prefix").customArgument(
                         IntegerArgument("amount").setOptional(5),
-                        parser = { info -> info.baseValue * 2 },
+                        parser = { info -> info.currentInput * 2 },
                     ) {
                         anyExecutor { _, arguments -> childValue.set(arguments[1]) }
                     },
@@ -354,21 +354,21 @@ class CompositeArgumentIntegrationTest {
             val commandFalse = CommandAPICommand("dsl-command-false")
                 .customArgument(
                     IntegerArgument("amount").setOptional(3),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                     optional = false,
                 )
                 .anyExecutor { _, arguments -> optionalValues["command-false"] = arguments[0] }
             val commandTrue = CommandAPICommand("dsl-command-true")
                 .customArgument(
                     IntegerArgument("amount").setOptional(3),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                     optional = true,
                 )
                 .anyExecutor { _, arguments -> optionalValues["command-true"] = arguments[0] }
             val treeFalse = CommandTree("dsl-tree-false")
                 .customArgument(
                     IntegerArgument("amount").setOptional(4),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                     optional = false,
                 ) {
                     anyExecutor { _, arguments -> optionalValues["tree-false"] = arguments[0] }
@@ -376,7 +376,7 @@ class CompositeArgumentIntegrationTest {
             val treeTrue = CommandTree("dsl-tree-true")
                 .customArgument(
                     IntegerArgument("amount").setOptional(4),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                     optional = true,
                 ) {
                     anyExecutor { _, arguments -> optionalValues["tree-true"] = arguments[0] }
@@ -384,7 +384,7 @@ class CompositeArgumentIntegrationTest {
             val childFalse = CommandTree("dsl-child-false").then(
                 StringArgument("prefix").customArgument(
                     IntegerArgument("amount").setOptional(5),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                     optional = false,
                 ) {
                     anyExecutor { _, arguments -> optionalValues["child-false"] = arguments[1] }
@@ -393,7 +393,7 @@ class CompositeArgumentIntegrationTest {
             val childTrue = CommandTree("dsl-child-true").then(
                 StringArgument("prefix").customArgument(
                     IntegerArgument("amount").setOptional(5),
-                    parser = { info -> info.baseValue * 2 },
+                    parser = { info -> info.currentInput * 2 },
                     optional = true,
                 ) {
                     anyExecutor { _, arguments -> optionalValues["child-true"] = arguments[1] }
@@ -481,8 +481,8 @@ class CompositeArgumentIntegrationTest {
 
     private data class CustomSnapshot(
         val sender: CommandSender,
+        val input: String,
         val currentInput: String,
-        val baseValue: String,
     )
 
     private data class ExecutionSnapshot(

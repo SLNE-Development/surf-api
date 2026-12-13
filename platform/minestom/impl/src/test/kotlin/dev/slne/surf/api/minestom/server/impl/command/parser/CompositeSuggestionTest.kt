@@ -32,7 +32,7 @@ class CompositeSuggestionTest {
     @Test
     fun `a custom argument offers what its base offers`(env: Env) {
         val parser = CustomArgument(MultiLiteralArgument("side", "left", "right")) { info ->
-            info.baseValue.uppercase()
+            info.currentInput.uppercase()
         }.toDefinition().rawType
 
         assertEquals(listOf("left"), suggest(parser, "le").list.map { it.text })

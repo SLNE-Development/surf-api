@@ -140,24 +140,46 @@ sent for this node, or an unsigned one built from the text. It cannot be the bas
 ### `CompositeArguments.kt`
 
 ```kotlin
-data class CustomArgumentInfo<B>(val sender: CommandSender, val currentInput: String, val baseValue: B)
+class CustomArgumentInfo<B> internal constructor(
+    val sender: CommandSender,
+    val input: String,
+    val currentInput: B,
+)
 
-open class CustomArgument<T, B>(base: Argument<B>, parser: (CustomArgumentInfo<B>) -> T) : Argument<T>(base.nodeName)
+open class CustomArgument<T, B>(
+    base: Argument<B>,
+    formatter: (T) -> String = { it.toString() },
+    parser: (CustomArgumentInfo<B>) -> T,
+) : Argument<T>(base.nodeName)
 class ListArgument<T>(nodeName: String, element: Argument<T>, delimiter: Char = ',', allowEmpty: Boolean = false) : Argument<List<T>>(nodeName)
 
 fun <T, R> Argument<T>.map(mapper: (T) -> R): Argument<R>
+fun <T, R> Argument<T>.map(formatter: (R) -> String, mapper: (T) -> R): Argument<R>
 fun <T> Argument<T>.filter(predicate: (T) -> Boolean): Argument<T>
 ```
 
+`CustomArgumentInfo` has the meaning of CommandAPI's: `input` is the raw text the base consumed (a
+quoted `TextArgument` keeps its quotes) and `currentInput` is the value the base parsed from it.
+Paper's and Velocity's infos mean the same.
+
 `CustomArgument` keeps the base's `nodeName`, so the value is read under the same name. It inherits
 the base's optional flag, default value, permissions and requirements — a default is passed through
-the parser with an empty `currentInput`. Suggestions come from the base's raw type; a **suggestion
-provider set on the base is not inherited**. Values are stringified with `toString()` unless the
-internal `formatter` constructor is used, which is what `filter` does to keep the base's formatter.
-The parser reports a bad value by throwing a Brigadier `CommandSyntaxException`, surf's own
+the parser with an empty `input`. Suggestions come from the base's raw type; a **suggestion
+provider set on the base is not inherited**. Values are stringified with `formatter`, `toString()`
+by default; `filter` passes the base's formatter. The parser comes last, so a trailing lambda binds
+to it. The parser reports a bad value by throwing a Brigadier `CommandSyntaxException`, surf's own
 `CommandSyntaxException` (for example via `CommandAPI.failWithMessage`) or a
 `WrapperCommandSyntaxException`; the failure is positioned at the start of the argument. Parsing
 needs a command source.
+
+`SuspendCustomArgument<T, B>(base, scope = { minestomAsyncScope }, parser)` in `command/args/` is a
+`CustomArgument<Deferred<T>, B>` whose parser is a `suspend CoroutineScope.(CustomArgumentInfo<B>)
+-> T`. A suspending executor awaits the value (`args.get<Deferred<T>>("name").await()`). The parser
+starts on the first `await`, so tab completion, which parses the command line too, starts no work.
+It runs with the context of `scope` but under a job of its own, so cancelling `scope` does not
+cancel a parse. A surf `CommandSyntaxException` or a `WrapperCommandSyntaxException` thrown by the
+parser is reported as a syntax failure; any other throwable, a Brigadier `CommandSyntaxException`
+included, as an unexpected failure.
 
 `ListArgument` is greedy and must be last. Whitespace around the delimiter and around the whole list
 is skipped, so a list may span several space-separated tokens. The delimiter must be a visible
@@ -166,8 +188,8 @@ requirements carry over. Without `allowEmpty`, an empty list and an empty elemen
 or doubled delimiter) fail with `List must not be empty`. Suggestions are offered for the element
 after the last delimiter.
 
-`map` stringifies with `toString()`, which matters for safe suggestions. `filter` fails a rejected
-value with `Invalid value for <nodeName>`.
+`map` stringifies with its `formatter`, `toString()` without one, which matters for safe
+suggestions. `filter` fails a rejected value with `Invalid value for <nodeName>`.
 
 Both reject a `LiteralArgument` and a `SignedMessageArgument` as base/element with
 *"Argument '…' cannot use a literal argument as its base"* (or `… as its element`).

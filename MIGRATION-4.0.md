@@ -1772,6 +1772,40 @@ A failure in the enable handler shuts the proxy down before it binds its port, s
 for players with plugins loaded but not enabled. The process exits with status 0. A plugin whose
 own enable fails is still disabled and closed, and the others continue.
 
+### Custom arguments
+
+`CustomArgumentInfo` has the meaning of CommandAPI's on all three platforms: `input` is the raw
+text the base argument consumed, `currentInput` is the value the base argument parsed from it.
+Paper uses CommandAPI's own class. Minestom and Velocity differed.
+
+- **Minestom, field rename.** `CustomArgumentInfo<B>(sender, input, currentInput)` replaces
+  `(sender, currentInput, baseValue)`. The old `currentInput` (the raw `String`) is now `input`, and
+  the old `baseValue` is now `currentInput`. `currentInput` exists before and after, so a parser
+  that reads it as text keeps compiling when `B` is `String` and silently gets the parsed value.
+  Rename in this order: `info.currentInput` to `info.input`, then `info.baseValue` to
+  `info.currentInput`. The class is no longer a `data` class and its constructor is internal, so
+  `copy`, `component1()` to `component3()`, `equals`, `hashCode` and `toString` are gone, and so are
+  the public constructor and `getBaseValue()`.
+- **Minestom, parameter order.** `CustomArgument(base, formatter, parser)` is the only public
+  constructor; `formatter` defaults to `toString()` and the parser comes last, so a trailing
+  lambda binds to the parser. `CustomArgument(base, parser)` with a positional parser value no
+  longer compiles; name it (`parser = …`) or pass a trailing lambda. The two-parameter JVM
+  constructor `CustomArgument(Argument, Function1)` is gone. `map(formatter, mapper)` is added
+  next to `map(mapper)`; a trailing lambda binds to the mapper in both.
+- **Minestom, suspending parsers.** `SuspendCustomArgument(base, scope, parser)` in
+  `dev.slne.surf.api.minestom.command.args` parses with a suspending lambda and yields a
+  `Deferred<T>`; a suspending executor awaits it.
+- **Velocity, accessors.** `SuspendCustomArgument.CustomArgumentInfo` is a plain class instead of a
+  `@JvmRecord` data class. Kotlin code reads `info.sender`, `info.previousArgs`, `info.input` and
+  `info.currentInput` as before. The JVM accessors change from `input()` to `getInput()`, and
+  likewise `sender()`, `previousArgs()` and `currentInput()`; the record's `copy`, `component1()`
+  to `component4()`, `equals`, `hashCode` and `toString` are gone.
+- **Velocity, `MiniMessageArgument`.** It takes `greedy`, and `miniMessageArgument` takes `greedy`
+  and exists on `CommandTree` as well as on `CommandAPICommand`. The one-parameter JVM
+  constructor and the `miniMessageArgument` function without `greedy` are replaced by the forms
+  with it; source that omits `greedy` compiles unchanged. CommandAPI does not treat a greedy
+  `MiniMessageArgument` as greedy, so it does not check that the argument is last.
+
 ### Bukkit listener helpers
 
 `listen<T> { }` was an extension on `Any` that registered under the plugin which provided the

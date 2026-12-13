@@ -35,7 +35,7 @@ class DeclareCommandsMergerTest {
         try {
             CommandAPICommand("declare-suggestions")
                 .withArguments(
-                    CustomArgument(StringArgument("server")) { info -> info.baseValue }
+                    CustomArgument(StringArgument("server")) { info -> info.currentInput }
                         .replaceSuggestions(ArgumentSuggestions.strings("lobby-1")),
                     IntegerArgument("count"),
                 )

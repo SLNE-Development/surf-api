@@ -24,10 +24,10 @@ open class MiniMessageArgument(
     nodeName: String,
     greedy: Boolean = false,
 ) : CustomArgument<Component, String>(
-    if (greedy) GreedyStringArgument(nodeName) else TextArgument(nodeName),
-    { info ->
+    base = if (greedy) GreedyStringArgument(nodeName) else TextArgument(nodeName),
+    parser = { info ->
         try {
-            miniMessage.deserialize(info.baseValue)
+            miniMessage.deserialize(info.currentInput)
         } catch (e: ParsingException) {
             CommandAPI.failWithMessage(
                 CommandExceptionBuilder(

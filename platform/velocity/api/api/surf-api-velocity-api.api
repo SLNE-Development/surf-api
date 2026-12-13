@@ -85,7 +85,8 @@ public class dev/slne/surf/api/velocity/api/metrics/Metrics$SingleLineChart : de
 }
 
 public class dev/slne/surf/api/velocity/command/args/MiniMessageArgument : dev/jorel/commandapi/arguments/Argument {
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getArgumentType ()Ldev/jorel/commandapi/arguments/CommandAPIArgumentType;
 	public fun getPrimitiveType ()Ljava/lang/Class;
 	public synthetic fun parseArgument (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;Ldev/jorel/commandapi/executors/CommandArguments;)Ljava/lang/Object;
@@ -93,8 +94,10 @@ public class dev/slne/surf/api/velocity/command/args/MiniMessageArgument : dev/j
 }
 
 public final class dev/slne/surf/api/velocity/command/args/MiniMessageArgumentKt {
-	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandAPICommand;
-	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandAPICommand;
+	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandAPICommand;
+	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandTree;
+	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandAPICommand;
+	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandTree;
 }
 
 public abstract class dev/slne/surf/api/velocity/command/args/SuspendCustomArgument : dev/jorel/commandapi/arguments/Argument {
@@ -115,21 +118,12 @@ public abstract class dev/slne/surf/api/velocity/command/args/SuspendCustomArgum
 public final class dev/slne/surf/api/velocity/command/args/SuspendCustomArgument$Companion {
 }
 
-public final class dev/slne/surf/api/velocity/command/args/SuspendCustomArgument$CustomArgumentInfo : java/lang/Record {
+public final class dev/slne/surf/api/velocity/command/args/SuspendCustomArgument$CustomArgumentInfo {
 	public fun <init> (Lcom/velocitypowered/api/command/CommandSource;Ldev/jorel/commandapi/executors/CommandArguments;Ljava/lang/String;Ljava/lang/Object;)V
-	public final fun component1 ()Lcom/velocitypowered/api/command/CommandSource;
-	public final fun component2 ()Ldev/jorel/commandapi/executors/CommandArguments;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Ljava/lang/Object;
-	public final fun copy (Lcom/velocitypowered/api/command/CommandSource;Ldev/jorel/commandapi/executors/CommandArguments;Ljava/lang/String;Ljava/lang/Object;)Ldev/slne/surf/api/velocity/command/args/SuspendCustomArgument$CustomArgumentInfo;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/velocity/command/args/SuspendCustomArgument$CustomArgumentInfo;Lcom/velocitypowered/api/command/CommandSource;Ldev/jorel/commandapi/executors/CommandArguments;Ljava/lang/String;Ljava/lang/Object;ILjava/lang/Object;)Ldev/slne/surf/api/velocity/command/args/SuspendCustomArgument$CustomArgumentInfo;
-	public final fun currentInput ()Ljava/lang/Object;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public final fun input ()Ljava/lang/String;
-	public final fun previousArgs ()Ldev/jorel/commandapi/executors/CommandArguments;
-	public final fun sender ()Lcom/velocitypowered/api/command/CommandSource;
-	public fun toString ()Ljava/lang/String;
+	public final fun getCurrentInput ()Ljava/lang/Object;
+	public final fun getInput ()Ljava/lang/String;
+	public final fun getPreviousArgs ()Ldev/jorel/commandapi/executors/CommandArguments;
+	public final fun getSender ()Lcom/velocitypowered/api/command/CommandSource;
 }
 
 protected abstract class dev/slne/surf/api/velocity/command/args/SuspendCustomArgument$SuspendArgumentSuggestions : dev/jorel/commandapi/arguments/ArgumentSuggestions {

@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.velocitypowered.api.command.VelocityBrigadierMessage
 import dev.jorel.commandapi.CommandAPICommand
+import dev.jorel.commandapi.CommandTree
 import dev.jorel.commandapi.arguments.Argument
 import dev.jorel.commandapi.arguments.CommandAPIArgumentType
 import dev.jorel.commandapi.executors.CommandArguments
@@ -13,17 +14,37 @@ import dev.slne.surf.api.messages.minimessage.miniMessage
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.ParsingException
 
-open class MiniMessageArgument(nodeName: String) :
-    Argument<Component>(nodeName, StringArgumentType::string) {
+/**
+ * Parses a MiniMessage string into a [Component].
+ *
+ * Malformed MiniMessage fails the command with the parser's detail message and error position.
+ *
+ * CommandAPI does not treat a greedy [MiniMessageArgument] as greedy, so it does not check that the
+ * argument is last; place it last.
+ *
+ * @param greedy whether the argument consumes the rest of the command line instead of one quoted or
+ * unquoted text token
+ */
+open class MiniMessageArgument(
+    nodeName: String,
+    private val greedy: Boolean = false,
+) : Argument<Component>(
+    nodeName,
+    { if (greedy) StringArgumentType.greedyString() else StringArgumentType.string() },
+) {
     override fun getPrimitiveType(): Class<Component> {
         return Component::class.java
     }
 
     override fun getArgumentType(): CommandAPIArgumentType? {
-        return CommandAPIArgumentType.PRIMITIVE_TEXT
+        return if (greedy) {
+            CommandAPIArgumentType.PRIMITIVE_GREEDY_STRING
+        } else {
+            CommandAPIArgumentType.PRIMITIVE_TEXT
+        }
     }
 
-    override fun <Source : Any?> parseArgument(
+    override fun <Source> parseArgument(
         cmdCtx: CommandContext<Source>,
         key: String,
         previousArgs: CommandArguments,
@@ -49,7 +70,17 @@ open class MiniMessageArgument(nodeName: String) :
 inline fun CommandAPICommand.miniMessageArgument(
     nodeName: String,
     optional: Boolean = false,
+    greedy: Boolean = false,
     block: Argument<*>.() -> Unit = {},
 ): CommandAPICommand {
-    return withArguments(MiniMessageArgument(nodeName).setOptional(optional).apply(block))
+    return withArguments(MiniMessageArgument(nodeName, greedy).setOptional(optional).apply(block))
+}
+
+inline fun CommandTree.miniMessageArgument(
+    nodeName: String,
+    optional: Boolean = false,
+    greedy: Boolean = false,
+    block: Argument<*>.() -> Unit = {},
+): CommandTree {
+    return then(MiniMessageArgument(nodeName, greedy).setOptional(optional).apply(block))
 }

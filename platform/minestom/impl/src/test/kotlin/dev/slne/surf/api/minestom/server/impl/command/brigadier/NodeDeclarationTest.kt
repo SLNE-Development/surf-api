@@ -50,9 +50,9 @@ class NodeDeclarationTest {
 
     @Test
     fun `a wrapping argument inherits whether its base asks the server`(env: Env) {
-        val wrapped = CustomArgument(InstanceArgument("value")) { info -> info.baseValue }
+        val wrapped = CustomArgument(InstanceArgument("value")) { info -> info.currentInput }
         val listed = ListArgument("value", EnumArgument("mode", Mode.entries))
-        val plain = CustomArgument(IntegerArgument("value")) { info -> info.baseValue * 2 }
+        val plain = CustomArgument(IntegerArgument("value")) { info -> info.currentInput * 2 }
 
         assertEquals(askServer, declarations.of(wrapped.toDefinition()).suggestionsType)
         assertEquals(askServer, declarations.of(listed.toDefinition()).suggestionsType)

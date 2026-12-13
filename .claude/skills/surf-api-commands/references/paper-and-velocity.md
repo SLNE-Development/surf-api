@@ -121,16 +121,17 @@ Inside a command, use `idOrFail()`: a profile without an id fails the command th
 
 `platform/velocity/api/src/main/kotlin/dev/slne/surf/api/velocity/command/` — two files.
 
-- `args/MiniMessageArgument(nodeName)`: a plain `Argument<Component>` over
-  `StringArgumentType::string` with `CommandAPIArgumentType.PRIMITIVE_TEXT`, parsing with the
+- `args/MiniMessageArgument(nodeName, greedy = false)`: a plain `Argument<Component>` over
+  `StringArgumentType.string()`, or `greedyString()` with `greedy`, with
+  `CommandAPIArgumentType.PRIMITIVE_TEXT` or `PRIMITIVE_GREEDY_STRING`, parsing with the
   configured `miniMessage` instance and reporting a `ParsingException` through
-  `VelocityBrigadierMessage.tooltip(CommandExceptionBuilder(…).build())`. **No `greedy` parameter**
-  and only a `CommandAPICommand.miniMessageArgument` DSL function — Paper's version is a
-  `CustomArgument` and also has a `CommandTree` overload.
+  `VelocityBrigadierMessage.tooltip(CommandExceptionBuilder(…).build())`. DSL functions on
+  `CommandAPICommand` and `CommandTree`. CommandAPI does not treat a greedy
+  `MiniMessageArgument` as greedy, so it does not check that the argument is last.
 - `args/SuspendCustomArgument<T, B>`: same idea as Paper's but built on
   `Argument<Deferred<T>>(base.nodeName) { base.rawType }`, with its own nested
-  `CustomArgumentInfo(sender: CommandSource, previousArgs, input, currentInput: B)` record (note:
-  **a different field layout from Paper's and from Minestom's**), a
+  `CustomArgumentInfo(sender: CommandSource, previousArgs, input, currentInput: B)` class that
+  has the meaning of Paper's and Minestom's (`input` raw text, `currentInput` parsed base value), a
   `SuspendArgumentSuggestions` inner class for suspending suggestions, and
   `stringCollectionSuspend(…)` to adapt one. Both start a coroutine per request in the argument's
   `scope`. The internal `SuggestionRequests` registry keeps one pending request per command

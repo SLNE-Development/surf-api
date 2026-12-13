@@ -151,8 +151,15 @@ abstract class SuspendCustomArgument<T, B>(
         return future
     }
 
-    @JvmRecord
-    data class CustomArgumentInfo<B>(
+    /**
+     * Input of [parse], with the meaning of CommandAPI's `CustomArgumentInfo`.
+     *
+     * @property sender the source running the command
+     * @property previousArgs the arguments parsed before this one
+     * @property input the raw text of this argument
+     * @property currentInput the value the base argument parsed from [input]
+     */
+    class CustomArgumentInfo<B>(
         val sender: CommandSource,
         val previousArgs: CommandArguments,
         val input: String,

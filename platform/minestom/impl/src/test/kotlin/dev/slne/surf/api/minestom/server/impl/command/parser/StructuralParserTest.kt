@@ -25,7 +25,7 @@ class StructuralParserTest {
     @Test
     fun `custom argument applies its parser to the base value`() {
         val argument = CustomArgument(StringArgument("name")) { info ->
-            "resolved:${info.baseValue}"
+            "resolved:${info.currentInput}"
         }
         assertEquals(
             "resolved:lobby",
@@ -34,31 +34,76 @@ class StructuralParserTest {
     }
 
     @Test
-    fun `custom argument info carries the sender and the exact consumed input`() {
-        val argument = CustomArgument(StringArgument("name")) { info ->
-            Triple(info.sender, info.currentInput, info.baseValue)
+    fun `custom argument info carries the sender, the raw input and the parsed base value`() {
+        val argument = CustomArgument(IntegerArgument("amount")) { info ->
+            Triple(info.sender, info.input, info.currentInput)
         }
-        val reader = StringReader("lobby rest")
-        val (capturedSender, currentInput, baseValue) = argument.toDefinition().rawType.parse(
+        val reader = StringReader("007 rest")
+        val (capturedSender, input, currentInput) = argument.toDefinition().rawType.parse(
             reader,
             sender,
         )
 
         assertEquals(sender, capturedSender)
-        assertEquals("lobby", currentInput)
-        assertEquals("lobby", baseValue)
+        assertEquals("007", input)
+        assertEquals(7, currentInput)
         assertEquals(" rest", reader.remaining)
     }
 
     @Test
+    fun `custom argument info keeps the quotes of a quoted text in its raw input`() {
+        val argument = CustomArgument(TextArgument("text")) { info ->
+            info.input to info.currentInput
+        }
+
+        assertEquals(
+            "\"two words\"" to "two words",
+            argument.toDefinition().rawType.parse(StringReader("\"two words\""), sender),
+        )
+    }
+
+    @Test
+    fun `a trailing lambda binds to the parser and the formatter defaults to toString`() {
+        val argument = CustomArgument(IntegerArgument("amount")) { info -> info.currentInput * 2 }
+        val definition = argument.toDefinition()
+
+        assertEquals(8, definition.rawType.parse(StringReader("4"), sender))
+        assertEquals("8", definition.stringify(8))
+    }
+
+    @Test
+    fun `a custom argument formats its values with the given formatter`() {
+        val argument = CustomArgument(
+            base = IntegerArgument("amount"),
+            formatter = { value: Int -> "#$value" },
+            parser = { info -> info.currentInput },
+        )
+
+        assertEquals("#4", argument.toDefinition().stringify(4))
+    }
+
+    @Test
+    fun `map binds its trailing lambda to the mapper and takes a formatter`() {
+        val mapped = IntegerArgument("amount").map { value -> value + 1 }
+        val formatted = IntegerArgument("amount").map(
+            formatter = { value: Int -> "+$value" },
+            mapper = { value -> value + 1 },
+        )
+
+        assertEquals(5, mapped.toDefinition().rawType.parse(StringReader("4"), sender))
+        assertEquals("5", mapped.toDefinition().stringify(5))
+        assertEquals("+5", formatted.toDefinition().stringify(5))
+    }
+
+    @Test
     fun `custom argument shares its base argument's node name`() {
-        val argument = CustomArgument(StringArgument("server")) { info -> info.baseValue.length }
+        val argument = CustomArgument(StringArgument("server")) { info -> info.currentInput.length }
         assertEquals("server", argument.nodeName)
     }
 
     @Test
     fun `custom argument without a command source is rejected`() {
-        val argument = CustomArgument(StringArgument("name")) { info -> info.baseValue }
+        val argument = CustomArgument(StringArgument("name")) { info -> info.currentInput }
         val failure = assertThrows(CommandSyntaxException::class.java) {
             argument.toDefinition().rawType.parse(StringReader("lobby"))
         }
@@ -67,7 +112,7 @@ class StructuralParserTest {
 
     @Test
     fun `custom argument forwards the command source into its base argument`() {
-        val argument = CustomArgument(PositionArgument("pos")) { info -> info.baseValue }
+        val argument = CustomArgument(PositionArgument("pos")) { info -> info.currentInput }
         assertEquals(
             Vec(1.0, 2.0, 3.0),
             argument.toDefinition().rawType.parse(StringReader("~1 ~2 ~3"), sender),
