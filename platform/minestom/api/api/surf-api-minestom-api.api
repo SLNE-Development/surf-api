@@ -1541,7 +1541,6 @@ public final class dev/slne/surf/api/minestom/coroutine/MinestomScopeProviderKt 
 }
 
 public final class dev/slne/surf/api/minestom/coroutine/UtilKt {
-	public static final fun asyncSuspend (Ljava/util/Collection;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun asyncSuspend (Lnet/minestom/server/thread/Acquirable;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun asyncSuspend (Lnet/minestom/server/thread/AcquirableSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun getTicks (I)J

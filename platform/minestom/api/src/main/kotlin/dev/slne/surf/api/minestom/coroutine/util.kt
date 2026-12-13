@@ -3,7 +3,6 @@ package dev.slne.surf.api.minestom.coroutine
 import kotlinx.coroutines.*
 import net.minestom.server.ServerProcess
 import net.minestom.server.thread.Acquirable
-import net.minestom.server.thread.AcquirableCollection
 import net.minestom.server.thread.AcquirableSource
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -54,25 +53,6 @@ suspend fun <T, R> Acquirable<T>.asyncSuspend(block: (T) -> R): R {
         check(result !== UNSET) { "Acquirable did not run the block" }
         @Suppress("UNCHECKED_CAST")
         result as R
-    }
-}
-
-/**
- * Runs [block] with the elements of this collection on the IO dispatcher.
- *
- * The elements are acquired and released one at a time before [block] runs. [block] therefore
- * runs after the acquisition ended and is not synchronized with the tick threads of the elements.
- */
-@Suppress("UnstableApiUsage")
-suspend fun <T, R> Collection<Acquirable<T>>.asyncSuspend(block: (Collection<T>) -> R): R {
-    val acquirableCollection = AcquirableCollection(this)
-
-    return withContext(Dispatchers.IO) {
-        val resolved = ArrayList<T>(size)
-        acquirableCollection.acquireSync {
-            resolved.add(it)
-        }
-        block.invoke(resolved)
     }
 }
 
