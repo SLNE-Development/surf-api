@@ -521,6 +521,58 @@ type PlainWrappers = {
 };
 
 /**
+ * The shared types that `toPlain` converts into a string, by type name: dates, times and durations as ISO-8601,
+ * `BigDecimal` and `BigInteger` as decimal strings, `Key`, `Uuid`, `Component` and the colors as one string each,
+ * `IpAddress` as an IP address.
+ */
+type PlainStringTypes =
+    | "surf.types.v1.LocalDate"
+    | "surf.types.v1.LocalTime"
+    | "surf.types.v1.LocalDateTime"
+    | "surf.types.v1.OffsetDateTime"
+    | "surf.types.v1.ZonedDateTime"
+    | "surf.types.v1.BigDecimal"
+    | "surf.types.v1.BigInteger"
+    | "surf.types.v1.Key"
+    | "surf.types.v1.Component"
+    | "surf.types.v1.TextColor"
+    | "surf.types.v1.ShadowColor"
+    | "surf.types.v1.IpAddress"
+    | "surf.types.v1.Uuid"
+    | "google.protobuf.Duration";
+
+/**
+ * The plain forms of the shared types that become an object, by type name. `Sound.source` is the number of the
+ * `Sound.Source` constant, `SOURCE_MASTER` (1) if the message leaves it unset. `address` of an `InetSocketAddress` is
+ * `null` for an unresolved address, `seed` of a `Sound` for a random seed and `times` of a `Title` for the default
+ * times. `Sound.seed` is a decimal string, because a seed is a 64-bit integer.
+ */
+type PlainObjects = {
+    "surf.types.v1.Sound": {
+        name: string;
+        source: number;
+        volume: number;
+        pitch: number;
+        seed: string | null;
+    };
+    "surf.types.v1.InetSocketAddress": {
+        address: string | null;
+        host: string;
+        port: number;
+    };
+    "surf.types.v1.Title": {
+        title: string;
+        subtitle: string;
+        times: PlainObjects["surf.types.v1.Title.Times"] | null;
+    };
+    "surf.types.v1.Title.Times": {
+        fadeIn: string;
+        stay: string;
+        fadeOut: string;
+    };
+};
+
+/**
  * True for exactly `JsonObject`, the protobuf-es type of a `google.protobuf.Struct` field, and false for a map type
  * that is assignable to it.
  */
@@ -528,7 +580,8 @@ type IsJsonObject<T> = [T] extends [JsonObject] ? ([JsonObject] extends [T] ? tr
 
 /**
  * The plain form of a field of a protobuf-es message: lists and maps are never null, oneofs become
- * {@link PlainOneof}, and every other field is null while unset.
+ * {@link PlainOneof}, and every other field is typed `| null`, although only an unset `optional` field without
+ * `[default]` that is not an enum is null at runtime.
  */
 type PlainField<T> =
     T extends readonly unknown[] ? Plain<T>
@@ -542,15 +595,17 @@ type PlainField<T> =
 /**
  * The shape {@link toPlain} gives a protobuf-es message or field value.
  *
- * `google.protobuf.Timestamp` becomes a `Date`, `surf.types.v1.Uuid` a UUID string and a 64-bit integer a `number`.
- * A 64-bit integer with `jstype = JS_STRING` stays a `string`. A `google/protobuf/wrappers.proto` type becomes its
- * value, `google.protobuf.Struct` a `JsonObject`, `Value` a `JsonValue` and `ListValue` a `JsonValue[]`. Messages lose
- * `$typeName` and `$unknown`. Every singular field outside a oneof is typed `| null`, because protobuf-es types do not
- * say which fields have explicit presence, and lists and maps are never null.
+ * `google.protobuf.Timestamp` becomes a `Date`, each type of {@link PlainStringTypes} a `string`, each type of
+ * {@link PlainObjects} that object and a 64-bit integer a `number`. A 64-bit integer with `jstype = JS_STRING` stays a
+ * `string`. A `google/protobuf/wrappers.proto` type becomes its value, `google.protobuf.Struct` a `JsonObject`,
+ * `Value` a `JsonValue` and `ListValue` a `JsonValue[]`. Messages lose `$typeName` and `$unknown`. Every singular
+ * field of another message outside a oneof is typed `| null`, because protobuf-es types do not say which fields have
+ * a default, and lists and maps are never null.
  */
 export type Plain<T> =
     T extends { readonly $typeName: "google.protobuf.Timestamp" } ? Date
-    : T extends { readonly $typeName: "surf.types.v1.Uuid" } ? string
+    : T extends { readonly $typeName: PlainStringTypes } ? string
+    : T extends { readonly $typeName: infer N extends keyof PlainObjects } ? PlainObjects[N]
     : T extends { readonly $typeName: infer N extends keyof PlainWrappers } ? PlainWrappers[N]
     : T extends { readonly $typeName: "google.protobuf.Struct" } ? JsonObject
     : T extends { readonly $typeName: "google.protobuf.Value" } ? JsonValue
@@ -569,12 +624,19 @@ export type Plain<T> =
  *
  * Use it to pass messages to code that expects plain objects, such as a JSON column or a superjson response.
  *
- * - `google.protobuf.Timestamp` becomes a `Date`, `surf.types.v1.Uuid` a UUID string and a 64-bit integer a
- *   `number`, or a decimal `string` with `jstype = JS_STRING`.
+ * - `google.protobuf.Timestamp` becomes a `Date` and a 64-bit integer a `number`, or a decimal `string` with
+ *   `jstype = JS_STRING`.
+ * - A shared `surf.types.v1` type and `google.protobuf.Duration` get a fixed plain form: dates and times as ISO-8601
+ *   strings (`2026-11-06`, `12:00:00`, `2026-11-06T13:00:00+01:00[Europe/Berlin]`), durations as ISO-8601 durations
+ *   (`PT1M30S`), `BigDecimal`, `BigInteger`, `Key` and `Uuid` as strings, colors as `#rrggbb` and `#rrggbbaa`, an
+ *   `IpAddress` as an IP address string and a `Component` as its JSON string. `Sound`, `InetSocketAddress` and
+ *   `Title` become objects. Their fields read the protobuf default while unset, so a time of 12:00 keeps its zero
+ *   minute.
  * - A `google/protobuf/wrappers.proto` type becomes its value. `google.protobuf.Struct`, `Value` and `ListValue`
  *   become JSON values, and a `Value` of kind `null_value` or without a kind becomes `null`.
- * - A field with explicit presence, such as a proto2 singular field or a message field, is `null` while unset
- *   instead of its protobuf default. Lists and maps are never `null`.
+ * - An unset field is `null` only where the Kotlin property of the generated type is nullable: an `optional` field that
+ *   is not an enum and has no `[default]`, such as a message field. A `required` field, a field with `[default]` and an
+ *   enum field read their protobuf default instead. Lists and maps are never `null`.
  * - A oneof becomes `{ case, value }` with the field's local name as `case`, or `{ case: null, value: null }` while
  *   unset.
  * - Nested messages, lists and maps are converted the same way, and map keys become strings. Enums stay numbers,
@@ -583,8 +645,8 @@ export type Plain<T> =
  * @param schema - The schema of the message.
  * @param message - A message of `schema`.
  * @returns The plain data, typed as {@link Plain}.
- * @throws RangeError if a 64-bit integer is outside ±(2^53 − 1), a timestamp is outside the range of a `Date`, or a
- *   UUID does not hold 16 bytes.
+ * @throws RangeError if a 64-bit integer is outside ±(2^53 − 1), a timestamp is outside the range of a `Date`, a
+ *   UUID does not hold 16 bytes, or a shared type holds a number outside its range, such as month 13.
  * @throws Error if `message` is not a message of `schema`.
  *
  * @example

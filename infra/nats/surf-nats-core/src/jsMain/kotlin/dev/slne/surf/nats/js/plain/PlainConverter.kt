@@ -3,6 +3,7 @@
 package dev.slne.surf.nats.js.plain
 
 import dev.slne.surf.nats.js.external.protobuf.DescField
+import dev.slne.surf.nats.js.external.protobuf.DescFieldScalar
 import dev.slne.surf.nats.js.external.protobuf.DescFieldSingular
 import dev.slne.surf.nats.js.external.protobuf.DescOneof
 import dev.slne.surf.nats.js.external.protobuf.reflect.ReflectMessage
@@ -29,7 +30,7 @@ internal object PlainConverter {
     private const val VALUE_TYPE = "google.protobuf.Value"
     private const val LIST_VALUE_TYPE = "google.protobuf.ListValue"
     private const val NULL_VALUE_FIELD = "nullValue"
-    private const val PRESENCE_IMPLICIT = 2
+    private const val PRESENCE_EXPLICIT = 1
     private const val MILLIS_PER_SECOND = 1000L
     private const val NANOS_PER_MILLI = 1_000_000
 
@@ -69,7 +70,7 @@ internal object PlainConverter {
                 message.desc.fields.single(),
             )
 
-            else -> fields(message)
+            else -> SharedTypePlain.convert(message) ?: fields(message)
         }
     }
 
@@ -149,14 +150,27 @@ internal object PlainConverter {
         }
     }
 
-    // Fields with explicit presence (proto2 optional and required, message fields) are null while
-    // unset
+    // A field is null while unset only if the generated Kotlin property is nullable
     private inline fun singular(
         message: ReflectMessage,
         field: DescFieldSingular,
         value: () -> JsAny?,
     ): JsAny? {
-        return if (field.presence != PRESENCE_IMPLICIT && !message.isSet(field)) null else value()
+        return if (isNullable(field) && !message.isSet(field)) null else value()
+    }
+
+    // Mirrors the Kotlin model: only an optional field without [default] is nullable, and an enum
+    // field, a required field and a field with implicit presence are not
+    private fun isNullable(field: DescFieldSingular): Boolean {
+        return when {
+            field.presence != PRESENCE_EXPLICIT -> false
+            field.fieldKind == "enum" -> false
+            field.fieldKind == "scalar" -> {
+                field.unsafeCast<DescFieldScalar>().getDefaultValue() == null
+            }
+
+            else -> true
+        }
     }
 
     private fun oneof(message: ReflectMessage, oneof: DescOneof): Record<JsString, JsAny?> {
@@ -202,12 +216,12 @@ internal object PlainConverter {
         return if (kind == null || kind.localName == NULL_VALUE_FIELD) null else field(value, kind)
     }
 
-    private fun decimal(value: Any): String {
+    fun decimal(value: Any): String {
         return if (jsTypeOf(value) == "bigint") value.unsafeCast<BigInt>()
             .toString(10) else value.toString()
     }
 
-    private fun safeInteger(value: Any): Long {
+    fun safeInteger(value: Any): Long {
         val decimal = decimal(value)
         val long = decimal.toLongOrNull()
 

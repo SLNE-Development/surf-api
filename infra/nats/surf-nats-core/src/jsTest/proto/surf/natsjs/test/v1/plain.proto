@@ -2,10 +2,26 @@ syntax = "proto2";
 
 package surf.natsjs.test.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
+import "surf/types/v1/big_decimal.proto";
+import "surf/types/v1/big_integer.proto";
+import "surf/types/v1/component.proto";
+import "surf/types/v1/inet_socket_address.proto";
+import "surf/types/v1/ip_address.proto";
+import "surf/types/v1/key.proto";
+import "surf/types/v1/local_date.proto";
+import "surf/types/v1/local_date_time.proto";
+import "surf/types/v1/local_time.proto";
+import "surf/types/v1/offset_date_time.proto";
+import "surf/types/v1/shadow_color.proto";
+import "surf/types/v1/sound.proto";
+import "surf/types/v1/text_color.proto";
+import "surf/types/v1/title.proto";
 import "surf/types/v1/uuid.proto";
+import "surf/types/v1/zoned_date_time.proto";
 
 // Covers every field shape that toPlain converts.
 message PlainSample {
@@ -69,4 +85,27 @@ message PlainWellKnown {
     google.protobuf.StringValue wrapped = 19;
     google.protobuf.Struct document = 20;
   }
+}
+
+// Covers every shared surf.types.v1 type and google.protobuf.Duration that toPlain converts.
+message PlainSharedTypes {
+  optional surf.types.v1.LocalDate date = 1;
+  optional surf.types.v1.LocalTime time = 2;
+  optional surf.types.v1.LocalDateTime date_time = 3;
+  optional surf.types.v1.OffsetDateTime offset_date_time = 4;
+  optional surf.types.v1.ZonedDateTime zoned_date_time = 5;
+  optional surf.types.v1.BigDecimal big_decimal = 6;
+  optional surf.types.v1.BigInteger big_integer = 7;
+  optional surf.types.v1.Key key = 8;
+  optional surf.types.v1.Component component = 9;
+  optional surf.types.v1.TextColor text_color = 10;
+  optional surf.types.v1.ShadowColor shadow_color = 11;
+  optional surf.types.v1.IpAddress ip_address = 12;
+  optional surf.types.v1.InetSocketAddress socket_address = 13;
+  optional surf.types.v1.Sound sound = 14;
+  optional surf.types.v1.Title title = 15;
+  optional surf.types.v1.Uuid uuid = 16;
+  optional google.protobuf.Duration duration = 17;
+  repeated surf.types.v1.LocalDate dates = 18;
+  map<string, surf.types.v1.Key> keys = 19;
 }

@@ -16,4 +16,9 @@ internal external interface DescFieldScalar : DescFieldSingular {
      * (`jstype = JS_STRING`).
      */
     val longAsString: Boolean
+
+    /**
+     * The `[default = …]` of the field as the scalar value, `undefined` without one.
+     */
+    fun getDefaultValue(): Any?
 }

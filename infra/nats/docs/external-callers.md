@@ -341,13 +341,35 @@ message, and `uuidToString(uuid)` formats a message or its 16 bytes as a lowerca
 const plain = toPlain(FindPlayerResponseSchema, response); // { name: "Steve", server: null }
 ```
 
-- `google.protobuf.Timestamp` becomes a `Date`, `surf.types.v1.Uuid` a UUID string and a 64-bit integer a `number`.
-  A 64-bit integer outside ±(2^53 − 1) throws a `RangeError`, and one with `jstype = JS_STRING` stays a decimal
-  `string`.
+- `google.protobuf.Timestamp` becomes a `Date` and a 64-bit integer a `number`. A 64-bit integer outside
+  ±(2^53 − 1) throws a `RangeError`, and one with `jstype = JS_STRING` stays a decimal `string`.
+- A shared `surf.types.v1` type and `google.protobuf.Duration` get a fixed plain form. Their fields read the
+  protobuf default while unset, so a time of 12:00 keeps its zero minute. A number outside its range, such as month
+  13 or a 5-byte IP address, throws a `RangeError`.
+
+  | Type                                         | Plain form                                                                          |
+  |----------------------------------------------|-------------------------------------------------------------------------------------|
+  | `LocalDate`                                  | `2026-11-06`, with a sign for a year below 0 or above 9999: `+12345-01-01`          |
+  | `LocalTime`                                  | `12:00:00`, with 3, 6 or 9 fraction digits unless the nanos are 0: `12:00:00.500`   |
+  | `LocalDateTime`                              | `2026-11-06T12:00:00`                                                               |
+  | `OffsetDateTime`                             | `2026-11-06T13:00:00+01:00`, the local time at the offset, `Z` for offset 0         |
+  | `ZonedDateTime`                              | `2026-11-06T13:00:00+01:00[Europe/Berlin]`, no brackets if the zone is the offset   |
+  | `Duration`                                   | `PT1M30.25S`, `-PT0.5S`                                                             |
+  | `BigDecimal`, `BigInteger`, `Key`, `Uuid`    | the decimal string, the key string, the UUID string                                 |
+  | `Component`                                  | the Adventure Gson JSON as a string                                                 |
+  | `TextColor`, `ShadowColor`                   | `#rrggbb`, `#rrggbbaa` (CSS order, the alpha byte last)                             |
+  | `IpAddress`                                  | `1.2.3.4`, or the compressed IPv6 form of RFC 5952: `2001:db8::1`                   |
+  | `InetSocketAddress`                          | `{ address, host, port }`, `address` is `null` for an unresolved address            |
+  | `Sound`                                      | `{ name, source, volume, pitch, seed }`, see the note below the table               |
+  | `Title`                                      | `{ title, subtitle, times }`, `times` holds three durations, or is `null`           |
+
+  `Sound.source` is a `Sound.Source` number, 1 (`SOURCE_MASTER`) if unset. `Sound.seed` is a decimal `string`,
+  because a seed is a 64-bit integer, and `null` for a random seed.
 - A `google/protobuf/wrappers.proto` type becomes its value. `google.protobuf.Struct` becomes a `JsonObject`, `Value`
   a `JsonValue`, and `ListValue` a `JsonValue[]`. A `Value` of kind `null_value` becomes `null`.
-- A field with explicit presence, which is every proto2 field except lists and maps, is `null` while unset instead
-  of its protobuf default. Lists and maps are never `null`.
+- An unset field is `null` only where the Kotlin property of the generated type is nullable: an `optional` field
+  that is not an enum and has no `[default]`, such as a message field. A `required` field, a field with `[default]` and
+  an enum field read their protobuf default instead. Lists and maps are never `null`.
 - A oneof becomes `{ case, value }`, or `{ case: null, value: null }` while unset.
 - Nested messages, lists, and maps are converted the same way, and map keys become strings. Enums stay numbers,
   bytes stay `Uint8Array`, and `$typeName` and `$unknown` are dropped.

@@ -1,39 +1,41 @@
 // tsc --strict check of a consumer of the @slne/surf-api-nats npm distribution (checkJsConsumerTypes).
 import {
-    type Answer,
-    connect,
-    type EventContext,
-    NatsCallTimeoutError,
-    NatsNoRespondersError,
-    type NatsRegistration,
-    NatsRemoteError,
-    NatsRpcError,
-    type Plain,
-    type SurfNatsClient,
-    toPlain,
-    uuidFromString,
-    type UuidMessage,
-    uuidToString,
+  type Answer,
+  connect,
+  type EventContext,
+  NatsCallTimeoutError,
+  NatsNoRespondersError,
+  type NatsRegistration,
+  NatsRemoteError,
+  NatsRpcError,
+  type Plain,
+  type SurfNatsClient,
+  toPlain,
+  uuidFromString,
+  type UuidMessage,
+  uuidToString,
 } from "@slne/surf-api-nats";
 import type {Uuid} from "./gen/surf/types/v1/uuid_pb.js";
 import {create, type JsonObject, type JsonValue} from "@bufbuild/protobuf";
 import {ValueSchema} from "@bufbuild/protobuf/wkt";
 import {
-    ChatMessageSchema,
-    PlayerJoinedSchema,
-    ServerStartedSchema
+  ChatMessageSchema,
+  PlayerJoinedSchema,
+  ServerStartedSchema
 } from "./gen/surf/natsjs/test/v1/events_pb.js";
 import {
-    type PlainSample,
-    PlainSampleSchema,
-    type PlainWellKnown,
-    PlainWellKnownSchema,
+  type PlainSample,
+  PlainSampleSchema,
+  type PlainSharedTypes,
+  PlainSharedTypesSchema,
+  type PlainWellKnown,
+  PlainWellKnownSchema,
 } from "./gen/surf/natsjs/test/v1/plain_pb.js";
 import {
-    AuditService,
-    type FindPlayerResponse,
-    type LocateResponse,
-    PlayerService,
+  AuditService,
+  type FindPlayerResponse,
+  type LocateResponse,
+  PlayerService,
 } from "./gen/surf/natsjs/test/v1/services_pb.js";
 
 declare function log(...values: unknown[]): void;
@@ -136,6 +138,43 @@ export async function consume(): Promise<void> {
         const document: JsonObject = wellKnown.choice.value;
         log(document);
     }
+    const shared: Plain<PlainSharedTypes> = toPlain(PlainSharedTypesSchema, create(PlainSharedTypesSchema));
+    const date: string | null = shared.date;
+    const time: string | null = shared.time;
+    const dateTime: string | null = shared.dateTime;
+    const offsetDateTime: string | null = shared.offsetDateTime;
+    const zonedDateTime: string | null = shared.zonedDateTime;
+    const decimal: string | null = shared.bigDecimal;
+    const key: string | null = shared.key;
+    const textColor: string | null = shared.textColor;
+    const duration: string | null = shared.duration;
+    const sound: {
+        name: string;
+        source: number;
+        volume: number;
+        pitch: number;
+        seed: string | null;
+    } | null = shared.sound;
+    const socket: { address: string | null; host: string; port: number } | null = shared.socketAddress;
+    const fadeIn: string | undefined = shared.title?.times?.fadeIn;
+    const dates: string[] = shared.dates;
+    const keys: { [key: string]: string } = shared.keys;
+    log(
+        date,
+        time,
+        dateTime,
+        offsetDateTime,
+        zonedDateTime,
+        decimal,
+        key,
+        textColor,
+        duration,
+        sound,
+        socket,
+        fadeIn,
+        dates,
+        keys,
+    );
     const value: JsonValue = toPlain(ValueSchema, create(ValueSchema));
     log(label, total, flag, blob, tags, limits, attributes, setting, entries, documents, options, bigId, bigIds, value);
 
@@ -183,5 +222,10 @@ export async function rejected(nats: SurfNatsClient): Promise<void> {
     const attributes: JsonObject = wellKnown.attributes;
     // @ts-expect-error a 64-bit integer with jstype = JS_STRING stays a string
     const bigId: number | null = wellKnown.bigId;
-    log(answer, nickname, balance, tags, attributes, bigId);
+    const shared = toPlain(PlainSharedTypesSchema, create(PlainSharedTypesSchema));
+    // @ts-expect-error a time becomes a string, not a message with fields
+    const hour: number | null = shared.time?.hour;
+    // @ts-expect-error a socket address has a required host
+    const host: null = shared.socketAddress?.host;
+    log(answer, nickname, balance, tags, attributes, bigId, hour, host);
 }

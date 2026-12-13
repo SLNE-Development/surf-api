@@ -5,14 +5,7 @@ import dev.slne.surf.nats.js.fixtures.*
 import js.date.Date
 import js.typedarrays.Uint8Array
 import js.typedarrays.toByteArray
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 import dev.slne.surf.nats.js.fixtures.facade.toPlain as facadeToPlain
 
 class ToPlainTest {
@@ -46,11 +39,11 @@ class ToPlainTest {
     }
 
     @Test
-    fun unsetFieldsAreNullInsteadOfTheirDefaults() {
+    fun anUnsetFieldIsNullOnlyWhereTheKotlinPropertyIsNullable() {
         val expected = """
-            {"name":null,"nickname":null,"level":null,"balance":null,"total":null,"delta":null,"history":[],
+            {"name":"","nickname":null,"level":5,"balance":null,"total":null,"delta":null,"history":[],
             "labels":{},"scores":{},"data":null,"active":null,"createdAt":null,"id":null,"visits":[],"owners":{},
-            "nested":null,"children":[],"color":null,"colors":[],"target":{"case":null,"value":null}}
+            "nested":null,"children":[],"color":0,"colors":[],"target":{"case":null,"value":null}}
         """.trimIndent().replace("\n", "")
 
         assertEquals(
