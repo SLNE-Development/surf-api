@@ -10,8 +10,8 @@ import net.kyori.adventure.text.format.TextColor
 /**
  * View settings for a simple (non-paginated) [AbstractSurfView].
  *
- * Create instances via the DSL builder [simpleViewSettings] or through
- * the [SimpleViewSettingsBuilder] within a `settings { }` DSL block.
+ * Instances come only from the DSL builder [simpleViewSettings] or from the
+ * [SimpleViewSettingsBuilder] within a `settings { }` DSL block; the constructor is internal.
  *
  * @property font the Adventure [Key] of the font used for the inventory title
  * @property headerTextAlignment horizontal alignment of the title text
@@ -31,7 +31,7 @@ import net.kyori.adventure.text.format.TextColor
  * @see SurfViewSettings
  * @see dev.slne.surf.api.paper.inventory.framework.view.settings.builder.SimpleViewSettingsBuilder
  */
-data class SimpleViewSettings(
+class SimpleViewSettings internal constructor(
     override val font: Key = SurfViewSettingsDefaults.DEFAULT_HEADER_FONT,
     override val headerTextAlignment: TextAlignment =
         SurfViewSettingsDefaults.DEFAULT_HEADER_ALIGNMENT,
@@ -49,6 +49,6 @@ data class SimpleViewSettings(
     override val cancelOnDrop: Boolean = SurfViewSettingsDefaults.DEFAULT_CANCEL_ON_DROP,
     override val cancelOnPickup: Boolean = SurfViewSettingsDefaults.DEFAULT_CANCEL_ON_PICKUP,
     override val navigateBackOnOutsideClick: Boolean =
-        SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_CLOSE,
+        SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK,
     override val rows: ViewRows = SurfViewSettingsDefaults.DEFAULT_VIEW_ROWS,
 ) : SurfViewSettings

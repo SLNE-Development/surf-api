@@ -491,8 +491,8 @@ anyway, so 4.0.0 drops all of them:
   `CoroutineScope.runAtFixedRate` and `runWithFixedDelay` (`catchExceptions`, `taskName`),
   `miniMessageArgument` and the `MiniMessageArgument` constructor (`greedy`),
   `SurfApiStandaloneBootstrap.bootstrap` (`application`) and `enable` (`registerShutdownHook`),
-  and the Paper and Minestom `SimpleViewSettings` and `PaginatedViewSettings` constructors and
-  their `copy`.
+  and the Minestom `SimpleViewSettings` and `PaginatedViewSettings` constructors and their `copy`.
+  The Paper settings classes have no public constructor or `copy` at all any more; see section 12.
 - **`@JvmOverloads` and `@JvmStatic`.** No declaration generates Java overloads or static
   bridges any more; section 20 lists them under "Java consumers are no longer supported".
 - **Deprecated declarations.**
@@ -587,6 +587,33 @@ an import of `AbstractSurfView` or `surfView` does not change.
 |---|---|
 | `View.open(players: Collection<Player>)` | `for (player in players) view.open(player)` |
 | `View.open(players: Collection<Player>, data: Any)` | `for (player in players) view.open(player, data)` |
+
+### The Paper view DSL
+
+- **`header`, `rowText` and `rowTextAt` need no view ref.** `ViewContainerModificationContext`
+  carries the view's settings, so these functions take only that context. In a DSL block they
+  compile unchanged. An `AbstractSurfView` subclass can call them in `containerDefaults()`, which
+  it could not before: it never had an `AbstractSurfViewRef`.
+- **A hook or `settings { }` is declared once.** A second `onInit`, `onOpen`, `onFirstRender`,
+  `onClick`, `onClose`, `onUpdate`, `containerDefaults` or `settings { }` in one `surfView { }` or
+  `paginatedSurfView { }` throws an `IllegalStateException`. The last declaration used to replace
+  the earlier ones without a message, so merge two blocks into one.
+- **`button(handle)` owns the slot's handlers.** An `onItemClick`, `onClick` or `onRender` on the
+  same slot replaces the button's, and `button` replaces an earlier one; the last call wins. Put a
+  button on a slot of its own.
+- **Subclassing both bases is supported.** `AbstractSurfView` and `AbstractPaginatedSurfView` are
+  meant to be subclassed as well as built through `surfView { }` and `paginatedSurfView { }`.
+
+| Removed | Replacement |
+|---|---|
+| `header`, `rowText`, `rowTextAt` with an `AbstractSurfViewRef` context parameter | The same functions with the `ViewContainerModificationContext` alone |
+| The public constructors of `SimpleViewSettings` and `PaginatedViewSettings` (14 and 18 parameters), `copy`, `componentN`, `equals`, `hashCode`, `toString` | `settings { }`, `simpleViewSettings { }` and `paginatedViewSettings { }`; the classes are no longer data classes, so compare the values you need |
+| `ViewContainerModificationContext.equals`, `hashCode`, `toString`, `getContainer` | The container DSL (`addChild`, `removeChild`, `hasComponentOfType`, `removeChildrenOfType`) |
+| `ViewContainer`, `StateRegistry` and `DeferredState` with its nested classes; `StateHandle.getRegistry`, `getIndex` and `resolve` | None; they were never meant to be called. Read and write state through the `handle[context]` operators |
+| `AbstractSurfViewRef.getRegisteredView()`, `PaginatedSurfViewContext.getRegisteredLayoutTarget()` and `getRegisteredPaginationStateBuilder()`; the getters and setters of the context's hooks, `settings`, `layoutTarget` and `stateRegistry` | None; use `view` inside a callback |
+| `SurfViewRef`'s `view`, which returned `SurfViewDSLImpl` | It returns `AbstractSurfView` |
+| Direct use of `SurfViewDSLImpl` and `PaginatedSurfViewDSLImpl` | `surfView { }`, `paginatedSurfView { }` or a subclass of `AbstractSurfView`; both classes are `@PublishedSurfApi` now |
+| `SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_CLOSE` | `DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK` |
 
 ## 13. surf-nats, surf-redis, surf-database-r2dbc and surf-microservice moved into this repository
 

@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.inventory.framework.view.container.dsl
 
 import dev.slne.surf.api.paper.inventory.framework.view.container.ViewContainer
+import dev.slne.surf.api.paper.inventory.framework.view.settings.SurfViewSettings
 
 /**
  * DSL context that exposes the [ViewContainer] modification API.
@@ -10,12 +11,16 @@ import dev.slne.surf.api.paper.inventory.framework.view.container.ViewContainer
  * functions in `ViewContainerDSL.kt` use this as their context receiver to delegate to the
  * underlying [ViewContainer].
  *
- * @property container the [ViewContainer] being modified
+ * The context carries the [SurfViewSettings] of the view that owns the container, so the
+ * settings-aware helpers such as [header] and [rowText] work in an
+ * [AbstractSurfView][dev.slne.surf.api.paper.inventory.framework.view.AbstractSurfView] subclass
+ * as well as in the DSL.
+ *
  * @see addChild
  * @see removeChild
  * @see blockCell
  */
-@ConsistentCopyVisibility
-data class ViewContainerModificationContext internal constructor(
-    @PublishedApi internal val container: ViewContainer,
+class ViewContainerModificationContext internal constructor(
+    internal val container: ViewContainer,
+    internal val settings: SurfViewSettings,
 )

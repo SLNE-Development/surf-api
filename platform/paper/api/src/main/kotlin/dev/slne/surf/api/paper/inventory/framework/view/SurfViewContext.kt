@@ -31,33 +31,27 @@ import me.devnatan.inventoryframework.context.*
 @InventoryFrameworkDSL
 abstract class AbstractSurfViewContext<ViewRef : AbstractSurfViewRef>
     @PublishedApi internal constructor() {
-    @PublishedApi
     internal val stateRegistry = StateRegistry()
 
-    @PublishedApi
     internal var onInit: (context(ViewRef) ViewConfigBuilder.() -> Unit)? = null
 
-    @PublishedApi
     internal var onUpdate: (context(ViewRef) Context.() -> Unit)? = null
 
-    @PublishedApi
     internal var onOpen: (context(ViewRef) OpenContext.() -> Unit)? = null
 
-    @PublishedApi
     internal var onFirstRender: (context(ViewRef) (RenderContext).() -> Unit)? = null
 
-    @PublishedApi
     internal var onClick: (context(ViewRef) SlotClickContext.() -> Unit)? = null
 
-    @PublishedApi
     internal var onClose: (context(ViewRef) CloseContext.() -> Unit)? = null
 
-    @PublishedApi
     internal var containerDefaults: (
         context(ViewContainerModificationContext, ViewRef) () -> Unit
     )? = null
 
-    private val buttonCloseHandlers = mutableListOf<(CloseContext) -> Unit>()
+    private val buttonCloseHandlers = ArrayList<(CloseContext) -> Unit>()
+
+    private var isSettingsDeclared = false
 
     /**
      * Registers a close hook for a stateful button declared in this view's DSL block.
@@ -68,6 +62,17 @@ abstract class AbstractSurfViewContext<ViewRef : AbstractSurfViewRef>
      */
     internal fun registerButtonCloseHandler(handler: (CloseContext) -> Unit) {
         buttonCloseHandlers.add(handler)
+    }
+
+    /**
+     * Marks the `settings { }` block of this view as declared.
+     *
+     * @throws IllegalStateException if the view declared its settings before
+     */
+    internal fun declareSettings() {
+        check(!isSettingsDeclared) { "settings { } is declared twice in one view" }
+
+        isSettingsDeclared = true
     }
 
     /**
@@ -96,7 +101,6 @@ abstract class AbstractSurfViewContext<ViewRef : AbstractSurfViewRef>
 @InventoryFrameworkDSL
 class SurfViewContext @PublishedApi internal constructor() :
     AbstractSurfViewContext<SurfViewRef>() {
-    @PublishedApi
     internal var settings: SurfViewSettings = SimpleViewSettings()
 }
 
@@ -117,10 +121,8 @@ class SurfViewContext @PublishedApi internal constructor() :
 @InventoryFrameworkDSL
 class PaginatedSurfViewContext @PublishedApi internal constructor() :
     AbstractSurfViewContext<PaginatedSurfViewRef>() {
-    @PublishedApi
     internal var settings: PaginatedViewSettings = PaginatedViewSettings()
 
-    @PublishedApi
     internal var layoutTarget: Char? = null
 
     internal var paginationStateBuilder: ((
@@ -132,7 +134,7 @@ class PaginatedSurfViewContext @PublishedApi internal constructor() :
      *
      * @throws IllegalStateException if no layout target has been configured via [layoutTarget]
      */
-    fun getRegisteredLayoutTarget(): Char {
+    internal fun getRegisteredLayoutTarget(): Char {
         check(layoutTarget != null) {
             "Missing layout target for paginated view. " +
                 "Please specify a layout target using the 'layoutTarget' function in the view configuration."
@@ -147,7 +149,7 @@ class PaginatedSurfViewContext @PublishedApi internal constructor() :
      * @throws IllegalStateException if no pagination has been configured via
      * [pagination][dev.slne.surf.api.paper.inventory.framework.view.pagination.pagination]
      */
-    fun getRegisteredPaginationStateBuilder(): (
+    internal fun getRegisteredPaginationStateBuilder(): (
         AbstractPaginatedSurfView,
     ) -> PaginationStateBuilder<Context, BukkitItemComponentBuilder, *> {
         check(paginationStateBuilder != null) {

@@ -73,24 +73,25 @@ In a subclass use `modifyContainer(context) { }` or the convenience
 ### Title defaults on open
 
 `applyContainerDefaults(open)` does, in order: add `ViewContainerGlyphComponent(settings.rows)` when
-`backgroundGlyph` is on, `applyHeader(header)`, then the `containerDefaults()` hook. The header it
-uses is the title already on the config if there is one, otherwise `Component.text(defaultHeader)` -
-so `onInit { title(...) }` or whatever opened the view wins over the constructor argument. After
-`onViewOpen`, `adoptExternalHeader(open)` compares the config title against
-`container.lastRenderedTitle` and, if they differ, re-applies it as the container's header. That is
-what makes `modifyConfig { title(...) }` inside `onViewOpen` survive; anywhere else it replaces the
-whole rendered container and the header falls apart.
+`backgroundGlyph` is on, the header (`header(title)` on Paper, `applyHeader(header)` on Minestom),
+then the `containerDefaults()` hook. The header it uses is the title already on the config if there
+is one, otherwise `Component.text(defaultHeader)` - so `onInit { title(...) }` or whatever opened
+the view wins over the constructor argument. After `onViewOpen`, `adoptExternalHeader(open)`
+compares the config title against `container.lastRenderedTitle` and, if they differ, re-applies it
+as the container's header. That is what makes `modifyConfig { title(...) }` inside `onViewOpen`
+survive; anywhere else it replaces the whole rendered container and the header falls apart.
 
-`applyHeader(header, alignment)` removes every `ViewContainerTitleComponent` and adds a fresh one
-built from the view's `settings` (`font`, `headerGeometry`, `headerTextColor`,
+The header function removes every `ViewContainerTitleComponent` and adds a fresh one built from
+the view's `settings` (`font`, `headerGeometry`, `headerTextColor`,
 `headerFontMetrics`), keeping the alignment of the title currently rendered when `alignment` is
 `null`, and falling back to `settings.headerTextAlignment`.
 
 ## The container DSL
 
 All of `view/container/dsl/ViewContainerDSL.kt` takes `ViewContainerModificationContext` as a
-context parameter; the convenience overloads additionally take `AbstractSurfViewRef`, which is how
-they read the view's settings.
+context parameter. On Paper that context carries the view's settings, which the convenience
+overloads read, so a subclass can call them; Minestom's convenience overloads additionally take
+`AbstractSurfViewRef`.
 
 Components:
 

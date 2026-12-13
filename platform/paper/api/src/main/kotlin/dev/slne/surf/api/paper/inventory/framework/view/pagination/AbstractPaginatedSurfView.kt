@@ -37,8 +37,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The initial pagination glyph is updated asynchronously one tick after the pagination state
  * first resolves (via [InitialPaginationStateWatcher]) to work around Folia scheduling constraints.
  *
- * Subclasses are not created directly — use
- * [paginatedSurfView][dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView] instead.
+ * Subclass it directly or build the view with
+ * [paginatedSurfView][dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView]. A
+ * subclass overrides [createPagination], [layoutTarget] and the `onPaginated*` hooks, and adds its
+ * container components in [applyContainerDefaults]; the `onView*` hooks and [containerDefaults] of
+ * [AbstractSurfView] are final here.
  *
  * @param header the plain-text title rendered in the inventory header
  * @see dev.slne.surf.api.paper.inventory.framework.view.paginatedSurfView
@@ -192,12 +195,12 @@ abstract class AbstractPaginatedSurfView(header: String) : AbstractSurfView(head
     }
 
     /**
-     * Override this hook in [PaginatedSurfViewDSLImpl] (or subclasses) to add additional container
-     * components after the standard block cells have been applied.
+     * Override this hook to add additional container components after the standard block cells
+     * have been applied.
      *
      * Called from [containerDefaults] after the block cells are placed.
      */
-    context(_: ViewContainerModificationContext)
+    context(modificationCtx: ViewContainerModificationContext)
     protected open fun applyContainerDefaults() {
     }
 

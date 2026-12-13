@@ -74,11 +74,13 @@ is for. `paginatedSurfView` does the same with `PaginatedSurfViewContext` and
 `PaginatedSurfViewDSLImpl`.
 
 The other way is a subclass of `AbstractSurfView(defaultHeader)` (or
-`AbstractPaginatedSurfView(header)`), overriding `onViewInit`, `onViewOpen`, `onViewRender`,
-`onViewClick`, `onViewClose`, `onViewUpdate` and `containerDefaults`. The IF methods themselves are
-**final** - they apply the settings, build the container and record navigation history before
-delegating. A subclass gets `modifyContainer(context) { }` and
-`updateHeader(context, header, alignment)` as protected members.
+`AbstractPaginatedSurfView(header)`); both bases support it. An `AbstractSurfView` subclass
+overrides `onViewInit`, `onViewOpen`, `onViewRender`, `onViewClick`, `onViewClose`, `onViewUpdate`
+and `containerDefaults`; an `AbstractPaginatedSurfView` subclass overrides `createPagination`,
+`layoutTarget`, the `onPaginated*` hooks and `applyContainerDefaults` instead, because it seals the
+`onView*` hooks. The IF methods themselves are **final** - they apply the settings, build the
+container and record navigation history before delegating. A subclass gets
+`modifyContainer(context) { }` and `updateHeader(context, header, alignment)` as protected members.
 
 ### Register, then open
 
@@ -125,9 +127,15 @@ the `ViewFrameAccessor` bean, whose `viewFrame()` returns the same frame. Both p
 | `containerDefaults { }` | `ViewContainerModificationContext` | during open, after the glyph and title defaults |
 
 Every block also carries the view's `SurfViewRef` / `PaginatedSurfViewRef` as a second context
-parameter, which is what makes `view`, `modifyContainer { }`, `header(...)` and the row-text
-helpers resolve. `view` / `getRegisteredView()` throws
-`"Cannot access view during DSL configuration"` when touched outside a callback.
+parameter, which is what makes `view` and `modifyContainer { }` resolve. `view` throws
+`"Cannot access view during DSL configuration"` when touched outside a callback. On Paper,
+`header(...)` and the row-text helpers need only the `ViewContainerModificationContext`, which
+carries the view's settings, so an `AbstractSurfView` subclass calls them in `containerDefaults()`
+too; Minestom still asks for the ref there.
+
+A second `onInit`, `onOpen`, `onFirstRender`, `onClick`, `onClose`, `onUpdate`,
+`containerDefaults` or `settings { }` in one view throws `IllegalStateException` on Paper;
+Minestom still keeps the last one.
 
 `onInit` cannot change size or type: `AbstractSurfView.onInit` applies the cancel flags, calls
 `onViewInit(config)`, and *then* does `config.size(settings.rows.rows)` and
@@ -136,10 +144,11 @@ helpers resolve. `view` / `getRegisteredView()` throws
 ## Settings
 
 `SurfViewSettings` is a sealed interface with two implementations - `SimpleViewSettings` and
-`PaginatedViewSettings`, both data classes - built through `settings { }`
+`PaginatedViewSettings` - built through `settings { }`
 (`SimpleViewSettingsBuilder` / `PaginatedViewSettingsBuilder`, or the standalone
-`simpleViewSettings { }` / `paginatedViewSettings { }`). Defaults all live in
-`SurfViewSettingsDefaults`.
+`simpleViewSettings { }` / `paginatedViewSettings { }`). On Paper they are plain classes with an
+internal constructor, so only the builders create them; Minestom still has data classes. Defaults
+all live in `SurfViewSettingsDefaults`.
 
 | Setting | Default | Note |
 | --- | --- | --- |

@@ -5,10 +5,9 @@ import dev.slne.surf.api.inventory.framework.view.settings.align.TextAlignment
 import dev.slne.surf.api.paper.inventory.framework.modifyConfig
 import dev.slne.surf.api.paper.inventory.framework.view.container.ViewContainer
 import dev.slne.surf.api.paper.inventory.framework.view.container.component.components.ViewContainerGlyphComponent
-import dev.slne.surf.api.paper.inventory.framework.view.container.component.components.ViewContainerTitleComponent
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.ViewContainerModificationContext
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.addChild
-import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.removeChildrenOfType
+import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.header
 import dev.slne.surf.api.paper.inventory.framework.view.settings.SimpleViewSettings
 import dev.slne.surf.api.paper.inventory.framework.view.settings.SurfViewSettings
 import me.devnatan.inventoryframework.View
@@ -36,8 +35,10 @@ import net.kyori.adventure.text.Component
  * than replacing the rendered container, so the header texture, the alignment and every other
  * header element survive it. From any other context use [updateHeader], which does the same.
  *
- * You can directly create a subclass or use the dsl functions ([surfView] or [paginatedSurfView])
- * instead.
+ * Subclassing this class and [AbstractPaginatedSurfView] directly is supported, as is building a
+ * view with the dsl functions ([surfView] or [paginatedSurfView]). A subclass reaches the
+ * container helpers such as `header` and `rowText` through [containerDefaults] and
+ * [modifyContainer], which hand it a [ViewContainerModificationContext].
  *
  * ```kotlin
  * val view = surfView("My View") {
@@ -135,7 +136,7 @@ abstract class AbstractSurfView(
     ) {
         val container = containerState.get(context)
 
-        context(ViewContainerModificationContext(container)) {
+        context(ViewContainerModificationContext(container, settings)) {
             block()
         }
 
@@ -172,7 +173,7 @@ abstract class AbstractSurfView(
         context: Context,
         header: Component,
         alignment: TextAlignment? = null,
-    ): Unit = modifyContainer(context) { applyHeader(header, alignment) }
+    ): Unit = modifyContainer(context) { header(header, alignment) }
 
     /**
      * Replaces the header text of the view with the plain, white string [header].
@@ -189,47 +190,18 @@ abstract class AbstractSurfView(
         alignment: TextAlignment? = null,
     ): Unit = updateHeader(context, Component.text(header), alignment)
 
-    /**
-     * Swaps the container's [ViewContainerTitleComponent] for one rendering [header].
-     *
-     * Only the title component is replaced, so every other component the container holds survives
-     * the title change. When [alignment] is `null` the alignment of the title currently rendered is
-     * kept, falling back to [SurfViewSettings.headerTextAlignment] if the container has no title
-     * yet.
-     */
-    context(ctx: ViewContainerModificationContext)
-    internal fun applyHeader(header: Component, alignment: TextAlignment? = null) {
-        val currentAlignment = ctx.container.children
-            .filterIsInstance<ViewContainerTitleComponent>()
-            .firstOrNull()
-            ?.textAlignment
-
-        removeChildrenOfType<ViewContainerTitleComponent>()
-
-        addChild(
-            ViewContainerTitleComponent(
-                title = header,
-                font = settings.font,
-                textAlignment = alignment ?: currentAlignment ?: settings.headerTextAlignment,
-                geometry = settings.headerGeometry,
-                defaultColor = settings.headerTextColor,
-                metrics = settings.headerFontMetrics,
-            ),
-        )
-    }
-
     private fun applyContainerDefaults(context: OpenContext) {
         // A title set on the config before the container exists - via `onInit { title(...) }` or by
         // whoever opened the view - is the header the view was asked to show, so it wins over the
         // one the view was constructed with.
-        val header = context.configuredTitle() ?: Component.text(defaultHeader)
+        val title = context.configuredTitle() ?: Component.text(defaultHeader)
 
         modifyContainer(context) {
             if (settings.backgroundGlyph) {
                 addChild(ViewContainerGlyphComponent(settings.rows))
             }
 
-            applyHeader(header)
+            header(title)
 
             containerDefaults()
         }
@@ -245,12 +217,12 @@ abstract class AbstractSurfView(
      */
     private fun adoptExternalHeader(open: OpenContext) {
         val container = containerState.get(open)
-        val header = open.configuredTitle() ?: return
+        val title = open.configuredTitle() ?: return
 
         // The container itself put its own render on the config, that one is not external.
-        if (header == container.lastRenderedTitle) return
+        if (title == container.lastRenderedTitle) return
 
-        modifyContainer(open) { applyHeader(header) }
+        modifyContainer(open) { header(title) }
     }
 
     /**

@@ -9,8 +9,8 @@ import dev.slne.surf.api.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.inventory.framework.view.settings.align.TextAlignment
 import dev.slne.surf.api.messages.adventure.buildText
 import dev.slne.surf.api.messages.builder.SurfComponentBuilder
-import dev.slne.surf.api.paper.inventory.framework.view.AbstractSurfViewRef
 import dev.slne.surf.api.paper.inventory.framework.view.container.component.components.ViewContainerRowTextComponent
+import dev.slne.surf.api.paper.inventory.framework.view.container.component.components.ViewContainerTitleComponent
 import dev.slne.surf.api.paper.inventory.framework.view.settings.SurfViewSettingsDefaults
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
@@ -56,7 +56,7 @@ fun <T : ViewContainerComponent> hasComponentOfType(clazz: Class<T>): Boolean {
  */
 context(context: ViewContainerModificationContext)
 inline fun <reified T : ViewContainerComponent> hasComponentOfType(): Boolean {
-    return context.container.hasComponentOfType<T>()
+    return hasComponentOfType(T::class.java)
 }
 
 /**
@@ -74,7 +74,7 @@ fun <T : ViewContainerComponent> removeChildrenOfType(type: Class<T>) {
  */
 context(context: ViewContainerModificationContext)
 inline fun <reified T : ViewContainerComponent> removeChildrenOfType() {
-    context.container.removeChildrenOfType<T>()
+    removeChildrenOfType(T::class.java)
 }
 
 /**
@@ -98,12 +98,29 @@ inline fun <reified T : ViewContainerComponent> removeChildrenOfType() {
  *   [headerTextAlignment][dev.slne.surf.api.paper.inventory.framework.view.settings.SurfViewSettings.headerTextAlignment]
  *   if the container has no title yet
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun header(
     header: Component,
     alignment: TextAlignment? = null,
 ) {
-    ref.getRegisteredView().applyHeader(header, alignment)
+    val settings = context.settings
+    val currentAlignment = context.container.children
+        .filterIsInstance<ViewContainerTitleComponent>()
+        .firstOrNull()
+        ?.textAlignment
+
+    removeChildrenOfType<ViewContainerTitleComponent>()
+
+    addChild(
+        ViewContainerTitleComponent(
+            title = header,
+            font = settings.font,
+            textAlignment = alignment ?: currentAlignment ?: settings.headerTextAlignment,
+            geometry = settings.headerGeometry,
+            defaultColor = settings.headerTextColor,
+            metrics = settings.headerFontMetrics,
+        ),
+    )
 }
 
 /**
@@ -121,7 +138,7 @@ fun header(
  *   [headerTextAlignment][dev.slne.surf.api.paper.inventory.framework.view.settings.SurfViewSettings.headerTextAlignment]
  *   if the container has no title yet
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun header(
     header: String,
     alignment: TextAlignment? = null,
@@ -147,7 +164,7 @@ fun header(
  *   if the container has no title yet
  * @param block builds the title component
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun header(
     alignment: TextAlignment? = null,
     block: SurfComponentBuilder.() -> Unit,
@@ -180,14 +197,14 @@ fun header(
  * @param alignment horizontal alignment within the [columns] span
  * @param columns the zero-based, inclusive span of slot columns to align in
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun rowText(
     @ViewRows.Companion.Rows row: Int,
     text: Component,
     alignment: TextAlignment = SurfViewSettingsDefaults.DEFAULT_ROW_TEXT_ALIGNMENT,
     columns: IntRange = SurfViewSettingsDefaults.DEFAULT_ROW_TEXT_COLUMNS,
 ) {
-    val settings = ref.getRegisteredView().settings
+    val settings = context.settings
     require(row <= settings.rows.rows) {
         "Row $row is outside of this view, which only has ${settings.rows.rows} rows"
     }
@@ -212,7 +229,7 @@ fun rowText(
  * @param alignment horizontal alignment within the [columns] span
  * @param columns the zero-based, inclusive span of slot columns to align in
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun rowText(
     @ViewRows.Companion.Rows row: Int,
     text: String,
@@ -240,7 +257,7 @@ fun rowText(
  * @param columns the zero-based, inclusive span of slot columns to align in
  * @param block builds the component to render
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun rowText(
     @ViewRows.Companion.Rows row: Int,
     alignment: TextAlignment = SurfViewSettingsDefaults.DEFAULT_ROW_TEXT_ALIGNMENT,
@@ -253,9 +270,8 @@ fun rowText(
 /**
  * Renders a line of [text] inside the slot [row] using an explicitly given row [font].
  *
- * Use this overload outside of a view's DSL scope, where the view's settings are not available as a
- * context receiver, or to render a row of text in a font other than the view's configured
- * [rowFont][dev.slne.surf.api.paper.inventory.framework.view.settings.SurfViewSettings.rowFont].
+ * Use this overload to render a row of text in a font, geometry or colour other than the ones the
+ * view's settings configure; the overloads without a [font] read all of them from the settings.
  *
  * @param row the one-based slot row to render in (1-6)
  * @param text the component to render, emitted as-is
@@ -333,7 +349,7 @@ fun rowText(
  * @param column the zero-based slot column the text starts at (0-8)
  * @param text the component to render, emitted as-is
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun rowTextAt(
     @ViewRows.Companion.Rows row: Int,
     column: Int,
@@ -354,7 +370,7 @@ fun rowTextAt(
  * @param column the zero-based slot column the text starts at (0-8)
  * @param text the plain text to render, emitted as-is
  */
-context(context: ViewContainerModificationContext, ref: AbstractSurfViewRef)
+context(context: ViewContainerModificationContext)
 fun rowTextAt(
     @ViewRows.Companion.Rows row: Int,
     column: Int,

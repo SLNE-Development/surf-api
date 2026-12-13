@@ -1,8 +1,6 @@
 package dev.slne.surf.api.paper.inventory.framework.view
 
 import dev.slne.surf.api.inventory.framework.view.InventoryFrameworkDSL
-import dev.slne.surf.api.inventory.framework.view.settings.PaginationViewRows
-import dev.slne.surf.api.inventory.framework.view.settings.ViewRows
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.ViewContainerModificationContext
 import dev.slne.surf.api.paper.inventory.framework.view.settings.builder.PaginatedViewSettingsBuilder
 import dev.slne.surf.api.paper.inventory.framework.view.settings.builder.SimpleViewSettingsBuilder
@@ -30,11 +28,14 @@ import me.devnatan.inventoryframework.context.*
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the init callback to register
+ * @throws IllegalStateException if this view declared `onInit { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> onInit(
     block: context(ViewRef) (@InventoryFrameworkDSL ViewConfigBuilder).() -> Unit,
 ) {
+    check(ctx.onInit == null) { declaredTwice("onInit") }
+
     ctx.onInit = block
 }
 
@@ -54,11 +55,14 @@ fun <ViewRef : AbstractSurfViewRef> onInit(
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the open callback to register
+ * @throws IllegalStateException if this view declared `onOpen { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> onOpen(
     block: context(ViewRef) (@InventoryFrameworkDSL OpenContext).() -> Unit,
 ) {
+    check(ctx.onOpen == null) { declaredTwice("onOpen") }
+
     ctx.onOpen = block
 }
 
@@ -78,11 +82,14 @@ fun <ViewRef : AbstractSurfViewRef> onOpen(
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the render callback to register
+ * @throws IllegalStateException if this view declared `onFirstRender { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> onFirstRender(
     block: context(ViewRef) (@InventoryFrameworkDSL RenderContext).() -> Unit,
 ) {
+    check(ctx.onFirstRender == null) { declaredTwice("onFirstRender") }
+
     ctx.onFirstRender = block
 }
 
@@ -102,11 +109,14 @@ fun <ViewRef : AbstractSurfViewRef> onFirstRender(
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the click callback to register
+ * @throws IllegalStateException if this view declared `onClick { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> onClick(
     block: context(ViewRef) (@InventoryFrameworkDSL SlotClickContext).() -> Unit,
 ) {
+    check(ctx.onClick == null) { declaredTwice("onClick") }
+
     ctx.onClick = block
 }
 
@@ -126,11 +136,14 @@ fun <ViewRef : AbstractSurfViewRef> onClick(
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the close callback to register
+ * @throws IllegalStateException if this view declared `onClose { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> onClose(
     block: context(ViewRef) (@InventoryFrameworkDSL CloseContext).() -> Unit,
 ) {
+    check(ctx.onClose == null) { declaredTwice("onClose") }
+
     ctx.onClose = block
 }
 
@@ -143,11 +156,14 @@ fun <ViewRef : AbstractSurfViewRef> onClose(
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the update callback to register
+ * @throws IllegalStateException if this view declared `onUpdate { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> onUpdate(
     block: context(ViewRef) (@InventoryFrameworkDSL Context).() -> Unit,
 ) {
+    check(ctx.onUpdate == null) { declaredTwice("onUpdate") }
+
     ctx.onUpdate = block
 }
 
@@ -167,11 +183,14 @@ fun <ViewRef : AbstractSurfViewRef> onUpdate(
  *
  * @receiver the [AbstractSurfViewContext] for the current view DSL scope
  * @param block the container defaults callback to register
+ * @throws IllegalStateException if this view declared `containerDefaults { }` before
  */
 context(ctx: AbstractSurfViewContext<ViewRef>)
 fun <ViewRef : AbstractSurfViewRef> containerDefaults(
     block: context(@InventoryFrameworkDSL ViewContainerModificationContext, ViewRef) () -> Unit,
 ) {
+    check(ctx.containerDefaults == null) { declaredTwice("containerDefaults") }
+
     ctx.containerDefaults = block
 }
 
@@ -210,9 +229,11 @@ fun Context.modifyContainer(
  *
  * @receiver the [SurfViewContext] for the current view DSL scope
  * @param block configuration block applied to the [SimpleViewSettingsBuilder]
+ * @throws IllegalStateException if this view declared its `settings { }` before
  */
 context(ctx: SurfViewContext)
 fun settings(block: @InventoryFrameworkDSL SimpleViewSettingsBuilder.() -> Unit) {
+    ctx.declareSettings()
     ctx.settings = simpleViewSettings(block)
 }
 
@@ -233,9 +254,11 @@ fun settings(block: @InventoryFrameworkDSL SimpleViewSettingsBuilder.() -> Unit)
  *
  * @receiver the [PaginatedSurfViewContext] for the current view DSL scope
  * @param block configuration block applied to the [PaginatedViewSettingsBuilder]
+ * @throws IllegalStateException if this view declared its `settings { }` before
  */
 context(ctx: PaginatedSurfViewContext)
 fun settings(block: @InventoryFrameworkDSL PaginatedViewSettingsBuilder.() -> Unit) {
+    ctx.declareSettings()
     ctx.settings = paginatedViewSettings(block)
 }
 
@@ -260,3 +283,5 @@ context(ctx: PaginatedSurfViewContext)
 fun layoutTarget(target: Char) {
     ctx.layoutTarget = target
 }
+
+private fun declaredTwice(declaration: String) = "$declaration { } is declared twice in one view"

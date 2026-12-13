@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.inventory.framework.view
 
 import dev.slne.surf.api.paper.inventory.framework.view.container.dsl.ViewContainerModificationContext
+import dev.slne.surf.api.shared.api.util.PublishedSurfApi
 import me.devnatan.inventoryframework.ViewConfigBuilder
 import me.devnatan.inventoryframework.context.*
 
@@ -24,6 +25,7 @@ import me.devnatan.inventoryframework.context.*
  * @see SurfViewContext
  * @see SurfViewRef
  */
+@PublishedSurfApi
 abstract class SurfViewDSLImpl @PublishedApi internal constructor(
     header: String,
     private val ctx: SurfViewContext,

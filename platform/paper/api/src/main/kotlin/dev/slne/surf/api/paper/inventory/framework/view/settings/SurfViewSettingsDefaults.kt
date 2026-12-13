@@ -45,7 +45,7 @@ object SurfViewSettingsDefaults {
     /**
      * Default value for [SurfViewSettings.navigateBackOnOutsideClick]: `true`.
      */
-    const val DEFAULT_NAVIGATE_BACK_ON_CLOSE = true
+    const val DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK = true
 
     /**
      * The Adventure [Key] for the default header font: the client's own font

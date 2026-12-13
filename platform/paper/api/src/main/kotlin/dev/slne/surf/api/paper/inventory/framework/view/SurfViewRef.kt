@@ -7,12 +7,11 @@ import dev.slne.surf.api.paper.inventory.framework.view.pagination.AbstractPagin
  * function finishes constructing the view instance.
  *
  * During the DSL configuration block (e.g. inside [surfView] or [paginatedSurfView]), the
- * [view] property is not yet accessible. Only within lifecycle callbacks (such as
- * `onFirstRender`, `onOpen`, etc.) is the view fully constructed and available via
- * [getRegisteredView].
+ * `view` property is not yet accessible. Only within lifecycle callbacks (such as
+ * `onFirstRender`, `onOpen`, etc.) is the view fully constructed.
  *
  * Subclasses ([SurfViewRef] and [PaginatedSurfViewRef]) act as typed tokens that allow the
- * context-receiver extensions `val view` to return the correct concrete type.
+ * context-receiver extensions `val view` to return the correct view type.
  *
  * @see SurfViewRef
  * @see PaginatedSurfViewRef
@@ -27,7 +26,7 @@ abstract class AbstractSurfViewRef @PublishedApi internal constructor() {
      * @throws IllegalStateException if called before the view is built (i.e. during DSL
      * configuration)
      */
-    fun getRegisteredView(): AbstractSurfView {
+    internal fun getRegisteredView(): AbstractSurfView {
         check(::view.isInitialized) {
             "Cannot access view during DSL configuration. " +
                 "Only available inside lifecycle callbacks (onFirstRender, onClose, etc.)"
@@ -41,7 +40,7 @@ abstract class AbstractSurfViewRef @PublishedApi internal constructor() {
  * Typed reference token for a simple (non-paginated) Surf view.
  *
  * Used as a context receiver in lifecycle callbacks so that the `view` extension
- * property resolves to [SurfViewDSLImpl].
+ * property resolves to [AbstractSurfView].
  *
  * @see view
  */
@@ -58,7 +57,7 @@ class SurfViewRef @PublishedApi internal constructor() : AbstractSurfViewRef()
 class PaginatedSurfViewRef @PublishedApi internal constructor() : AbstractSurfViewRef()
 
 /**
- * Returns the [SurfViewDSLImpl] instance associated with this [SurfViewRef].
+ * Returns the [AbstractSurfView] instance associated with this [SurfViewRef].
  *
  * Only available inside lifecycle callbacks; accessing this property during DSL
  * configuration will throw [IllegalStateException].
@@ -67,7 +66,7 @@ class PaginatedSurfViewRef @PublishedApi internal constructor() : AbstractSurfVi
  * @throws IllegalStateException if accessed before the view is built
  */
 context(ref: SurfViewRef)
-val view: SurfViewDSLImpl get() = ref.getRegisteredView() as SurfViewDSLImpl
+val view: AbstractSurfView get() = ref.getRegisteredView()
 
 /**
  * Returns the [AbstractPaginatedSurfView] instance associated with this [PaginatedSurfViewRef].

@@ -155,6 +155,10 @@ the immutable `ViewButtonSpec`.
 `component?.update()` *before* running `onEnter`/`onChange` (so a callback may navigate away), then
 runs them.
 
+The button owns the slot's render and click handlers: an `onItemClick`, `onClick` or `onRender` on
+the same slot replaces them, and `button` replaces an earlier one; the last call wins without an
+error. Give a button a slot of its own.
+
 Close hooks are not per slot: each button factory registers one on the view context
 (`registerButtonCloseHandler`), and `SurfViewDSLImpl.onViewClose` / `PaginatedSurfViewDSLImpl`
 fire them all through `ctx.fireButtonCloseHandlers(close)` after the user's `onClose`, returning

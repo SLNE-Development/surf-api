@@ -16,8 +16,8 @@ import net.kyori.adventure.text.format.TextColor
  * - The position (top or bottom) of the previous/next navigation buttons via
  *   [paginationButtonPosition]
  *
- * Create instances via the DSL builder [paginatedViewSettings] or through the
- * [PaginatedViewSettingsBuilder] within a `settings { }` DSL block.
+ * Instances come only from the DSL builder [paginatedViewSettings] or from the
+ * [PaginatedViewSettingsBuilder] within a `settings { }` DSL block; the constructor is internal.
  *
  * @property font the Adventure [Key] of the font used for the inventory title
  * @property headerTextAlignment horizontal alignment of the title text
@@ -47,7 +47,7 @@ import net.kyori.adventure.text.format.TextColor
  * @see PaginationEmptyRows
  * @see PaginationButtonPosition
  */
-data class PaginatedViewSettings(
+class PaginatedViewSettings internal constructor(
     override val font: Key = SurfViewSettingsDefaults.DEFAULT_HEADER_FONT,
     override val headerTextAlignment: TextAlignment =
         SurfViewSettingsDefaults.DEFAULT_HEADER_ALIGNMENT,
@@ -65,7 +65,7 @@ data class PaginatedViewSettings(
     override val cancelOnDrop: Boolean = SurfViewSettingsDefaults.DEFAULT_CANCEL_ON_DROP,
     override val cancelOnPickup: Boolean = SurfViewSettingsDefaults.DEFAULT_CANCEL_ON_PICKUP,
     override val navigateBackOnOutsideClick: Boolean =
-        SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_CLOSE,
+        SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK,
     val paginationViewRows: PaginationViewRows =
         SurfViewSettingsDefaults.DEFAULT_PAGINATION_VIEW_ROWS,
     val paginationEmptyRows: PaginationEmptyRows =

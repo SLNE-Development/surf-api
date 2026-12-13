@@ -124,6 +124,12 @@ class ViewButtonHandle<T> internal constructor(
  * shown state, cycles to the next state on click, and cancels the click so the item cannot be
  * picked up.
  *
+ * The button owns the slot's render and click handlers. A handler registered on the same slot with
+ * `onItemClick`, `onClick` or `onRender` replaces the button's, and `button` replaces a handler
+ * registered earlier; the last call wins and no error is raised. Put the button on a slot of its
+ * own and react to state changes through [ViewButtonBuilder.onChange] or the per-state `onEnter`
+ * callbacks instead.
+ *
  * ```kotlin
  * onFirstRender {
  *     slot(1, 1) { button(sound) }
