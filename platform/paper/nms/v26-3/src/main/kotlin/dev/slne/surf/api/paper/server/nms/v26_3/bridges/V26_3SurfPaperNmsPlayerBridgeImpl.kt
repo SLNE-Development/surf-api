@@ -66,7 +66,7 @@ class V26_3SurfPaperNmsPlayerBridgeImpl(
 ) : SurfPaperNmsPlayerBridge {
 
     @Suppress("USELESS_ELVIS")
-    override fun removeAllTrackedEntities(player: Player, swallowExceptions: Boolean) {
+    override fun removeAllTrackedEntities(player: Player) {
         val nmsPlayer = player.toNms()
         val connection = nmsPlayer.connection ?: return
 
@@ -75,37 +75,27 @@ class V26_3SurfPaperNmsPlayerBridgeImpl(
         val trackers = level.chunkSource.chunkMap.entityMap.values.toTypedArray()
 
         for (tracker in trackers) {
-            try {
+            ignoringFailure {
                 if (tracker.seenBy.contains(connection)) {
                     tracker.serverEntity.removePairing(nmsPlayer)
                 }
-            } catch (e: Throwable) {
-                if (!swallowExceptions) {
-                    throw e
-                }
             }
         }
     }
 
-    override fun removeAllTrackedPlayers(player: Player, swallowExceptions: Boolean) {
+    override fun removeAllTrackedPlayers(player: Player) {
         val nmsPlayer = player.toNms()
         val trackedEntity = nmsPlayer.trackedEntity() ?: return
 
         for (otherPlayer in MinecraftServer.getServer().playerList.players) {
             if (otherPlayer.uuid == nmsPlayer.uuid) continue
 
-            try {
-                trackedEntity.serverEntity.removePairing(otherPlayer)
-            } catch (e: Throwable) {
-                if (!swallowExceptions) {
-                    throw e
-                }
-            }
+            ignoringFailure { trackedEntity.serverEntity.removePairing(otherPlayer) }
         }
     }
 
     @Suppress("USELESS_ELVIS")
-    override fun restoreAllTrackedEntities(player: Player, swallowExceptions: Boolean) {
+    override fun restoreAllTrackedEntities(player: Player) {
         val nmsPlayer = player.toNms()
         val connection = nmsPlayer.connection ?: return
 
@@ -114,40 +104,32 @@ class V26_3SurfPaperNmsPlayerBridgeImpl(
         val trackers = level.chunkSource.chunkMap.entityMap.values.toTypedArray()
 
         for (tracker in trackers) {
-            try {
+            ignoringFailure {
                 if (tracker.seenBy.remove(connection)) {
                     tracker.serverEntity.removePairing(nmsPlayer)
-                }
-            } catch (e: Throwable) {
-                if (!swallowExceptions) {
-                    throw e
                 }
             }
         }
     }
 
     @Suppress("USELESS_ELVIS")
-    override fun restoreAllTrackedPlayers(player: Player, swallowExceptions: Boolean) {
+    override fun restoreAllTrackedPlayers(player: Player) {
         val nmsPlayer = player.toNms()
         val trackedEntity = nmsPlayer.trackedEntity() ?: return
 
         for (otherPlayer in MinecraftServer.getServer().playerList.players) {
             if (otherPlayer.uuid == nmsPlayer.uuid) continue
 
-            try {
+            ignoringFailure {
                 if (trackedEntity.seenBy.remove(otherPlayer.connection)) {
                     trackedEntity.serverEntity.removePairing(otherPlayer)
-                }
-            } catch (e: Throwable) {
-                if (!swallowExceptions) {
-                    throw e
                 }
             }
         }
     }
 
     @Suppress("USELESS_ELVIS")
-    override fun resyncVehicleState(player: Player, swallowExceptions: Boolean): Int {
+    override fun resyncVehicleState(player: Player): Int {
         val nmsPlayer = player.toNms()
         val connection = nmsPlayer.connection ?: return 0
 
@@ -167,24 +149,18 @@ class V26_3SurfPaperNmsPlayerBridgeImpl(
             if (entity === nmsPlayer) continue
             val tracker = chunkMap.entityMap.get(entity.id) ?: continue
 
-            try {
+            ignoringFailure {
                 tracker.seenBy.add(connection)
                 tracker.serverEntity.removePairing(nmsPlayer)
                 tracker.serverEntity.addPairing(nmsPlayer)
                 resynced++
-            } catch (e: Throwable) {
-                if (!swallowExceptions) throw e
             }
         }
 
         for (entity in chain) {
             if (entity.passengers.isEmpty()) continue
 
-            try {
-                connection.send(ClientboundSetPassengersPacket(entity))
-            } catch (e: Throwable) {
-                if (!swallowExceptions) throw e
-            }
+            ignoringFailure { connection.send(ClientboundSetPassengersPacket(entity)) }
         }
 
         return resynced
@@ -849,4 +825,11 @@ class V26_3SurfPaperNmsPlayerBridgeImpl(
 
 private fun ServerPlayer.trackedEntity(): ChunkMap.TrackedEntity? {
     return level().chunkSource.chunkMap.entityMap[id]
+}
+
+private inline fun ignoringFailure(action: () -> Unit) {
+    try {
+        action()
+    } catch (_: Throwable) {
+    }
 }

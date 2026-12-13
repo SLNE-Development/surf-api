@@ -46,17 +46,12 @@ interface SurfPaperNmsSpawnPackets {
         return spawnTextDisplay(entityId, position, TextDisplaySettings.create(settings).build())
     }
 
-    fun updateSign(
-        entityId: Int,
-        position: BlockPosition,
-        settings: SignBlockUpdateSettings,
-    ): PacketOperation
+    fun updateSign(position: BlockPosition, settings: SignBlockUpdateSettings): PacketOperation
 
     fun updateSign(
-        entityId: Int,
         position: BlockPosition,
         settings: SignBlockUpdateSettings.() -> Unit,
-    ): PacketOperation = updateSign(entityId, position, SignBlockUpdateSettings.create(settings))
+    ): PacketOperation = updateSign(position, SignBlockUpdateSettings.create(settings))
 
     fun spawnBlockDisplay(
         entityId: Int,

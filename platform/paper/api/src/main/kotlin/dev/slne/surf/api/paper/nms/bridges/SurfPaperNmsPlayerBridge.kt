@@ -17,18 +17,26 @@ import org.jetbrains.annotations.ApiStatus
 import java.io.File
 import java.nio.file.Path
 
+/**
+ * Player-related operations on the server internals.
+ *
+ * The tracking functions [removeAllTrackedEntities], [removeAllTrackedPlayers],
+ * [restoreAllTrackedEntities], [restoreAllTrackedPlayers] and [resyncVehicleState] handle each
+ * tracker or packet on its own: one that throws is skipped, and the remaining ones are still
+ * processed.
+ */
 @NmsUseWithCaution
 @ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsPlayerBridge {
 
-    fun removeAllTrackedEntities(player: Player, swallowExceptions: Boolean = true)
-    fun removeAllTrackedPlayers(player: Player, swallowExceptions: Boolean = true)
+    fun removeAllTrackedEntities(player: Player)
+    fun removeAllTrackedPlayers(player: Player)
 
-    fun restoreAllTrackedEntities(player: Player, swallowExceptions: Boolean = true)
-    fun restoreAllTrackedPlayers(player: Player, swallowExceptions: Boolean = true)
+    fun restoreAllTrackedEntities(player: Player)
+    fun restoreAllTrackedPlayers(player: Player)
 
-    fun resyncVehicleState(player: Player, swallowExceptions: Boolean = true): Int
+    fun resyncVehicleState(player: Player): Int
     fun resyncPlayerState(player: Player)
 
     fun getRemoteChatSessionData(player: Player): RemoteChatSessionData?

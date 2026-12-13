@@ -1751,7 +1751,7 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNms
 	public abstract fun captureVehicleNbt (Lorg/bukkit/entity/Entity;)[B
 	public abstract fun createEntityByNbt (Lorg/bukkit/World;Lorg/bukkit/entity/EntityType;Lio/papermc/paper/math/FinePosition;Lnet/kyori/adventure/nbt/CompoundBinaryTag;)V
 	public abstract fun getById (Lorg/bukkit/World;I)Lorg/bukkit/entity/Entity;
-	public abstract fun restoreVehicle (Lorg/bukkit/World;[BDDDFF)Lorg/bukkit/entity/Entity;
+	public abstract fun restoreVehicle (Lorg/bukkit/World;[BLio/papermc/paper/math/FinePosition;FF)Lorg/bukkit/entity/Entity;
 	public abstract fun setId (Lorg/bukkit/entity/Entity;I)V
 }
 
@@ -1785,18 +1785,13 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNms
 	public abstract fun getRemoteChatSessionData (Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/RemoteChatSessionData;
 	public abstract fun getStatsDataPath ()Ljava/nio/file/Path;
 	public abstract fun increaseNextChatIndex (Lorg/bukkit/entity/Player;)Ljava/lang/Integer;
-	public abstract fun removeAllTrackedEntities (Lorg/bukkit/entity/Player;Z)V
-	public static synthetic fun removeAllTrackedEntities$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-	public abstract fun removeAllTrackedPlayers (Lorg/bukkit/entity/Player;Z)V
-	public static synthetic fun removeAllTrackedPlayers$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
+	public abstract fun removeAllTrackedEntities (Lorg/bukkit/entity/Player;)V
+	public abstract fun removeAllTrackedPlayers (Lorg/bukkit/entity/Player;)V
 	public abstract fun resetPlayerChatState (Lorg/bukkit/entity/Player;Ldev/slne/surf/api/paper/nms/bridges/data/chat/RemoteChatSessionData;)V
-	public abstract fun restoreAllTrackedEntities (Lorg/bukkit/entity/Player;Z)V
-	public static synthetic fun restoreAllTrackedEntities$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
-	public abstract fun restoreAllTrackedPlayers (Lorg/bukkit/entity/Player;Z)V
-	public static synthetic fun restoreAllTrackedPlayers$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)V
+	public abstract fun restoreAllTrackedEntities (Lorg/bukkit/entity/Player;)V
+	public abstract fun restoreAllTrackedPlayers (Lorg/bukkit/entity/Player;)V
 	public abstract fun resyncPlayerState (Lorg/bukkit/entity/Player;)V
-	public abstract fun resyncVehicleState (Lorg/bukkit/entity/Player;Z)I
-	public static synthetic fun resyncVehicleState$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge;Lorg/bukkit/entity/Player;ZILjava/lang/Object;)I
+	public abstract fun resyncVehicleState (Lorg/bukkit/entity/Player;)I
 	public abstract fun runOnChatMessageChain (Lorg/bukkit/entity/Player;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun sendPlayerChatMessage (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/chat/ChatType$Bound;)V
 	public abstract fun sendSignedMessageWithChangedContent (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/chat/ChatType$Bound;Lnet/kyori/adventure/text/Component;)V
@@ -1817,8 +1812,9 @@ public final class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPlayerBridge$
 }
 
 public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPortalBridge {
-	public abstract fun createNetherPortal (Lorg/bukkit/World;IIIZI)Lorg/bukkit/Location;
-	public abstract fun findNearestNetherPortal (Lorg/bukkit/World;IIIIIIII)Lorg/bukkit/Location;
+	public abstract fun createNetherPortal (Lorg/bukkit/World;Lio/papermc/paper/math/BlockPosition;ZI)Lorg/bukkit/Location;
+	public abstract fun findNearestNetherPortal (Lorg/bukkit/World;Lio/papermc/paper/math/BlockPosition;ILorg/bukkit/util/BoundingBox;)Lorg/bukkit/Location;
+	public static synthetic fun findNearestNetherPortal$default (Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsPortalBridge;Lorg/bukkit/World;Lio/papermc/paper/math/BlockPosition;ILorg/bukkit/util/BoundingBox;ILjava/lang/Object;)Lorg/bukkit/Location;
 }
 
 public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsStatsBridge {
@@ -2235,7 +2231,7 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockU
 	public final fun getFrontText ()Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings$SignText;
 	public final fun setBackText (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings$SignText;)V
 	public final fun setFrontText (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings$SignText;)V
-	public final fun setText (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings$SignText;Z)V
+	public final fun setText (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings$SignText;Lorg/bukkit/block/sign/Side;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2275,8 +2271,8 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/packets/enti
 	public fun spawnTextDisplay (ILio/papermc/paper/math/FinePosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public abstract fun teleport (ILio/papermc/paper/math/FinePosition;FFLio/papermc/paper/math/FinePosition;Z)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public static synthetic fun teleport$default (Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets;ILio/papermc/paper/math/FinePosition;FFLio/papermc/paper/math/FinePosition;ZILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public abstract fun updateSign (ILio/papermc/paper/math/BlockPosition;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public fun updateSign (ILio/papermc/paper/math/BlockPosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
+	public abstract fun updateSign (Lio/papermc/paper/math/BlockPosition;Ldev/slne/surf/api/paper/nms/bridges/packets/entity/SignBlockUpdateSettings;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
+	public fun updateSign (Lio/papermc/paper/math/BlockPosition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/entity/SurfPaperNmsSpawnPackets$Companion {
@@ -2308,7 +2304,7 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/packets/play
 	public abstract fun closeInventory (I)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public abstract fun createNewPlayerInfoUpdate (Ljava/util/UUID;Lcom/destroystokyo/paper/profile/PlayerProfile;ZILorg/bukkit/GameMode;Lnet/kyori/adventure/text/Component;ZILdev/slne/surf/api/paper/nms/bridges/data/chat/RemoteChatSessionData;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public abstract fun openInventory (ILorg/bukkit/event/inventory/InventoryType;Lnet/kyori/adventure/text/Component;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
-	public abstract fun openSignEditor (Lio/papermc/paper/math/BlockPosition;Z)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
+	public abstract fun openSignEditor (Lio/papermc/paper/math/BlockPosition;Lorg/bukkit/block/sign/Side;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public abstract fun removePlayerInfoUpdate (Ljava/util/List;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 	public abstract fun setInventorySlot (IIILorg/bukkit/inventory/ItemStack;)Ldev/slne/surf/api/paper/nms/bridges/packets/PacketOperation;
 }
@@ -2322,7 +2318,6 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/player/SurfPaperN
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast {
-	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast$Companion;
 	public fun <init> (Lorg/bukkit/inventory/ItemStack;Lnet/kyori/adventure/text/Component;Lio/papermc/paper/advancement/AdvancementDisplay$Frame;)V
 	public synthetic fun <init> (Lorg/bukkit/inventory/ItemStack;Lnet/kyori/adventure/text/Component;Lio/papermc/paper/advancement/AdvancementDisplay$Frame;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lorg/bukkit/inventory/ItemStack;
@@ -2339,11 +2334,7 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toas
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast$Companion {
-	public final fun invoke (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast;
-}
-
-public final class dev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast$Companion$Builder {
+public final class dev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast$Builder {
 	public fun <init> ()V
 	public final fun build ()Ldev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast;
 	public final fun frame (Lio/papermc/paper/advancement/AdvancementDisplay$Frame;)V

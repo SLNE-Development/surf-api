@@ -5,41 +5,37 @@ import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsPortalBridge
 import dev.slne.surf.api.paper.nms.common.NmsComponent
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
-import net.minecraft.core.BlockPos
+import io.papermc.paper.math.BlockPosition
 import net.minecraft.core.Direction
 import org.bukkit.Location
 import org.bukkit.World
+import org.bukkit.util.BoundingBox
 import kotlin.jvm.optionals.getOrNull
 
 @NmsUseWithCaution
-@Suppress("ClassName")
+@Suppress("ClassName", "UnstableApiUsage")
 @NmsComponent
 class V26_3SurfPaperNmsPortalBridgeImpl : SurfPaperNmsPortalBridge {
 
     override fun findNearestNetherPortal(
         world: World,
-        x: Int,
-        y: Int,
-        z: Int,
+        position: BlockPosition,
         searchRadius: Int,
-        minX: Int,
-        minZ: Int,
-        maxXExclusive: Int,
-        maxZExclusive: Int,
+        bounds: BoundingBox?,
     ): Location? {
         val level = world.toNms()
         TickThread.ensureTickThread(
             level,
-            x shr 4,
-            z shr 4,
+            position.blockX() shr 4,
+            position.blockZ() shr 4,
             "Cannot search for portals asynchronously",
         )
 
         val found = level.portalForcer
-            .findClosestPortalPosition(BlockPos(x, y, z), level.worldBorder, searchRadius)
+            .findClosestPortalPosition(position.toNms(), level.worldBorder, searchRadius)
             .getOrNull() ?: return null
 
-        if (found.x !in minX..<maxXExclusive || found.z !in minZ..<maxZExclusive) {
+        if (!bounds.containsBlockColumn(x = found.x, z = found.z)) {
             return null
         }
 
@@ -48,18 +44,21 @@ class V26_3SurfPaperNmsPortalBridgeImpl : SurfPaperNmsPortalBridge {
 
     override fun createNetherPortal(
         world: World,
-        x: Int,
-        y: Int,
-        z: Int,
+        position: BlockPosition,
         axisX: Boolean,
         creationRadius: Int,
     ): Location? {
         val level = world.toNms()
-        TickThread.ensureTickThread(level, x shr 4, z shr 4, "Cannot create portals asynchronously")
+        TickThread.ensureTickThread(
+            level,
+            position.blockX() shr 4,
+            position.blockZ() shr 4,
+            "Cannot create portals asynchronously",
+        )
 
         val axis = if (axisX) Direction.Axis.X else Direction.Axis.Z
         val rectangle = level.portalForcer
-            .createPortal(BlockPos(x, y, z), axis, null, creationRadius)
+            .createPortal(position.toNms(), axis, null, creationRadius)
             .getOrNull() ?: return null
 
         val corner = rectangle.minCorner
@@ -72,4 +71,15 @@ class V26_3SurfPaperNmsPortalBridgeImpl : SurfPaperNmsPortalBridge {
             corner.z + if (axisX) 0.5 else width / 2.0,
         )
     }
+}
+
+/**
+ * Whether the block column at [x], [z] lies within the half-open XZ extent of this box.
+ *
+ * A `null` box contains every column; the Y extent is ignored.
+ */
+internal fun BoundingBox?.containsBlockColumn(x: Int, z: Int): Boolean {
+    if (this == null) return true
+
+    return x >= minX && x < maxX && z >= minZ && z < maxZ
 }

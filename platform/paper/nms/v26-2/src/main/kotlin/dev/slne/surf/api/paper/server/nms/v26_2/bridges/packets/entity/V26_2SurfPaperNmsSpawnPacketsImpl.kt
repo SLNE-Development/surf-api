@@ -118,7 +118,6 @@ class V26_2SurfPaperNmsSpawnPacketsImpl : SurfPaperNmsSpawnPackets {
     }
 
     override fun updateSign(
-        entityId: Int,
         position: BlockPosition,
         settings: SignBlockUpdateSettings,
     ): V26_2PacketOperationImpl {

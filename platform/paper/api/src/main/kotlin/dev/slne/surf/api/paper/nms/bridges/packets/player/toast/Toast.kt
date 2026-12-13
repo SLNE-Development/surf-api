@@ -19,51 +19,45 @@ data class Toast(
     @NmsUseWithCaution
     fun createOperation(): PacketOperation = SurfPaperNmsPlayerToastPackets.instance.showToast(this)
 
-    companion object {
-        inline operator fun invoke(block: Builder.() -> Unit): Toast {
-            return Builder().apply(block).build()
+    class Builder @PublishedApi internal constructor() {
+        private var icon: ItemStack? = null
+        private var title: Component? = null
+        private var frame: AdvancementDisplay.Frame = AdvancementDisplay.Frame.TASK
+
+        fun icon(itemStack: ItemStack) {
+            this.icon = itemStack
         }
 
-        class Builder @PublishedApi internal constructor() {
-            private var icon: ItemStack? = null
-            private var title: Component? = null
-            private var frame: AdvancementDisplay.Frame = AdvancementDisplay.Frame.TASK
+        fun icon(type: ItemType) {
+            this.icon = type.createItemStack()
+        }
 
-            fun icon(itemStack: ItemStack) {
-                this.icon = itemStack
-            }
+        fun icon(type: ItemType, block: ItemStack.() -> Unit) {
+            this.icon = buildItem(type, init = block)
+        }
 
-            fun icon(type: ItemType) {
-                this.icon = type.createItemStack()
-            }
+        fun title(component: Component) {
+            this.title = component
+        }
 
-            fun icon(type: ItemType, block: ItemStack.() -> Unit) {
-                this.icon = buildItem(type, init = block)
-            }
+        fun title(block: SurfComponentBuilder.() -> Unit) {
+            this.title = SurfComponentBuilder(block)
+        }
 
-            fun title(component: Component) {
-                this.title = component
-            }
+        fun frame(frame: AdvancementDisplay.Frame) {
+            this.frame = frame
+        }
 
-            fun title(block: SurfComponentBuilder.() -> Unit) {
-                this.title = SurfComponentBuilder(block)
-            }
-
-            fun frame(frame: AdvancementDisplay.Frame) {
-                this.frame = frame
-            }
-
-            fun build(): Toast {
-                return Toast(
-                    icon = icon ?: error("Icon must be set!"),
-                    title = title ?: error("Title must be set!"),
-                    frame = frame,
-                )
-            }
+        fun build(): Toast {
+            return Toast(
+                icon = icon ?: error("Icon must be set!"),
+                title = title ?: error("Title must be set!"),
+                frame = frame,
+            )
         }
     }
 }
 
-inline fun toast(block: Toast.Companion.Builder.() -> Unit): Toast {
-    return Toast(block)
+inline fun toast(block: Toast.Builder.() -> Unit): Toast {
+    return Toast.Builder().apply(block).build()
 }

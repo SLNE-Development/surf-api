@@ -108,14 +108,17 @@ class V26_1SurfPaperNmsEntityBridgeImpl : SurfPaperNmsEntityBridge {
     override fun restoreVehicle(
         world: World,
         nbt: ByteArray,
-        x: Double,
-        y: Double,
-        z: Double,
+        position: FinePosition,
         yaw: Float,
         pitch: Float,
     ): Entity? {
         val level = world.toNms()
-        TickThread.ensureTickThread(level, x, z, "Cannot restore vehicle asynchronously")
+        TickThread.ensureTickThread(
+            level,
+            position.x(),
+            position.z(),
+            "Cannot restore vehicle asynchronously",
+        )
 
         var tag = deserializeTagFromBytes(nbt)
         val dataVersion = NbtUtils.getDataVersion(tag, 0)
@@ -171,7 +174,7 @@ class V26_1SurfPaperNmsEntityBridgeImpl : SurfPaperNmsEntityBridge {
             }
         } ?: return null
 
-        entity.snapTo(x, y, z, yaw, pitch)
+        entity.snapTo(position.x(), position.y(), position.z(), yaw, pitch)
 
         if (!level.tryAddFreshEntityWithPassengers(entity)) {
             return null

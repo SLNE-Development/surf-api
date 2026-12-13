@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.util.ARGBLike
 import org.bukkit.Material
 import org.bukkit.block.data.BlockData
+import org.bukkit.block.sign.Side
 import org.bukkit.entity.Display.Billboard
 import org.bukkit.entity.ItemDisplay.ItemDisplayTransform
 import org.bukkit.entity.TextDisplay.TextAlignment
@@ -105,8 +106,11 @@ class SignBlockUpdateSettings {
     var frontText: SignText = SignText.empty()
     var backText: SignText = SignText.empty()
 
-    fun setText(text: SignText, front: Boolean) {
-        if (front) frontText = text else backText = text
+    fun setText(text: SignText, side: Side) {
+        when (side) {
+            Side.FRONT -> frontText = text
+            Side.BACK -> backText = text
+        }
     }
 
     override fun toString(): String {

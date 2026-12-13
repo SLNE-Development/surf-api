@@ -19,6 +19,7 @@ import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.player.ProfilePublicKey
 import net.minecraft.world.level.block.entity.SignTextSlot
 import org.bukkit.GameMode
+import org.bukkit.block.sign.Side
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.ItemStack
 import java.util.*
@@ -28,14 +29,11 @@ import java.util.*
 @NmsComponent
 class V26_3SurfPaperNmsPlayerPacketsImpl : SurfPaperNmsPlayerPackets {
 
-    override fun openSignEditor(
-        position: BlockPosition,
-        frontSide: Boolean,
-    ): V26_3PacketOperationImpl {
+    override fun openSignEditor(position: BlockPosition, side: Side): V26_3PacketOperationImpl {
         return V26_3PacketOperationImpl.simple {
             ClientboundOpenSignEditorPacket(
                 position.toNms(),
-                if (frontSide) SignTextSlot.FRONT else SignTextSlot.BACK,
+                if (side == Side.FRONT) SignTextSlot.FRONT else SignTextSlot.BACK,
             )
         }
     }

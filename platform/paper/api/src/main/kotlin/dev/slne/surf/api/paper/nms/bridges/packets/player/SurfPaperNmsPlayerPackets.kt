@@ -10,6 +10,7 @@ import dev.slne.surf.api.spring.SurfApiBean
 import io.papermc.paper.math.BlockPosition
 import net.kyori.adventure.text.Component
 import org.bukkit.GameMode
+import org.bukkit.block.sign.Side
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.ItemStack
 import java.util.*
@@ -17,7 +18,7 @@ import java.util.*
 @NmsUseWithCaution
 @SurfApiBean
 interface SurfPaperNmsPlayerPackets {
-    fun openSignEditor(position: BlockPosition, frontSide: Boolean): PacketOperation
+    fun openSignEditor(position: BlockPosition, side: Side): PacketOperation
 
     fun openInventory(syncId: Int, type: InventoryType, title: Component): PacketOperation
 

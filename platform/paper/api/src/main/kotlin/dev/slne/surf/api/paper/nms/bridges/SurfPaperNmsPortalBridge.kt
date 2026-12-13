@@ -1,42 +1,42 @@
+@file:Suppress("UnstableApiUsage")
+
 package dev.slne.surf.api.paper.nms.bridges
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.spring.SurfApiBean
+import io.papermc.paper.math.BlockPosition
 import org.bukkit.Location
 import org.bukkit.World
+import org.bukkit.util.BoundingBox
 
 @NmsUseWithCaution
 @SurfApiBean
 interface SurfPaperNmsPortalBridge {
 
     /**
-     * Finds the nether portal block closest to the given position using the vanilla exit portal
-     * search (the server's point-of-interest lookup, as run for every regular portal travel).
+     * Finds the nether portal block closest to [position] using the vanilla exit portal search
+     * (the server's point-of-interest lookup, as run for every regular portal travel).
      *
-     * The result is additionally required to lie within the half-open XZ box
-     * ([minX]..&lt;[maxXExclusive], [minZ]..&lt;[maxZExclusive]); a closest portal outside the box
-     * yields `null`. Pass [Int.MIN_VALUE]/[Int.MAX_VALUE] to accept any position.
+     * The result is additionally required to lie within the XZ extent of [bounds], half-open: a
+     * portal block qualifies when `minX <= x < maxX` and `minZ <= z < maxZ`. The Y extent of
+     * [bounds] is ignored. A closest portal outside the extent yields `null`.
      *
      * Must be called from the thread owning the region around the position.
      *
      * @param searchRadius the horizontal search radius in blocks
+     * @param bounds the extent the portal must lie in, or `null` to accept any position
      * @return the center of the closest portal block, or `null` when none exists or the closest
-     * one lies outside the box
+     * one lies outside [bounds]
      */
     fun findNearestNetherPortal(
         world: World,
-        x: Int,
-        y: Int,
-        z: Int,
+        position: BlockPosition,
         searchRadius: Int,
-        minX: Int,
-        minZ: Int,
-        maxXExclusive: Int,
-        maxZExclusive: Int,
+        bounds: BoundingBox? = null,
     ): Location?
 
     /**
-     * Creates a nether portal near the given position using the vanilla placement algorithm.
+     * Creates a nether portal near [position] using the vanilla placement algorithm.
      *
      * A suitable spot is searched within [creationRadius] blocks; when none exists the portal is
      * force-created at the position with a small obsidian platform. The
@@ -51,9 +51,7 @@ interface SurfPaperNmsPortalBridge {
      */
     fun createNetherPortal(
         world: World,
-        x: Int,
-        y: Int,
-        z: Int,
+        position: BlockPosition,
         axisX: Boolean,
         creationRadius: Int,
     ): Location?

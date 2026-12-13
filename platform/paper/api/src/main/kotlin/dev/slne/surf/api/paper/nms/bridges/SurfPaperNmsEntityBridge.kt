@@ -36,9 +36,7 @@ interface SurfPaperNmsEntityBridge {
     fun restoreVehicle(
         world: World,
         nbt: ByteArray,
-        x: Double,
-        y: Double,
-        z: Double,
+        position: FinePosition,
         yaw: Float,
         pitch: Float,
     ): Entity?

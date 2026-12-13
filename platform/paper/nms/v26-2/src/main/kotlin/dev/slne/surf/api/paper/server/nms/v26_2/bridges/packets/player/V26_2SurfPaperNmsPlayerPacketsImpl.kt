@@ -18,6 +18,7 @@ import net.minecraft.network.chat.RemoteChatSession
 import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.player.ProfilePublicKey
 import org.bukkit.GameMode
+import org.bukkit.block.sign.Side
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.ItemStack
 import java.util.*
@@ -27,15 +28,9 @@ import java.util.*
 @NmsComponent
 class V26_2SurfPaperNmsPlayerPacketsImpl : SurfPaperNmsPlayerPackets {
 
-    override fun openSignEditor(
-        position: BlockPosition,
-        frontSide: Boolean,
-    ): V26_2PacketOperationImpl {
+    override fun openSignEditor(position: BlockPosition, side: Side): V26_2PacketOperationImpl {
         return V26_2PacketOperationImpl.simple {
-            ClientboundOpenSignEditorPacket(
-                position.toNms(),
-                frontSide,
-            )
+            ClientboundOpenSignEditorPacket(position.toNms(), side == Side.FRONT)
         }
     }
 
