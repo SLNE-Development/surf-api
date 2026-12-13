@@ -26,15 +26,6 @@ val snapshot = (findProperty("snapshot") as String).toBooleanStrict()
 group = findProperty("group") as String
 version = findProperty("version") as String + if (snapshot) "-SNAPSHOT" else ""
 
-repositories {
-    mavenCentral()
-    maven("https://repo.opencollab.dev/maven-releases/") {
-        name = "opencollab-releases"
-        content { includeGroup("org.geysermc.configurate") }
-    }
-    maven("https://reposilite.slne.dev/public") { name = "slne-repository-public" }
-}
-
 dependencies {
     compileOnlyApi("org.jetbrains:annotations:26.1.0")
 }

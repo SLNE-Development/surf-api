@@ -8,7 +8,13 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
-        maven("https://repo.lucko.me/")
+        maven("https://repo.lucko.me/") {
+            name = "lucko"
+            content {
+                includeGroup("me.lucko")
+                includeModule("net.kyori", "adventure-text-feature-pagination")
+            }
+        }
         maven("https://central.sonatype.com/repository/maven-snapshots/") {
             name = "minestom-snapshots"
             mavenContent {

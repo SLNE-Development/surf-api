@@ -24,12 +24,28 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
 
 - Sets `group` from `gradle.properties` and `version` from `version` plus `-SNAPSHOT` when
   `snapshot=true`.
-- Repositories: Maven Central, `https://repo.opencollab.dev/maven-releases/` (content-filtered to
-  `org.geysermc.configurate`, GeyserMC's Configurate fork) and `https://reposilite.slne.dev/public`.
-  The root `build.gradle.kts` adds Maven Central, PaperMC, the Minestom snapshot repository,
-  `repo.wyck.dev`, the opencollab repository and the surf-api repository to `allprojects`, because
-  the surf Gradle plugins add no repository of their own. The surf-api repository stays last, so
-  that the dynamic `paperDevBundle` version does not resolve from it.
+- Declares no repository. The root `build.gradle.kts` declares them once for `allprojects`, because
+  the surf Gradle plugins add none of their own. A module adds a repository only with a content
+  filter (`local/paper-scenario-test` does for mcprotocollib), so that no unfiltered copy follows
+  the filtered ones. The imported `infra/` builds declare no dependency repository.
+- The included build `vendor/spark-minestom` resolves on its own, through the
+  `dependencyResolutionManagement` block of its `settings.gradle.kts`: Maven Central, then
+  `https://repo.lucko.me/` restricted to the `me.lucko` group and Kyori's
+  `adventure-text-feature-pagination`, then the Minestom snapshot repository.
+- The repository order is a trust order, and every repository outside Maven Central has a content
+  filter:
+  1. `https://reposilite.slne.dev/public/` (`slne-repository-public`), restricted to `dev.slne`
+     and the few third-party modules it hosts. An unfiltered copy would also serve the dynamic
+     `paperDevBundle` version.
+  2. Maven Central.
+  3. `https://repo.wyck.dev/snapshots/` (`dev.wyck`) and the opencollab repository
+     (`org.geysermc.configurate`, GeyserMC's Configurate fork), each as `exclusiveContent`: the
+     group resolves from that repository only, and the repository serves nothing else.
+  4. PaperMC, restricted to the Paper, Velocity and Mojang groups it hosts, and the Minestom
+     snapshot repository (snapshots of `net.minestom`).
+
+  A dependency from a group that Maven Central lacks fails to resolve until the repository that
+  hosts it lists the group.
 - Resolution rule: `org.geysermc.configurate` wins the capability `org.spongepowered:configurate-*`
   over the upstream modules that a Paper dev bundle brings.
 - `compileOnlyApi("org.jetbrains:annotations:...")`.

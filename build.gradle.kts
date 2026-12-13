@@ -34,8 +34,45 @@ gradle.projectsEvaluated {
 
 allprojects {
     repositories {
+        maven("https://reposilite.slne.dev/public/") {
+            name = "slne-repository-public"
+            content {
+                includeGroupAndSubgroups("dev.slne")
+                includeGroup("com.github.retrooper")
+                includeGroup("com.velocityctd")
+                includeGroup("me.clip")
+                includeModule("me.lucko", "spark-common")
+                includeModule("me.lucko", "spark-standalone-agent")
+                includeModule("net.kyori", "adventure-text-feature-pagination")
+            }
+        }
         mavenCentral()
-        maven("https://repo.papermc.io/repository/maven-public/")
+        exclusiveContent {
+            forRepository {
+                maven("https://repo.wyck.dev/snapshots/") { name = "wyck-snapshots" }
+            }
+            filter { includeGroup("dev.wyck") }
+        }
+        exclusiveContent {
+            forRepository {
+                maven("https://repo.opencollab.dev/maven-releases/") {
+                    name = "opencollab-releases"
+                }
+            }
+            filter { includeGroup("org.geysermc.configurate") }
+        }
+        maven("https://repo.papermc.io/repository/maven-public/") {
+            name = "papermc"
+            content {
+                includeGroupAndSubgroups("io.papermc")
+                includeGroupAndSubgroups("ca.spottedleaf")
+                includeGroup("com.mojang")
+                includeGroup("com.velocitypowered")
+                includeGroup("me.lucko")
+                includeGroup("net.fabricmc")
+                includeGroup("net.md-5")
+            }
+        }
         maven("https://central.sonatype.com/repository/maven-snapshots/") {
             name = "minestom-snapshots"
             mavenContent {
@@ -43,12 +80,6 @@ allprojects {
                 includeGroup("net.minestom")
             }
         }
-        maven("https://repo.wyck.dev/snapshots/")
-        maven("https://repo.opencollab.dev/maven-releases/") {
-            name = "opencollab-releases"
-            content { includeGroup("org.geysermc.configurate") }
-        }
-        maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
     }
 
     configurations.all {

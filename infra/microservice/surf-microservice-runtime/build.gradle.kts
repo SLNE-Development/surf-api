@@ -22,10 +22,6 @@ surfStandaloneApi {
     allowInternalApi("dev.slne.surf.microservice.api.InternalMicroserviceApi")
 }
 
-repositories {
-    maven("https://repo.slne.dev/repository/maven-public/")
-}
-
 dependencies {
     api(projects.surfApiMicroservice.surfApiMicroserviceApi)
     api(libs.spark.standalone.agent) {

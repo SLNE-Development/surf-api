@@ -1,6 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.ShadowExtension
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import dev.slne.surf.api.gradle.util.slnePublic
 import dev.slne.surf.api.gradle.util.slneReleases
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
@@ -24,12 +23,6 @@ subprojects {
 
     pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
         apply(plugin = "maven-publish")
-
-        repositories {
-            mavenCentral()
-            slnePublic()
-            maven("https://repo.papermc.io/repository/maven-public/")
-        }
 
         extensions.configure<KotlinMultiplatformExtension> {
             jvmToolchain(25)
