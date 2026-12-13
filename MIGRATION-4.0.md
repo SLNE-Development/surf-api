@@ -1303,9 +1303,22 @@ runs. The rules, in the `surf-api-components` skill:
 shutdown hook of `SurfApiStandaloneBootstrap.enable()` shuts log4j down after surf-api; a program
 that passes `registerShutdownHook = false` and uses log4j calls `LogManager.shutdown()` itself.
 
-`SurfApiStandaloneBootstrap.bootstrap()` takes an optional `application` descriptor; with one, the
-root context also hosts the application's beans. `SurfApiStandaloneBootstrap.adopt(context,
-application)` makes a Spring Boot program's own context surf-api's root context.
+`SurfApiStandaloneBootstrap.bootstrap()` takes an optional `application`; with one, the root
+context also hosts the application's beans. `SurfApiStandaloneBootstrap.adopt(context,
+application)` makes a Spring Boot program's own context surf-api's root context. Both take a
+`StandaloneApplication(name, basePackages, classLoader, dataDirectory)` from
+`dev.slne.surf.api.standalone`. It replaces the `PluginDescriptor` of `surf-api-spring-impl`, which
+is internal to surf-api now: pass the program's name, the packages to scan, its class loader and
+its data directory (`null` for none).
+
+`SurfStandaloneApiImpl` and `SurfStandaloneInstance` are internal and left the API dump. The dump of
+`surf-api-standalone-impl` holds `SurfApiStandaloneBootstrap` (with `LIFECYCLE_PHASE`) and
+`StandaloneApplication`; code that called the lifecycle of the two classes goes through
+`SurfApiStandaloneBootstrap`.
+
+`enable()` runs once per `bootstrap()`; a second call throws `IllegalStateException`. A root that
+`adopt` prepared enables itself when its context starts, so `enable()` throws there as well; remove
+the call.
 
 surf-api's own root components without an explicit bean name are named by their fully qualified
 class name. An application's components keep Spring's short names, so a class of the same simple
@@ -2091,6 +2104,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | `ComponentSqlLogger(level = ...)` with a logger named after the calling class | Pass the logger: `ComponentSqlLogger(ComponentLogger.logger("MyService"), level)`. |
 | `dev.slne.surf.api.messages.ComponentMessage` (a Brigadier `Message` whose `getString()` returned a UUID prefix plus Gson JSON that only Velocity decoded; Paper showed the raw text) | Nothing. Fail a command with `SurfCommandUtil.failWithMessage(component)`; `WrapperCommandExceptionComponent.component` returns the original component. Minestom keeps `dev.slne.surf.api.minestom.command.exception.ComponentMessage` and `CommandAPI.failWithMessage`. |
 | `SurfStandaloneApiImpl.dataFolder` (`api-data`) | Nothing; choose the data directory of your program yourself. |
+| `SurfApiStandaloneBootstrap.bootstrap(application: PluginDescriptor?)` and `adopt(context, application: PluginDescriptor)`; the public classes `SurfStandaloneApiImpl` and `SurfStandaloneInstance` | `bootstrap(application: StandaloneApplication?)` and `adopt(context, application: StandaloneApplication)`, with `StandaloneApplication(name, basePackages, classLoader, dataDirectory)` for the four values of the descriptor. The two classes are internal; nothing replaces them, because `SurfApiStandaloneBootstrap` runs their lifecycle. |
 | The `$DefaultImpls` classes of surf-api's interfaces (`SurfLifecycle$DefaultImpls` and the others) | Nothing. surf-api compiles with `-jvm-default=no-compatibility`: default methods stay JVM default methods, only the compatibility classes are gone. Kotlin code never names them; only bytecode compiled with `-jvm-default=disable` or by Java referenced them. |
 | `SurfVisualizerArea` traced its outline between the unfloored corners, and `VoxelLineTracer.trace` never ended for a fractional delta along its longest axis | The outline snaps the X and Z of every corner to block coordinates. `trace` takes `ceil(longest delta)` steps, so it ends, and it throws `IllegalArgumentException` for a NaN or infinite coordinate; so do `addCornerLocation`, `setCornerLocations` and `initialEdges` for a corner with one. |
 | `SurfMessageBundle.load()` registered no translation: it probed the classpath for the bundle directory instead of the base name and parsed the locale from the file extension | A bundle for `pathToBundle = "messages.example"` resolves at `messages/example[_<locale>].properties`, and its copies live under `<dataFolder>/messages/`; delete stale `<dataFolder>/messages_<locale>.properties` files from older versions. The unsuffixed file is the required fallback: a locale without an exact or language-only file renders the raw key without it. `load()` throws an `IllegalStateException` that names the file when one is unreadable or malformed. A repeated `load()` replaces the registration of the earlier one. |

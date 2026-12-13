@@ -57,6 +57,34 @@ class SurfApiStandaloneBootstrapTest {
     }
 
     @Test
+    fun `a second enable is rejected`() = runTest {
+        SurfApiStandaloneBootstrap.bootstrap()
+        SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+
+        val failure = assertFailsWith<IllegalStateException> {
+            SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+        }
+
+        assertEquals("surf-api is already enabled", failure.message)
+    }
+
+    @Test
+    fun `enable runs again after a shutdown and a new bootstrap`() = runTest {
+        SurfApiStandaloneBootstrap.bootstrap()
+        SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+        SurfApiStandaloneBootstrap.shutdown()
+
+        SurfApiStandaloneBootstrap.bootstrap()
+        SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+
+        val failure = assertFailsWith<IllegalStateException> {
+            SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+        }
+
+        assertEquals("surf-api is already enabled", failure.message)
+    }
+
+    @Test
     fun `a config file opened in the runtime uses the root default serializers`() = runTest {
         SurfApiStandaloneBootstrap.bootstrap()
         val file = createTempDirectory("surf-config").resolve("ids.yml")

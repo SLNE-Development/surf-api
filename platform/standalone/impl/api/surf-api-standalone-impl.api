@@ -1,21 +1,21 @@
+public final class dev/slne/surf/api/standalone/StandaloneApplication {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/ClassLoader;Ljava/nio/file/Path;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/ClassLoader;Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBasePackages ()Ljava/util/List;
+	public final fun getClassLoader ()Ljava/lang/ClassLoader;
+	public final fun getDataDirectory ()Ljava/nio/file/Path;
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/slne/surf/api/standalone/SurfApiStandaloneBootstrap {
 	public static final field INSTANCE Ldev/slne/surf/api/standalone/SurfApiStandaloneBootstrap;
 	public static final field LIFECYCLE_PHASE I
-	public final fun adopt (Lorg/springframework/context/annotation/AnnotationConfigApplicationContext;Ldev/slne/surf/api/spring/context/PluginDescriptor;)V
-	public final fun bootstrap (Ldev/slne/surf/api/spring/context/PluginDescriptor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun bootstrap$default (Ldev/slne/surf/api/standalone/SurfApiStandaloneBootstrap;Ldev/slne/surf/api/spring/context/PluginDescriptor;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun adopt (Lorg/springframework/context/annotation/AnnotationConfigApplicationContext;Ldev/slne/surf/api/standalone/StandaloneApplication;)V
+	public final fun bootstrap (Ldev/slne/surf/api/standalone/StandaloneApplication;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun bootstrap$default (Ldev/slne/surf/api/standalone/SurfApiStandaloneBootstrap;Ldev/slne/surf/api/standalone/StandaloneApplication;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun enable (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun enable$default (Ldev/slne/surf/api/standalone/SurfApiStandaloneBootstrap;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun shutdown (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public class dev/slne/surf/api/standalone/impl/SurfStandaloneApiImpl : dev/slne/surf/api/core/server/impl/SurfApiCoreImpl {
-	public fun <init> ()V
-	public fun isPlayer (Lnet/kyori/adventure/audience/Audience;)Z
-	public fun sendPlayerToServer (Ljava/util/UUID;Ljava/lang/String;)V
-}
-
-public final class dev/slne/surf/api/standalone/impl/SurfStandaloneInstance : dev/slne/surf/api/core/server/CoreInstance {
-	public static final field INSTANCE Ldev/slne/surf/api/standalone/impl/SurfStandaloneInstance;
 }
 

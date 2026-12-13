@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service
 import java.util.*
 
 @Service
-class SurfStandaloneApiImpl : SurfApiCoreImpl() {
+internal class SurfStandaloneApiImpl : SurfApiCoreImpl() {
 
     override fun sendPlayerToServer(playerUuid: UUID, server: String) {
         throw UnsupportedOperationException(

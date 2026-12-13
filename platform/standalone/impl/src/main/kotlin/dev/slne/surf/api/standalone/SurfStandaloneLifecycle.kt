@@ -29,7 +29,7 @@ internal class SurfStandaloneLifecycle : SmartLifecycle {
 
             try {
                 SurfApiStandaloneBootstrap.loadAdopted()
-                SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+                SurfApiStandaloneBootstrap.enableAdopted()
             } catch (exception: Throwable) {
                 runCatching { SurfApiStandaloneBootstrap.shutdown() }
                     .exceptionOrNull()

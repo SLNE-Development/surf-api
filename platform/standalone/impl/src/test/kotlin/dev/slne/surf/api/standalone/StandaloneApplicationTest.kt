@@ -9,7 +9,6 @@ import dev.slne.standalone.samename.SameNameConfig
 import dev.slne.surf.api.config.ConfigHandle
 import dev.slne.surf.api.event.SurfEventBus
 import dev.slne.surf.api.spring.SurfContexts
-import dev.slne.surf.api.spring.context.PluginDescriptor
 import kotlinx.coroutines.test.runTest
 import org.springframework.beans.factory.getBean
 import org.springframework.context.ApplicationContextException
@@ -141,6 +140,11 @@ class StandaloneApplicationTest {
     }
 
     @Test
+    fun `an application without a package to scan is rejected`() {
+        assertFailsWith<IllegalArgumentException> { application(emptyList()) }
+    }
+
+    @Test
     fun `an adopted context runs the hooks of the components its creator scanned`() {
         val context = AnnotationConfigApplicationContext()
         SurfApiStandaloneBootstrap.adopt(context, application(listOf(FIXTURE_PACKAGE)))
@@ -163,6 +167,28 @@ class StandaloneApplicationTest {
             ApplicationEvents.recorded,
         )
         assertNull(SurfContexts.rootOrNull, "stopping the context shuts surf-api down")
+    }
+
+    @Test
+    fun `enable is rejected on an adopted root before and after its context started`() = runTest {
+        val context = AnnotationConfigApplicationContext()
+        SurfApiStandaloneBootstrap.adopt(context, application(listOf(FIXTURE_PACKAGE)))
+        context.scan(FIXTURE_PACKAGE)
+
+        try {
+            val beforeStart = assertFailsWith<IllegalStateException> {
+                SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+            }
+            context.refresh()
+            val afterStart = assertFailsWith<IllegalStateException> {
+                SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
+            }
+
+            assertEquals(ADOPTED_ENABLE_MESSAGE, beforeStart.message)
+            assertEquals(ADOPTED_ENABLE_MESSAGE, afterStart.message)
+        } finally {
+            context.close()
+        }
     }
 
     @Test
@@ -229,11 +255,10 @@ class StandaloneApplicationTest {
         context.close()
     }
 
-    private fun application(basePackages: List<String>) = PluginDescriptor(
+    private fun application(basePackages: List<String>) = StandaloneApplication(
         name = "application",
-        classLoader = javaClass.classLoader,
-        source = null,
         basePackages = basePackages,
+        classLoader = javaClass.classLoader,
         dataDirectory = dataDirectory,
     )
 
@@ -242,5 +267,7 @@ class StandaloneApplicationTest {
         const val FAILING_PACKAGE = "dev.slne.standalone.failing"
         const val BROKEN_PACKAGE = "dev.slne.standalone.broken"
         const val SAME_NAME_PACKAGE = "dev.slne.standalone.samename"
+        const val ADOPTED_ENABLE_MESSAGE =
+            "surf-api enables itself in an adopted context when the context starts"
     }
 }

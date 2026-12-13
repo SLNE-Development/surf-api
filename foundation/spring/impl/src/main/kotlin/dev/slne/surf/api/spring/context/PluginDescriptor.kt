@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import java.nio.file.Path
 
 /**
@@ -22,6 +23,7 @@ import java.nio.file.Path
  * @property dataDirectory the folder the platform gives the plugin for its configuration and data,
  * such as `plugins/<name>`; `null` if it gives none. It may not exist yet.
  */
+@InternalSurfApi
 class PluginDescriptor(
     val name: String,
     val classLoader: ClassLoader,

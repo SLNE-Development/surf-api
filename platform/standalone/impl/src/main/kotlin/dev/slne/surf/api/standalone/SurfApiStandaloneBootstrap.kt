@@ -5,7 +5,6 @@ import dev.slne.surf.api.core.extensions.packetEvents
 import dev.slne.surf.api.core.server.packet.NoopPacketEvents
 import dev.slne.surf.api.core.server.spring.SurfEventHandlerBeans
 import dev.slne.surf.api.spring.SurfContexts
-import dev.slne.surf.api.spring.context.PluginDescriptor
 import dev.slne.surf.api.spring.context.SurfRootContext
 import dev.slne.surf.api.spring.context.surfCoroutineScope
 import dev.slne.surf.api.standalone.impl.SurfStandaloneInstance
@@ -29,6 +28,17 @@ object SurfApiStandaloneBootstrap {
     private val shutdown = AtomicBoolean(false)
 
     /**
+     * Whether [enable] ran for the current root context.
+     */
+    private val enabled = AtomicBoolean(false)
+
+    /**
+     * Whether the current root context is one that [adopt] prepared, which enables itself.
+     */
+    @Volatile
+    private var adopted = false
+
+    /**
      * surf-api's root Spring context for this process, or `null` while it is not running.
      *
      * One root and no plugin contexts: a standalone process has a single class loader. An
@@ -50,8 +60,11 @@ object SurfApiStandaloneBootstrap {
      * contributions and phase listeners, as a plugin context would; its packages must not overlap
      * surf-api's. surf-api's static entry points can be used while the context refreshes, so that
      * beans such as config handles work during the refresh.
+     *
+     * @throws IllegalStateException if surf-api is already bootstrapped
+     * @throws IllegalArgumentException if [application]'s packages overlap surf-api's
      */
-    suspend fun bootstrap(application: PluginDescriptor? = null) {
+    suspend fun bootstrap(application: StandaloneApplication? = null) {
         check(root == null) { "surf-api is already bootstrapped" }
 
         shutdown.set(false)
@@ -63,7 +76,7 @@ object SurfApiStandaloneBootstrap {
             SurfRootContext.create(
                 classLoader,
                 surfCoroutineScope("surf-api", classLoader, Dispatchers.Default),
-                application = application,
+                application = application?.toDescriptor(),
                 configure = SurfContexts::install,
             )
         } catch (exception: Throwable) {
@@ -105,7 +118,7 @@ object SurfApiStandaloneBootstrap {
      * @throws IllegalStateException if surf-api is already bootstrapped
      * @throws IllegalArgumentException if [application]'s packages overlap surf-api's
      */
-    fun adopt(context: AnnotationConfigApplicationContext, application: PluginDescriptor) {
+    fun adopt(context: AnnotationConfigApplicationContext, application: StandaloneApplication) {
         check(root == null) { "surf-api is already bootstrapped" }
 
         shutdown.set(false)
@@ -113,18 +126,19 @@ object SurfApiStandaloneBootstrap {
 
         val classLoader = SurfApiStandaloneBootstrap::class.java.classLoader
         val scope = surfCoroutineScope("surf-api", classLoader, Dispatchers.Default)
-        val adopted = try {
-            SurfRootContext.prepare(context, classLoader, scope, application)
+        val preparedRoot = try {
+            SurfRootContext.prepare(context, classLoader, scope, application.toDescriptor())
         } catch (exception: Throwable) {
             scope.cancel("surf-api's root context could not be prepared")
             destroyPacketEvents()
             throw exception
         }
-        root = adopted
+        root = preparedRoot
+        adopted = true
         SurfContexts.install(context)
 
         context.defaultListableBeanFactory.registerDisposableBean(ADOPTION_GUARD_BEAN) {
-            abandon(adopted)
+            abandon(preparedRoot)
         }
         context.registerBean<SurfStandaloneLifecycle>(LIFECYCLE_BEAN) { SurfStandaloneLifecycle() }
     }
@@ -154,12 +168,27 @@ object SurfApiStandaloneBootstrap {
      *
      * With [registerShutdownHook], a JVM shutdown hook calls [shutdown] and then shuts log4j down,
      * if the process uses it: `spring-boot`, which surf-api ships, turns off log4j's own shutdown
-     * hook. An adopted context calls this from its lifecycle bean without the hook.
+     * hook.
      *
-     * @throws IllegalStateException if surf-api has not been bootstrapped or adopted
+     * Runs once per [bootstrap]. A root that [adopt] prepared enables itself when its context
+     * starts, so the caller does not call this.
+     *
+     * @throws IllegalStateException if surf-api has not been bootstrapped, was adopted, or is
+     * already enabled
      */
     suspend fun enable(registerShutdownHook: Boolean = true) {
+        check(!adopted) { "surf-api enables itself in an adopted context when the context starts" }
+
+        enableRoot(registerShutdownHook)
+    }
+
+    internal suspend fun enableAdopted() {
+        enableRoot(registerShutdownHook = false)
+    }
+
+    private suspend fun enableRoot(registerShutdownHook: Boolean) {
         val root = checkNotNull(root) { "surf-api has not been bootstrapped" }
+        check(!enabled.getAndSet(true)) { "surf-api is already enabled" }
 
         SurfEventHandlerBeans.register(listOf(root.context), surfEventListeners)
         root.enable()
@@ -228,17 +257,17 @@ object SurfApiStandaloneBootstrap {
     }
 
     /**
-     * Undoes [adopt] for [adopted], unless [shutdown] ran already. Runs while the context destroys
-     * its beans, so it runs no hooks: a context that gets here without the stop of its lifecycle
-     * bean never started surf-api.
+     * Undoes [adopt] for [preparedRoot], unless [shutdown] ran already. Runs while the context
+     * destroys its beans, so it runs no hooks: a context that gets here without the stop of its
+     * lifecycle bean never started surf-api.
      */
-    private fun abandon(adopted: SurfRootContext) {
-        if (root !== adopted) return
+    private fun abandon(preparedRoot: SurfRootContext) {
+        if (root !== preparedRoot) return
 
         shutdown.set(true)
 
         try {
-            adopted.close()
+            preparedRoot.close()
         } finally {
             release()
         }
@@ -252,6 +281,8 @@ object SurfApiStandaloneBootstrap {
 
     private fun release() {
         root = null
+        adopted = false
+        enabled.set(false)
 
         try {
             SurfContexts.uninstall()

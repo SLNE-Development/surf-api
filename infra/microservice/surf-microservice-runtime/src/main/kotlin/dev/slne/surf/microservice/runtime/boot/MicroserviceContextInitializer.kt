@@ -1,7 +1,7 @@
 package dev.slne.surf.microservice.runtime.boot
 
 import dev.slne.surf.api.spring.SurfProperties
-import dev.slne.surf.api.spring.context.PluginDescriptor
+import dev.slne.surf.api.standalone.StandaloneApplication
 import dev.slne.surf.api.standalone.SurfApiStandaloneBootstrap
 import dev.slne.surf.microservice.api.MicroserviceInfo
 import dev.slne.surf.microservice.runtime.lifecycle.MicroserviceNames
@@ -78,7 +78,7 @@ internal class MicroserviceContextInitializer(
                 if (event.applicationContext === context) shutdown.request()
             },
         )
-        SurfApiStandaloneBootstrap.adopt(surfContext, descriptor(info))
+        SurfApiStandaloneBootstrap.adopt(surfContext, hostedApplication(info))
         adoptedContext = surfContext
     }
 
@@ -118,12 +118,11 @@ internal class MicroserviceContextInitializer(
         return simpleName.replace(WORD_BOUNDARY, "-").lowercase()
     }
 
-    private fun descriptor(info: MicroserviceInfo): PluginDescriptor {
-        return PluginDescriptor(
+    private fun hostedApplication(info: MicroserviceInfo): StandaloneApplication {
+        return StandaloneApplication(
             name = info.name,
-            classLoader = application.classLoader,
-            source = null,
             basePackages = listOf(application.packageName),
+            classLoader = application.classLoader,
             dataDirectory = info.dataPath,
         )
     }

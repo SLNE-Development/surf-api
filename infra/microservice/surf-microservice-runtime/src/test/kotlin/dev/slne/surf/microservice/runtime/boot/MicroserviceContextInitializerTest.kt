@@ -2,7 +2,7 @@ package dev.slne.surf.microservice.runtime.boot
 
 import dev.slne.probe.microservice.ProbeApplication
 import dev.slne.surf.api.spring.SurfContexts
-import dev.slne.surf.api.spring.context.PluginDescriptor
+import dev.slne.surf.api.standalone.StandaloneApplication
 import dev.slne.surf.api.standalone.SurfApiStandaloneBootstrap
 import dev.slne.surf.microservice.runtime.lifecycle.MicroserviceShutdown
 import dev.slne.surf.microservice.runtime.microserviceApplication
@@ -54,7 +54,7 @@ class MicroserviceContextInitializerTest {
     @Test
     fun `a run that could not adopt surf-api leaves the root context of another owner alone`() {
         val owner = AnnotationConfigApplicationContext()
-        SurfApiStandaloneBootstrap.adopt(owner, ownerDescriptor())
+        SurfApiStandaloneBootstrap.adopt(owner, ownerApplication())
 
         val failure = assertFailsWith<IllegalStateException> { runWithFailingInitializer() }
 
@@ -79,11 +79,10 @@ class MicroserviceContextInitializerTest {
         application.run("--SURF_MICROSERVICE_CONFIG_DIR=$dataDirectory")
     }
 
-    private fun ownerDescriptor() = PluginDescriptor(
+    private fun ownerApplication() = StandaloneApplication(
         name = "owner",
-        classLoader = javaClass.classLoader,
-        source = null,
         basePackages = listOf("dev.slne.probe.owner"),
+        classLoader = javaClass.classLoader,
         dataDirectory = dataDirectory,
     )
 

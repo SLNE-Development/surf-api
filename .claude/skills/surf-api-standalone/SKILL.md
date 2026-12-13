@@ -52,11 +52,10 @@ is an `object`. The process calls it itself; there is no plugin and no agent.
 ```kotlin
 suspend fun main() {
     SurfApiStandaloneBootstrap.bootstrap(
-        PluginDescriptor(
+        StandaloneApplication(
             name = "worker",
-            classLoader = WorkerService::class.java.classLoader,
-            source = null,
             basePackages = listOf("dev.slne.example.worker"),
+            classLoader = WorkerService::class.java.classLoader,
             dataDirectory = Path.of("config"),
         )
     )
@@ -71,51 +70,56 @@ suspend fun main() {
 
 | Function | What it does |
 | --- | --- |
-| `bootstrap(application: PluginDescriptor? = null)` | re-arms the shutdown latch, installs a `NoopPacketEvents` as the PacketEvents api and `load()`s and `init()`s it, builds the root context with `SurfRootContext.create`, installs it for the static entry points (`SurfContexts.install`) before the refresh, runs the root's `onLoad` hooks, then `SurfStandaloneInstance.bootstrap()` |
-| `enable(registerShutdownHook: Boolean = true)` | registers the root context's beans with `@SurfEventHandler` methods on the event bus (`SurfEventHandlerBeans`), runs the root's `onEnable` hooks and the `afterEnable` phase listeners, then `SurfStandaloneInstance.onLoad()` and `onEnable()`, and - unless told otherwise - registers a JVM shutdown hook that calls `shutdown()` in `runBlocking` and then shuts log4j down, if present |
+| `bootstrap(application: StandaloneApplication? = null)` | re-arms the shutdown latch, installs a `NoopPacketEvents` as the PacketEvents api and `load()`s and `init()`s it, builds the root context with `SurfRootContext.create`, installs it for the static entry points (`SurfContexts.install`) before the refresh, runs the root's `onLoad` hooks, then `SurfStandaloneInstance.bootstrap()` |
+| `enable(registerShutdownHook: Boolean = true)` | once per `bootstrap`; registers the root context's beans with `@SurfEventHandler` methods on the event bus (`SurfEventHandlerBeans`), runs the root's `onEnable` hooks and the `afterEnable` phase listeners, then `SurfStandaloneInstance.onLoad()` and `onEnable()`, and - unless told otherwise - registers a JVM shutdown hook that calls `shutdown()` in `runBlocking` and then shuts log4j down, if present |
 | `adopt(context, application)` | makes a caller-owned `AnnotationConfigApplicationContext` the root; see below |
 | `shutdown()` | runs `SurfStandaloneInstance.onDisable()`, then the `beforeDisable` phase listeners and the `onDisable` hooks, unregisters the event bus listeners that `enable` registered, closes the root context and uninstalls it, then terminates PacketEvents. Runs once per `bootstrap`/`adopt`, whichever way it is reached |
 
 `bootstrap` throws `IllegalStateException("surf-api is already bootstrapped")` while a root context
 exists; after `shutdown()` the process can bootstrap again. The event bus then is the new root's,
 but the static entry points that read through `surfBean` keep the beans of the root they first
-read. `enable` throws when nothing was bootstrapped. Pass
-`registerShutdownHook = false` when the process already owns its shutdown sequence - a test harness
-or an application framework - and call `shutdown()` from there.
+read. `enable` throws `IllegalStateException` when nothing was bootstrapped, when it already ran
+for the current root, and on a root that `adopt` prepared: that one enables itself when its context
+starts. Pass `registerShutdownHook = false` when the process already owns its shutdown sequence - a
+test harness or an application framework - and call `shutdown()` from there.
 
 **The application lives in the root context.** A standalone process has a single class loader, so
-there are no plugin contexts. The root context always scans `dev.slne.surf.api`. With an
-`application` descriptor it also scans the descriptor's `basePackages`, lets every
+there are no plugin contexts. The root context always scans `dev.slne.surf.api`. With a
+`StandaloneApplication` it also scans the application's `basePackages`, lets every
 `ContextContributor` found through `ServiceLoader` contribute (config handles for `@SurfConfig`
-classes, NATS), runs the application's `SurfLifecycle` hooks and `ContextPhaseListener` beans
-with surf-api's, and runs its `@Scheduled` methods inside surf-api's coroutine scope from `enable`
-to `shutdown`, as a plugin context would. The packages must lie outside `dev.slne.surf.api`;
-`bootstrap` rejects an overlap with `IllegalArgumentException`. Without a descriptor, beans outside
-`dev.slne.surf.api` are not scanned. `PluginDescriptor` lives in `dev.slne.surf.api.spring.context`; `source = null` scans every
-class the class loader sees under the packages, and `dataDirectory` is where config handles read and
-write their files.
+classes, NATS), runs the application's `SurfLifecycle` hooks and `ContextPhaseListener` beans with
+surf-api's, and runs its `@Scheduled` methods inside surf-api's coroutine scope from `enable` to
+`shutdown`, as a plugin context would. The packages must lie outside `dev.slne.surf.api`;
+`bootstrap` rejects an overlap with `IllegalArgumentException`. Without an application, beans
+outside `dev.slne.surf.api` are not scanned. `StandaloneApplication` lives in
+`dev.slne.surf.api.standalone`, takes `name`, `basePackages`, `classLoader` and `dataDirectory` and
+rejects empty `basePackages`. The root context scans every class the class loader sees under the
+packages; `dataDirectory` is where config handles read and write their files, and `null` for an
+application without one. surf-api converts the application into its internal `PluginDescriptor` for
+the context contributors.
 
 The root context closes *after* `onDisable`, so a bean holding a connection still answers while
 everything that might write to it shuts down.
 
-`SurfStandaloneInstance` is nothing but `object SurfStandaloneInstance : CoreInstance()` - the whole
-lifecycle is the one in `common/core/impl/.../core/server/CoreInstance.kt`, whose
+`SurfStandaloneInstance` is nothing but `internal object SurfStandaloneInstance : CoreInstance()`;
+the whole lifecycle is the one in `common/core/impl/.../core/server/CoreInstance.kt`, whose
 `bootstrap`/`onLoad`/`onEnable`/`onDisable` are `@MustBeInvokedByOverriders`. `bootstrap()`
-initialises `Colors`, `isBootstrapping()` stays true until `onLoad()`
-clears it, `onEnable` registers the core listeners (`CoreListenerManager` →
-`CorePacketListenerManager`) and `onDisable` unregisters them.
+initialises `Colors`, `isBootstrapping()` stays true until `onLoad()` clears it, `onEnable`
+registers the core listeners (`CoreListenerManager` → `CorePacketListenerManager`) and `onDisable`
+unregisters them.
 
 ### Handing over a Spring Boot context
 
-`adopt(context, application)` prepares a context the caller creates, refreshes and closes as
-surf-api's root. Call it from an `ApplicationContextInitializer`, before the refresh. surf-api scans
-its own package and runs the contributors; the application's components come from the caller's own
-scan, so `application.basePackages` only feeds the overlap check. The context gets a
-`SmartLifecycle` bean in phase `SurfApiStandaloneBootstrap.LIFECYCLE_PHASE` (`0`) that runs the load
-and enable hooks when the context starts and `shutdown()` when it stops; beans that need surf-api
-enabled start in a later phase. A failing start shuts surf-api down before the failure propagates,
-and a refresh that fails earlier undoes the adoption. The lifecycle bean cannot be restarted.
-surf-api adds no scheduling to an adopted context; `@Scheduled` there is Spring Boot's own.
+`adopt(context, application)`, with a `StandaloneApplication`, prepares a context the caller
+creates, refreshes and closes as surf-api's root. Call it from an `ApplicationContextInitializer`,
+before the refresh. surf-api scans its own package and runs the contributors; the application's
+components come from the caller's own scan, so `application.basePackages` only feeds the overlap
+check. The context gets a `SmartLifecycle` bean in phase
+`SurfApiStandaloneBootstrap.LIFECYCLE_PHASE` (`0`) that runs the load and enable hooks when the
+context starts and `shutdown()` when it stops; beans that need surf-api enabled start in a later
+phase. A failing start shuts surf-api down before the failure propagates, and a refresh that fails
+earlier undoes the adoption. The lifecycle bean cannot be restarted. surf-api adds no scheduling to
+an adopted context; `@Scheduled` there is Spring Boot's own.
 
 A Spring Boot program other than a microservice supplies what the microservice runtime otherwise
 does: the property `surf.config-directory` (`SurfProperties.CONFIG_DIRECTORY`), a `shutdown()` on
@@ -124,8 +128,8 @@ the details.
 
 ## What works and what does not
 
-`SurfStandaloneApiImpl` (`.../standalone/impl/SurfStandaloneApiImpl.kt`) is a `@Service` bean
-extending `SurfApiCoreImpl`, and is deliberately thin:
+`SurfStandaloneApiImpl` (`.../standalone/impl/SurfStandaloneApiImpl.kt`) is an internal `@Service`
+bean extending `SurfApiCoreImpl`, and is deliberately thin:
 
 | Member | Standalone behaviour |
 | --- | --- |
