@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.scheduling.registerScheduling
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -32,6 +33,7 @@ import java.util.*
  * durations. On Paper the root bootstrap context and the root context log a line each, starting
  * with `Root bootstrap context of '<owner>'` and `Root context of '<owner>'`.
  */
+@InternalSurfApi
 class SurfRootContext private constructor(
     private val managed: ManagedContext,
     private val classLoader: ClassLoader,

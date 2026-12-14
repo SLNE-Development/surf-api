@@ -188,10 +188,12 @@ never run.
   surf-api's class loader sees, before the context closes. If one recognizes the failure, it is
   rethrown as `ContextFailureAnalyzedException`, whose message carries Boot's description and
   action. A plugin context wraps that exception in its `PluginContextException`;
-  `SurfRootContext.create` throws it directly. A failed refresh destroys every singleton, so
-  `buildManagedContext` obtains the context's `ConditionEvaluationReport` before the refresh,
-  registers it again for the analyzers and logs it at debug level under `ContextFailureAnalysis`'s
-  logger. A failure of the analysis itself is added to the original exception as suppressed.
+  `SurfRootContext.create` throws it directly. Both exceptions live in `surf-api-spring-api`,
+  because standalone programs and microservices catch them, while `surf-api-spring-impl` is
+  internal. A failed refresh destroys every singleton, so `buildManagedContext` obtains the
+  context's `ConditionEvaluationReport` before the refresh, registers it again for the analyzers and
+  logs it at debug level under `ContextFailureAnalysis`'s logger. A failure of the analysis itself
+  is added to the original exception as suppressed.
 - **Logging.** spring-boot registers `SpringBootPropertySource`, which turns off log4j's shutdown
   hook, a logback `Configurator`, which sets logback's root level, and a log4j plugin cache.
   `excludeSpringBootLogging()` in `buildSrc` leaves all three out of the Paper, Velocity and

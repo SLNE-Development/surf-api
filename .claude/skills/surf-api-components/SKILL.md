@@ -11,7 +11,9 @@ phases. Sources:
 
 - `foundation/spring/api/src/main/kotlin/dev/slne/surf/api/spring/` - what plugins write against:
   `SurfLifecycle`, `SurfBootstrapLifecycle`, `BootstrapComponent`, `PluginApi`, `SurfApiBean`,
-  `ConditionalOnPlugin` (`PluginPresence` behind it is `@InternalSurfApi`, provided by the platform)
+  `ConditionalOnPlugin` (`PluginPresence` behind it is `@InternalSurfApi`, provided by the
+  platform), `ContextPhaseListener`, and the exceptions `PluginContextException` and
+  `ContextFailureAnalyzedException`
 - `foundation/spring/impl/src/main/kotlin/dev/slne/surf/api/spring/context/` - how the contexts
   are built, exported and closed
 - `docs/spring-migration.md` - the design decisions behind both
@@ -323,16 +325,16 @@ wraps a failed plugin start in `PluginContextException` ("Failed to build the co
 ## For surf-api modules
 
 A surf-api module plugs a feature into every plugin context through a `ContextContributor` bean of
-the root context (`dev.slne.surf.api.spring.context`, in `surf-api-spring-impl`). It runs after the
-plugin's components are scanned and before the platform registers its own beans. A root that hosts
-an application in the same context, such as a microservice, finds contributors through
-`ServiceLoader`, so a contributor is also listed in `META-INF/services` and has a no-argument
-constructor. `ContextPhaseListener` beans run after the enable hooks and before the disable hooks.
-surf-api's static entry points read root beans lazily with the `@InternalSurfApi` delegate
-`surfBean<T>()`. Code that runs on behalf of a plugin outside its hooks sets the plugin's class
-loader as thread context class loader with the `@InternalSurfApi` `withContextClassLoader(loader) { }`
-or the coroutine element `ContextClassLoaderElement(loader)`, both in
-`dev.slne.surf.api.spring.context`.
+the root context (`dev.slne.surf.api.spring.context`, in `surf-api-spring-impl`, where every public
+declaration is `@InternalSurfApi`). It runs after the plugin's components are scanned and before the
+platform registers its own beans. A root that hosts an application in the same context, such as a
+microservice, finds contributors through `ServiceLoader`, so a contributor is also listed in
+`META-INF/services` and has a no-argument constructor. `ContextPhaseListener` beans, a public type
+of `surf-api-spring-api`, run after the enable hooks and before the disable hooks. surf-api's static
+entry points read root beans lazily with the `@InternalSurfApi` delegate `surfBean<T>()`. Code that
+runs on behalf of a plugin outside its hooks sets the plugin's class loader as thread context class
+loader with the `@InternalSurfApi` `withContextClassLoader(loader) { }` or the coroutine element
+`ContextClassLoaderElement(loader)`, both in `dev.slne.surf.api.spring.context`.
 
 ## References
 

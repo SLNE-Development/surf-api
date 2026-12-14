@@ -22,6 +22,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
  * refresh; a contributor is therefore also listed in `META-INF/services` and has a constructor
  * without parameters.
  */
+@InternalSurfApi
 fun interface ContextContributor {
 
     /**

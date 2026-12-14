@@ -1,11 +1,11 @@
 # Lifecycle, scopes and shutdown
 
 Sources: `foundation/spring/api/.../spring/SurfLifecycle.kt` (`SurfLifecycle`,
-`SurfBootstrapLifecycle`), `BootstrapComponent.kt`, and in `foundation/spring/impl/.../spring/context/`
-`LifecycleHookRunner.kt`, `PluginContext.kt`, `ContextPhaseListener.kt`, `ContextCoroutines.kt`,
-`SurfContextManager.kt`. The platform runtimes are `PaperSpringRuntime`, `VelocitySpringRuntime`,
-Minestom's `PluginManagerImpl` and `SurfApiStandaloneBootstrap`. Scheduling lives in
-`foundation/spring/impl/.../spring/scheduling/`.
+`SurfBootstrapLifecycle`), `BootstrapComponent.kt`, `context/ContextPhaseListener.kt`, and in
+`foundation/spring/impl/.../spring/context/` `LifecycleHookRunner.kt`, `PluginContext.kt`,
+`ContextPhaseListeners.kt`, `ContextCoroutines.kt`, `SurfContextManager.kt`. The platform runtimes
+are `PaperSpringRuntime`, `VelocitySpringRuntime`, Minestom's `PluginManagerImpl` and
+`SurfApiStandaloneBootstrap`. Scheduling lives in `foundation/spring/impl/.../spring/scheduling/`.
 
 ## The hooks
 
@@ -91,7 +91,7 @@ they resume on.
 
 ## Phase listeners
 
-`ContextPhaseListener` (`surf-api-spring-impl`) has `afterEnable()` and `beforeDisable()`. Beans of
+`ContextPhaseListener` (`surf-api-spring-api`) has `afterEnable()` and `beforeDisable()`. Beans of
 a plugin's full context that implement it run after every `onEnable` hook and before the first
 `onDisable` hook. surf-api modules contribute them through a `ContextContributor`; NATS uses one to
 serve a plugin's endpoints only while its beans are alive. A failing `afterEnable` fails the enable

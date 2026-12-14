@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import kotlinx.coroutines.*
 import org.apache.commons.logging.LogFactory
 import org.springframework.beans.factory.support.RootBeanDefinition
@@ -11,6 +12,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 /**
  * The name of the [CoroutineScope] bean of every plugin context and every root context.
  */
+@InternalSurfApi
 const val COROUTINE_SCOPE_BEAN = "surfCoroutineScope"
 
 /**
@@ -21,6 +23,7 @@ const val COROUTINE_SCOPE_BEAN = "surfCoroutineScope"
  * [classLoader] as thread context class loader of every coroutine, and [elements]. The context
  * that owns the scope cancels it once its disable hooks have run.
  */
+@InternalSurfApi
 fun surfCoroutineScope(
     owner: String,
     classLoader: ClassLoader,

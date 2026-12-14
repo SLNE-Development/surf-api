@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.BootstrapComponent
 import dev.slne.surf.api.spring.PluginPresence
 import dev.slne.surf.api.spring.SurfBootstrapLifecycle
@@ -10,7 +11,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionEvaluationRepor
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
-import java.io.Serial
 
 /**
  * Builds and tracks the contexts of every plugin that runs on surf-api.
@@ -36,6 +36,7 @@ import java.io.Serial
  * phase, surf-api's only root context
  * @property presence answers [dev.slne.surf.api.spring.ConditionalOnPlugin] in every plugin context
  */
+@InternalSurfApi
 class SurfContextManager(
     private val bootstrapRoot: ConfigurableApplicationContext,
     private val presence: PluginPresence,
@@ -476,16 +477,6 @@ internal fun buildManagedContext(
 }
 
 /**
- * Thrown when a plugin's context cannot be built.
- */
-class PluginContextException(message: String, cause: Throwable) : RuntimeException(message, cause) {
-    companion object {
-        @Serial
-        private const val serialVersionUID: Long = 834711852878229440L
-    }
-}
-
-/**
  * Rejects [descriptor] if it shares surf-api's [rootClassLoader] and its packages overlap
  * [SurfRootContext.SURF_API_PACKAGE]: surf-api's root scan would pick up its components as well, or
  * its own scan would pick up surf-api's.
@@ -497,8 +488,9 @@ internal fun checkOutsideRootScan(descriptor: PluginDescriptor, rootClassLoader:
 
     val overlapping = descriptor.basePackages.filter(::overlapsRootScan)
     require(overlapping.isEmpty()) {
-        "'${descriptor.name}' shares surf-api's class loader, and its packages $overlapping overlap " +
-            "${SurfRootContext.SURF_API_PACKAGE}, which surf-api's root context scans; move it to a package of its own"
+        "'${descriptor.name}' shares surf-api's class loader, and its packages $overlapping " +
+            "overlap ${SurfRootContext.SURF_API_PACKAGE}, which surf-api's root context scans; " +
+            "move it to a package of its own"
     }
 }
 

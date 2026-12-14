@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import org.springframework.beans.factory.support.RootBeanDefinition
 import org.springframework.context.support.GenericApplicationContext
 
@@ -10,6 +11,7 @@ import org.springframework.context.support.GenericApplicationContext
  * plugin's own bean of the same type never makes the injection ambiguous. The context never calls a
  * destroy method on [instance].
  */
+@InternalSurfApi
 fun <T : Any> GenericApplicationContext.registerFallbackInstance(
     name: String,
     type: Class<T>,

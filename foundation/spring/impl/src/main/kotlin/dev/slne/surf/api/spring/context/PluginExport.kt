@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.PluginApi
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.config.BeanDefinition
@@ -25,6 +26,7 @@ import org.springframework.util.ClassUtils
  * @property beanName the bean's name in the provider's context
  * @property type the bean's type including generics, used for generic autowiring in consumers
  */
+@InternalSurfApi
 class PluginExport internal constructor(
     val provider: String,
     val beanName: String,
@@ -235,9 +237,9 @@ internal fun checkNotSelfManaged(provider: String, beanName: String, type: Class
         !Lifecycle::class.java.isAssignableFrom(type) &&
             !ApplicationListener::class.java.isAssignableFrom(type),
     ) {
-        "Plugin '$provider' exports bean '$beanName', which implements Lifecycle or ApplicationListener. " +
-            "A consumer context would start, stop or register it a second time; move that part " +
-            "into a bean that implements no @PluginApi interface."
+        "Plugin '$provider' exports bean '$beanName', which implements Lifecycle or " +
+            "ApplicationListener. A consumer context would start, stop or register it a second " +
+            "time; move that part into a bean that implements no @PluginApi interface."
     }
 }
 

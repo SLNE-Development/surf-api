@@ -103,8 +103,8 @@ You do not normally name these at all: the `withXxx()` calls in the Gradle block
 | Artifact | What it is |
 |---|---|
 | `surf-api-registry-keys` | The four generated key holders (`BlockTypeKeys`, `ItemTypeKeys`, `SoundKeys`, `VanillaAdvancementKeys`) that used to sit inside `surf-api-core` and only change with the Minecraft version. A separate module, so a core change does not recompile them. All four are Kotlin `object`s with `@JvmField` keys now: `BlockTypeKeys.STONE` reads as before, and the fields keep their `public static final Key` descriptors. |
-| `surf-api-spring-api` | The contracts a plugin writes its beans against: `SurfLifecycle`, `SurfBootstrapLifecycle`, `@PluginApi`, `@BootstrapComponent` and `@ConditionalOnPlugin`. Exports `spring-context`. |
-| `surf-api-spring-impl` | The context manager behind the root, import and plugin contexts. |
+| `surf-api-spring-api` | The contracts a plugin writes its beans against: `SurfLifecycle`, `SurfBootstrapLifecycle`, `ContextPhaseListener`, `@PluginApi`, `@BootstrapComponent` and `@ConditionalOnPlugin`, and the exceptions `PluginContextException` and `ContextFailureAnalyzedException`. Exports `spring-context`. |
+| `surf-api-spring-impl` | The context manager behind the root, import and plugin contexts. Every public declaration carries `@InternalSurfApi`. |
 | `surf-api-standalone-testing` | Starts surf-api's standalone runtime once per test JVM; see section 13. |
 | `surf-api-bom` | A platform BOM listing every published artifact at one version. Prefer importing it over pinning versions one by one. |
 | `surf-api-inventory-api` | The platform-neutral half of the inventory framework: view settings, header geometry, text alignment, the container component base and the DSL markers. Paper and Minestom each carried their own copy; see section 12. |
@@ -1337,6 +1337,22 @@ application)` makes a Spring Boot program's own context surf-api's root context.
 `dev.slne.surf.api.standalone`. It replaces the `PluginDescriptor` of `surf-api-spring-impl`, which
 is internal to surf-api now: pass the program's name, the packages to scan, its class loader and
 its data directory (`null` for none).
+
+Every public declaration of `surf-api-spring-impl` carries `@InternalSurfApi` now. The types an
+application implements or catches moved to `surf-api-spring-api` and keep their package
+`dev.slne.surf.api.spring.context`, so no import changes:
+
+| Type | Use |
+|---|---|
+| `ContextPhaseListener` | A bean that runs after the enable hooks and before the disable hooks. |
+| `PluginContextException` | Thrown when a plugin's context cannot be built. |
+| `ContextFailureAnalyzedException` | The cause of that failure when a Spring Boot failure analyzer recognizes it; a root context throws it directly. |
+
+The constructors of both exceptions are internal: catch them, never throw them.
+`ContextContributor`, `SurfRootContext`, `SurfContextManager`, `PluginContext`,
+`PluginBootstrapContext`, `PluginExport`, `surfCoroutineScope`, `COROUTINE_SCOPE_BEAN`,
+`findAnnotatedClasses`, `findAnnotatedInterfaces` and `registerFallbackInstance` stay in
+`surf-api-spring-impl`; a program that references one fails `checkInternalApiUsage`.
 
 `SurfStandaloneApiImpl` and `SurfStandaloneInstance` are internal and left the API dump. The dump of
 `surf-api-standalone-impl` holds `SurfApiStandaloneBootstrap` (with `LIFECYCLE_PHASE`) and

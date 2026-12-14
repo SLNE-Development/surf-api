@@ -46,3 +46,14 @@ public final class dev/slne/surf/api/spring/SurfSchedulers {
 	public static final field IO Ljava/lang/String;
 }
 
+public final class dev/slne/surf/api/spring/context/ContextFailureAnalyzedException : java/lang/RuntimeException {
+}
+
+public abstract interface class dev/slne/surf/api/spring/context/ContextPhaseListener {
+	public fun afterEnable (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun beforeDisable (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/slne/surf/api/spring/context/PluginContextException : java/lang/RuntimeException {
+}
+

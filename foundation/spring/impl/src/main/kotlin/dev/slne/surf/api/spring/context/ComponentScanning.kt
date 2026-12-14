@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.BootstrapComponent
 import dev.slne.surf.api.spring.SurfBootstrapLifecycle
 import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition
@@ -119,6 +120,7 @@ private class SurfComponentScanner(
  * Classes are loaded through the plugin's class loader without being initialized. Conditions
  * such as `@ConditionalOnPlugin` on a class are evaluated against [context]'s bean factory.
  */
+@InternalSurfApi
 fun findAnnotatedClasses(
     context: AnnotationConfigApplicationContext,
     plugin: PluginDescriptor,
@@ -140,6 +142,7 @@ fun findAnnotatedClasses(
  * @param annotation the annotation an interface must carry
  * @return the interfaces, loaded without initialization
  */
+@InternalSurfApi
 fun findAnnotatedInterfaces(
     context: AnnotationConfigApplicationContext,
     plugin: PluginDescriptor,

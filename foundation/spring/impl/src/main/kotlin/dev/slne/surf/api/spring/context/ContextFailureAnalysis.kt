@@ -11,33 +11,6 @@ import org.springframework.core.env.Environment
 import org.springframework.core.io.support.SpringFactoriesLoader
 import org.springframework.core.io.support.SpringFactoriesLoader.ArgumentResolver
 import org.springframework.core.io.support.SpringFactoriesLoader.FailureHandler
-import java.io.Serial
-
-/**
- * Thrown when a context fails to start and one of Spring Boot's failure analyzers recognizes the
- * failure.
- *
- * The message holds the analysis' description and recommended action; the cause is the original
- * failure.
- */
-class ContextFailureAnalyzedException internal constructor(
-    displayName: String,
-    analysis: FailureAnalysis,
-    cause: Throwable,
-) : RuntimeException(describe(displayName, analysis), cause) {
-
-    private companion object {
-        @Serial
-        private const val serialVersionUID: Long = -2304176624510352874L
-
-        fun describe(displayName: String, analysis: FailureAnalysis): String {
-            val description = "Description:\n\n${analysis.description}"
-            val action = analysis.action?.let { "\n\nAction:\n\n$it" }.orEmpty()
-
-            return "The $displayName failed to start.\n\n$description$action"
-        }
-    }
-}
 
 /**
  * Explains why a context failed to start, with the failure analyzers Spring Boot registers in
@@ -86,11 +59,18 @@ internal object ContextFailureAnalysis {
             restoreConditionReport(context, report)
             val analysis = analyze(context, failure) ?: return failure
 
-            ContextFailureAnalyzedException(displayName, analysis, failure)
+            ContextFailureAnalyzedException(describe(displayName, analysis), failure)
         } catch (exception: Throwable) {
             failure.addSuppressed(exception)
             failure
         }
+    }
+
+    private fun describe(displayName: String, analysis: FailureAnalysis): String {
+        val description = "Description:\n\n${analysis.description}"
+        val action = analysis.action?.let { "\n\nAction:\n\n$it" }.orEmpty()
+
+        return "The $displayName failed to start.\n\n$description$action"
     }
 
     private fun restoreConditionReport(

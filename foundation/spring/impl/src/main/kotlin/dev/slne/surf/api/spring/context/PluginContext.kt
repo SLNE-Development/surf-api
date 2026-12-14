@@ -1,5 +1,6 @@
 package dev.slne.surf.api.spring.context
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.util.FailureCollector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -26,6 +27,7 @@ internal class ManagedContext(
  * [dev.slne.surf.api.spring.BootstrapComponent]; [SurfContextManager.start] later builds the
  * plugin's full context below it.
  */
+@InternalSurfApi
 class PluginBootstrapContext internal constructor(
     val descriptor: PluginDescriptor,
     internal val managed: ManagedContext,
@@ -70,6 +72,7 @@ class PluginBootstrapContext internal constructor(
  * @property descriptor the plugin this context belongs to
  * @property exports the beans this plugin hands to the plugins depending on it
  */
+@InternalSurfApi
 class PluginContext internal constructor(
     val descriptor: PluginDescriptor,
     private val bootstrap: ManagedContext?,
