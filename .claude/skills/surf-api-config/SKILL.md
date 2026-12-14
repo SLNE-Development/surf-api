@@ -210,7 +210,8 @@ Full list, type resolution, generic types and how surf-api adds a root default:
 Validation is declarative, on the field: `@field:Range(min = 0.0, max = 1.0)`,
 `@field:NotBlank`, `@field:MinSize(1)`, `@field:Namespace("minecraft")` and ~20 more in
 `config/constraints/`. A violated constraint throws `SerializationException` during load, which
-surfaces as `SerializationConfigException`.
+surfaces as `SerializationConfigException`. A constraint on a type none of its factories covers
+fails the load too, naming the annotation and the type.
 
 `config/type/` holds the three-state scalars: `ConfigDuration` (`"30s"`, `"5m"`, `"2h"`, `"1d"`),
 `DurationOrDisabled`, `BooleanOrDefault`, `StringOrDefault`, `IntOr.Default` / `IntOr.Disabled`,

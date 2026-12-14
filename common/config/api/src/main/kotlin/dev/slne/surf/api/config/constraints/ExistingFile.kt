@@ -29,17 +29,15 @@ import kotlin.io.path.isRegularFile
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class ExistingFile {
-    companion object {
-        internal object Factory : Constraint.Factory<ExistingFile, Any?> {
-            override fun make(data: ExistingFile, type: Type): Constraint<Any?> {
-                return Constraint { value ->
-                    val path = value.asPathOrNull() ?: return@Constraint
+annotation class ExistingFile
 
-                    if (!path.exists() || !path.isRegularFile()) {
-                        throw SerializationException("Path must point to an existing file: $path")
-                    }
-                }
+internal object ExistingFileFactory : Constraint.Factory<ExistingFile, Any?> {
+    override fun make(data: ExistingFile, type: Type): Constraint<Any?> {
+        return Constraint { value ->
+            val path = value.asPathOrNull() ?: return@Constraint
+
+            if (!path.exists() || !path.isRegularFile()) {
+                throw SerializationException("Path must point to an existing file: $path")
             }
         }
     }

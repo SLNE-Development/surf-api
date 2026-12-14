@@ -15,20 +15,16 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class DisallowValues(vararg val values: String) {
-    companion object {
-        internal object Factory : Constraint.Factory<DisallowValues, Any?> {
-            override fun make(data: DisallowValues, type: Type): Constraint<Any?> {
-                return { value ->
-                    if (value != null && data.values.any {
-                            it.equals(
-                                value.toString(),
-                                ignoreCase = true,
-                            )
-                        }) {
-                        throw SerializationException("Value '$value' is not allowed")
-                    }
-                }
+annotation class DisallowValues(vararg val values: String)
+
+internal object DisallowValuesFactory : Constraint.Factory<DisallowValues, Any?> {
+    override fun make(data: DisallowValues, type: Type): Constraint<Any?> {
+        return { value ->
+            val text = value?.toString()
+            val isDisallowed = data.values.any { entry -> entry.equals(text, ignoreCase = true) }
+
+            if (isDisallowed) {
+                throw SerializationException("Value '$value' is not allowed")
             }
         }
     }

@@ -17,32 +17,30 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class MaxDuration(val seconds: Long) {
-    companion object {
-        internal object Factory : Constraint.Factory<MaxDuration, ConfigDuration?> {
-            override fun make(data: MaxDuration, type: Type): Constraint<ConfigDuration?> {
-                return { value ->
-                    if (value != null && value.value.inWholeSeconds > data.seconds) {
-                        throw SerializationException(
-                            "Duration is too long: ${value.value}, expected <= ${data.seconds}s",
-                        )
-                    }
-                }
+annotation class MaxDuration(val seconds: Long)
+
+internal object MaxDurationFactory : Constraint.Factory<MaxDuration, ConfigDuration?> {
+    override fun make(data: MaxDuration, type: Type): Constraint<ConfigDuration?> {
+        return { value ->
+            if (value != null && value.value.inWholeSeconds > data.seconds) {
+                throw SerializationException(
+                    "Duration is too long: ${value.value}, expected <= ${data.seconds}s",
+                )
             }
         }
+    }
+}
 
-        internal object FactoryDurationOrDisabled :
-            Constraint.Factory<MaxDuration, DurationOrDisabled?> {
-            override fun make(data: MaxDuration, type: Type): Constraint<DurationOrDisabled?> {
-                return { durationOrDisabled ->
-                    val value = durationOrDisabled?.value
+internal object MaxDurationDurationOrDisabledFactory :
+    Constraint.Factory<MaxDuration, DurationOrDisabled?> {
+    override fun make(data: MaxDuration, type: Type): Constraint<DurationOrDisabled?> {
+        return { durationOrDisabled ->
+            val value = durationOrDisabled?.value
 
-                    if (value != null && value.inWholeSeconds > data.seconds) {
-                        throw SerializationException(
-                            "Duration is too long: ${value}, expected <= ${data.seconds}s",
-                        )
-                    }
-                }
+            if (value != null && value.inWholeSeconds > data.seconds) {
+                throw SerializationException(
+                    "Duration is too long: $value, expected <= ${data.seconds}s",
+                )
             }
         }
     }

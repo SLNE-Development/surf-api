@@ -22,22 +22,20 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class NoDuplicates {
-    companion object {
-        internal object Factory : Constraint.Factory<NoDuplicates, Any?> {
-            override fun make(data: NoDuplicates, type: Type): Constraint<Any?> {
-                return Constraint { value ->
-                    val elements = when (value) {
-                        null -> return@Constraint
-                        is Iterable<*> -> value.toList()
-                        is Array<*> -> value.toList()
-                        else -> return@Constraint
-                    }
+annotation class NoDuplicates
 
-                    if (elements.size != elements.toSet().size) {
-                        throw SerializationException("Collection must not contain duplicate values")
-                    }
-                }
+internal object NoDuplicatesFactory : Constraint.Factory<NoDuplicates, Any?> {
+    override fun make(data: NoDuplicates, type: Type): Constraint<Any?> {
+        return Constraint { value ->
+            val elements = when (value) {
+                null -> return@Constraint
+                is Iterable<*> -> value.toList()
+                is Array<*> -> value.toList()
+                else -> return@Constraint
+            }
+
+            if (elements.size != elements.toSet().size) {
+                throw SerializationException("Collection must not contain duplicate values")
             }
         }
     }

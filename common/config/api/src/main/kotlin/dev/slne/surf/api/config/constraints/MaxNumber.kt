@@ -24,52 +24,46 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class MaxNumber(val max: Double) {
-    companion object {
+annotation class MaxNumber(val max: Double)
 
-        /**
-         * Configurate constraint factory for [MaxNumber].
-         */
-        internal object Factory : Constraint.Factory<MaxNumber, Number?> {
-            override fun make(data: MaxNumber, type: Type): Constraint<Number?> {
-                return { number ->
-                    if (number != null && number.toDouble() > data.max) {
-                        throw SerializationException(
-                            type,
-                            "Number is too big: $number, expected <= ${data.max}",
-                        )
-                    }
-                }
+internal object MaxNumberFactory : Constraint.Factory<MaxNumber, Number?> {
+    override fun make(data: MaxNumber, type: Type): Constraint<Number?> {
+        return { number ->
+            if (number != null && number.toDouble() > data.max) {
+                throw SerializationException(
+                    type,
+                    "Number is too big: $number, expected <= ${data.max}",
+                )
             }
         }
+    }
+}
 
-        internal object FactoryIntOr : Constraint.Factory<MaxNumber, IntOr?> {
-            override fun make(data: MaxNumber, type: Type): Constraint<IntOr?> {
-                return { intOr ->
-                    val number = intOr?.value
+internal object MaxNumberIntOrFactory : Constraint.Factory<MaxNumber, IntOr?> {
+    override fun make(data: MaxNumber, type: Type): Constraint<IntOr?> {
+        return { intOr ->
+            val number = intOr?.value
 
-                    if (number != null && number > data.max) {
-                        throw SerializationException(
-                            type,
-                            "Number is too big: $number, expected <= ${data.max}",
-                        )
-                    }
-                }
+            if (number != null && number > data.max) {
+                throw SerializationException(
+                    type,
+                    "Number is too big: $number, expected <= ${data.max}",
+                )
             }
         }
+    }
+}
 
-        internal object FactoryDoubleOr : Constraint.Factory<MaxNumber, DoubleOr?> {
-            override fun make(data: MaxNumber, type: Type): Constraint<DoubleOr?> {
-                return { doubleOr ->
-                    val number = doubleOr?.value
+internal object MaxNumberDoubleOrFactory : Constraint.Factory<MaxNumber, DoubleOr?> {
+    override fun make(data: MaxNumber, type: Type): Constraint<DoubleOr?> {
+        return { doubleOr ->
+            val number = doubleOr?.value
 
-                    if (number != null && number > data.max) {
-                        throw SerializationException(
-                            type,
-                            "Number is too big: $number, expected <= ${data.max}",
-                        )
-                    }
-                }
+            if (number != null && number > data.max) {
+                throw SerializationException(
+                    type,
+                    "Number is too big: $number, expected <= ${data.max}",
+                )
             }
         }
     }

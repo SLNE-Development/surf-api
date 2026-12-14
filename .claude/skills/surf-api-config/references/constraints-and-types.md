@@ -34,8 +34,8 @@ data class ServerConfig(
 | `@MinNumber` | `min: Double` | `Number`, `IntOr`, `DoubleOr` |
 | `@MaxNumber` | `max: Double` | `Number`, `IntOr`, `DoubleOr` |
 | `@Range` | `min: Double`, `max: Double` | `Number`, `IntOr`, `DoubleOr`. Inclusive |
-| `@NotBlank` | - | `String` |
-| `@Trimmed` | - | `String`. Validates only, never trims the value |
+| `@NotBlank` | - | `String`, also `StringOrDefault` |
+| `@Trimmed` | - | `String`, also `StringOrDefault`. Validates only, never trims the value |
 | `@MinLength` | `min: Int` | `String`, also `StringOrDefault` |
 | `@MaxLength` | `max: Int` | `String`, also `StringOrDefault` |
 | `@StartsWith` | `prefix: String` | `String`, also `StringOrDefault` |
@@ -56,11 +56,15 @@ data class ServerConfig(
 Notes that bite:
 
 - The `…OrDefault` / `…OrDisabled` variants exist because a constraint factory is bound to a value
-  type. `@field:Range` on an `IntOr.Default` works; on an unrelated wrapper type it is simply never
-  applied - no error, no validation.
+  type. `@field:Range` on an `IntOr.Default` works.
+- A constraint on a type none of its factories covers, such as `@field:Range` on a `String`, fails
+  the load with a message that names the annotation and the type. An eager config fails the
+  plugin's start, a lazy one its first load. The size constraints, `@NoDuplicates`,
+  `@DisallowValues` and the path constraints have a factory for every type. The size,
+  `@NoDuplicates` and path constraints skip a value they cannot read; `@DisallowValues` compares
+  the `toString()` of any non-null value.
 - `@MinDuration` / `@MaxDuration` take **seconds**, not a duration string.
-- The path constraints accept three input types and silently skip a value they cannot turn into a
-  `Path`.
+- The path constraints accept three input types.
 - Configurate's own `@Required` and `@Matches` also work, since the manager keeps the default
   constraint set.
 

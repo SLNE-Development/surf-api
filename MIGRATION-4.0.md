@@ -1483,6 +1483,7 @@ first access of its handle.
 | `ConfigDuration` as a data class: `copy`, `component1()`, `component2()`, `rawValue` and the constructor `ConfigDuration(value, rawValue)` | `ConfigDuration` is a final class with `ConfigDuration(value)`, `parse` and `format`; equality compares the duration only. `copy(value = …)` kept the old `rawValue`, so `update { }` saved the old text. Build a new `ConfigDuration` instead. |
 | `DurationOrDisabled.isDisabled()` | `!isEnabled()`, or `test { }` to check the duration. `DurationOrDisabled.of(duration)` builds an enabled value. |
 | `IntOr.isDefined()` on the interface, which `IntOr.Disabled` inherited | `IntOr.Default.isDefined()`; on `IntOr.Disabled` use `isEnabled()` |
+| `Companion` of each of the 23 constraint annotations (`NotBlank.Companion`, `Range.Companion`, `MaxDuration.Companion`, …), which held internal factories only | Nothing. The factories are top-level internal objects, and the annotations keep their parameters. The `surf-api-config-api` ABI dump loses the 23 `Companion` fields and `$Companion` classes. |
 | `YamlConfigFileNamePattern`, `JsonConfigFileNamePattern` | Nothing; `ConfigHandles.open` takes any path |
 | The fallback that read config classes annotated with Configurate's original `org.spongepowered.configurate` packages | Nothing. surf-api still relocates Configurate to `dev.slne.surf.api.libs.configurate`, and the surf-api Gradle plugins relocate it in a plugin's jar as well. Opening a config class whose annotations were not relocated fails with a `LoadConfigException` that names them. |
 | `DatabaseConfig.load(configApi, directory, fileName)`, `SurfDatabaseAutoConfiguration.surfDatabaseConfig(configApi, environment)` | `DatabaseConfig.load(directory, fileName)`, `surfDatabaseConfig(environment)` |
@@ -1526,6 +1527,15 @@ Behaviour changes:
   `test { }`. Types with `default` (`BooleanOrDefault`, `StringOrDefault`, `IntOr.Default`,
   `DoubleOr.Default`) have `isDefined()`, which is new on `BooleanOrDefault`, `StringOrDefault`
   and `DoubleOr.Default`.
+- A constraint annotation on a field whose type none of its factories covers, such as `@NotBlank`
+  on an `Int` or `@Range` on a `String`, fails the load with a message that names the annotation
+  and the type. It was ignored silently before. An eager `@SurfConfig` fails the plugin's start, a
+  lazy one its first load. Remove the annotation or move it to a supported field.
+- `@NotBlank` and `@Trimmed` accept `StringOrDefault`, and `@NotBlank` rejects a blank explicit
+  value there. Before, both skipped such a field without a check.
+- A config class whose object mapper cannot be built fails its first load with a
+  `SerializationConfigException` that names the cause. For a new file the failure used to surface
+  as a `LoadConfigException` saying the config is empty after load.
 
 #### Recipe 1: static access through a companion
 

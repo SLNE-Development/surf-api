@@ -13,17 +13,15 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class NotEmpty {
-    companion object {
-        internal object Factory : Constraint.Factory<NotEmpty, Any?> {
-            override fun make(data: NotEmpty, type: Type): Constraint<Any?> {
-                return { value ->
-                    val size = value.configSizeOrNull()
+annotation class NotEmpty
 
-                    if (size != null && size == 0) {
-                        throw SerializationException("Value must not be empty")
-                    }
-                }
+internal object NotEmptyFactory : Constraint.Factory<NotEmpty, Any?> {
+    override fun make(data: NotEmpty, type: Type): Constraint<Any?> {
+        return { value ->
+            val size = value.configSizeOrNull()
+
+            if (size != null && size == 0) {
+                throw SerializationException("Value must not be empty")
             }
         }
     }

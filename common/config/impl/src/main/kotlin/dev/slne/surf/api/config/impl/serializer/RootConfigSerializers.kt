@@ -61,7 +61,7 @@ internal class RootConfigSerializers(
         }
         builder.register(
             { type -> isObjectMapped(type) },
-            ConfigObjectMappers.createFactory().asTypeSerializer(),
+            ConfigObjectMappers.createSerializer(),
         )
         rootLevel().registerTo(builder)
 

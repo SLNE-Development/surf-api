@@ -15,27 +15,25 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class Contains(val value: String) {
-    companion object {
-        internal object Factory : Constraint.Factory<Contains, String?> {
-            override fun make(data: Contains, type: Type): Constraint<String?> {
-                return { value ->
-                    if (value != null && !value.contains(data.value)) {
-                        throw SerializationException("String must contain '${data.value}'")
-                    }
-                }
+annotation class Contains(val value: String)
+
+internal object ContainsFactory : Constraint.Factory<Contains, String?> {
+    override fun make(data: Contains, type: Type): Constraint<String?> {
+        return { value ->
+            if (value != null && !value.contains(data.value)) {
+                throw SerializationException("String must contain '${data.value}'")
             }
         }
+    }
+}
 
-        internal object FactoryStringOrDefault : Constraint.Factory<Contains, StringOrDefault?> {
-            override fun make(data: Contains, type: Type): Constraint<StringOrDefault?> {
-                return { valueOrDefault ->
-                    val value = valueOrDefault?.value
+internal object ContainsStringOrDefaultFactory : Constraint.Factory<Contains, StringOrDefault?> {
+    override fun make(data: Contains, type: Type): Constraint<StringOrDefault?> {
+        return { valueOrDefault ->
+            val value = valueOrDefault?.value
 
-                    if (value != null && !value.contains(data.value)) {
-                        throw SerializationException("String must contain '${data.value}'")
-                    }
-                }
+            if (value != null && !value.contains(data.value)) {
+                throw SerializationException("String must contain '${data.value}'")
             }
         }
     }

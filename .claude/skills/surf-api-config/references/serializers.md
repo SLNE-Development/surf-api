@@ -16,7 +16,7 @@ the collection registers, in this order:
    passed to `ConfigHandles.open`
 2. the plugin's `applyToAll` serializers - only beans the plugin context declares itself, never
    those of its import context or of other plugins (`PluginConfigSerializers`)
-3. `ConfigObjectMappers.createFactory().asTypeSerializer()` - the object mapper for non-enum types
+3. `ConfigObjectMappers.createSerializer()` - the object mapper for non-enum types
    annotated `@ConfigSerializable`, with the Kotlin data-class field discoverer and every
    constraint from `config/constraints/`
 4. the root defaults - the `applyToAll` serializer beans of surf-api's root context and the

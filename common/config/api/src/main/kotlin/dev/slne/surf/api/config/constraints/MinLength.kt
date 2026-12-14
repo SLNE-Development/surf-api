@@ -15,31 +15,29 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class MinLength(val min: Int) {
-    companion object {
-        internal object Factory : Constraint.Factory<MinLength, String?> {
-            override fun make(data: MinLength, type: Type): Constraint<String?> {
-                return { value ->
-                    if (value != null && value.length < data.min) {
-                        throw SerializationException(
-                            "String is too short: ${value.length}, expected >= ${data.min}",
-                        )
-                    }
-                }
+annotation class MinLength(val min: Int)
+
+internal object MinLengthFactory : Constraint.Factory<MinLength, String?> {
+    override fun make(data: MinLength, type: Type): Constraint<String?> {
+        return { value ->
+            if (value != null && value.length < data.min) {
+                throw SerializationException(
+                    "String is too short: ${value.length}, expected >= ${data.min}",
+                )
             }
         }
+    }
+}
 
-        internal object FactoryStringOrDefault : Constraint.Factory<MinLength, StringOrDefault?> {
-            override fun make(data: MinLength, type: Type): Constraint<StringOrDefault?> {
-                return { stringOrDefault ->
-                    val value = stringOrDefault?.value
+internal object MinLengthStringOrDefaultFactory : Constraint.Factory<MinLength, StringOrDefault?> {
+    override fun make(data: MinLength, type: Type): Constraint<StringOrDefault?> {
+        return { stringOrDefault ->
+            val value = stringOrDefault?.value
 
-                    if (value != null && value.length < data.min) {
-                        throw SerializationException(
-                            "String is too short: ${value.length}, expected >= ${data.min}",
-                        )
-                    }
-                }
+            if (value != null && value.length < data.min) {
+                throw SerializationException(
+                    "String is too short: ${value.length}, expected >= ${data.min}",
+                )
             }
         }
     }

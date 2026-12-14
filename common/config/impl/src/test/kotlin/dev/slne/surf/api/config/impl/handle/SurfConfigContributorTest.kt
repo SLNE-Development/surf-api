@@ -12,6 +12,8 @@ import dev.slne.surf.api.config.impl.handle.fixture.ShopService
 import dev.slne.surf.api.config.impl.handle.lazy.LazyConfig
 import dev.slne.surf.api.config.impl.handle.mapentries.RosterConfig
 import dev.slne.surf.api.config.impl.handle.migrationbean.VersionedConfig
+import dev.slne.surf.api.config.impl.handle.misplaced.eager.EagerMisplacedConfig
+import dev.slne.surf.api.config.impl.handle.misplaced.lazy.LazyMisplacedConfig
 import dev.slne.surf.api.config.impl.handle.serializers.baseclass.BaseClassConfig
 import dev.slne.surf.api.config.impl.handle.serializers.duplicate.FirstCentsSerializer
 import dev.slne.surf.api.config.impl.handle.serializers.duplicate.SecondCentsSerializer
@@ -443,6 +445,26 @@ class SurfConfigContributorTest {
         }
 
         assertContains(failure.stackTraceToString(), "is no @SurfConfigSerializer bean")
+    }
+
+    @Test
+    fun `a constraint on an unsupported type fails the start of an eager config`() {
+        val failure = assertFailsWith<PluginContextException> {
+            start(basePackage = EagerMisplacedConfig::class.java.packageName)
+        }
+
+        assertContains(failure.stackTraceToString(), "@NotBlank cannot be applied to int")
+    }
+
+    @Test
+    fun `a constraint on an unsupported type fails the first load of a lazy config`() {
+        val handle = start(basePackage = LazyMisplacedConfig::class.java.packageName)
+            .context
+            .getBean<ConfigHandle<LazyMisplacedConfig>>()
+
+        val failure = assertFailsWith<SerializationConfigException> { handle.value }
+
+        assertContains(failure.stackTraceToString(), "@NotBlank cannot be applied to int")
     }
 
     private fun start(

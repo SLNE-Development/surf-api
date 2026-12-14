@@ -42,179 +42,87 @@ public abstract interface annotation class dev/slne/surf/api/config/SurfConfig :
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/Contains : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/Contains$Companion;
 	public abstract fun value ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/config/constraints/Contains$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/Directory : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/Directory$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/Directory$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/DisallowValues : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/DisallowValues$Companion;
 	public abstract fun values ()[Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/config/constraints/DisallowValues$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/EndsWith : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/EndsWith$Companion;
 	public abstract fun suffix ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/config/constraints/EndsWith$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/ExistingFile : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/ExistingFile$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/ExistingFile$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MaxDuration : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MaxDuration$Companion;
 	public abstract fun seconds ()J
-}
-
-public final class dev/slne/surf/api/config/constraints/MaxDuration$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MaxLength : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MaxLength$Companion;
 	public abstract fun max ()I
-}
-
-public final class dev/slne/surf/api/config/constraints/MaxLength$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MaxNumber : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MaxNumber$Companion;
 	public abstract fun max ()D
-}
-
-public final class dev/slne/surf/api/config/constraints/MaxNumber$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MaxSize : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MaxSize$Companion;
 	public abstract fun max ()I
 }
 
-public final class dev/slne/surf/api/config/constraints/MaxSize$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MinDuration : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MinDuration$Companion;
 	public abstract fun seconds ()J
 }
 
-public final class dev/slne/surf/api/config/constraints/MinDuration$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MinLength : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MinLength$Companion;
 	public abstract fun min ()I
-}
-
-public final class dev/slne/surf/api/config/constraints/MinLength$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MinNumber : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MinNumber$Companion;
 	public abstract fun min ()D
 }
 
-public final class dev/slne/surf/api/config/constraints/MinNumber$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/MinSize : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/MinSize$Companion;
 	public abstract fun min ()I
 }
 
-public final class dev/slne/surf/api/config/constraints/MinSize$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/Namespace : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/Namespace$Companion;
 	public abstract fun namespace ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/config/constraints/Namespace$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/NegativeNumber : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/NegativeNumber$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/NegativeNumber$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/NoDuplicates : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/NoDuplicates$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/NoDuplicates$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/NotBlank : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/NotBlank$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/NotBlank$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/NotEmpty : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/NotEmpty$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/NotEmpty$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/PositiveNumber : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/PositiveNumber$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/PositiveNumber$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/Range : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/Range$Companion;
 	public abstract fun max ()D
 	public abstract fun min ()D
 }
 
-public final class dev/slne/surf/api/config/constraints/Range$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/StartsWith : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/StartsWith$Companion;
 	public abstract fun prefix ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/config/constraints/StartsWith$Companion {
-}
-
 public abstract interface annotation class dev/slne/surf/api/config/constraints/Trimmed : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/Trimmed$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/Trimmed$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/constraints/WritablePath : java/lang/annotation/Annotation {
-	public static final field Companion Ldev/slne/surf/api/config/constraints/WritablePath$Companion;
-}
-
-public final class dev/slne/surf/api/config/constraints/WritablePath$Companion {
 }
 
 public abstract interface class dev/slne/surf/api/config/environment/EnvironmentSource {

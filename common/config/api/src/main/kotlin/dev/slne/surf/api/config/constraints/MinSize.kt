@@ -15,19 +15,17 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class MinSize(val min: Int) {
-    companion object {
-        internal object Factory : Constraint.Factory<MinSize, Any?> {
-            override fun make(data: MinSize, type: Type): Constraint<Any?> {
-                return { value ->
-                    val size = value.configSizeOrNull()
+annotation class MinSize(val min: Int)
 
-                    if (size != null && size < data.min) {
-                        throw SerializationException(
-                            "Collection size is too small: $size, expected >= ${data.min}",
-                        )
-                    }
-                }
+internal object MinSizeFactory : Constraint.Factory<MinSize, Any?> {
+    override fun make(data: MinSize, type: Type): Constraint<Any?> {
+        return { value ->
+            val size = value.configSizeOrNull()
+
+            if (size != null && size < data.min) {
+                throw SerializationException(
+                    "Collection size is too small: $size, expected >= ${data.min}",
+                )
             }
         }
     }

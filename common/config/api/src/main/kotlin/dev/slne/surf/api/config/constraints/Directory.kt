@@ -29,19 +29,15 @@ import kotlin.io.path.isDirectory
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class Directory {
-    companion object {
-        internal object Factory : Constraint.Factory<Directory, Any?> {
-            override fun make(data: Directory, type: Type): Constraint<Any?> {
-                return Constraint { value ->
-                    val path = value.asPathOrNull() ?: return@Constraint
+annotation class Directory
 
-                    if (!path.exists() || !path.isDirectory()) {
-                        throw SerializationException(
-                            "Path must point to an existing directory: $path",
-                        )
-                    }
-                }
+internal object DirectoryFactory : Constraint.Factory<Directory, Any?> {
+    override fun make(data: Directory, type: Type): Constraint<Any?> {
+        return Constraint { value ->
+            val path = value.asPathOrNull() ?: return@Constraint
+
+            if (!path.exists() || !path.isDirectory()) {
+                throw SerializationException("Path must point to an existing directory: $path")
             }
         }
     }

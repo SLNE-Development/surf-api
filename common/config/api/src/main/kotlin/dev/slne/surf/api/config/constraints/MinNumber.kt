@@ -24,54 +24,47 @@ import java.lang.reflect.Type
  */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class MinNumber(val min: Double) {
-    companion object {
+annotation class MinNumber(val min: Double)
 
-        /**
-         * Configurate constraint factory for [MinNumber].
-         */
-        internal object Factory : Constraint.Factory<MinNumber, Number?> {
-            override fun make(data: MinNumber, type: Type): Constraint<Number?> {
-                return { number ->
-                    if (number != null && number.toDouble() < data.min) {
-                        throw SerializationException(
-                            type,
-                            "Number is too small: $number, expected >= ${data.min}",
-                        )
-                    }
-                }
-            }
-        }
-
-        internal object FactoryIntOr : Constraint.Factory<MinNumber, IntOr?> {
-            override fun make(data: MinNumber, type: Type): Constraint<IntOr?> {
-                return { intOr ->
-                    val number = intOr?.value
-
-                    if (number != null && number < data.min) {
-                        throw SerializationException(
-                            type,
-                            "Number is too small: $number, expected >= ${data.min}",
-                        )
-                    }
-                }
-            }
-        }
-
-        internal object FactoryDoubleOr : Constraint.Factory<MinNumber, DoubleOr?> {
-            override fun make(data: MinNumber, type: Type): Constraint<DoubleOr?> {
-                return { doubleOr ->
-                    val number = doubleOr?.value
-
-                    if (number != null && number < data.min) {
-                        throw SerializationException(
-                            type,
-                            "Number is too small: $number, expected >= ${data.min}",
-                        )
-                    }
-                }
+internal object MinNumberFactory : Constraint.Factory<MinNumber, Number?> {
+    override fun make(data: MinNumber, type: Type): Constraint<Number?> {
+        return { number ->
+            if (number != null && number.toDouble() < data.min) {
+                throw SerializationException(
+                    type,
+                    "Number is too small: $number, expected >= ${data.min}",
+                )
             }
         }
     }
 }
 
+internal object MinNumberIntOrFactory : Constraint.Factory<MinNumber, IntOr?> {
+    override fun make(data: MinNumber, type: Type): Constraint<IntOr?> {
+        return { intOr ->
+            val number = intOr?.value
+
+            if (number != null && number < data.min) {
+                throw SerializationException(
+                    type,
+                    "Number is too small: $number, expected >= ${data.min}",
+                )
+            }
+        }
+    }
+}
+
+internal object MinNumberDoubleOrFactory : Constraint.Factory<MinNumber, DoubleOr?> {
+    override fun make(data: MinNumber, type: Type): Constraint<DoubleOr?> {
+        return { doubleOr ->
+            val number = doubleOr?.value
+
+            if (number != null && number < data.min) {
+                throw SerializationException(
+                    type,
+                    "Number is too small: $number, expected >= ${data.min}",
+                )
+            }
+        }
+    }
+}
