@@ -34,6 +34,29 @@ dependencies {
     runtimeOnly(libs.bundles.log4j)
 }
 
+val checkNoRedisIntegration = tasks.register("checkNoRedisIntegration") {
+    description = "Fails if the runtime classpath contains surf-api-redis-spring."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+
+    val redisComponents = configurations.runtimeClasspath.map { runtimeClasspath ->
+        runtimeClasspath.incoming.resolutionResult.allComponents
+            .map { component -> component.id.displayName }
+            .filter { name -> name.contains("surf-api-redis-spring") }
+    }
+
+    doLast {
+        val found = redisComponents.get()
+
+        check(found.isEmpty()) {
+            "The microservice runtime must not contain surf-api-redis-spring: $found"
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(checkNoRedisIntegration)
+}
+
 buildConfig {
     packageName("dev.slne.surf.microservice.runtime")
     className("MicroserviceRuntimeBuildConfig")

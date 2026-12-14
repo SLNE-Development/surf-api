@@ -639,7 +639,9 @@ were removed, which no rename fixes, and the upgrade steps for persisted data.
 Minestom and Minestom server plugins is removed; call `withSurfRedis()`. It adds
 `dev.slne.surf.api:surf-api-redis-api` at the Gradle plugin's own version as a `compileOnly`
 dependency. surf-redis is not shaded into plugins and not relocated, also not when it comes in as a
-project dependency: surf-api ships the Redis integration.
+project dependency: surf-api ships the Redis integration. A standalone project gets
+`dev.slne.surf.api:surf-api-redis-spring` in `api` instead, because no surf-api jar carries the
+integration there; see the standalone paragraph below.
 
 **`withSurfDatabaseR2dbc` is removed.** The `withSurfDatabaseR2dbc(version, relocation)` call of the
 Paper, Velocity, Minestom and Minestom server plugins is gone, and so is the relocation of
@@ -662,8 +664,24 @@ of a surf-api plugin, or a Spring Boot context that `SurfApiStandaloneBootstrap.
 with `surf-api-nats-spring` on the class path, as in a microservice. Redis runs in the plugin contexts of Paper,
 Velocity and Minestom. A program that started surf-nats itself becomes such a Spring Boot application, usually a
 microservice. `RedisInstance` is internal API (`@InternalSurfApi`): only the surf-api runtimes implement it, so a
-program can no longer provide its own. Outside Paper, Velocity and Minestom, the runtime for Redis is surf-api
-standalone, which does not bundle the Redis integration yet.
+program can no longer provide its own.
+
+**Redis in a standalone application.** A standalone application that is not a microservice, such as
+surf-discord, opts into Redis with one switch in its build script:
+
+```kotlin
+surfStandaloneApi {
+    withSurfRedis()
+}
+```
+
+The switch adds `dev.slne.surf.api:surf-api-redis-spring` to `api`. surf-api's root context then
+gives the application an injectable `RedisApi`, connected before the application's enable hooks
+run, and disconnects it and stops the Redis networking on shutdown. The configuration is
+`redis/config.yml` in the application's `StandaloneApplication.dataDirectory`, which the application
+has to set: without one the start fails. A project that does not call `withSurfRedis()` carries no
+Redis integration. Microservices never contain it: the build of `surf-api-microservice-runtime`
+fails if its runtime class path contains `surf-api-redis-spring`.
 
 **Redis and NATS platform plugins.** The `surf-redis-<platform>` and `surf-nats-<platform>`
 plugins are gone: surf-api bundles both integrations on Paper, Velocity and Minestom. This changes

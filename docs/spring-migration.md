@@ -820,9 +820,20 @@ through `surfBean`, so they work only while a root context is installed. The NAT
 `NatsClient.create` is a root bean in the same way, declared by `NatsCoreBeans` in
 `surf-nats-core` under surf-api's package, so every root that has surf-nats-core on its class path
 finds it. Neither library looks anything up through `ServiceLoader` any more; surf-api uses it
-only to find the `ContextContributor`s of a root that hosts an application. Outside Paper, Velocity and
-Minestom that runtime is surf-api standalone, which does not bundle Redis yet. Microservices do not
+only to find the `ContextContributor`s of a root that hosts an application. Microservices do not
 use Redis.
+
+A standalone application opts into Redis with `withSurfRedis()` in `surfStandaloneApi { }`, which
+puts `surf-api-redis-spring` on its `api` configuration. The root context then finds
+`RedisContextContributor` through `ServiceLoader`, and the beans of `RedisBeans` and
+`RedisNetworking` through the scan of surf-api's package. A root context has no platform entry
+point, so the contributor installs `RedisPlatform` from the data directory of the hosted
+`StandaloneApplication`; it recognizes such a context by the contributor bean that the scan of
+surf-api's package registered in it, which holds for an adopted context with a parent too. A plugin
+context never holds it. The application's `RedisApi` is a bean of the root context, so
+`RedisNetworking`, which runs its `onDisable` after every other hook of the root context,
+disconnects it before it stops the networking. `surf-api-microservice-runtime` pins that it does
+not contain `surf-api-redis-spring` with `checkNoRedisIntegration`.
 
 ## Microservices
 

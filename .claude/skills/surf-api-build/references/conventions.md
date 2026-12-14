@@ -291,7 +291,7 @@ file misses one of the expected providers. The three platform impl modules regis
 `checkContextContributors`, wired into `check`:
 
 ```kotlin
-val checkContextContributors by tasks.registering(CheckShadowServiceFile::class) {
+val checkContextContributors = tasks.register<CheckShadowServiceFile>("checkContextContributors") {
     group = "verification"
     jar.set(tasks.shadowJar.flatMap { it.archiveFile })
     service.set("dev.slne.surf.api.spring.context.ContextContributor")

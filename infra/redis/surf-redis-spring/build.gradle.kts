@@ -18,7 +18,9 @@ dependencies {
     compileOnly(projects.surfApiSpringImpl)
 
     testImplementation(projects.surfApiSpringImpl)
+    testImplementation(projects.surfApiStandaloneImpl)
     testImplementation(kotlin("test-junit5"))
+    testImplementation(libs.testcontainers.junit)
 }
 
 tasks.test {

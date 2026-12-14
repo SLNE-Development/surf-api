@@ -7,8 +7,8 @@ import java.nio.file.Path
  * The [RedisInstance] of the platforms that bundle Redis into surf-api.
  *
  * Reads everything platform specific from [RedisPlatform]. The configuration lives in the `redis`
- * folder of surf-api's data folder; the first access copies an existing configuration of the old
- * platform plugins there, see [RedisConfigLocation].
+ * folder of [RedisPlatform.dataDirectory]; the first access copies an existing configuration of the
+ * old platform plugins there, see [RedisConfigLocation].
  */
 internal class BundledRedisInstance : RedisInstance() {
 

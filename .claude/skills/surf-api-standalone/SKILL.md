@@ -260,7 +260,30 @@ repository, so the project declares `mavenCentral()` and the surf-api repository
 plugin class and runs neither `checkSurfPluginClasses` nor `checkNoBundledSpring`: a standalone
 process carries Spring itself.
 
-The one standalone-specific detail is the scope. `SurfApiPlatform.STANDALONE` declares
+### Redis is an opt-in
+
+A standalone project carries no Redis integration unless it asks for it:
+
+```kotlin
+surfStandaloneApi {
+    withSurfRedis()
+}
+```
+
+`withSurfRedis()` adds `dev.slne.surf.api:surf-api-redis-spring:<plugin version>` at scope `api`,
+where the other platforms add only `surf-api-redis-api` at `compileOnly`, because their runtime
+ships the integration. With the jar on the class path, the root context finds
+`RedisContextContributor` and the Redis beans, and a bean of the application injects `RedisApi`.
+The application must pass a `dataDirectory` in its `StandaloneApplication`: the contributor installs
+it as the Redis data directory, so the configuration is `redis/config.yml` below it, and a root
+that hosts an application without one fails to start. A `RedisApi` connects when the context
+refreshes, so the Redis server must be reachable by then.
+
+Without the switch no Redis contributor loads. A microservice is not the target: the build of
+`surf-api-microservice-runtime` fails with `checkNoRedisIntegration` if its runtime class
+path contains `surf-api-redis-spring`.
+
+The one standalone-specific detail besides Redis is the scope. `SurfApiPlatform.STANDALONE` declares
 `dev.slne.surf.api:surf-api-standalone:<plugin version>` with scope **`api`**, not `compileOnly` as
 the server platforms use - correctly so, since there is no plugin to supply the implementation at
 runtime; the process has to carry it. `addSurfApiToClasspath(false)` or

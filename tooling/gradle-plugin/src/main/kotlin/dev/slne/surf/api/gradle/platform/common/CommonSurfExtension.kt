@@ -57,6 +57,15 @@ abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
         allowedInternalApiMarkers.addAll(*markers)
     }
 
+    /**
+     * Makes surf-api's Redis integration available to the project, at the version of the plugin.
+     *
+     * Paper, Velocity and Minestom ship the integration in surf-api's own jar, so the project only
+     * compiles against `surf-api-redis-api`. A standalone project has no such jar: it receives
+     * `surf-api-redis-spring` in `api`, and surf-api's root context then provides the application
+     * an injectable `RedisApi`. Without this call a standalone project carries no Redis
+     * integration.
+     */
     fun withSurfRedis() {
         withSurfRedis.set(true)
         withSurfRedis.finalizeValue()

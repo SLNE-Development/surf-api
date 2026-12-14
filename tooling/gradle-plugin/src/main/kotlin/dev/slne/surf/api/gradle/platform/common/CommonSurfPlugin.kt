@@ -246,11 +246,10 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
 
         if (extension.withSurfRedis.get()) {
             dependencies {
-                val notation = "dev.slne.surf.api:surf-api-redis-api:${Constants.SURF_API_VERSION}"
-                add(COMPILE_ONLY, notation)
+                add(platform.redisScope, platform.redisDependency)
 
-                if (testingEnabled) {
-                    add(SurfTestingConfigurer.TEST_IMPLEMENTATION, notation)
+                if (testingEnabled && platform.redisScope == COMPILE_ONLY) {
+                    add(SurfTestingConfigurer.TEST_IMPLEMENTATION, platform.redisDependency)
                 }
             }
         }

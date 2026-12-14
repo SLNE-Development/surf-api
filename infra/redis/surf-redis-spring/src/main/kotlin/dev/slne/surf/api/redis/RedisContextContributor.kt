@@ -30,11 +30,27 @@ internal const val REDIS_CONNECTOR_BEAN = "surfRedisConnector"
  *   refreshed and before any `onLoad` hook, see [RedisPluginContext].
  *
  * A plugin that never injects any of these never starts the Redis networking.
+ *
+ * A standalone application is hosted by surf-api's root context, and no platform entry point
+ * installs [RedisPlatform] for it. Contributing to such a context installs the application's data
+ * directory, so the Redis configuration is `redis/config.yml` below it. The context is recognized
+ * by holding this contributor as a bean definition of its own, because it scanned surf-api's
+ * package; a plugin context scans only its plugin, whatever its parent is.
  */
 @Component
 internal class RedisContextContributor : ContextContributor {
 
+    /**
+     * Registers the Redis beans of [plugin] in [context], and installs [RedisPlatform] if [context]
+     * hosts an application.
+     *
+     * @throws IllegalStateException if [context] hosts an application that has no data directory
+     */
     override fun contribute(context: AnnotationConfigApplicationContext, plugin: PluginDescriptor) {
+        if (context.containsBeanDefinition(RedisContextContributor::class.java.name)) {
+            installApplicationPlatform(plugin)
+        }
+
         val redis = RedisPluginContext(context, plugin.name)
 
         context.registerBeanDefinition(REDIS_API_BEAN, redisApiDefinition(redis))
@@ -53,6 +69,14 @@ internal class RedisContextContributor : ContextContributor {
             ) { redisApi -> redisApi.redissonReactive },
         )
         context.registerBeanDefinition(REDIS_CONNECTOR_BEAN, connectorDefinition(redis))
+    }
+
+    private fun installApplicationPlatform(application: PluginDescriptor) {
+        val dataDirectory = checkNotNull(application.dataDirectory) {
+            "Application '${application.name}' has no data directory for the Redis configuration"
+        }
+
+        RedisPlatform.install(dataDirectory) { application.name }
     }
 
     private fun redisApiDefinition(redis: RedisPluginContext): RootBeanDefinition {

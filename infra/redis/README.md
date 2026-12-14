@@ -96,10 +96,10 @@ scopes. Connecting or disconnecting one instance does not affect another:
   owners logged as a warning
 
 Redis runs only inside a surf-api runtime, which owns the process-wide networking through the
-internal `RedisInstance`. surf-api provides Redis on Paper, Velocity and Minestom. Outside these
-platforms, the runtime for Redis is surf-api standalone, which does not bundle the Redis
-integration yet; there is no `surf-redis-standalone` module. `RedisApi.create` reads surf-api's
-root context, so it works only once that context exists: not in a Paper plugin's bootstrapper.
+internal `RedisInstance`. surf-api provides Redis on Paper, Velocity and Minestom, and to a
+standalone application that opts in, see [below](#usage-in-a-standalone-application). There is no
+`surf-redis-standalone` module. `RedisApi.create` reads surf-api's root context, so it works only
+once that context exists: not in a Paper plugin's bootstrapper.
 
 ---
 
@@ -137,6 +137,27 @@ disconnects it when the context closes. A plugin never calls `freeze()`, `connec
 `RedissonClient` and `RedissonReactiveClient` are injectable too; their calls fail with
 `IllegalStateException` while Redis is not connected. A plugin that injects none of them never starts
 the Redis networking.
+
+---
+
+## Usage in a standalone application
+
+A standalone application that is not a microservice, such as surf-discord, opts into Redis in its
+build script:
+
+```kotlin
+surfStandaloneApi {
+    withSurfRedis()
+}
+```
+
+The switch adds `dev.slne.surf.api:surf-api-redis-spring` to `api`. surf-api's root context, which
+hosts the application, then holds a managed `RedisApi` that a bean injects exactly as in a plugin.
+The application passes the folder of its configuration as `StandaloneApplication.dataDirectory`;
+Redis reads `redis/config.yml` there, and the start fails without a data directory.
+
+Without the switch no Redis integration is on the class path. The microservice runtime never
+contains it, and a build check pins that.
 
 ---
 
