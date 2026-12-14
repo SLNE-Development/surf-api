@@ -174,7 +174,9 @@ class V26_1SurfPaperNmsEntityBridgeImpl : SurfPaperNmsEntityBridge {
             }
         } ?: return null
 
-        entity.snapTo(position.x(), position.y(), position.z(), yaw, pitch)
+        entity.yRot = yaw
+        entity.xRot = pitch
+        entity.teleportTo(position.x(), position.y(), position.z())
 
         if (!level.tryAddFreshEntityWithPassengers(entity)) {
             return null
