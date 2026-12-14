@@ -79,7 +79,8 @@ surf-api
 │   ├── reflection
 │   │   └── api                       # surf-api-reflection-api: @ReflectionProxy interfaces and reflectionProxy<T>()
 │   ├── command
-│   │   └── api                       # surf-api-command-api: what the three platforms' command layers share
+│   │   ├── api                       # surf-api-command-api: CommandRegistrar and CommandExceptionBuilder, on every platform
+│   │   └── upstream                  # surf-api-command-upstream: SurfCommandUtil and the other upstream CommandAPI helpers, Paper and Velocity only
 │   ├── luckperms
 │   │   └── api                       # surf-api-luckperms-api: SurfLuckPerms and the LuckPerms extensions
 │   ├── inventory
@@ -400,7 +401,7 @@ dev.slne.surf.api.config.impl          # The config service
 dev.slne.surf.api.event                # SurfEventBus and the event contracts
 dev.slne.surf.api.nbt                  # Adventure binary tags
 dev.slne.surf.api.reflection           # @ReflectionProxy interfaces and reflectionProxy<T>()
-dev.slne.surf.api.command              # What the three platforms' command layers share
+dev.slne.surf.api.command              # CommandRegistrar and the command helpers (SurfCommandUtil on Paper and Velocity only)
 dev.slne.surf.api.luckperms            # SurfLuckPerms and the LuckPerms extensions
 dev.slne.surf.api.inventory            # The platform-neutral half of the inventory framework
 dev.slne.surf.api.core                 # SurfApiCore and PlayerLookupService

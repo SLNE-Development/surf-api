@@ -6,14 +6,7 @@ plugins {
 dependencies {
     api(projects.surfApiMessagesApi)
 
-    compileOnlyApi(libs.commandapi.core)
-    compileOnlyApi(libs.brigadier)
     compileOnlyApi(libs.adventure.api)
-
-    compileOnlyApi(libs.bundles.kotlin.coroutines)
-
-    testImplementation(platform(libs.spring.framework.bom))
-    testImplementation(libs.spring.context)
 }
 
 description = "surf-api-command-api"

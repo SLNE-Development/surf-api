@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.surfApiCoreApi)
+    api(projects.surfApiCommandUpstream)
     api(projects.surfApiInventoryApi)
     api(projects.surfApiConfigApi)
     api(projects.surfApiSpringApi)

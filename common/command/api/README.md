@@ -1,10 +1,10 @@
 # surf-api-command-api
 
-Platform-independent command helpers on top of CommandAPI and Brigadier.
+The command types that name no CommandAPI type, so every platform sees them.
 
-- `SurfCommandUtil` and the command exception builder
-- a Brigadier exception that carries a component
-- suspending argument helpers and `CommandRegistrar`
+- `CommandRegistrar`
+- `CommandExceptionBuilder`
 
-It has no runtime half; each platform runtime registers the commands. See the `surf-api-commands`
-skill.
+It has no runtime half; each platform runtime registers the commands. The helpers bound to upstream
+CommandAPI (`SurfCommandUtil` and others) live in `surf-api-command-upstream`, which only Paper and
+Velocity see. See the `surf-api-commands` skill.

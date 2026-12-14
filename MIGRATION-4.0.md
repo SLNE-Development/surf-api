@@ -116,13 +116,37 @@ You do not normally name these at all: the `withXxx()` calls in the Gradle block
 | `surf-api-event-api` | `SurfEventBus` and the event contracts: `SurfEvent`, `SurfSyncEvent`, `SurfAsyncEvent`, `SurfCancellableEvent`, `@SurfEventHandler`, `SurfEventPriority`. |
 | `surf-api-nbt-api` | The Adventure binary-tag surface: `CollectionBinaryTag` and `FastCompoundBinaryTag`. |
 | `surf-api-reflection-api` | `@ReflectionProxy` interfaces and `reflectionProxy<T>()` (section 20). Separate from nbt: they share no import, and a consumer of the NMS layer should not need a tag module to get a reflection proxy. |
-| `surf-api-command-api` | What all three platforms' command layers share: `SurfCommandUtil`, `CommandExceptionBuilder`, `WrapperCommandExceptionComponent`, `SuspendArgumentHelper` and `CommandRegistrar`. A module of its own, so that a plugin pulling in the colour palette does not also get CommandAPI on its compile classpath. |
+| `surf-api-command-api` | What all three platforms' command layers share, and only that: `CommandRegistrar` and `CommandExceptionBuilder`. It names no CommandAPI type, so Paper, Velocity, Minestom and standalone all see it. A module of its own, so that a plugin pulling in the colour palette does not also get CommandAPI on its compile classpath. |
+| `surf-api-command-upstream` | The helpers bound to upstream CommandAPI: `SurfCommandUtil`, `WrapperCommandExceptionComponent`, `CommandMessageFactory` and the `awaiting` / `awaitingOrNull` helpers of `SuspendArgumentHelper`, in their old packages. `surf-api-paper-api` and `surf-api-velocity-api` export it, so only Paper and Velocity see these types and `commandapi-core`. Minestom and standalone have no upstream CommandAPI, so a reference to one of these types there fails to compile instead of failing with `NoClassDefFoundError`. |
 | `surf-api-luckperms-api` | `SurfLuckPerms` and the LuckPerms extensions. A module of its own for the same reason. |
 
-**You do not name these in a build file, except `surf-api-standalone-testing`.** Every coordinate
-that carried these types before re-exports them, so `surf-api-core`, `surf-api-paper`,
-`surf-api-minestom`, `surf-api-velocity`, `surf-api-standalone` and `surf-api-minestom-server` all
-resolve them unchanged. What *did* change is which package a type lives in; see section 6.
+**You do not name these in a build file, except `surf-api-standalone-testing` and the shared module
+of a Paper plus Velocity plugin (below).** Every coordinate that carried these types before
+re-exports them, so `surf-api-core`, `surf-api-paper`, `surf-api-minestom`, `surf-api-velocity`,
+`surf-api-standalone` and `surf-api-minestom-server` all resolve them unchanged. What *did* change
+is which package a type lives in; see section 6. The exception is `surf-api-command-upstream`: only
+`surf-api-paper` and `surf-api-velocity` carry it, so `SurfCommandUtil`,
+`WrapperCommandExceptionComponent`, `CommandMessageFactory` and the `awaiting` helpers no longer
+resolve on Minestom or standalone. They never worked there: they compiled and then failed with
+`NoClassDefFoundError`, because neither platform ships CommandAPI. `surf-api-core-api` and
+`surf-api-messages-api` also stop exporting `commandapi-core` and Brigadier, so `surf-api-core` no
+longer carries them on the compile classpath, and neither does a project that depends on
+`surf-api-messages-api` alone. Paper and Velocity get both through `surf-api-command-upstream`, and
+their plugins compile unchanged. Minestom and standalone never carried them: their `exclude` blocks
+are gone because nothing exports the libraries any more.
+
+Every module that applies `dev.slne.surf.api.gradle.core` loses `surf-api-command-upstream` as well.
+That is the shared module of a Paper plus Velocity plugin: it compiled against these types before
+and ran because the plugin loads it on Paper or Velocity. A shared module that uses
+`SurfCommandUtil`, the `awaiting` helpers or CommandAPI types either moves that code into its
+platform module or calls `withSurfCommandUpstream()`, which adds the module at `compileOnly` in the
+version of the Gradle plugin:
+
+```kotlin
+surfCoreApi {
+    withSurfCommandUpstream()
+}
+```
 
 ## 6. `surf-api-core` was cut into domains, so some packages moved
 
@@ -2044,9 +2068,10 @@ itself.
 
 **PacketEvents.** `surf-api-common-api` does not export `packetevents-api`. `surf-api-core-api` and
 every aggregate coordinate still export it. A project that depends on `surf-api-common-api`,
-`surf-api-command-api`, `surf-api-config-api`, `surf-api-inventory-api`, `surf-api-luckperms-api`,
-`surf-api-messages-api` or `surf-api-reflection-api` without `surf-api-core-api` loses PacketEvents
-on its compile classpath and declares `packetevents-api` itself if it uses it.
+`surf-api-command-api`, `surf-api-command-upstream`, `surf-api-config-api`,
+`surf-api-inventory-api`, `surf-api-luckperms-api`, `surf-api-messages-api` or
+`surf-api-reflection-api` without `surf-api-core-api` loses PacketEvents on its compile classpath
+and declares `packetevents-api` itself if it uses it.
 
 **Ktor and OkHttp.** `surf-api-core-api` does not export the Ktor client (`ktor-client-core`,
 `ktor-client-okhttp`, content negotiation, `ktor-serialization-kotlinx-json`) or OkHttp, and the

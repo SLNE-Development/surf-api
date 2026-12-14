@@ -19,8 +19,6 @@ dependencies {
     compileOnlyApi(libs.adventure.api)
     compileOnlyApi(libs.luckperms)
     compileOnlyApi(libs.packetevents.api)
-    compileOnlyApi(libs.commandapi.core)
-    compileOnlyApi(libs.brigadier)
     compileOnlyApi(libs.bundles.surf.runtime.utils)
     compileOnlyApi(libs.aide.reflection)
     compileOnlyApi(libs.glm)

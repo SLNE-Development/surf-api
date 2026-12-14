@@ -51,6 +51,7 @@ The `name` argument is passed once: `infra/database-r2dbc` becomes `surf-api-dat
 | `common/nbt/api` | `surf-api-nbt-api` |
 | `common/reflection/api` | `surf-api-reflection-api` |
 | `common/command/api` | `surf-api-command-api` |
+| `common/command/upstream` | `surf-api-command-upstream` |
 | `common/luckperms/api` | `surf-api-luckperms-api` |
 | `common/core/api` | `surf-api-core-api` |
 | `common/core/impl` | `surf-api-core-impl` |

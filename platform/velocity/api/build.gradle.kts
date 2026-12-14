@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.surfApiCoreApi)
+    api(projects.surfApiCommandUpstream)
     api(projects.surfApiConfigApi)
     compileOnlyApi(libs.velocity.api)
     compileOnlyApi(libs.packetevents.velocity)

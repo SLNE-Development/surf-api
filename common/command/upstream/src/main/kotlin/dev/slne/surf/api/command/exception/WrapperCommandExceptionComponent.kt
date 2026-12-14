@@ -28,7 +28,7 @@ class WrapperCommandExceptionComponent(
 
     companion object {
         @Serial
-        private val serialVersionUID = -5277462249842682916L
+        private const val serialVersionUID: Long = -5277462249842682916L
     }
 }
 

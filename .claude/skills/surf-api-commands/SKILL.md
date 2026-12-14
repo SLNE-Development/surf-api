@@ -17,13 +17,14 @@ line.
 
 The Minestom files carry the header *"Substantially translated from CommandAPI 12.0.0 … MIT
 License, Copyright (c) 2020 - 2022 Jorel Ali"* — so the shape is familiar on purpose, but the types
-are not the same types, and `platform/minestom/api/build.gradle.kts` deliberately
-`exclude`s `libs.commandapi.core` and `libs.brigadier` from its `surfApiCoreApi` dependency.
-`common/command/api/.../command/` (`SurfCommandUtil`, `CommandExceptionBuilder`,
-`WrapperCommandExceptionComponent`, `SuspendArgumentHelper`) is built against **upstream**
-CommandAPI (`compileOnlyApi(libs.commandapi.core)`) and is therefore for Paper/Velocity, not for
-Minestom. The exception is `CommandRegistrar`, which names no CommandAPI type and works on all three
-platforms.
+are not the same types, and `surf-api-core-api` exports neither `commandapi-core` nor Brigadier.
+`common/command/upstream/.../command/` (`SurfCommandUtil`, `WrapperCommandExceptionComponent`,
+`CommandMessageFactory`, `SuspendArgumentHelper`) is built against **upstream** CommandAPI
+(`compileOnlyApi(libs.commandapi.core)`). Only `surf-api-paper-api` and `surf-api-velocity-api`
+export that module (`surf-api-command-upstream`), so Minestom code that names one of those types
+does not compile. A module shared by a Paper and a Velocity plugin gets it with
+`surfCoreApi { withSurfCommandUpstream() }`. `common/command/api` keeps `CommandRegistrar` and `CommandExceptionBuilder`, which
+name no CommandAPI type and work on all three platforms.
 
 Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
 other two.
@@ -299,6 +300,7 @@ Read on demand, not up front:
   reject them.
 - `references/paper-and-velocity.md` — what surf adds on top of upstream CommandAPI: extra
   arguments, suspending executors and requirements, `CommandArguments` await helpers, the shared
-  `common/command` exception types (`surf-api-command-api`).
+  `common/command` modules: `surf-api-command-upstream` for the exception types and `awaiting`
+  helpers, `surf-api-command-api` for what every platform shares.
 - `references/minestom-brigadier-bridge.md` — file-by-file walk of the bridge, for when you change
   argument declaration or dispatch.

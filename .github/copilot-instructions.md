@@ -65,10 +65,11 @@ Every platform follows an **API/implementation split**, carried by the module su
   and the root and plugin contexts)
 - `common/`: platform-agnostic domains, one module per domain: `surf-api-common-api` (the shared
   base), `-serialization-api`, `-messages-api`, `-config-api` / `-config-impl`, `-event-api`,
-  `-nbt-api`, `-reflection-api`, `-command-api`, `-luckperms-api`, `-inventory-api`, and
-  `surf-api-core-api` / `-core-impl`. `surf-api-core-api` re-exports the common, messages, event,
-  nbt, reflection, command, luckperms, serialization and spring api modules,
-  `surf-api-registry-keys` and `surf-api-annotations`.
+  `-nbt-api`, `-reflection-api`, `-command-api`, `-command-upstream`, `-luckperms-api`,
+  `-inventory-api`, and `surf-api-core-api` / `-core-impl`. `surf-api-core-api` re-exports the
+  common, messages, event, nbt, reflection, command, luckperms, serialization and spring api
+  modules, `surf-api-registry-keys` and `surf-api-annotations`. `surf-api-command-upstream` is
+  re-exported by the Paper and Velocity api modules only.
 - `platform/`: one group per platform. `surf-api-paper-api` / `-impl` plus `surf-api-paper-nms-api`
   and the versioned `surf-api-paper-nms-v*` modules; `surf-api-minestom-api` / `-impl` plus the
   per-feature modules

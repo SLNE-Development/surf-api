@@ -18,7 +18,7 @@ class WrapperCommandExceptionComponentTest {
         override fun getString(): String = "fake:" + (component as TextComponent).content()
     }
 
-    private val createdMessages = mutableListOf<FakeMessage>()
+    private val createdMessages = ArrayList<FakeMessage>()
     private lateinit var root: GenericApplicationContext
 
     @BeforeEach

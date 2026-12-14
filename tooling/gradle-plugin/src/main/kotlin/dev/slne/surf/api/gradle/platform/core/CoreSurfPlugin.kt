@@ -1,9 +1,11 @@
 package dev.slne.surf.api.gradle.platform.core
 
+import dev.slne.surf.api.gradle.generated.Constants
 import dev.slne.surf.api.gradle.platform.SurfApiPlatform
 import dev.slne.surf.api.gradle.platform.common.CommonSurfPlugin
 import dev.slne.surf.api.gradle.platform.common.testing.SurfTestingConfigurer
 import org.gradle.api.Project
+import org.jetbrains.kotlin.gradle.utils.COMPILE_ONLY
 
 internal abstract class AbstractCoreSurfPlugin<E : CoreSurfExtension>(
     platformName: String, platform: SurfApiPlatform,
@@ -25,13 +27,28 @@ internal abstract class AbstractCoreSurfPlugin<E : CoreSurfExtension>(
 }
 
 internal class CoreSurfPlugin :
-    AbstractCoreSurfPlugin<CoreSurfExtension>("core", SurfApiPlatform.CORE) {
-    override val extensionClass = CoreSurfExtension::class.java
+    AbstractCoreSurfPlugin<CoreModuleSurfExtension>("core", SurfApiPlatform.CORE) {
+    override val extensionClass = CoreModuleSurfExtension::class.java
 
-    override fun Project.platformTestDependencies(extension: CoreSurfExtension) {
+    override fun Project.platformTestDependencies(extension: CoreModuleSurfExtension) {
         dependencies.add(
             SurfTestingConfigurer.TEST_RUNTIME_ONLY,
             SurfApiPlatform.STANDALONE.dependency,
         )
+    }
+
+    override fun Project.afterEvaluated1(extension: CoreModuleSurfExtension) {
+        if (!extension.withSurfCommandUpstream.get()) return
+
+        dependencies.add(COMPILE_ONLY, COMMAND_UPSTREAM)
+
+        if (extension.testing.enabled.get()) {
+            dependencies.add(SurfTestingConfigurer.TEST_IMPLEMENTATION, COMMAND_UPSTREAM)
+        }
+    }
+
+    private companion object {
+        const val COMMAND_UPSTREAM =
+            "dev.slne.surf.api:surf-api-command-upstream:${Constants.SURF_API_VERSION}"
     }
 }

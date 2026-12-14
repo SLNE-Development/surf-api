@@ -18,21 +18,23 @@ Command beans - classes extending `CommandAPICommand` or `CommandTree`, and `Com
 beans - are registered in the plugin's enable phase by `CommandApiCommandBeans`
 (`common/core/impl/.../core/server/spring/`). See the main skill's "Registering a command".
 
-## Shared, in `surf-api-command-api`
+## Shared, in `surf-api-command-api` and `surf-api-command-upstream`
 
-`common/command/api/src/main/kotlin/dev/slne/surf/api/command/` — its own module, built against
-`compileOnlyApi(libs.commandapi.core)`, so it is for Paper and Velocity. **Minestom's module
-explicitly excludes `commandapi-core`, so none of this except `CommandRegistrar` is usable from
-Minestom code.**
+Both modules use the package `dev.slne.surf.api.command`. `surf-api-command-api`
+(`common/command/api`) names no CommandAPI type and reaches every platform.
+`surf-api-command-upstream` (`common/command/upstream`) is built against
+`compileOnlyApi(libs.commandapi.core)`; only `surf-api-paper-api` and `surf-api-velocity-api`
+export it. **On Minestom and standalone the `upstream` types do not compile; `CommandRegistrar` and
+`CommandExceptionBuilder` do.**
 
 | File | Holds |
 | --- | --- |
-| `CommandRegistrar.kt` | `fun interface CommandRegistrar { fun register() }` - a bean that registers commands in the enable phase; names no CommandAPI type, so Minestom uses it too |
-| `SurfCommandUtil.kt` | `createException(message: ComponentLike)`, `failWithMessage(message)`, `failWithBuilder(builder)` — all `@JvmStatic` on an `object`; the two `fail*` functions return `Nothing` |
-| `exception/WrapperCommandExceptionComponent.kt` | a `WrapperCommandSyntaxException` that keeps its `Component` in `component`; its Brigadier message comes from the platform's `CommandMessageFactory`, so the client sees the component |
-| `exception/CommandMessageFactory.kt` | `@InternalSurfApi fun interface` turning a `Component` into the platform's Brigadier `Message`. A root bean on Paper (`BukkitTooltip.messageFromAdventureComponent`) and Velocity (`VelocityBrigadierMessage.tooltip`); Minestom and standalone have none, because they exclude `commandapi-core` |
-| `builder/CommandExceptionBuilder.kt` | formats a parse failure: optional detail message, then `At position <cursor>: ` plus the last `CONTEXT_AMOUNT = 10` characters underlined and a `command.context.here` marker. `build()` uses `Colors.ERROR_PREFIX`; `build(prefix)` takes another |
-| `args/SuspendArgumentHelper.kt` | `suspend CommandArguments.awaiting<T>(nodeName)` and `awaitingOrNull<T>(nodeName)` — `await()` a `Deferred<T>` stored as an argument value; `awaiting` errors with *"Argument … is missing"* |
+| `command-api`: `CommandRegistrar.kt` | `fun interface CommandRegistrar { fun register() }` - a bean that registers commands in the enable phase; names no CommandAPI type, so Minestom uses it too |
+| `command-upstream`: `SurfCommandUtil.kt` | `createException(message: ComponentLike)`, `failWithMessage(message)`, `failWithBuilder(builder)` — all `@JvmStatic` on an `object`; the two `fail*` functions return `Nothing` |
+| `command-upstream`: `exception/WrapperCommandExceptionComponent.kt` | a `WrapperCommandSyntaxException` that keeps its `Component` in `component`; its Brigadier message comes from the platform's `CommandMessageFactory`, so the client sees the component |
+| `command-upstream`: `exception/CommandMessageFactory.kt` | `@InternalSurfApi fun interface` turning a `Component` into the platform's Brigadier `Message`. A root bean on Paper (`BukkitTooltip.messageFromAdventureComponent`) and Velocity (`VelocityBrigadierMessage.tooltip`); Minestom and standalone have none, because they have no upstream CommandAPI |
+| `command-api`: `builder/CommandExceptionBuilder.kt` | formats a parse failure: optional detail message, then `At position <cursor>: ` plus the last `CONTEXT_AMOUNT = 10` characters underlined and a `command.context.here` marker. `build()` uses `Colors.ERROR_PREFIX`; `build(prefix)` takes another |
+| `command-upstream`: `args/SuspendArgumentHelper.kt` | `suspend CommandArguments.awaiting<T>(nodeName)` and `awaitingOrNull<T>(nodeName)` — `await()` a `Deferred<T>` stored as an argument value; `awaiting` errors with *"Argument … is missing"* |
 
 `CommandExceptionBuilder` is the one piece both platforms' `MiniMessageArgument` share.
 

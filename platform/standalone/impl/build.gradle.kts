@@ -4,10 +4,7 @@ plugins {
 }
 
 dependencies {
-    api(projects.surfApiCoreImpl) {
-        exclude(libs.commandapi.core)
-        exclude(libs.brigadier)
-    }
+    api(projects.surfApiCoreImpl)
 
     api(libs.bundles.adventure)
 
@@ -18,10 +15,4 @@ dependencies {
     runtimeOnly(libs.netty.buffer)
     runtimeOnly(libs.netty.common)
     runtimeOnly(libs.flogger.slf4j.backend)
-}
-
-private fun <T : ModuleDependency> T.exclude(
-    provider: Provider<MinimalExternalModuleDependency>,
-): ModuleIdentifier {
-    return provider.get().module.apply { exclude(group, name) }
 }

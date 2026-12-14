@@ -1,6 +1,7 @@
 package dev.slne.surf.api.gradle.platform
 
 import dev.slne.surf.api.gradle.generated.Constants
+import dev.slne.surf.api.gradle.platform.core.CoreModuleSurfExtension
 import dev.slne.surf.api.gradle.platform.core.CoreSurfExtension
 import dev.slne.surf.api.gradle.platform.core.CoreSurfPlugin
 import dev.slne.surf.nats.gradle.SurfNatsPluginVersion
@@ -19,6 +20,8 @@ import kotlin.test.assertTrue
 class CoreSurfPluginTest {
 
     private val standaloneApi = SurfApiPlatform.STANDALONE.dependency
+    private val commandUpstream =
+        "dev.slne.surf.api:surf-api-command-upstream:${Constants.SURF_API_VERSION}"
 
     private inline fun <reified E : Any> evaluatedProject(
         plugin: Class<out Plugin<Project>>,
@@ -100,6 +103,24 @@ class CoreSurfPluginTest {
 
         assertTrue(coreApi in project.dependencyNotations("compileOnly"))
         assertTrue(standalone in project.dependencyNotations("testRuntimeOnly"))
+    }
+
+    @Test
+    fun `core carries no command upstream by default`() {
+        val project = evaluatedProject<CoreSurfExtension>(CoreSurfPlugin::class.java)
+
+        assertFalse(commandUpstream in project.dependencyNotations("compileOnly"))
+        assertFalse(commandUpstream in project.dependencyNotations("testImplementation"))
+    }
+
+    @Test
+    fun `withSurfCommandUpstream adds command upstream for compilation and tests`() {
+        val project = evaluatedProject<CoreModuleSurfExtension>(CoreSurfPlugin::class.java) {
+            withSurfCommandUpstream()
+        }
+
+        assertTrue(commandUpstream in project.dependencyNotations("compileOnly"))
+        assertTrue(commandUpstream in project.dependencyNotations("testImplementation"))
     }
 
     @Test

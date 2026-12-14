@@ -8,6 +8,7 @@ dependencies {
     api(projects.surfApiSpringImpl)
     api(projects.surfApiConfigImpl)
     compileOnly(libs.packetevents.netty.common)
+    compileOnly(libs.commandapi.core)
     api(libs.bytebuddy)
 
     implementation(libs.kotlin.stdlib)

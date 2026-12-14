@@ -4,10 +4,7 @@ plugins {
 }
 
 dependencies {
-    api(projects.surfApiCoreApi) {
-        exclude(libs.commandapi.core)
-        exclude(libs.brigadier)
-    }
+    api(projects.surfApiCoreApi)
     api(projects.surfApiInventoryApi)
     api(projects.surfApiConfigApi)
 
@@ -25,12 +22,6 @@ dependencies {
 }
 
 description = "surf-api-minestom-api"
-
-private fun <T : ModuleDependency> T.exclude(
-    provider: Provider<MinimalExternalModuleDependency>,
-): ModuleIdentifier {
-    return provider.get().module.apply { exclude(group, name) }
-}
 
 tasks {
     test {
