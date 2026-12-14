@@ -68,6 +68,12 @@ ignores it — it exists to mark the blast radius of a version bump. `PacketOper
 deliberately **not** annotated, and
 `PacketOperation.start()` carries `@OptIn(NmsUseWithCaution::class) // not really nms here`.
 
+Declarations under `@NmsUseWithCaution` stay in the ABI dump, but they carry no binary guarantee
+across 4.x minors and are exempt from the zero-deletion rule: a Minecraft update may change a bridge
+signature, and the dump diff of such a change may delete lines. Keep the marker at `Level.WARNING`
+and record the change in `MIGRATION-4.0.md`. Everything not under the marker keeps the rule from
+4.0.x on.
+
 ## Runtime selection, end to end
 
 1. In surf-api's bootstrap phase `PaperSpringRuntime` reads `ServerBuildInfo.minecraftVersionId()`

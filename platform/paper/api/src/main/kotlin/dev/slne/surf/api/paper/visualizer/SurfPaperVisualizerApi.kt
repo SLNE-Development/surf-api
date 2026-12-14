@@ -3,7 +3,10 @@
 package dev.slne.surf.api.paper.visualizer
 
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
-import dev.slne.surf.api.paper.visualizer.visualizer.*
+import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizer
+import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
+import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerMultipleLocations
+import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.SurfApiBean
 import dev.slne.surf.api.spring.surfBean
@@ -23,10 +26,7 @@ import kotlin.time.Duration
  *
  * The visualizers copy what the caller passes in: later changes to a passed [Location], position
  * or [BlockDisplaySettings] do not reach the visualizer.
- *
- * This interface is marked as experimental and may be subject to changes in future updates.
  */
-@ExperimentalVisualizerApi
 @SurfApiBean
 interface SurfPaperVisualizerApi {
 
@@ -111,7 +111,6 @@ interface SurfPaperVisualizerApi {
  * @return The visualizer instance of type `T` matching the given UID, or `null` if no matching
  * instance is found.
  */
-@ExperimentalVisualizerApi
 inline fun <reified T : SurfVisualizer> SurfPaperVisualizerApi.getByUid(uid: UUID): T? {
     return getByUid(uid) as? T
 }

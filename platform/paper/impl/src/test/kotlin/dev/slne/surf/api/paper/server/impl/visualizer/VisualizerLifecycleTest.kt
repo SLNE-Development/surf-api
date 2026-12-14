@@ -1,10 +1,8 @@
-@file:OptIn(ExperimentalVisualizerApi::class)
 @file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.server.impl.visualizer
 
 import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.VisualizerListener
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
 import io.papermc.paper.math.Position
 import org.bukkit.Location

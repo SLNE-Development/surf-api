@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalVisualizerApi::class)
 @file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.server.impl.visualizer
@@ -7,7 +6,6 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import dev.slne.surf.api.paper.server.impl.visualizer.visualizer.*
 import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizer
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation

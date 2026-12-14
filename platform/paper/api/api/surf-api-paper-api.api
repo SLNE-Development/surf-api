@@ -2630,9 +2630,6 @@ public abstract interface class dev/slne/surf/api/paper/visualizer/SurfPaperVisu
 public final class dev/slne/surf/api/paper/visualizer/SurfPaperVisualizerApi$Companion {
 }
 
-public abstract interface annotation class dev/slne/surf/api/paper/visualizer/visualizer/ExperimentalVisualizerApi : java/lang/annotation/Annotation {
-}
-
 public abstract interface class dev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer : java/lang/AutoCloseable {
 	public static final field Companion Ldev/slne/surf/api/paper/visualizer/visualizer/SurfVisualizer$Companion;
 	public static final field DEFAULT_BLOCK_TYPE Lorg/bukkit/block/BlockType;

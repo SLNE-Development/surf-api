@@ -1,4 +1,4 @@
-@file:OptIn(NmsUseWithCaution::class, ExperimentalVisualizerApi::class)
+@file:OptIn(NmsUseWithCaution::class)
 @file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.server.impl.visualizer.visualizer
@@ -11,7 +11,6 @@ import dev.slne.surf.api.paper.nms.bridges.packets.entity.SurfPaperNmsSpawnPacke
 import dev.slne.surf.api.paper.region.TickThreadGuard
 import dev.slne.surf.api.paper.server.impl.visualizer.SurfBukkitVisualizerApiImpl
 import dev.slne.surf.api.paper.util.isChunkVisible
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerMultipleLocations
 import dev.slne.surf.api.paper.visualizer.visualizer.UpdateStrategy
 import io.papermc.paper.math.FinePosition

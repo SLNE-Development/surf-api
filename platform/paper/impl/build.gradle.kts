@@ -7,12 +7,6 @@ plugins {
     alias(libs.plugins.plugin.yml.paper)
 }
 
-kotlin {
-    compilerOptions {
-        optIn.add("dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi")
-    }
-}
-
 dependencies {
     api(projects.surfApiPaperApi)
     api(projects.surfApiCoreImpl)

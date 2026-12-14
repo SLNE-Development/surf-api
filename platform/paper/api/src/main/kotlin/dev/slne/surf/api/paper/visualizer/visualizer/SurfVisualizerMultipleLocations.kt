@@ -12,11 +12,7 @@ import org.jetbrains.annotations.UnmodifiableView
  *
  * Positions and settings are copied when they are added: a later change to a passed
  * [org.bukkit.Location] or [BlockDisplaySettings] does not reach the visualizer.
- *
- * This interface is part of an experimental API and may be subject to changes in the
- * future.
  */
-@ExperimentalVisualizerApi
 interface SurfVisualizerMultipleLocations : SurfVisualizer {
     /**
      * The positions of the visualizer, as an unmodifiable snapshot.

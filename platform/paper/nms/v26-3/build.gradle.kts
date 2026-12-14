@@ -4,12 +4,6 @@ plugins {
     id("io.papermc.paperweight.userdev") apply true
 }
 
-kotlin {
-    compilerOptions {
-        optIn.add("dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi")
-    }
-}
-
 dependencies {
     api(projects.surfApiPaperNmsApi)
     api(projects.surfApiCoreImpl)

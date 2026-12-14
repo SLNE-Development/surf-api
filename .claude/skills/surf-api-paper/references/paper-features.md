@@ -167,12 +167,7 @@ registration wins. Every registration takes the owning `Plugin`, and
 
 ## `visualizer/` - block-display outlines
 
-`SurfPaperVisualizerApi`, injected like the other services, is `@ExperimentalVisualizerApi`, a
-warning-level `@RequiresOptIn`. A caller that does not opt in still compiles, with a warning; opt
-in to silence it
-(`@file:OptIn(ExperimentalVisualizerApi::class)`, as the tests do, or
-`optIn.add("dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi")` in the
-Kotlin compiler options, as `platform/paper/impl/build.gradle.kts` does).
+`SurfPaperVisualizerApi` is injected like the other services and needs no opt-in.
 
 | Factory | Visualizer |
 | --- | --- |

@@ -2248,6 +2248,17 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | Paper NMS: `SurfPaperNmsPlayerPackets.openSignEditor(position, frontSide: Boolean)`, `SignBlockUpdateSettings.setText(text, front: Boolean)`, and the `entityId` of `SurfPaperNmsSpawnPackets.updateSign(entityId, position, settings)`, which no version bridge ever read | `openSignEditor(position, side)` and `setText(text, side)` take an `org.bukkit.block.sign.Side`: `true` becomes `Side.FRONT`, `false` becomes `Side.BACK`. `updateSign(position, settings)` has no entity id, and neither has its lambda overload. The ABI dump of `surf-api-paper-api` loses `openSignEditor (Lio/papermc/paper/math/BlockPosition;Z)`, `setText (…SignText;Z)` and both `updateSign (ILio/papermc/paper/math/BlockPosition;…)` overloads; the `Side` and entity-id-free versions replace them. |
 | Paper NMS: the `swallowExceptions` parameter (default `true`) of `SurfPaperNmsPlayerBridge.removeAllTrackedEntities`, `removeAllTrackedPlayers`, `restoreAllTrackedEntities`, `restoreAllTrackedPlayers` and `resyncVehicleState` | The parameter is gone and the functions always behave as with `true`: a tracker or entity that throws is skipped and the remaining ones are still processed. A caller that passed `false` to see the exception no longer gets it. The ABI dump of `surf-api-paper-api` loses the `Z` overloads and the five `$default` synthetics; the single-parameter versions replace them. |
 | Paper NMS: `Toast { … }` (`Toast.Companion.invoke`), and the builder `Toast.Companion.Builder` | `toast { … }` (`dev.slne.surf.api.paper.nms.bridges.packets.player.toast.toast`), whose receiver is `Toast.Builder`. `Toast` has no companion any more, so a call `Toast { … }` no longer compiles. The ABI dump of `surf-api-paper-api` loses `Toast.Companion` (the field, `Toast$Companion.invoke` and `Toast$Companion$Builder`) and gains `Toast$Builder`; `ToastKt.toast` keeps its signature. |
+| Paper: the opt-in marker `dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi`, which marked `SurfPaperVisualizerApi`, `getByUid<T>`, `SurfVisualizer`, `SurfVisualizerSingleLocation`, `SurfVisualizerMultipleLocations`, `SurfVisualizerArea` and `UpdateStrategy` | Nothing. The visualizer API is no longer experimental and needs no opt-in; delete `@OptIn(ExperimentalVisualizerApi::class)`, `@file:OptIn(ExperimentalVisualizerApi::class)` and `optIn.add("dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi")` from your code and build files. The import no longer resolves, so remove it too. The ABI dump of `surf-api-paper-api` loses the `ExperimentalVisualizerApi` annotation class. |
+
+### `@NmsUseWithCaution` declarations carry no binary guarantee
+
+Every declaration under `@NmsUseWithCaution` (`dev.slne.surf.api.paper.nms`) stays in the ABI dump
+of `surf-api-paper-api`, but a 4.x minor release may remove or change it, because a new Minecraft
+version can force a bridge to change. The zero-deletion rule for the dump does not apply to these
+declarations; every other public declaration falls under the rule from 4.0.x on. The marker stays a
+warning: code that calls such a declaration compiles, and you opt in with
+`@OptIn(NmsUseWithCaution::class)` to silence it. Recompile against each minor release you update
+to.
 
 ### Nested values in the kotlinx serializers resolve through the serializers module
 

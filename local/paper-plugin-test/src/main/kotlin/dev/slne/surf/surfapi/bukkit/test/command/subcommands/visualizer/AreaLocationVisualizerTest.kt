@@ -6,7 +6,6 @@ import dev.jorel.commandapi.arguments.LocationType
 import dev.jorel.commandapi.kotlindsl.*
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerArea
 import dev.slne.surf.api.spring.surfBean
 import dev.slne.surf.surfapi.bukkit.test.plugin
@@ -15,7 +14,6 @@ import org.bukkit.block.BlockType
 import org.spongepowered.math.vector.Vector3f
 import java.util.*
 
-@OptIn(ExperimentalVisualizerApi::class)
 class AreaLocationVisualizerTest(name: String) : CommandAPICommand(name) {
     private val visualizers = mutableMapOf<UUID, SurfVisualizerArea>()
 

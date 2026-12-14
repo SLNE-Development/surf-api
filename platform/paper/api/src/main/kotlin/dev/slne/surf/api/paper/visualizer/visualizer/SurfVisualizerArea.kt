@@ -14,11 +14,7 @@ import org.jetbrains.annotations.Unmodifiable
  * rejected with an [IllegalArgumentException].
  *
  * Every mutator throws [IllegalStateException] after [close].
- *
- * This API is experimental and subject to change. Use with caution as
- * it may contain bugs or undergo significant modifications in future updates.
  */
-@ExperimentalVisualizerApi
 interface SurfVisualizerArea : SurfVisualizer {
 
     /**

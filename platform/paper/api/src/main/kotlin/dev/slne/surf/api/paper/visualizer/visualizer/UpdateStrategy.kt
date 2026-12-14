@@ -1,14 +1,9 @@
 package dev.slne.surf.api.paper.visualizer.visualizer
 
 /**
- * Defines the strategies available for updating a visualizer within the
- * experimental visualizer API. These strategies specify which aspects of
- * the visualizer should be updated when changes occur.
- *
- * This enum is part of an experimental API and may be subject to changes,
- * including new strategy options or modifications to existing ones.
+ * Defines the strategies available for updating a visualizer. These strategies specify which
+ * aspects of the visualizer should be updated when changes occur.
  */
-@ExperimentalVisualizerApi
 enum class UpdateStrategy {
     /**
      * Represents an update strategy where all aspects of the visualizer
@@ -23,7 +18,6 @@ enum class UpdateStrategy {
     /**
      * Indicates that the visualizer update should target only position-specific properties.
      *
-     * This update strategy is part of an experimental API and may be subject to changes.
      * It is typically used when the visualizer requires modifications or adjustments
      * limited to its positional aspects, without affecting other visualizer attributes.
      *

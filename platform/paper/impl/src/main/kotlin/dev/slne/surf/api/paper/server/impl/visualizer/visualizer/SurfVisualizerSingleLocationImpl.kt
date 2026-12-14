@@ -1,4 +1,4 @@
-@file:OptIn(NmsUseWithCaution::class, ExperimentalVisualizerApi::class)
+@file:OptIn(NmsUseWithCaution::class)
 
 package dev.slne.surf.api.paper.server.impl.visualizer.visualizer
 
@@ -11,7 +11,6 @@ import dev.slne.surf.api.paper.server.impl.visualizer.SurfBukkitVisualizerApiImp
 import dev.slne.surf.api.paper.util.chunkX
 import dev.slne.surf.api.paper.util.chunkZ
 import dev.slne.surf.api.paper.util.isChunkVisible
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation
 import dev.slne.surf.api.paper.visualizer.visualizer.UpdateStrategy
 import org.bukkit.Bukkit

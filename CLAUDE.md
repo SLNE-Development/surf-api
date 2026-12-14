@@ -25,6 +25,9 @@ surf-api runtime and microservices are wired with Spring application contexts.
   `DeprecationLevel.HIDDEN` overloads, `@Deprecated` bridges, relocation POMs). Remove a public
   declaration outright and record it in `MIGRATION-4.0.md`. The global binary-compatibility rules apply
   again from 4.0.x on.
+- **`@NmsUseWithCaution`:** declarations under it stay in the ABI dump but carry no binary guarantee
+  across 4.x minors, so the zero-deletion rule does not apply to them. The marker stays at
+  `Level.WARNING`. Record a removal or a changed signature in `MIGRATION-4.0.md` all the same.
 - **Opt-ins:** the root build opts every module into `@InternalSurfApi` and `@PublishedSurfApi`, and
   `infra/nats` into `InternalNatsApi`; never write `@OptIn` for a marker the module's build already opts
   into.

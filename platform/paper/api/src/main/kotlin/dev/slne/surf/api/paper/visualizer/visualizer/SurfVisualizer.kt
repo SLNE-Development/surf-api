@@ -10,11 +10,7 @@ import java.util.*
  * Represents a core visualizer interface that provides functionality
  * for starting, stopping, and managing visualization within a Bukkit environment.
  * This interface acts as a base for other specific visualizer types.
- *
- * All methods and properties defined here are part of an experimental API
- * and may be subject to changes in future updates.
  */
-@ExperimentalVisualizerApi
 interface SurfVisualizer : AutoCloseable {
     /**
      * A unique identifier for the visualizer instance.

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalVisualizerApi::class)
-
 package dev.slne.surf.surfapi.bukkit.test.command.subcommands.visualizer
 
 import dev.jorel.commandapi.CommandAPICommand
@@ -11,7 +9,6 @@ import dev.slne.surf.api.common.random.RandomSelector
 import dev.slne.surf.api.messages.Colors
 import dev.slne.surf.api.messages.adventure.buildText
 import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerSingleLocation
 import dev.slne.surf.api.spring.surfBean
 import dev.slne.surf.surfapi.bukkit.test.plugin

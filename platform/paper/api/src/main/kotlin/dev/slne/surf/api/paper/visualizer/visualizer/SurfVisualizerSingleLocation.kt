@@ -8,10 +8,7 @@ import org.bukkit.Location
  *
  * The visualizer copies the location and the settings it receives and hands out copies, so a
  * change to such an object changes nothing until it is assigned again.
- *
- * Note: This interface is part of an experimental API and may be subject to changes.
  */
-@ExperimentalVisualizerApi
 interface SurfVisualizerSingleLocation : SurfVisualizer {
     /**
      * The location the visualizer is anchored to.

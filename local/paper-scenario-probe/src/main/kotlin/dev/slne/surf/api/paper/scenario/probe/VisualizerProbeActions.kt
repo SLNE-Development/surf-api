@@ -1,11 +1,9 @@
-@file:OptIn(ExperimentalVisualizerApi::class)
 @file:Suppress("UnstableApiUsage")
 
 package dev.slne.surf.api.paper.scenario.probe
 
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.visualizer.SurfPaperVisualizerApi
-import dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi
 import dev.slne.surf.api.paper.visualizer.visualizer.SurfVisualizerMultipleLocations
 import dev.slne.surf.api.spring.SpringComponent
 import io.papermc.paper.math.FinePosition
