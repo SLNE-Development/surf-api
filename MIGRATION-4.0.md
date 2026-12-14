@@ -1468,6 +1468,13 @@ Velocity's `SuspendCustomArgument` cancels the pending suggestion coroutine of a
 source sends a newer tab-complete request, and when the player disconnects. A provider that must not
 be cut short has to shield its work with `NonCancellable`.
 
+On Paper and Velocity, `SuspendCustomArgument` parses lazily on the first `await()`, as on Minestom.
+Before, the parse started while CommandAPI parsed the command line, so tab completion of a later
+argument ran it too. Read the value with `await()`: `getCompleted()`, `isCompleted` and
+`asCompletableFuture()` on a value that nobody awaited never complete, and a parser with side
+effects no longer runs for tab completion. The parse runs under a job of its own, so cancelling the
+scope the argument runs in (on Paper the plugin scope by default) does not cancel a parse.
+
 Uncaught failures in a plugin's scope are logged by the commons-logging logger `surf-coroutines`
 with the message `Unhandled exception in a coroutine of '<plugin>'`, and the scope's
 `CoroutineName` is `surf-<plugin>`. On Minestom, `<plugin>` is the plugin id. Minestom's 3.x scope

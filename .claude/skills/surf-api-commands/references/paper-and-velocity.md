@@ -49,7 +49,7 @@ export it. **On Minestom and standalone the `upstream` types do not compile; `Co
 | `MiniMessageArgument(nodeName, greedy = false)` | `CustomArgument<Component, String>` over a `GreedyStringArgument` or `TextArgument`; a `ParsingException` becomes a `CustomArgumentException.fromAdventureComponent(CommandExceptionBuilder(…).build())`. DSL: `CommandAPICommand.miniMessageArgument(nodeName, optional, greedy) { }` and the `CommandTree` form |
 | `AdventureCompoundBinaryTagArgument(nodeName)` | `SafeOverrideableArgument<CompoundBinaryTag, CompoundBinaryTag>`, `CommandAPIArgumentType.NBT_COMPOUND`, parsed through `SurfPaperNmsCommandArgumentTypesBridge` (`@NmsUseWithCaution`). DSL on `CommandAPICommand`, `CommandTree` and `Argument<*>` |
 | `AsyncSignedMessageArgument(nodeName)` | `Argument<Deferred<SignedMessage>>`, `CommandAPIArgumentType.CHAT`, NMS-backed. Read it as `args.awaiting<SignedMessage>(nodeName)` inside a suspending executor — that is the whole point of the `Deferred` |
-| `SuspendCustomArgument<T, B>(base, scope: CoroutineScope? = null)` | abstract `CustomArgument<Deferred<T>, B>`. Override `suspend fun CoroutineScope.parse(info: CustomArgumentInfo<B>): T`; `parseArgument` returns `scope.async { … }` and turns a `CustomArgumentException` into a Brigadier exception. `null` means the declaring plugin's scope on the server thread, as for the suspending executors |
+| `SuspendCustomArgument<T, B>(base, scope: CoroutineScope? = null)` | abstract `CustomArgument<Deferred<T>, B>`. Override `suspend fun CoroutineScope.parse(info: CustomArgumentInfo<B>): T`; `parseArgument` returns a `CoroutineStart.LAZY` `async` that runs on the first `await`, so tab completion, which parses the command line too, starts no work. It runs with the context of `scope` under a job of its own, so cancelling the plugin scope does not cancel a parse. A `CustomArgumentException` becomes a Brigadier exception. `null` means the declaring plugin's scope on the server thread, as for the suspending executors |
 
 The documented usage of `AsyncSignedMessageArgument`, from its own KDoc:
 
@@ -135,8 +135,10 @@ Inside a command, use `idOrFail()`: a profile without an id fails the command th
   `CustomArgumentInfo(sender: CommandSource, previousArgs, input, currentInput: B)` class that
   has the meaning of Paper's and Minestom's (`input` raw text, `currentInput` parsed base value), a
   `SuspendArgumentSuggestions` inner class for suspending suggestions, and
-  `stringCollectionSuspend(…)` to adapt one. Both start a coroutine per request in the argument's
-  `scope`. The internal `SuggestionRequests` registry keeps one pending request per command
+  `stringCollectionSuspend(…)` to adapt one. Suggestions start a coroutine per request in the
+  argument's `scope`. `parseArgument` returns a lazy `Deferred` that starts on its first `await`,
+  under a job of its own, so tab completion starts no parse and cancelling `scope` does not cancel
+  one. The internal `SuggestionRequests` registry keeps one pending request per command
   source: a request for a different input cancels the source's earlier futures, and the
   `SuggestionDisconnectListener` in `surf-api-velocity-impl` cancels them when the player
   disconnects. Cancelling a future cancels its coroutine, so a provider must stay cancellable.
