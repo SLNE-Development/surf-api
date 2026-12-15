@@ -821,7 +821,8 @@ through `surfBean`, so they work only while a root context is installed. The NAT
 `surf-nats-core` under surf-api's package, so every root that has surf-nats-core on its class path
 finds it. Neither library looks anything up through `ServiceLoader` any more; surf-api uses it
 only to find the `ContextContributor`s of a root that hosts an application. Microservices do not
-use Redis.
+use Redis, for the reasons in
+[MIGRATION-4.0.md](../MIGRATION-4.0.md#why-microservices-do-not-use-redis).
 
 A standalone application opts into Redis with `withSurfRedis()` in `surfStandaloneApi { }`, which
 puts `surf-api-redis-spring` on its `api` configuration. The root context then finds

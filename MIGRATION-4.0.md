@@ -716,7 +716,8 @@ run, and disconnects it and stops the Redis networking on shutdown. The configur
 `redis/config.yml` in the application's `StandaloneApplication.dataDirectory`, which the application
 has to set: without one the start fails. A project that does not call `withSurfRedis()` carries no
 Redis integration. Microservices never contain it: the build of `surf-api-microservice-runtime`
-fails if its runtime class path contains `surf-api-redis-spring`.
+fails if its runtime class path contains `surf-api-redis-spring`. The reasons are under "Why
+microservices do not use Redis" below.
 
 **Redis and NATS platform plugins.** The `surf-redis-<platform>` and `surf-nats-<platform>`
 plugins are gone: surf-api bundles both integrations on Paper, Velocity and Minestom. This changes
@@ -998,6 +999,22 @@ variants, the `Companion` field and the no-argument constructor of `CurrentOffse
 the no-argument constructor of `CurrentZonedDateTime`. It gains the class
 `dev/slne/surf/database/table/AuditableULongIdTable`, the `INSTANCE` fields of the two objects and
 the constructor `CurrentTimestampBase(UtcInstantDateTimeColumnType)`.
+
+### Why microservices do not use Redis
+
+A microservice carries no Redis integration, for three reasons:
+
+- A microservice communicates only through NATS. Redis would add a second channel next to it.
+- The clients cache. A plugin keeps the data it needs in its own cache, which answers faster than a
+  call to the microservice and saves a round trip. A shared Redis cache in front of the
+  microservice would add a hop instead.
+- A microservice is not bound to the clients' Redis protocol. Plugins share Redis structures
+  between servers in a shared format; a microservice that used them would have to follow every
+  change to that format. It keeps its state in its database and answers through NATS instead.
+
+A standalone application that is not a microservice, such as surf-discord, can still use Redis: it
+opts in with `withSurfRedis()` in `surfStandaloneApi { }`, as described under "Redis in a standalone
+application" above. Code that started `StandaloneRedisInstance` in 3.x moves there.
 
 ## 14. Microservices became Spring Boot applications
 
