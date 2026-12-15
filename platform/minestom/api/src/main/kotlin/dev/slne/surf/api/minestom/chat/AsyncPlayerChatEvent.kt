@@ -1,6 +1,7 @@
 package dev.slne.surf.api.minestom.chat
 
-import dev.slne.surf.api.minestom.event.SuspendingEventNode
+import dev.slne.surf.api.event.SurfAsyncEvent
+import dev.slne.surf.api.event.SurfCancellableEvent
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.chat.SignedMessage
@@ -8,23 +9,31 @@ import net.kyori.adventure.text.Component
 import net.minestom.server.entity.Player
 
 /**
- * Fired when a [Player] sends a chat message.
+ * Fired through the surf event bus when a [Player] sends a chat message.
  *
- * Listeners run off the tick thread and may suspend or block without affecting the tick rate.
- * Messages from one player are processed in order, so a slow listener delays that player's next
- * message.
+ * Listeners are `@SurfEventHandler` methods of beans. They run off the tick thread and may suspend
+ * or block without affecting the tick rate. Messages from one player are processed in order, so a
+ * slow listener delays that player's next message.
  *
  * ```
- * AsyncPlayerChatEvent.addListener { event ->
- *     val prefix = database.loadPrefix(event.player.uuid) // suspending or blocking, both fine
- *     event.renderer = ChatRenderer.viewerUnaware { _, name, message ->
- *         Component.text().append(prefix).append(name).append(Component.text(": ")).append(message).build()
+ * @Component
+ * class ChatFormat(private val prefixes: PrefixDatabase) {
+ *     @SurfEventHandler
+ *     suspend fun onChat(event: AsyncPlayerChatEvent) {
+ *         val prefix = prefixes.load(event.player.uuid) // suspending or blocking, both fine
+ *         event.renderer = ChatRenderer.viewerUnaware { _, name, message ->
+ *             Component.text()
+ *                 .append(prefix)
+ *                 .append(name)
+ *                 .append(Component.text(": "))
+ *                 .append(message)
+ *                 .build()
+ *         }
  *     }
  * }
  * ```
  */
 class AsyncPlayerChatEvent @InternalSurfApi constructor(
-
     val player: Player,
 
     /**
@@ -55,29 +64,10 @@ class AsyncPlayerChatEvent @InternalSurfApi constructor(
      * Changes made in this event will **not** update the signed message.
      */
     val signedMessage: SignedMessage,
-) {
+) : SurfAsyncEvent(), SurfCancellableEvent {
 
     /**
      * Whether the message is dropped instead of being sent to [viewers].
      */
-    var isCancelled = false
-
-    companion object {
-        @InternalSurfApi
-        val node = SuspendingEventNode<AsyncPlayerChatEvent>("async-chat")
-
-        typealias AsyncPlayerChatEventListener = suspend (AsyncPlayerChatEvent) -> Unit
-
-        /**
-         * Registers a chat listener. Lower [priority] runs first.
-         *
-         * @see SuspendingEventNode.addListener
-         */
-        fun addListener(
-            priority: Int = 0,
-            listener: AsyncPlayerChatEventListener,
-        ): SuspendingEventNode.Registration<AsyncPlayerChatEvent> {
-            return node.addListener(priority, listener)
-        }
-    }
+    override var isCancelled = false
 }

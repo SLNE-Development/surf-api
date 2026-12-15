@@ -1,5 +1,7 @@
 package dev.slne.surf.api.minestom.server.chat
 
+import dev.slne.surf.api.event.SurfEventBus
+import dev.slne.surf.api.event.onAsync
 import dev.slne.surf.api.minestom.chat.AsyncPlayerChatEvent
 import dev.slne.surf.api.minestom.chat.ChatSessionHolder
 import dev.slne.surf.api.minestom.command.CommandAPICommand
@@ -157,7 +159,9 @@ class SignedChatFeatureTest {
         val receiver = receiverConnection.connect(instance, Pos.ZERO)
         val packets = receiverConnection.trackIncoming(PlayerChatMessagePacket::class.java)
 
-        AsyncPlayerChatEvent.addListener { event -> event.player.remove(false) }.use {
+        SurfEventBus.instance.onAsync<AsyncPlayerChatEvent> { event ->
+            event.player.remove(false)
+        }.use {
             runBlocking {
                 ChatProcessor(sender, PlayerChatMessage.unsigned(sender.uuid, "bye")).process()
             }

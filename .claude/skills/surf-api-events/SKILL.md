@@ -165,16 +165,18 @@ Handlers always run **sequentially**, one after another, never in parallel, for 
 | --- | --- |
 | Something happening in Minecraft itself (join, block break, damage) | the platform's own events |
 | A surf-api or cross-plugin signal that other surf plugins should be able to observe or veto | `SurfSyncEvent` / `SurfAsyncEvent` on the surf bus |
-| You need listeners that suspend or do I/O | `SurfAsyncEvent`, or Minestom's `SuspendingEventNode` |
+| You need listeners that suspend or do I/O | `SurfAsyncEvent` |
 
 A plugin's platform listeners are beans too: surf-api registers Paper `Listener` beans, Velocity
 beans with `@Subscribe` methods and Minestom `EventNode` beans in the enable phase. On Paper,
 `platform/paper/api/.../paper/event/listener-extension.kt` gives you Bukkit registration helpers for
 listeners that are not beans (`Listener.register()`, `Listener.unregister()`,
 `plugin.listen<T> { }`, `SingleListener<T>`), and `platform/paper/api/.../paper/event/common/` holds
-the surf-bus events Paper declares. On Minestom, `EventRegistrar` contributes listeners to the
-server's `EventNode` from `surfMinestomServer { }`, and `SuspendingEventNode` backs the suspending
-events such as `AsyncPlayerChatEvent`. Details: `references/platform-events.md`.
+the surf-bus events Paper declares. On Minestom, an `EventRegistrar` bean registers on a child node
+of its plugin's event node, an `EventRegistrar` passed to `surfMinestomServer { }` contributes to
+the server's node, and `AsyncPlayerChatEvent` is a `SurfAsyncEvent` whose listeners are
+`@SurfEventHandler` beans. `@ManualListenerRegistration` skips a Minestom `EventNode` or
+`EventRegistrar` bean. Details: `references/platform-events.md`.
 
 ## Traps
 

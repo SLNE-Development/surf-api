@@ -99,10 +99,12 @@ late-initialised value in a private `lateinit var` and exposes it through a gett
 class, and the plugin instance is a bean of its own context: a bean injects it by its concrete type,
 or as `SurfMinestomPlugin` when the main class is the generated one.
 `SurfLifecycle` beans get `onLoad`, `onEnable` and `onDisable`. In the enable phase, before the
-`onEnable` hooks, surf-api attaches every `EventNode` bean to the plugin's `eventNode` and
-registers the plugin's commands (`CommandAPICommand` and `CommandTree` beans, `CommandRegistrar`
-beans) and `@SurfEventHandler` beans. Listeners on `eventNode`, coroutines in `scope` and commands
-registered while a hook runs are removed, cancelled or unregistered when the plugin is disabled.
+`onEnable` hooks, surf-api attaches every `EventNode` bean to the plugin's `eventNode`, gives every
+`EventRegistrar` bean a child node of it, and registers the plugin's commands (`CommandAPICommand`
+and `CommandTree` beans, `CommandRegistrar` beans) and `@SurfEventHandler` beans.
+`@ManualListenerRegistration` on an `EventNode` or `EventRegistrar` bean leaves it to its owner.
+Listeners on `eventNode`, coroutines in `scope` and commands registered while a hook runs are
+removed, cancelled or unregistered when the plugin is disabled.
 
 The plugin's package must lie outside `dev.slne.surf.api`: a plugin shaded into the server shares
 surf-api's class loader, and surf-api's root context scans that package. The Gradle plugin fails the
@@ -165,7 +167,7 @@ Details and examples: **`references/minestom-features.md`**.
 | --- | --- |
 | `plugin/` | the plugin model: `SurfMinestomPlugin`, its `PluginMeta` (what `minestom-plugin.json` says), and `PluginManager.instance` to look other plugins up. Loaded by the plugins feature. |
 | `player/` | `SurfMinestomPlayer`, the player class a surf server creates: it resolves Adventure's `PermissionChecker` pointer, completes game-mode switches the way vanilla does, and keeps the signed chat session in the player-list packet. Plus `PlayerLimit` and the surf player events (`AsyncPlayerCountEvent`, `AsyncPlayerSpawnLocationEvent`, `PlayerJoinEvent`, `PlayerQuitEvent`, `PlayerToggleFlightEvent`). |
-| `chat/` | chat that Minestom has no api for: `AsyncPlayerChatEvent` (listeners run off the tick thread and may suspend or block), `ChatRenderer` / `ChatRenderer.viewerUnaware`, and signed-message handling (`sendSignedMessage`, `ChatSessionHolder`, `RemoteSignedMessage`). Needs `withSignedChat()`. |
+| `chat/` | chat that Minestom has no api for: `AsyncPlayerChatEvent` (a `SurfAsyncEvent`: `@SurfEventHandler` beans run off the tick thread and may suspend or block), `ChatRenderer` / `ChatRenderer.viewerUnaware`, and signed-message handling (`sendSignedMessage`, `ChatSessionHolder`, `RemoteSignedMessage`). Needs `withSignedChat()`. |
 | `visibility/` | `PlayerVisibility` - restrict what a player sees while the server limits how many players each player sees. Go through it rather than `Player#updateViewerRule`, which would drop the limit. Needs `withPlayerVisibility()`. |
 | `npc/` | `mannequinNpc(name, instance, pos) { }` builds and spawns a `MannequinNpc` - an interface over a mannequin entity with a hologram, equipment, scale and click handlers; StomNPCs stays inside the feature. Needs `withNpcLib()`. |
 | `highlight/` | `BlockHighlights.show(viewer, instance, position, color)` outlines one block for one player with a block display; `hide`/`hideAll` take it back. No feature needed. |

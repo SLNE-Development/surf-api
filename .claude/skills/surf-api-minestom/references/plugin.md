@@ -114,7 +114,7 @@ no lifecycle methods:
 | Member | What it is |
 | --- | --- |
 | `meta: PluginMeta` | what the plugin's `minestom-plugin.json` says |
-| `eventNode: EventNode<Event>` | the plugin's own node; removed with all listeners on disable |
+| `eventNode: EventNode<Event>` | the plugin's own node; removed with all listeners and child nodes on disable |
 | `dataDirectory: Path` | `plugins/<id>`, created before the plugin is constructed |
 | `logger: ComponentLogger` | the plugin's logger, named after the plugin |
 | `scope: CoroutineScope` | the plugin's coroutine scope, cancelled when the plugin is disabled |
@@ -174,7 +174,7 @@ The phases, per plugin:
 | Phase | What surf-api does |
 | --- | --- |
 | load | creates the plugin, builds its Spring context below surf-api's root, runs the `SurfLifecycle.onLoad` hooks |
-| enable | attaches the `EventNode` beans to `eventNode`, registers the command beans, `CommandRegistrar` beans and `@SurfEventHandler` beans, runs `onEnable` |
+| enable | attaches the `EventNode` beans to `eventNode`, gives each `EventRegistrar` bean a child node, registers the command beans, `CommandRegistrar` beans and `@SurfEventHandler` beans, runs `onEnable` |
 | disable | runs `onDisable` in reverse order, removes what enable registered, closes the context |
 
 A plugin injects the `@PluginApi` beans of the plugins listed as its `dependencies` in

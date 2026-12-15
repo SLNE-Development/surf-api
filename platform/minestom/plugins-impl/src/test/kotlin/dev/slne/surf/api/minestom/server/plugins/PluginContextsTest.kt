@@ -2,12 +2,15 @@ package dev.slne.surf.api.minestom.server.plugins
 
 import dev.slne.minestom.fixtures.FixtureEvent
 import dev.slne.minestom.fixtures.FixtureLog
+import dev.slne.minestom.fixtures.FixtureNodeEvent
 import dev.slne.minestom.fixtures.alpha.AlphaGreetingService
 import dev.slne.minestom.fixtures.alpha.AlphaPlugin
 import dev.slne.minestom.fixtures.beta.BETA_COMMAND
 import dev.slne.minestom.fixtures.beta.BETA_OWN_LOGGER
 import dev.slne.minestom.fixtures.beta.BetaPlugin
 import dev.slne.minestom.fixtures.beta.BetaService
+import dev.slne.surf.api.minestom.chat.AsyncPlayerChatEvent
+import dev.slne.surf.api.minestom.chat.ChatRenderer
 import dev.slne.surf.api.minestom.plugin.PluginDependency
 import dev.slne.surf.api.minestom.plugin.PluginMeta
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginCandidate
@@ -16,6 +19,10 @@ import dev.slne.surf.api.minestom.server.surfMinestomServer
 import dev.slne.surf.api.spring.SurfContexts
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import net.kyori.adventure.chat.SignedMessage
+import net.kyori.adventure.text.Component
+import net.minestom.server.coordinate.Pos
+import net.minestom.server.entity.Player
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Assertions.*
@@ -52,6 +59,10 @@ class PluginContextsTest {
         BetaPlugin.greetingFromAlpha = null
         BetaPlugin.alphaInternalsVisible = null
         BetaPlugin.surfEventsHandled = 0
+        BetaPlugin.chatEventsHandled = 0
+        BetaPlugin.registrarNodeEventsHandled = 0
+        BetaPlugin.manualRegistrarCalls = 0
+        BetaPlugin.manualNodeEventsHandled = 0
         BetaPlugin.injectedLogger = null
         AlphaPlugin.injectedLogger = null
 
@@ -188,7 +199,10 @@ class PluginContextsTest {
             assertEquals(0, BetaPlugin.surfEventsHandled, "no listener is registered while loading")
 
             manager.enable()
-            assertEquals(listOf("beta-listeners"), beta.eventNode.children.map { it.name })
+            assertEquals(
+                setOf("beta-listeners", "betaRegistrar"),
+                beta.eventNode.children.map { it.name }.toSet(),
+            )
             assertTrue(commands.commandExists(BETA_COMMAND))
             FixtureEvent().call()
             assertEquals(1, BetaPlugin.surfEventsHandled)
@@ -208,5 +222,80 @@ class PluginContextsTest {
             assertEquals(1, BetaPlugin.surfEventsHandled, "the event bus listener is unregistered")
             assertEquals(emptyList<Any>(), manager.plugins.toList(), "the plugins are removed")
         }
+    }
+
+    @Test
+    fun `a chat listener bean stops receiving events when its plugin is disabled`(
+        @TempDir directory: Path,
+        env: Env,
+    ) {
+        withLoadedPlugins(directory) { manager, _ ->
+            val player = env.createPlayer(env.createFlatInstance(), Pos.ZERO)
+
+            runBlocking { chatEvent(player).call() }
+            assertEquals(0, BetaPlugin.chatEventsHandled, "no listener is registered while loading")
+
+            manager.enable()
+            runBlocking { chatEvent(player).call() }
+            assertEquals(1, BetaPlugin.chatEventsHandled)
+
+            manager.disableAll()
+            runBlocking { chatEvent(player).call() }
+            assertEquals(1, BetaPlugin.chatEventsHandled, "the chat listener is unregistered")
+        }
+    }
+
+    @Test
+    fun `a registrar bean listens through a child node of its plugin's node`(
+        @TempDir directory: Path,
+        env: Env,
+    ) {
+        withLoadedPlugins(directory) { manager, _ ->
+            val beta = checkNotNull(manager.plugin("beta"))
+
+            manager.enable()
+            val child = beta.eventNode.children.single { it.name == "betaRegistrar" }
+            assertSame(beta.eventNode, child.parent)
+
+            beta.eventNode.call(FixtureNodeEvent())
+            assertEquals(1, BetaPlugin.registrarNodeEventsHandled)
+
+            manager.disableAll()
+            assertNull(child.parent, "the registrar's node is removed")
+            assertEquals(
+                emptyList<String>(),
+                beta.eventNode.children.map { it.name },
+                "the plugin's node holds no child any more",
+            )
+        }
+    }
+
+    @Test
+    fun `beans marked for manual registration are neither attached nor called`(
+        @TempDir directory: Path,
+        env: Env,
+    ) {
+        withLoadedPlugins(directory) { manager, _ ->
+            val beta = checkNotNull(manager.plugin("beta"))
+
+            manager.enable()
+            val names = beta.eventNode.children.map { it.name }
+            assertFalse("beta-manual" in names, "the event node bean is left alone: $names")
+            assertEquals(0, BetaPlugin.manualRegistrarCalls, "the registrar bean is not called")
+
+            beta.eventNode.call(FixtureNodeEvent())
+            assertEquals(0, BetaPlugin.manualNodeEventsHandled)
+        }
+    }
+
+    private fun chatEvent(player: Player): AsyncPlayerChatEvent {
+        return AsyncPlayerChatEvent(
+            player = player,
+            viewers = LinkedHashSet(),
+            renderer = ChatRenderer.defaultRenderer(),
+            message = Component.text("hello"),
+            originalMessage = Component.text("hello"),
+            signedMessage = SignedMessage.system("hello", null),
+        )
     }
 }

@@ -1,7 +1,5 @@
 package dev.slne.minestom.example
 
-import dev.slne.surf.api.minestom.chat.AsyncPlayerChatEvent
-import dev.slne.surf.api.minestom.chat.ChatRenderer
 import dev.slne.surf.api.minestom.chat.sendSignedMessage
 import dev.slne.surf.api.minestom.event.EventRegistrar
 import dev.slne.surf.api.minestom.extension.*
@@ -150,18 +148,6 @@ private class ExampleListeners(private val world: InstanceContainer) : EventRegi
                         NamedTextColor.RED,
                     ),
                 )
-            }
-        }
-
-        // Runs off the tick thread, so the renderer may suspend or block
-        AsyncPlayerChatEvent.addListener { event ->
-            event.renderer = ChatRenderer.viewerUnaware { _, name, message ->
-                Component.text()
-                    .append(Component.text("[Example] ", NamedTextColor.AQUA))
-                    .append(name)
-                    .append(Component.text(": ", NamedTextColor.GRAY))
-                    .append(message)
-                    .build()
             }
         }
     }

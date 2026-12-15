@@ -5,7 +5,6 @@ import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
 import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
 import dev.slne.surf.api.minestom.command.executor.*
 import dev.slne.surf.api.minestom.coroutine.minestomAsyncScope
-import dev.slne.surf.api.minestom.event.SuspendingEventNode
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -475,27 +474,6 @@ class SuspendExecutorTest {
                 )
             }
         }
-    }
-
-    @Test
-    fun `event node logs a listener timeout and continues while propagating cancellation`() = runTest {
-        val node = SuspendingEventNode<String>("timeouts")
-        val seen = mutableListOf<String>()
-        node.addListener(priority = 0) { withTimeout(10) { delay(1_000) } }
-        node.addListener(priority = 1) { event -> seen += event }
-
-        node.call("first")
-
-        assertEquals(listOf("first"), seen)
-
-        val cancelling = SuspendingEventNode<String>("cancelling")
-        cancelling.addListener { throw CancellationException("stop") }
-        cancelling.addListener { event -> seen += event }
-
-        assertTrue(
-            runCatching { cancelling.call("second") }.exceptionOrNull() is CancellationException,
-        )
-        assertEquals(listOf("first"), seen)
     }
 
     @Test

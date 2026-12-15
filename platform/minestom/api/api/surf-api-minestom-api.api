@@ -20,23 +20,17 @@ public final class dev/slne/surf/api/minestom/builder/ItemDslKt {
 public abstract interface annotation class dev/slne/surf/api/minestom/builder/ItemDslMarker : java/lang/annotation/Annotation {
 }
 
-public final class dev/slne/surf/api/minestom/chat/AsyncPlayerChatEvent {
-	public static final field Companion Ldev/slne/surf/api/minestom/chat/AsyncPlayerChatEvent$Companion;
+public final class dev/slne/surf/api/minestom/chat/AsyncPlayerChatEvent : dev/slne/surf/api/event/SurfAsyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
 	public final fun getMessage ()Lnet/kyori/adventure/text/Component;
 	public final fun getOriginalMessage ()Lnet/kyori/adventure/text/Component;
 	public final fun getPlayer ()Lnet/minestom/server/entity/Player;
 	public final fun getRenderer ()Ldev/slne/surf/api/minestom/chat/ChatRenderer;
 	public final fun getSignedMessage ()Lnet/kyori/adventure/chat/SignedMessage;
 	public final fun getViewers ()Ljava/util/Set;
-	public final fun isCancelled ()Z
-	public final fun setCancelled (Z)V
+	public fun isCancelled ()Z
+	public fun setCancelled (Z)V
 	public final fun setMessage (Lnet/kyori/adventure/text/Component;)V
 	public final fun setRenderer (Ldev/slne/surf/api/minestom/chat/ChatRenderer;)V
-}
-
-public final class dev/slne/surf/api/minestom/chat/AsyncPlayerChatEvent$Companion {
-	public final fun addListener (ILkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/event/SuspendingEventNode$Registration;
-	public static synthetic fun addListener$default (Ldev/slne/surf/api/minestom/chat/AsyncPlayerChatEvent$Companion;ILkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/event/SuspendingEventNode$Registration;
 }
 
 public abstract interface class dev/slne/surf/api/minestom/chat/ChatRenderer {
@@ -1461,20 +1455,6 @@ public final class dev/slne/surf/api/minestom/dialog/search/SearchInput {
 
 public abstract interface class dev/slne/surf/api/minestom/event/EventRegistrar {
 	public abstract fun register (Lnet/minestom/server/event/EventNode;)V
-}
-
-public final class dev/slne/surf/api/minestom/event/SuspendingEventNode {
-	public static final field Companion Ldev/slne/surf/api/minestom/event/SuspendingEventNode$Companion;
-	public fun <init> (Ljava/lang/String;)V
-	public final fun addListener (ILkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/event/SuspendingEventNode$Registration;
-	public static synthetic fun addListener$default (Ldev/slne/surf/api/minestom/event/SuspendingEventNode;ILkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/event/SuspendingEventNode$Registration;
-}
-
-public final class dev/slne/surf/api/minestom/event/SuspendingEventNode$Companion {
-}
-
-public final class dev/slne/surf/api/minestom/event/SuspendingEventNode$Registration : java/lang/AutoCloseable {
-	public fun close ()V
 }
 
 public final class dev/slne/surf/api/minestom/extension/EntityKt {

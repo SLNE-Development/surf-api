@@ -54,7 +54,7 @@ internal class ChatProcessor(
             signedMessage = message.adventureView(),
         )
 
-        AsyncPlayerChatEvent.node.call(event)
+        event.call()
 
         complete(
             event,

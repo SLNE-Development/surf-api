@@ -20,7 +20,7 @@ own contexts count:
 | --- | --- |
 | Paper | beans implementing `org.bukkit.event.Listener`, through `PluginManager.registerEvents`; Paper unregisters them when it disables the plugin |
 | Velocity | beans with `@Subscribe` methods. They are registered while Velocity fires `ProxyInitializeEvent`, so their handlers for that event never run; act on startup in `SurfLifecycle.onEnable` instead |
-| Minestom | beans of type `EventNode`, attached as children of the plugin's event node |
+| Minestom | beans of type `EventNode`, attached as children of the plugin's event node; beans implementing `EventRegistrar`, which register on a child node of their own |
 | every platform, including standalone and microservices | beans with `@SurfEventHandler` methods, on the surf bus |
 
 `@BukkitListener` (Paper) and `@VelocityListener` (Velocity) mark a component whose role is to
@@ -38,9 +38,10 @@ class JoinListener : Listener {
 
 A listener bean needs no `register()` call of its own. `@ManualListenerRegistration`
 (`dev.slne.surf.api.spring`) on the class, or on the `@Bean` method that declares it, excludes a
-Paper or Velocity listener bean from the registration; its owner then registers it itself. On
-Paper and Velocity, surf-api's own root context registers its listener beans the same way, for
-surf-api's plugin.
+Paper or Velocity listener bean, or a Minestom `EventNode` or `EventRegistrar` bean, from the
+registration; its owner then registers it itself. A bean with `@SurfEventHandler` methods is
+registered either way. On Paper and Velocity, surf-api's own root context registers its listener
+beans the same way, for surf-api's plugin.
 
 ## Paper
 
@@ -90,11 +91,15 @@ is a breaking change outside this repo.
 
 ### EventRegistrar
 
-`EventRegistrar` serves the server built with `surfMinestomServer { }`; a Minestom plugin declares
-`EventNode` beans instead (see [Listener beans](#listener-beans)). Minestom has its own `EventNode`
-tree. surf-api creates one node, named by
-`SurfMinestomServerBuilder.eventNodeName` (default `"surf-api-minestom"`), as a child of the global
-handler, and hands it to every registered `EventRegistrar`:
+`EventRegistrar` groups listeners for the node it is handed. A bean of a Minestom plugin that
+implements it gets a child node of the plugin's own event node, named after the bean, and the
+plugin's enable phase calls `register` with it. The plugin's disable phase removes the node, and
+with it every listener the registrar added. A registrar bean also marked
+`@ManualListenerRegistration` is left alone.
+
+A server built with `surfMinestomServer { }` has no plugin context. There surf-api creates one node,
+named by `SurfMinestomServerBuilder.eventNodeName` (default `"surf-api-minestom"`), as a child of
+the global handler, and hands it to every registrar passed to `listeners(...)`:
 
 ```kotlin
 class WelcomeListener : EventRegistrar {
@@ -116,34 +121,37 @@ The reified `addListener<T> { }` used above is surf's own extension on `EventNod
 
 `surfMinestomServer { … }` is defined in `platform/minestom/impl/.../server/SurfMinestomServer.kt`.
 
-### SuspendingEventNode
+### AsyncPlayerChatEvent
 
-Minestom listeners run on the tick thread and cannot suspend. `SuspendingEventNode<E>` is the
-api's answer for events whose listeners should be able to suspend or block:
+Minestom listeners run on the tick thread and cannot suspend. `AsyncPlayerChatEvent` is a
+`SurfAsyncEvent` and a `SurfCancellableEvent` that the signed chat feature fires through
+`SurfEventBus.callAsync`, so its listeners are `@SurfEventHandler` beans that may suspend or block:
 
 ```kotlin
-val registration = AsyncPlayerChatEvent.addListener(priority = 0) { event ->
-    val prefix = database.loadPrefix(event.player.uuid)   // suspending or blocking, both fine
-    event.renderer = ChatRenderer.viewerUnaware { _, name, message -> … }
+@Component
+class ChatPrefixListener(private val database: PrefixDatabase) {
+    @SurfEventHandler
+    suspend fun onChat(event: AsyncPlayerChatEvent) {
+        val prefix = database.loadPrefix(event.player.uuid)   // suspending or blocking, both fine
+        event.renderer = ChatRenderer.viewerUnaware { _, name, message -> … }
+    }
 }
-
-registration.close()   // Registration is AutoCloseable
 ```
 
-- `addListener(priority: Int = 0, listener: suspend (E) -> Unit): Registration<E>` - **lower
-  priority runs first**, and the list is re-sorted on every registration.
-- `Registration.close()` removes that one listener.
-- `call(event)` is `@InternalSurfApi`; only the api fires these.
-- Listeners run sequentially. A failure is logged ("Listener for '…' failed, continuing with the
-  next one") and the next listener still runs - except a `CancellationException` that is not the
-  listener's own timeout, which is rethrown and aborts the dispatch. `isOwnTimeout` treats a
-  `TimeoutCancellationException` raised while the calling coroutine is still active as the
-  listener's own problem.
+The bean is registered when its plugin is enabled and unregistered when the plugin is disabled.
+Priority and `ignoreCancelled` work as for every surf event:
 
-`AsyncPlayerChatEvent` is the worked example: `viewers` is a mutable set of recipients, `renderer`
-and `message` are mutable, `originalMessage` and `signedMessage` are not affected by changes, and
-`isCancelled = true` drops the message. Messages from one player are processed in order, so a slow
-listener delays that player's next message but not the tick loop.
+- Handlers run by `SurfEventPriority`, ties in registration order.
+- A handler that throws is logged and the next one still runs, as does one whose own
+  `withTimeout` expired.
+- A cancelled event skips handlers with `ignoreCancelled = true` (the default), and a cancelled
+  message is dropped.
+- Cancelling the coroutine that fires the event stops the dispatch and propagates. A
+  `CancellationException` a handler throws on its own is only logged.
+
+`viewers` is a mutable set of recipients, `renderer` and `message` are mutable, and
+`originalMessage` and `signedMessage` are not affected by changes. Messages from one player are
+processed in order, so a slow listener delays that player's next message but not the tick loop.
 
 ## Choosing
 
@@ -151,5 +159,5 @@ listener delays that player's next message but not the tick loop.
 | --- | --- |
 | react to vanilla/server behaviour | the platform's events (Bukkit `Listener`, Minestom `EventNode`) |
 | expose a signal other surf plugins can observe or veto, on any platform | `SurfSyncEvent` / `SurfAsyncEvent` |
-| let listeners suspend | `SurfAsyncEvent`, or `SuspendingEventNode` on Minestom |
+| let listeners suspend | `SurfAsyncEvent` |
 | rewrite a surf-managed chat/join/quit/death message | the surf-bus event for it |

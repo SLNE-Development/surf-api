@@ -10,19 +10,25 @@ Several of these need a server feature installed - see `references/server.md` fo
 
 Needs `withSignedChat()`.
 
-`AsyncPlayerChatEvent` is the chat event Minestom does not have. Its listeners run **off the tick
-thread** and may suspend or block without hurting the tick rate; messages from one player are
-processed in order, so a slow listener only delays that player's next message.
+`AsyncPlayerChatEvent` is the chat event Minestom does not have. It is a `SurfAsyncEvent` and a
+`SurfCancellableEvent` fired through the surf event bus, so its listeners are `@SurfEventHandler`
+beans. They run **off the tick thread** and may suspend or block without hurting the tick rate;
+messages from one player are processed in order, so a slow listener only delays that player's next
+message. The bean is registered when its plugin is enabled and unregistered when it is disabled.
 
 ```kotlin
-AsyncPlayerChatEvent.addListener { event ->
-    event.renderer = ChatRenderer.viewerUnaware { _, name, message ->
-        Component.text()
-            .append(Component.text("[Example] ", NamedTextColor.AQUA))
-            .append(name)
-            .append(Component.text(": ", NamedTextColor.GRAY))
-            .append(message)
-            .build()
+@Component
+class ChatFormat {
+    @SurfEventHandler
+    fun onChat(event: AsyncPlayerChatEvent) {
+        event.renderer = ChatRenderer.viewerUnaware { _, name, message ->
+            Component.text()
+                .append(Component.text("[Example] ", NamedTextColor.AQUA))
+                .append(name)
+                .append(Component.text(": ", NamedTextColor.GRAY))
+                .append(message)
+                .build()
+        }
     }
 }
 ```
@@ -199,8 +205,9 @@ manager and registry as a property (`ConnectionManager`, `SchedulerManager`, `Co
 `extension/entity.kt` and `extension/registry.kt` cover entity metadata editing and registry
 lookups.
 
-`event/EventRegistrar` is a `fun interface` for grouping listeners so they can be handed to the
-server:
+`event/EventRegistrar` is a `fun interface` for grouping listeners so they can be handed to a node.
+A bean of a plugin that implements it registers on a child node of the plugin's event node; a
+registrar given to the server's `listeners(...)` registers on the server's node:
 
 ```kotlin
 class WelcomeListener : EventRegistrar {
