@@ -18,6 +18,7 @@ yourself. It requests them as the newest release of its own major version, for e
 | `surf-api-microservice-runtime` | `dev.slne.surf.microservice.runtime` | `runMicroservice`, lifecycle, command socket, console, spark, health check |
 | `surf-api-microservice-database` | `dev.slne.surf.microservice.database` | Migrations by convention, `database` health indicator, NATS handler limits |
 | `surf-api-microservice-reliability` | `dev.slne.surf.microservice.reliability` | `@NatsTransactional` handlers, `TransactionalEvents`, `ReliabilityConfig` |
+| `surf-api-microservice-reliability-testing` | `dev.slne.surf.microservice.reliability.test` | `TransactionalHandlerFixture` for tests, added to `testImplementation` |
 
 The Gradle plugin `dev.slne.surf.api.gradle.microservice` is part of `surf-api-gradle-plugin`.
 
@@ -105,10 +106,12 @@ The boolean properties accept only `true` or `false`. Any other value fails the 
 `database.enabled` adds `surf-api-microservice-database` and `dev.slne.surf.api:surf-api-database-r2dbc` in
 `database.version` to `implementation`.
 
-`reliability.enabled` adds `surf-api-microservice-reliability` to `implementation` and its test fixtures to
-`testImplementation`. surf-nats counts as present when the `dev.slne.surf.api.gradle.nats` plugin is applied or
-`surf-api-nats-spring` is declared in `api`, `implementation` or `runtimeOnly`. Enabling reliability explicitly while
-the database is disabled or surf-nats is missing fails the build when the dependencies resolve.
+`reliability.enabled` adds `surf-api-microservice-reliability` to `implementation` and
+`surf-api-microservice-reliability-testing` to `testImplementation`, unless the surf-api platform
+extension sets `testing { enabled = false }`. surf-nats counts as present when the
+`dev.slne.surf.api.gradle.nats` plugin is applied or `surf-api-nats-spring` is declared in
+`api`, `implementation` or `runtimeOnly`. Enabling reliability explicitly while the database is
+disabled or surf-nats is missing fails the build when the dependencies resolve.
 
 For the `docker` block, see [Generate the Dockerfile](#generate-the-dockerfile).
 
@@ -655,9 +658,10 @@ message no longer holds. Prefer `ReliabilityConfig` unless you need a custom `At
 
 ### Test transactional services
 
-`TransactionalHandlerFixture` from the test fixtures runs code as a transactional handler against a test database, so
-a service receives the same `TransactionalEvents` as in production and needs no wrapper around it. NATS need not run,
-and nothing is published.
+`TransactionalHandlerFixture` from `surf-api-microservice-reliability-testing` runs code as a
+transactional handler against a test database, so a service receives the same
+`TransactionalEvents` as in production and needs no wrapper around it. NATS need not run, and
+nothing is published.
 
 The fixture needs the test database and its `SurfMigrationRunner`, for example from a test context that runs
 `SurfDatabaseAutoConfiguration` as described under [Testing](../database-r2dbc/README.md#testing) in the

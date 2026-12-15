@@ -126,9 +126,9 @@ so the parents only group:
 
 | Repository | Modules (Gradle path below `:surf-api-<repository>`) |
 | --- | --- |
-| `nats` | `surf-api-nats-api`, `surf-api-nats-core`, `surf-api-nats-types:surf-api-nats-types-common`, `surf-api-nats-types:surf-api-nats-types-paper`, `surf-api-nats-spring`, and five `surf-api-nats-test:*` modules |
+| `nats` | `surf-api-nats-api`, `surf-api-nats-core`, `surf-api-nats-types:surf-api-nats-types-common`, `surf-api-nats-types:surf-api-nats-types-paper`, `surf-api-nats-spring`, `surf-api-nats-testing`, and five `surf-api-nats-test:*` modules |
 | `redis` | `surf-api-redis-api`, `surf-api-redis-core`, `surf-api-redis-spring` |
-| `microservice` | `surf-api-microservice-api`, `surf-api-microservice-runtime`, `surf-api-microservice-database`, `surf-api-microservice-reliability` |
+| `microservice` | `surf-api-microservice-api`, `surf-api-microservice-runtime`, `surf-api-microservice-database`, `surf-api-microservice-reliability`, `surf-api-microservice-reliability-testing` |
 
 The accessor follows the nesting: `projects.surfApiNats.surfApiNatsTypes.surfApiNatsTypesPaper`.
 The duplicate-name guard covers the leaf names together with the `includeModule` names.

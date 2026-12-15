@@ -170,7 +170,7 @@ class MicroservicePluginTest {
         assertContains(dependencies, "compileClasspath $RELIABILITY:$MICROSERVICE_VERSION")
         assertContains(
             dependencies,
-            "testCompileClasspath $RELIABILITY:$MICROSERVICE_VERSION [feature 'test-fixtures']",
+            "testCompileClasspath $RELIABILITY_TESTING:$MICROSERVICE_VERSION",
         )
     }
 
@@ -184,8 +184,21 @@ class MicroservicePluginTest {
         assertContains(dependencies, "compileClasspath $RELIABILITY:$MICROSERVICE_VERSION")
         assertContains(
             dependencies,
-            "testCompileClasspath $RELIABILITY:$MICROSERVICE_VERSION [feature 'test-fixtures']",
+            "testCompileClasspath $RELIABILITY_TESTING:$MICROSERVICE_VERSION",
         )
+    }
+
+    @Test
+    fun `disabled testing leaves out the reliability testing module`(info: TestInfo) {
+        val build = standaloneBuild(
+            info,
+            "$DECLARE_NATS\nsurfStandaloneApi { testing { enabled = false } }\n$SHOW_RESOLVED_TASK",
+        )
+
+        val dependencies = build.run(SHOW_RESOLVED).resolvedDependencies()
+
+        assertContains(dependencies, "compileClasspath $RELIABILITY:$MICROSERVICE_VERSION")
+        assertTrue(dependencies.none { RELIABILITY_TESTING in it }, "$dependencies")
     }
 
     @Test
@@ -1001,6 +1014,7 @@ class MicroservicePluginTest {
         const val SHOW_RESOLVED = "showResolvedDependencies"
         const val RESOLVED_PREFIX = "[resolved-dependency] "
         const val RELIABILITY = "dev.slne.surf.api:surf-api-microservice-reliability"
+        const val RELIABILITY_TESTING = "$RELIABILITY-testing"
         const val DECLARE_NATS =
             "dependencies { implementation 'dev.slne.surf.api:surf-api-nats-spring:1.0.0' }"
 
@@ -1012,7 +1026,7 @@ class MicroservicePluginTest {
             tasks.register('showResolvedDependencies') {
                 doLast {
                     ['compileClasspath', 'testCompileClasspath'].each { name ->
-                        configurations.getByName(name).incoming.dependencies.each { dependency ->
+                        configurations.getByName(name).incoming.dependencies.withType(ModuleDependency).each { dependency ->
                             def capabilities = dependency.capabilitySelectors.collect { it.displayName }
                             def suffix = capabilities.empty ? '' : " ${'$'}capabilities"
                             println "[resolved-dependency] ${'$'}name ${'$'}{dependency.group}:${'$'}{dependency.name}:${'$'}{dependency.version}${'$'}suffix"

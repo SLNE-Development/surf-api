@@ -1,0 +1,12 @@
+public final class dev/slne/surf/nats/testing/NatsTesting {
+	public static final field INSTANCE Ldev/slne/surf/nats/testing/NatsTesting;
+	public final fun callTimeoutException-HG0u8IE (Ljava/lang/String;J)Ldev/slne/surf/nats/rpc/NatsCallTimeoutException;
+	public static synthetic fun callTimeoutException-HG0u8IE$default (Ldev/slne/surf/nats/testing/NatsTesting;Ljava/lang/String;JILjava/lang/Object;)Ldev/slne/surf/nats/rpc/NatsCallTimeoutException;
+	public final fun eventContext (Ljava/lang/String;ZLjava/lang/String;)Ldev/slne/surf/nats/event/NatsEventContext;
+	public static synthetic fun eventContext$default (Ldev/slne/surf/nats/testing/NatsTesting;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/nats/event/NatsEventContext;
+	public final fun noRespondersException (Ljava/lang/String;)Ldev/slne/surf/nats/rpc/NatsNoRespondersException;
+	public static synthetic fun noRespondersException$default (Ldev/slne/surf/nats/testing/NatsTesting;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/nats/rpc/NatsNoRespondersException;
+	public final fun persistentContext (Ljava/lang/String;J)Ldev/slne/surf/nats/rpc/NatsPersistentContext;
+	public static synthetic fun persistentContext$default (Ldev/slne/surf/nats/testing/NatsTesting;Ljava/lang/String;JILjava/lang/Object;)Ldev/slne/surf/nats/rpc/NatsPersistentContext;
+}
+

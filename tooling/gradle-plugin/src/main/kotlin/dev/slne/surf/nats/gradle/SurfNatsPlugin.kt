@@ -81,8 +81,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  * When a surf-api Gradle plugin (`core`, `paper-plugin`, `paper-raw`, `velocity`, `minestom`,
  * `minestom-server` or `standalone`) is applied, the plugin adds `surf-api-nats-api`,
  * `surf-api-nats-types-common` and `kotlinx-serialization-protobuf` to `compileOnly` and
- * `testImplementation`. The surf-nats modules are pinned strictly to the plugin version. On top of
- * that:
+ * `testImplementation`. The surf-nats modules are pinned strictly to the plugin version. It also
+ * adds `surf-api-nats-testing` to `testImplementation` while the platform plugin's `testing`
+ * support is enabled. On top of that:
  *
  * - `paper-plugin` and `paper-raw` also get `surf-api-nats-types-paper` and its default type
  *   mappings.

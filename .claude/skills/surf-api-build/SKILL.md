@@ -69,8 +69,9 @@ Gradle plugin (`dev.slne.surf.api.gradle.core` and friends) the way a downstream
 `infra/nats`'s own build script. The root build sets the group and version of every `infra/`
 module. The surf Gradle plugin's `checkInternalApiUsage` runs in their `check` as in any
 downstream project; `surf-redis-api`, `surf-redis-core`, `surf-redis-spring`, `surf-nats-spring`,
-`surf-microservice-runtime`, `surf-microservice-database` and `surf-microservice-reliability`
-allow the markers they are built against with `allowInternalApi(...)`. `InternalRedisAPI` carries `@InternalAPIMarker` directly;
+`surf-microservice-runtime`, `surf-microservice-database`, `surf-microservice-reliability`,
+`surf-microservice-reliability-testing` and `surf-nats-testing` allow the markers they are built
+against with `allowInternalApi(...)`. `InternalRedisAPI` carries `@InternalAPIMarker` directly;
 `InternalNatsApi` lives in common code and gets it through the optional expect annotation
 `InternalApiMarker`, whose JVM actual is a typealias to `InternalAPIMarker`.
 
@@ -120,10 +121,10 @@ It is **not** part of `surf.module-api`. Three mechanisms produce a tracked dump
   and the implementation modules `platform/minestom/impl` and `platform/standalone/impl`, whose
   surface an aggregate re-exports
 - `` `api-validation` `` next to the surf Gradle plugin in the infra modules with a JVM dump:
-  `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-types-common`,
-  `surf-nats-types-paper`, `database-r2dbc` and the four `infra/microservice` modules. Those that
-  have an internal annotation of their own exclude it in an additional
-  `kotlin { abiValidation { filters { ... } } }` block
+  `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-testing`,
+  `surf-nats-types-common`, `surf-nats-types-paper`, `database-r2dbc` and the five
+  `infra/microservice` modules. Those that have an internal annotation of their own exclude it in
+  an additional `kotlin { abiValidation { filters { ... } } }` block
 - `surf-nats-api` and `surf-nats-core` are Kotlin Multiplatform, which `api-validation` does not
   support; their own `abiValidation` blocks also write a `.klib.api` for the JS target. Both
   exclude `@InternalNatsApi`, and `surf-nats-core` also the generated helpers of its internal

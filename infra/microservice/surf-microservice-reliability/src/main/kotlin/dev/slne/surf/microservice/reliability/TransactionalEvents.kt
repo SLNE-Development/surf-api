@@ -1,5 +1,6 @@
 package dev.slne.surf.microservice.reliability
 
+import dev.slne.surf.microservice.api.InternalMicroserviceApi
 import dev.slne.surf.microservice.reliability.operation.ActiveOperation
 import dev.slne.surf.microservice.reliability.operation.PendingEvent
 import dev.slne.surf.nats.descriptor.NatsEvent
@@ -25,7 +26,7 @@ import kotlinx.coroutines.currentCoroutineContext
  * origin is the origin of the client the service is registered on, so that client's listeners see
  * the event as their own.
  */
-public class TransactionalEvents internal constructor() {
+public class TransactionalEvents @InternalMicroserviceApi constructor() {
 
     /**
      * Publishes [event] after the transaction of the running handler commits.

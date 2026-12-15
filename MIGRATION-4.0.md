@@ -78,10 +78,15 @@ resolve with "not found" and no hint at the new name.
 | `surf-api-paper-nms-common` | `surf-api-paper-nms-api` |
 | `surf-api-shared-public` | `surf-api-annotations` |
 | `surf-api-shared-internal` | `surf-api-internal` |
+| `testFixtures("dev.slne.surf.api:surf-api-microservice-reliability")` | `surf-api-microservice-reliability-testing` |
 
 If you depended on any of these directly, you were depending on an implementation module. Prefer
 the matching aggregate from section 2, and use an `-impl` coordinate only where you need the
 implementation itself.
+
+The `testFixtures(...)` row is the exception: the test-fixtures variant is replaced by the
+`surf-api-microservice-reliability-testing` module, which the surf microservice Gradle plugin
+adds to `testImplementation` for you.
 
 `surf-api-paper-nms-v1-21-11` is removed without a replacement. surf-api 4.0 ships NMS bindings for
 Minecraft 26.1, 26.2 and 26.3 only; a server older than 26.1 fails surf-api's bootstrap.
@@ -119,6 +124,8 @@ You do not normally name these at all: the `withXxx()` calls in the Gradle block
 | `surf-api-command-api` | What all three platforms' command layers share, and only that: `CommandRegistrar` and `CommandExceptionBuilder`. It names no CommandAPI type, so Paper, Velocity, Minestom and standalone all see it. A module of its own, so that a plugin pulling in the colour palette does not also get CommandAPI on its compile classpath. |
 | `surf-api-command-upstream` | The helpers bound to upstream CommandAPI: `SurfCommandUtil`, `WrapperCommandExceptionComponent`, `CommandMessageFactory` and the `awaiting` / `awaitingOrNull` helpers of `SuspendArgumentHelper`, in their old packages. `surf-api-paper-api` and `surf-api-velocity-api` export it, so only Paper and Velocity see these types and `commandapi-core`. Minestom and standalone have no upstream CommandAPI, so a reference to one of these types there fails to compile instead of failing with `NoClassDefFoundError`. |
 | `surf-api-luckperms-api` | `SurfLuckPerms` and the LuckPerms extensions. A module of its own for the same reason. |
+| `surf-api-nats-testing` | `NatsTesting`, the factories for what a test cannot build through the `@InternalNatsApi` constructors: `callTimeoutException`, `noRespondersException`, `eventContext` and `persistentContext`. A context is a coroutine context element, so a test runs the code under test in `withContext(context)`. The surf Gradle plugin adds the module to `testImplementation` of every project that applies `dev.slne.surf.api.gradle.nats` next to a surf-api platform plugin, unless `testing { enabled = false }`. |
+| `surf-api-microservice-reliability-testing` | `TransactionalHandlerFixture` and `PublishedTransactionalEvent`, with a tracked ABI dump. They were the `test-fixtures` variant of `surf-api-microservice-reliability`, which no longer exists; `surf-api-microservice-reliability` now exposes `ActiveOperation`, `PendingEvent` and the `TransactionalEvents` constructor as `@InternalMicroserviceApi` to the new module. The surf Gradle plugin adds it to `testImplementation` next to `surf-api-microservice-reliability`, unless the platform extension sets `testing { enabled = false }`. Projects that named the old variant: see section 3. |
 
 **You do not name these in a build file, except `surf-api-standalone-testing` and the shared module
 of a Paper plus Velocity plugin (below).** Every coordinate that carried these types before

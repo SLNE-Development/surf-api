@@ -1,5 +1,6 @@
 package dev.slne.surf.microservice.reliability.operation
 
+import dev.slne.surf.microservice.api.InternalMicroserviceApi
 import dev.slne.surf.nats.descriptor.NatsEvent
 
 /**
@@ -7,4 +8,5 @@ import dev.slne.surf.nats.descriptor.NatsEvent
  *
  * @property aggregateId id of the entity the event is about, used in diagnostics only
  */
-internal data class PendingEvent(val event: NatsEvent, val aggregateId: String?)
+@InternalMicroserviceApi
+public data class PendingEvent(public val event: NatsEvent, public val aggregateId: String?)

@@ -1,5 +1,6 @@
 package dev.slne.surf.microservice.gradle.dependencies
 
+import dev.slne.surf.api.gradle.platform.common.CommonSurfExtension
 import dev.slne.surf.microservice.gradle.MicroserviceDatabaseExtension
 import dev.slne.surf.microservice.gradle.MicroservicePlugin
 import dev.slne.surf.microservice.gradle.generated.Constants
@@ -10,6 +11,8 @@ import org.gradle.api.plugins.JavaPlugin.*
 import org.gradle.api.provider.Provider
 
 private const val RELIABILITY_MODULE = "dev.slne.surf.api:surf-api-microservice-reliability"
+private const val RELIABILITY_TESTING_MODULE =
+    "dev.slne.surf.api:surf-api-microservice-reliability-testing"
 private const val NATS_PLUGIN = "dev.slne.surf.api.gradle.nats"
 private const val NATS_GROUP = "dev.slne.surf.api"
 private const val NATS_SPRING = "surf-api-nats-spring"
@@ -20,8 +23,9 @@ private val NATS_CONFIGURATIONS = listOf(
 )
 
 /**
- * Adds `surf-api-microservice-reliability` to `implementation` and its test fixtures to
- * `testImplementation` while reliability is enabled.
+ * Adds `surf-api-microservice-reliability` to `implementation` while reliability is enabled,
+ * and `surf-api-microservice-reliability-testing` to `testImplementation` as well unless the
+ * platform extension's `testing { enabled = false }` turns the test support off.
  *
  * [explicitChoice] holds the value set through the DSL or the Gradle property, if any. Without it,
  * reliability is enabled while [database] is enabled and surf-nats is present. The decision is made
@@ -37,15 +41,21 @@ internal fun Project.addReliabilityDependencies(
 ) {
     val version = Constants.SURF_MICROSERVICE_VERSION
     val reliability = dependencies.create("$RELIABILITY_MODULE:$version")
-    val testFixtures = dependencies.testFixtures("$RELIABILITY_MODULE:$version")
+    val testing = dependencies.create("$RELIABILITY_TESTING_MODULE:$version")
     val isEnabled = { reliabilityEnabled(database, explicitChoice) }
 
     configurations.named(IMPLEMENTATION_CONFIGURATION_NAME) {
         withDependencies { if (isEnabled()) add(reliability) }
     }
     configurations.named(TEST_IMPLEMENTATION_CONFIGURATION_NAME) {
-        withDependencies { if (isEnabled()) add(testFixtures) }
+        withDependencies { if (isEnabled() && isTestingEnabled()) add(testing) }
     }
+}
+
+private fun Project.isTestingEnabled(): Boolean {
+    val surf = extensions.findByType(CommonSurfExtension::class.java)
+
+    return surf?.testing?.enabled?.get() ?: true
 }
 
 private fun Project.reliabilityEnabled(

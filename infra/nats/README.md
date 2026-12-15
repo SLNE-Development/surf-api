@@ -62,6 +62,8 @@ Next to a surf-api Gradle plugin, it also does the following:
   Paper modules, and `kotlinx-serialization-protobuf` to `compileOnly` and `testImplementation`. The surf-nats modules use
   the version of the plugin, `kotlinx-serialization-protobuf` the kotlinx.serialization version that surf-nats is
   built with. At runtime, the surf-api plugin of the platform provides them.
+- It adds `surf-api-nats-testing` to `testImplementation` while `testing { enabled = true }`, which
+  is the default (see [Testing](#testing)).
 - It does not declare a surf-nats plugin as a dependency of your plugin: the surf-nats runtime ships inside the
   surf-api plugin of Paper, Velocity, and Minestom, which your plugin already depends on.
 - With `dev.slne.surf.api.gradle.standalone`, it applies the surf-microservice plugin
@@ -888,6 +890,9 @@ Calls throw `NatsRpcException` or one of its subclasses:
 
 A timeout does not mean that the method did not run. Design writes so that a retry is safe.
 
+A test that drives code reacting to these exceptions builds them with `NatsTesting` (see
+[Testing](#testing)).
+
 Expected outcomes belong in the response, not in exceptions. Model cases such as "name already taken" as a `oneof`
 in the response message, like `RenameResponse` in [Services](#services), and reserve exceptions for bugs:
 
@@ -1250,6 +1255,27 @@ Points that behave differently:
 - **Messages are Protocol Buffers.** Applications that published JSON or the surf-redis format must send Protocol
   Buffers messages with `Content-Type: application/protobuf`.
 
+## Testing
+
+The constructors of `NatsCallTimeoutException`, `NatsNoRespondersException`, `NatsEventContext`
+and `NatsPersistentContext` are internal API. `NatsTesting` from `surf-api-nats-testing` builds them
+for tests without an opt-in, and without a NATS server:
+
+```kotlin
+@Test
+fun `reports a timeout and a redelivery`() = runTest {
+    val timeout = NatsTesting.callTimeoutException(subject = "surf.rpc.Profiles.rename")
+    coEvery { profiles.rename(any()) } throws timeout
+
+    val redelivery = NatsTesting.persistentContext(deliveryCount = 2)
+    withContext(redelivery) { handler.rename(request) }
+}
+```
+
+A context is a coroutine context element: the code under test reads it with `natsEventContext()`
+or `natsPersistentContext()` inside `withContext(context)`. The Gradle plugin adds the module to
+`testImplementation` while `testing { enabled = true }`, which is the default.
+
 ## Modules
 
 The modules live in `infra/nats` of the surf-api repository. Each module directory `surf-nats-<name>` builds the
@@ -1263,6 +1289,7 @@ example `:surf-api-nats:surf-api-nats-core`.
 | `surf-nats-types/surf-nats-types-common`    | `surf/nats/v1/options.proto`, the `surf.types.v1` messages, and their Kotlin serializers, also published to weaver as protos |
 | `surf-nats-types/surf-nats-types-paper`     | The `surf.types.paper.v1` messages and their Paper serializers, also published to weaver as protos |
 | `surf-nats-spring`                          | The Spring integration, bundled into the surf-api plugin of each platform and used by microservices: plugin clients, service proxies, `@NatsService` and `@NatsListener` beans |
+| `surf-nats-testing`                         | `NatsTesting`: factories for the exceptions and contexts a test cannot construct, added to `testImplementation` by the Gradle plugin |
 | `surf-nats-test/surf-nats-test-common`      | Test contracts shared by the test plugin and the test microservice, published to weaver and Maven |
 | `surf-nats-test/surf-nats-test-fixtures`    | Contracts and a mapped type for the tests of `surf-nats-core`, `surf-nats-spring` and the local test plugins, not published |
 | `surf-nats-test/surf-nats-test-fixtures-internal` | Contracts generated with `generatedVisibility = INTERNAL`, not published                 |

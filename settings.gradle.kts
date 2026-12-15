@@ -157,6 +157,7 @@ includeInfra(
     "surf-nats-types:surf-nats-types-common",
     "surf-nats-types:surf-nats-types-paper",
     "surf-nats-spring",
+    "surf-nats-testing",
     "surf-nats-test:surf-nats-test-common",
     "surf-nats-test:surf-nats-test-fixtures",
     "surf-nats-test:surf-nats-test-fixtures-internal",
@@ -175,6 +176,7 @@ includeInfra(
     "surf-microservice-runtime",
     "surf-microservice-database",
     "surf-microservice-reliability",
+    "surf-microservice-reliability-testing",
 )
 includeModule("infra/database-r2dbc", name = "surf-api-database-r2dbc")
 

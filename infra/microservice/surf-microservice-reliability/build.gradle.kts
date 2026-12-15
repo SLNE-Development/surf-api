@@ -2,12 +2,10 @@
 
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id("dev.slne.surf.api.gradle.core")
     `api-validation`
-    `java-test-fixtures`
 }
 
 surfCoreApi {
@@ -33,10 +31,7 @@ dependencies {
     compileOnly(libs.spring.context)
     compileOnly(libs.spring.boot.autoconfigure)
 
-    testFixturesCompileOnly(projects.surfApiCore)
-    testFixturesCompileOnly(shadowed(projects.surfApiDatabaseR2dbc))
-    testFixturesCompileOnly(projects.surfApiNats.surfApiNatsApi)
-
+    testImplementation(projects.surfApiMicroservice.surfApiMicroserviceReliabilityTesting)
     testImplementation(shadowed(projects.surfApiDatabaseR2dbc))
     testImplementation(libs.spring.context)
     testImplementation(libs.spring.boot.autoconfigure)
@@ -113,8 +108,4 @@ tasks.test {
     useJUnitPlatform()
     classpath = sourceSets.test.get().output + sourceSets.main.get().output +
         files(testSurfRuntime) + files(testRuntimeArtifacts(surfRuntime = false))
-}
-
-tasks.named<KotlinCompile>("compileTestFixturesKotlin") {
-    compilerOptions.freeCompilerArgs.add("-Xexplicit-api=strict")
 }

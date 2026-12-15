@@ -70,7 +70,8 @@ subprojects {
             addShadowVariantIntoJavaComponent = false
         }
 
-        val optInInternalApi = !project.path.startsWith(":surf-api-nats:surf-api-nats-test") &&
+        val optInInternalApi = !project.path.startsWith(":surf-api-nats:surf-api-nats-test:") &&
+            project.path != ":surf-api-nats:surf-api-nats-testing" &&
             !project.path.startsWith(":surf-api-nats:surf-api-nats-types")
 
         extensions.findByType<KotlinJvmExtension>()?.apply {

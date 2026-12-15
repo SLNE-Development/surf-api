@@ -2,6 +2,7 @@ package dev.slne.surf.nats.gradle
 
 import com.squareup.wire.schema.ProtoType
 import dev.slne.surf.api.gradle.generators.pluginfiles.VelocityPluginFile
+import dev.slne.surf.api.gradle.platform.common.CommonSurfExtension
 import dev.slne.surf.nats.gradle.generator.DefaultTypeMappings
 import dev.slne.surf.nats.gradle.generator.GeneratedVisibility
 import dev.slne.surf.nats.gradle.generator.TypeMapping
@@ -220,6 +221,46 @@ class SurfNatsPluginTest {
                     dependencies["org.jetbrains.kotlinx:kotlinx-serialization-protobuf"]?.version,
                 )
             }
+        }
+    }
+
+    private fun Project.testImplementationModules(): Map<String, ExternalModuleDependency> {
+        return configurations.getByName("testImplementation").dependencies
+            .filterIsInstance<ExternalModuleDependency>()
+            .filter { it.group == "dev.slne.surf.api" }
+            .associateBy { it.name }
+    }
+
+    @Test
+    fun `surf-api plugins get the nats testing module for tests only`() {
+        val orders = listOf(
+            arrayOf(SURF_API_CORE, SurfNatsPlugin.ID),
+            arrayOf(SurfNatsPlugin.ID, SURF_API_CORE),
+        )
+        orders.forEachIndexed { index, order ->
+            val project = project(*order, dir = projectDir.resolve(index.toString()))
+
+            val modules = project.testImplementationModules()
+            val testing = assertNotNull(modules["surf-api-nats-testing"])
+            assertEquals(SurfNatsPluginVersion.VERSION, testing.versionConstraint.strictVersion)
+
+            val compileOnly = project.configurations.getByName("compileOnly").dependencies
+            assertNull(compileOnly.find { it.name == "surf-api-nats-testing" })
+        }
+    }
+
+    @Test
+    fun `disabled testing leaves out the nats testing module`() {
+        val orders = listOf(
+            arrayOf(SURF_API_CORE, SurfNatsPlugin.ID),
+            arrayOf(SurfNatsPlugin.ID, SURF_API_CORE),
+        )
+        orders.forEachIndexed { index, order ->
+            val project = project(*order, dir = projectDir.resolve(index.toString()))
+            project.extensions.getByType(CommonSurfExtension::class.java).testing.enabled.set(false)
+
+            assertNull(project.testImplementationModules()["surf-api-nats-testing"])
+            assertNotNull(project.testImplementationModules()["surf-api-nats-api"])
         }
     }
 
