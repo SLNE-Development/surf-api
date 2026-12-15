@@ -243,7 +243,7 @@ abstract class AbstractSurfView(
      *
      * This function runs in the scope of a [ViewContainerModificationContext].
      */
-    context(_: ViewContainerModificationContext)
+    context(modificationCtx: ViewContainerModificationContext)
     protected open fun containerDefaults() {
     }
 

@@ -19,6 +19,7 @@ dependencies {
 
     testImplementation(libs.minestom.server)
     testImplementation(libs.minestom.testing)
+    testImplementation(libs.glm)
 }
 
 description = "surf-api-minestom-api"

@@ -514,9 +514,9 @@ anyway, so 4.0.0 drops all of them:
   compiled against the old overload has to be recompiled. This covers
   `CoroutineScope.runAtFixedRate` and `runWithFixedDelay` (`catchExceptions`, `taskName`),
   `miniMessageArgument` and the `MiniMessageArgument` constructor (`greedy`),
-  `SurfApiStandaloneBootstrap.bootstrap` (`application`) and `enable` (`registerShutdownHook`),
-  and the Minestom `SimpleViewSettings` and `PaginatedViewSettings` constructors and their `copy`.
-  The Paper settings classes have no public constructor or `copy` at all any more; see section 12.
+  `SurfApiStandaloneBootstrap.bootstrap` (`application`), and
+  `SurfApiStandaloneBootstrap.enable` (`registerShutdownHook`). The Paper and Minestom settings
+  classes have no public constructor or `copy` at all any more; see section 12.
 - **`@JvmOverloads` and `@JvmStatic`.** No declaration generates Java overloads or static
   bridges any more; section 20 lists them under "Java consumers are no longer supported".
 - **Deprecated declarations.**
@@ -612,7 +612,11 @@ an import of `AbstractSurfView` or `surfView` does not change.
 | `View.open(players: Collection<Player>)` | `for (player in players) view.open(player)` |
 | `View.open(players: Collection<Player>, data: Any)` | `for (player in players) view.open(player, data)` |
 
-### The Paper view DSL
+### The view DSL on Paper and Minestom
+
+Both platforms have the same view DSL, and the changes below apply to both. The two copies differ
+only in their packages (`dev.slne.surf.api.paper.inventory.framework.…` and
+`dev.slne.surf.api.minestom.inventory.framework.…`) and in the platform types they name.
 
 - **`header`, `rowText` and `rowTextAt` need no view ref.** `ViewContainerModificationContext`
   carries the view's settings, so these functions take only that context. In a DSL block they

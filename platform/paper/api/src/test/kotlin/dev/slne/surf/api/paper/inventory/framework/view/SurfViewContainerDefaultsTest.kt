@@ -21,7 +21,7 @@ import kotlin.test.assertFailsWith
 class SurfViewContainerDefaultsTest {
 
     private class StyledView : AbstractSurfView("Plain") {
-        context(_: ViewContainerModificationContext)
+        context(modificationCtx: ViewContainerModificationContext)
         override fun containerDefaults() {
             header("Shop")
             rowText(2, "Preise")
@@ -30,7 +30,7 @@ class SurfViewContainerDefaultsTest {
     }
 
     private class OutsideRowsView : AbstractSurfView("Plain") {
-        context(_: ViewContainerModificationContext)
+        context(modificationCtx: ViewContainerModificationContext)
         override fun containerDefaults() {
             rowText(6, "zu weit unten")
         }

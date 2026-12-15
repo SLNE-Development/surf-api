@@ -2,6 +2,7 @@ package dev.slne.surf.api.minestom.inventory.framework.view
 
 import dev.slne.surf.api.minestom.inventory.framework.view.container.dsl.ViewContainerModificationContext
 import dev.slne.surf.api.minestom.inventory.framework.view.pagination.AbstractPaginatedSurfView
+import dev.slne.surf.api.shared.api.util.PublishedSurfApi
 import me.devnatan.inventoryframework.ViewConfigBuilder
 import me.devnatan.inventoryframework.component.MinestomItemComponentBuilder
 import me.devnatan.inventoryframework.component.PaginationStateBuilder
@@ -25,6 +26,7 @@ import me.devnatan.inventoryframework.context.*
  * @see AbstractPaginatedSurfView
  * @see PaginatedSurfViewContext
  */
+@PublishedSurfApi
 abstract class PaginatedSurfViewDSLImpl @PublishedApi internal constructor(
     header: String,
     private val ctx: PaginatedSurfViewContext,

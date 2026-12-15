@@ -33,16 +33,12 @@ import me.devnatan.inventoryframework.state.State
  * ```
  *
  * @param S the concrete IF state type (e.g. [State], [MutableState], [MutableIntState])
- * @property registry the [StateRegistry] that holds the resolved state objects
- * @property index the index within [registry] used to look up the resolved state
- * @see StateRegistry
  * @see StateDsl
  */
-class StateHandle<S> @PublishedApi internal constructor(
-    @PublishedApi internal val registry: StateRegistry,
-    @PublishedApi internal val index: Int,
+class StateHandle<S> internal constructor(
+    private val registry: StateRegistry,
+    private val index: Int,
 ) {
-    @PublishedApi
     internal fun resolve(): S = registry.get(index)
 }
 

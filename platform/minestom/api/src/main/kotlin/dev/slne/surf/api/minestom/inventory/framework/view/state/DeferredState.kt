@@ -22,7 +22,6 @@ import java.util.function.Supplier
  * @see StateRegistry
  * @see dev.slne.surf.api.minestom.inventory.framework.view.state.state
  */
-@PublishedApi
 internal sealed interface DeferredState<S> {
     /**
      * Deferred immutable state with a fixed [initialValue].

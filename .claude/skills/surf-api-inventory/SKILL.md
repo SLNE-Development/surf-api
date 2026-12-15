@@ -133,14 +133,12 @@ the `ViewFrameAccessor` bean, whose `viewFrame()` returns the same frame. Both p
 
 Every block also carries the view's `SurfViewRef` / `PaginatedSurfViewRef` as a second context
 parameter, which is what makes `view` and `modifyContainer { }` resolve. `view` throws
-`"Cannot access view during DSL configuration"` when touched outside a callback. On Paper,
-`header(...)` and the row-text helpers need only the `ViewContainerModificationContext`, which
-carries the view's settings, so an `AbstractSurfView` subclass calls them in `containerDefaults()`
-too; Minestom still asks for the ref there.
+`"Cannot access view during DSL configuration"` when touched outside a callback. `header(...)` and
+the row-text helpers need only the `ViewContainerModificationContext`, which carries the view's
+settings, so an `AbstractSurfView` subclass calls them in `containerDefaults()` too.
 
 A second `onInit`, `onOpen`, `onFirstRender`, `onClick`, `onClose`, `onUpdate`,
-`containerDefaults` or `settings { }` in one view throws `IllegalStateException` on Paper;
-Minestom still keeps the last one.
+`containerDefaults` or `settings { }` in one view throws `IllegalStateException`.
 
 `onInit` cannot change size or type: `AbstractSurfView.onInit` applies the cancel flags, calls
 `onViewInit(config)`, and *then* does `config.size(settings.rows.rows)` and
@@ -151,9 +149,8 @@ Minestom still keeps the last one.
 `SurfViewSettings` is a sealed interface with two implementations - `SimpleViewSettings` and
 `PaginatedViewSettings` - built through `settings { }`
 (`SimpleViewSettingsBuilder` / `PaginatedViewSettingsBuilder`, or the standalone
-`simpleViewSettings { }` / `paginatedViewSettings { }`). On Paper they are plain classes with an
-internal constructor, so only the builders create them; Minestom still has data classes. Defaults
-all live in `SurfViewSettingsDefaults`.
+`simpleViewSettings { }` / `paginatedViewSettings { }`). They are plain classes with an internal
+constructor, so only the builders create them. Defaults all live in `SurfViewSettingsDefaults`.
 
 | Setting | Default | Note |
 | --- | --- | --- |

@@ -20,15 +20,10 @@ import java.util.function.Supplier
  * @see StateHandle
  * @see StateDsl
  */
-class StateRegistry @PublishedApi internal constructor() {
-    @PublishedApi
-    internal val deferredStates = mutableListOf<DeferredState<*>>()
-
-    @PublishedApi
-    internal val resolvedStates = mutableListOf<Any>()
-
-    @PublishedApi
-    internal var nextIndex = 0
+internal class StateRegistry {
+    private val deferredStates = ArrayList<DeferredState<*>>()
+    private val resolvedStates = ArrayList<Any>()
+    private var nextIndex = 0
 
     private var resolved = false
 
@@ -38,8 +33,7 @@ class StateRegistry @PublishedApi internal constructor() {
      * @param deferred the [DeferredState] to register
      * @return the index that can be used with [get] after states are resolved
      */
-    @PublishedApi
-    internal fun <S> register(deferred: DeferredState<S>): Int {
+    fun <S> register(deferred: DeferredState<S>): Int {
         require(resolvedStates.isEmpty()) {
             "Cannot register new states after resolution has begun"
         }
@@ -61,7 +55,7 @@ class StateRegistry @PublishedApi internal constructor() {
     fun <S> get(index: Int): S = resolvedStates[index] as S
 
     @Suppress("UNCHECKED_CAST")
-    internal fun resolveStates(view: View) {
+    fun resolveStates(view: View) {
         check(!resolved) { "States have already been resolved" }
 
         resolved = true
@@ -96,5 +90,6 @@ class StateRegistry @PublishedApi internal constructor() {
         }
 
         deferredStates.clear()
+        resolvedStates.trimToSize()
     }
 }

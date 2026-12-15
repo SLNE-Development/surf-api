@@ -2,7 +2,6 @@ package dev.slne.surf.api.minestom.inventory.framework.view.container
 
 import dev.slne.surf.api.inventory.framework.internal.appendShiftedComponent
 import dev.slne.surf.api.inventory.framework.view.container.component.ViewContainerComponent
-import dev.slne.surf.api.inventory.framework.view.util.shift
 import dev.slne.surf.api.messages.adventure.buildText
 import dev.slne.surf.api.minestom.inventory.framework.view.settings.SurfViewSettingsDefaults
 import net.kyori.adventure.text.Component
@@ -19,20 +18,20 @@ import java.util.concurrent.CopyOnWriteArrayList
  * [ViewContainerComponent.hasExactWidth] `false` are rendered last so their inexact cursor reset
  * cannot displace any other component.
  *
- * This class is `@PublishedApi internal` — it is not part of the public API. Use
- * [ViewContainerModificationContext] and the DSL helpers in `ViewContainerDSL.kt` instead.
+ * Callers modify it through
+ * [ViewContainerModificationContext][dev.slne.surf.api.minestom.inventory.framework.view.container.dsl.ViewContainerModificationContext]
+ * and the DSL helpers in `ViewContainerDSL.kt`.
  *
  * @see ViewContainerComponent
  * @see ViewContainerModificationContext
  */
-@PublishedApi
 internal class ViewContainer {
     val children: List<ViewContainerComponent>
         field = CopyOnWriteArrayList<ViewContainerComponent>()
 
     /**
-     * The title [net.kyori.adventure.text.Component] the last [render] call produced, or `null`
-     * while the container has never been rendered.
+     * The title [Component] the last [render] call produced, or `null` while the container has
+     * never been rendered.
      *
      * Kept so that a title arriving from outside the container - e.g. one set through
      * `modifyConfig { title(...) }` - can be told apart from the one the container itself put on
@@ -53,20 +52,12 @@ internal class ViewContainer {
         return children.any { type.isInstance(it) }
     }
 
-    inline fun <reified T : ViewContainerComponent> hasComponentOfType(): Boolean {
-        return hasComponentOfType(T::class.java)
-    }
-
     fun <T : ViewContainerComponent> removeChildrenOfType(type: Class<T>) {
         children.removeIf { type.isInstance(it) }
     }
 
     fun removeChildren(predicate: (ViewContainerComponent) -> Boolean) {
         children.removeIf(predicate)
-    }
-
-    inline fun <reified T : ViewContainerComponent> removeChildrenOfType() {
-        removeChildrenOfType(T::class.java)
     }
 
     fun render(): Component {

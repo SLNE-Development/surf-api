@@ -260,10 +260,10 @@ sealed class SurfViewSettingsBuilder {
 
     /**
      * Whether clicking outside the inventory navigates back to the previous (parent) view.
-     * Defaults to [SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_CLOSE].
+     * Defaults to [SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK].
      */
     var navigateBackOnOutsideClick: Boolean =
-        SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_CLOSE
+        SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK
         private set
 
     /**

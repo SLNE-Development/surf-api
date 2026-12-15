@@ -179,7 +179,7 @@ abstract class AbstractPaginatedSurfView(header: String) : AbstractSurfView(head
      *
      * This override is `final` — subclasses should override [applyContainerDefaults] instead.
      */
-    context(_: ViewContainerModificationContext)
+    context(modificationCtx: ViewContainerModificationContext)
     final override fun containerDefaults() {
         val paginationContentRows = settings.paginationContentRows
 
