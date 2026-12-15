@@ -849,7 +849,10 @@ of the integrations.
 - `MicroserviceInfo(name, dataPath)` is a bean. The name comes from `SURF_MICROSERVICE_NAME`, then
   `spring.application.name`, then the class name without `Application`/`Microservice`. The runtime
   publishes it as `spring.application.name` and the data folder (`SURF_MICROSERVICE_CONFIG_DIR`,
-  default `config`) as `surf.config-directory`, which the database and NATS read.
+  default `config`) as `surf.config-directory`, which the database and NATS read. The constructor
+  rejects an invalid name. The bean switches the database and reliability auto-configurations on;
+  the runtime auto-configuration keys on the internal `MicroserviceShutdown` bean, which only
+  `runMicroservice` registers.
 - NATS uses the same contributor as plugin contexts; the client is named after the microservice, and
   a `NatsClient` bean of the application wins over that fallback, which keeps a pre-4.0 client name
   (see the NATS client name in `MIGRATION-4.0.md`). `@NatsTransactional` service beans get the

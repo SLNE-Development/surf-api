@@ -38,26 +38,26 @@ import org.springframework.core.annotation.Order
 @ConditionalOnBean(MicroserviceInfo::class)
 public class MicroserviceReliabilityAutoConfiguration {
 
-    @Bean
+    @Bean(RELIABILITY_CONFIG_BEAN)
     @ConditionalOnMissingBean
-    public fun reliabilityConfig(): ReliabilityConfig = ReliabilityConfig()
+    internal fun reliabilityConfig(): ReliabilityConfig = ReliabilityConfig()
 
-    @Bean
+    @Bean(RELIABILITY_MIGRATION_SET_BEAN)
     @Order(Ordered.LOWEST_PRECEDENCE)
-    public fun reliabilityMigrationSet(): ReliabilityMigrationSet = ReliabilityMigrationSet()
+    internal fun reliabilityMigrationSet(): ReliabilityMigrationSet = ReliabilityMigrationSet()
 
-    @Bean
+    @Bean(ATOMIC_OPERATIONS_BEAN)
     @ConditionalOnMissingBean
-    public fun atomicOperations(
+    internal fun atomicOperations(
         database: R2dbcDatabase,
         config: ReliabilityConfig,
     ): AtomicOperations {
         return AtomicOperations(database, config.atomicOperations)
     }
 
-    @Bean
+    @Bean(TRANSACTIONAL_EVENTS_BEAN)
     @ConditionalOnMissingBean
-    public fun transactionalEvents(): TransactionalEvents = TransactionalEvents()
+    internal fun transactionalEvents(): TransactionalEvents = TransactionalEvents()
 
     @Bean(TRANSACTIONAL_INTERCEPTORS_BEAN)
     @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -77,6 +77,10 @@ public class MicroserviceReliabilityAutoConfiguration {
     }
 
     private companion object {
+        const val RELIABILITY_CONFIG_BEAN = "reliabilityConfig"
+        const val RELIABILITY_MIGRATION_SET_BEAN = "reliabilityMigrationSet"
+        const val ATOMIC_OPERATIONS_BEAN = "atomicOperations"
+        const val TRANSACTIONAL_EVENTS_BEAN = "transactionalEvents"
         const val TRANSACTIONAL_INTERCEPTORS_BEAN = "transactionalInterceptorProvider"
         const val STORED_REPLY_CLEANUP_BEAN = "storedReplyCleanup"
     }

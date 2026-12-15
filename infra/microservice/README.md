@@ -682,6 +682,27 @@ which `suspendTransaction` on that database joins. `published` lists the events 
 in publish order. A block that throws rolls back and adds nothing. `clear()` forgets the recorded events. Calling
 `events.publish` outside `runInHandler` throws, as it does outside a handler in production.
 
+## Test a microservice context
+
+The database and reliability auto-configurations apply when the context holds a `MicroserviceInfo`
+bean, so a test context activates them by registering one:
+
+```kotlin
+val context = AnnotationConfigApplicationContext()
+context.registerBean { MicroserviceInfo("punish", Path("config")) }
+context.register(MicroserviceDatabaseAutoConfiguration::class.java)
+context.refresh()
+```
+
+`MicroserviceInfo` throws an `IllegalArgumentException` for an invalid name, so a test fails at the
+line that builds it.
+
+The runtime auto-configuration, with spark, the command socket, the console and the built-in
+commands, applies only when the context holds the shutdown handle that `runMicroservice` registers.
+That type is internal, so a test cannot activate the runtime in its own JVM: a `MicroserviceInfo`
+bean alone never opens a socket or starts a profiler. A test that needs the runtime starts the
+service as a process.
+
 ## Upgrade from v3
 
 4.0 turns a microservice into a Spring Boot application and removes the `Microservice` base class. There is no

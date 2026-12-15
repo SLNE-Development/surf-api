@@ -34,9 +34,14 @@ import kotlin.time.Duration.Companion.seconds
  * spark starts before surf-api's hooks run; the console and the command socket start after them and
  * stop before them, so commands only run while the application is enabled. The health checks run
  * every `HealthIndicator` bean.
+ *
+ * The configuration applies only when [MicroserviceShutdown] is a bean, which
+ * [MicroserviceContextInitializer] registers and the application cannot. A [MicroserviceInfo] bean
+ * on its own, as a test context registers it to enable the database and reliability modules, does
+ * not start the runtime.
  */
 @AutoConfiguration
-@ConditionalOnBean(MicroserviceInfo::class)
+@ConditionalOnBean(MicroserviceShutdown::class)
 class MicroserviceAutoConfiguration {
 
     private val log = logger()

@@ -46,9 +46,9 @@ import kotlin.io.path.Path
 @AutoConfiguration
 class SurfDatabaseAutoConfiguration {
 
-    @Bean
+    @Bean(CONFIG_BEAN)
     @ConditionalOnMissingBean
-    fun surfDatabaseConfig(environment: Environment): DatabaseConfig {
+    internal fun surfDatabaseConfig(environment: Environment): DatabaseConfig {
         val directory = Path(
             environment[SurfProperties.CONFIG_DIRECTORY] ?: SurfProperties.DEFAULT_CONFIG_DIRECTORY,
         )
@@ -109,6 +109,7 @@ class SurfDatabaseAutoConfiguration {
 
         private const val NO_IMPLICIT_RETRIES = 1
         private const val DEFAULT_POOL_NAME = "surf"
+        private const val CONFIG_BEAN = "surfDatabaseConfig"
         private const val RESOURCES_BEAN = "surfDatabaseResources"
         private const val MIGRATION_RUNNER_BEAN = "surfMigrationRunner"
         private const val DATABASE_BEAN = "surfDatabase"

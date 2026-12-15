@@ -1,21 +1,17 @@
 package dev.slne.surf.microservice.runtime.command.builtin
 
-import dev.slne.surf.microservice.api.command.*
+import dev.slne.surf.microservice.api.command.MicroserviceCommand
+import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
+import dev.slne.surf.microservice.api.command.MicroserviceCommandSource
+import dev.slne.surf.microservice.api.command.MicroserviceCommands
 import dev.slne.surf.microservice.runtime.command.MicroserviceCommandDispatcher
+import dev.slne.surf.microservice.runtime.command.MicroserviceCommandResult
 import dev.slne.surf.microservice.runtime.command.RecordingCommandOutput
 import dev.slne.surf.microservice.runtime.health.MicroserviceHealth
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.springframework.boot.health.contributor.CompositeHealthContributor
-import org.springframework.boot.health.contributor.Health
-import org.springframework.boot.health.contributor.HealthContributor
-import org.springframework.boot.health.contributor.HealthContributors
-import org.springframework.boot.health.contributor.HealthIndicator
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import org.springframework.boot.health.contributor.*
+import kotlin.test.*
 
 class BuiltinCommandsTest {
     private val output = RecordingCommandOutput()

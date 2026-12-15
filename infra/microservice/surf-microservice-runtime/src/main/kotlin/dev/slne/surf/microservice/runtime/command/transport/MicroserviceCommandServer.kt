@@ -2,9 +2,9 @@ package dev.slne.surf.microservice.runtime.command.transport
 
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.microservice.api.command.MicroserviceCommandOutput
-import dev.slne.surf.microservice.api.command.MicroserviceCommandResult
 import dev.slne.surf.microservice.api.command.MicroserviceCommandSource
 import dev.slne.surf.microservice.runtime.command.MicroserviceCommandDispatcher
+import dev.slne.surf.microservice.runtime.command.MicroserviceCommandResult
 import kotlinx.coroutines.*
 import org.jetbrains.annotations.Blocking
 import java.io.*

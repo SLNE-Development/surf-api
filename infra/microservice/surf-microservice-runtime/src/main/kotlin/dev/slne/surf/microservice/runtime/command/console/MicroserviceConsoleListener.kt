@@ -1,10 +1,10 @@
 package dev.slne.surf.microservice.runtime.command.console
 
 import dev.slne.surf.api.common.util.logger
-import dev.slne.surf.microservice.api.command.MicroserviceCommandResult
 import dev.slne.surf.microservice.api.command.MicroserviceCommandSource
 import dev.slne.surf.microservice.runtime.command.LoggingCommandOutput
 import dev.slne.surf.microservice.runtime.command.MicroserviceCommandDispatcher
+import dev.slne.surf.microservice.runtime.command.MicroserviceCommandResult
 import kotlinx.coroutines.*
 import java.io.InputStream
 import kotlin.time.Duration

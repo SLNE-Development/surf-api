@@ -416,7 +416,6 @@ public final class dev/slne/surf/database/reliability/operation/StoredReply$Comp
 
 public class dev/slne/surf/database/spring/SurfDatabaseAutoConfiguration {
 	public fun <init> ()V
-	public fun surfDatabaseConfig (Lorg/springframework/core/env/Environment;)Ldev/slne/surf/database/config/DatabaseConfig;
 }
 
 public abstract interface class dev/slne/surf/database/spring/SurfDatabaseConfigurer {

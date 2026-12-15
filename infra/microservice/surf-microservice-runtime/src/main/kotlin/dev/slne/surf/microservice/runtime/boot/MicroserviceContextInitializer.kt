@@ -4,7 +4,6 @@ import dev.slne.surf.api.spring.SurfProperties
 import dev.slne.surf.api.standalone.StandaloneApplication
 import dev.slne.surf.api.standalone.SurfApiStandaloneBootstrap
 import dev.slne.surf.microservice.api.MicroserviceInfo
-import dev.slne.surf.microservice.runtime.lifecycle.MicroserviceNames
 import dev.slne.surf.microservice.runtime.lifecycle.MicroserviceShutdown
 import kotlinx.coroutines.runBlocking
 import org.springframework.beans.factory.DisposableBean
@@ -100,7 +99,7 @@ internal class MicroserviceContextInitializer(
                 ?: SurfProperties.DEFAULT_CONFIG_DIRECTORY,
         )
 
-        return MicroserviceInfo(MicroserviceNames.requireValid(name), dataPath)
+        return MicroserviceInfo(name, dataPath)
     }
 
     /**

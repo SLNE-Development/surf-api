@@ -1046,6 +1046,8 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
 | `Microservice.commands`, command registration in `onBootstrap` | `MicroserviceCommand` beans, or `MicroserviceCommands.register` and `microserviceCommand` at any time |
 | `surf-nats-standalone` and `SurfNatsStandalone` in a microservice | The NATS beans of the Spring context. Remove your own start and shutdown calls. |
 | `MigrationSpec.classPackage(...)` | `classes(...)` or `classNames(...)`. A microservice needs neither: it runs every `SurfMigration` below the package of its `@SpringBootApplication` class. |
+| `MicroserviceCommandResult`, with `Success` and `Failure`, of `surf-api-microservice-api` | Nothing. It was the result of the runtime's own command dispatch and is internal to `surf-api-microservice-runtime` now. A command still ends with `fail(message)` or an exception. |
+| The `@Bean` methods `reliabilityConfig`, `reliabilityMigrationSet`, `atomicOperations` and `transactionalEvents` of `MicroserviceReliabilityAutoConfiguration`, and `surfDatabaseConfig` of `SurfDatabaseAutoConfiguration` | Nothing to call. The methods are internal and the auto-configuration classes stay public. The beans keep their names and types: inject them. A bean of your own type replaces `ReliabilityConfig`, `AtomicOperations` and `TransactionalEvents`, which back off; `reliabilityMigrationSet` always applies. |
 
 **Behavior that changed.**
 
@@ -1080,6 +1082,14 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
   that is not an `R2dbcRegistryTypeMapping` fails the start.
 - `AtomicOperations` and `ReliabilityConfig` beans of the application replace the defaults of the
   reliability module.
+- `MicroserviceInfo` rejects an invalid name when it is constructed, with an
+  `IllegalArgumentException`: lowercase letters and digits in groups separated by single hyphens,
+  at most 40 characters. A service whose name came out invalid failed the start before as well.
+- The runtime auto-configuration starts only under `runMicroservice`. A `MicroserviceInfo` bean
+  on its own, as a test context registers it, activates the database and reliability modules and
+  nothing else.
+- The health indicator of `MicroserviceDatabaseAutoConfiguration` is the bean
+  `databaseHealthIndicator`, no longer `database`. Its health component is still `database`.
 - A command registered before the runtime registers its built-ins replaces a built-in. A
   `MicroserviceCommand` bean that reuses the label of a built-in fails the start.
 - A bean that closes the context with `SpringApplication.exit` sets the exit code of the process.
@@ -1564,7 +1574,7 @@ first access of its handle.
 | The fallback that read config classes annotated with Configurate's original `org.spongepowered.configurate` packages | Nothing. surf-api still relocates Configurate to `dev.slne.surf.api.libs.configurate`, and the surf-api Gradle plugins relocate it in a plugin's jar as well. Opening a config class whose annotations were not relocated fails with a `LoadConfigException` that names them. |
 | `dev.slne.surf.api.config.manager.LoadConfigException` and `dev.slne.surf.api.config.manager.SerializationConfigException`, with their constructors that took a `ConfigurateException` or a `SerializationException` | The same names in `dev.slne.surf.api.config`, both subclasses of the new sealed `ConfigException`. Their constructors `LoadConfigException(String)`, `LoadConfigException(ConfigurateException)` and `SerializationConfigException(SerializationException)` become `(message, cause = null)`. Update the imports. |
 | `java.io.UncheckedIOException` thrown by `ConfigHandle.save()`, `reload()`, `edit { }` and `update { }` | `SaveConfigException` for a file that cannot be written, `LoadConfigException` for a file that cannot be read or migrated, and `SerializationConfigException` for a value that does not match its class. |
-| `DatabaseConfig.load(configApi, directory, fileName)`, `SurfDatabaseAutoConfiguration.surfDatabaseConfig(configApi, environment)` | `DatabaseConfig.load(directory, fileName)`, `surfDatabaseConfig(environment)` |
+| `DatabaseConfig.load(configApi, directory, fileName)`, `SurfDatabaseAutoConfiguration.surfDatabaseConfig(configApi, environment)` | `DatabaseConfig.load(directory, fileName)`, or the `DatabaseConfig` bean of `SurfDatabaseAutoConfiguration`, whose `surfDatabaseConfig` method is internal |
 
 Behaviour changes:
 

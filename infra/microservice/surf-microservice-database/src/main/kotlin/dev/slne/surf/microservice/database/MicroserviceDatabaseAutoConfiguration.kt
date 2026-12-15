@@ -31,7 +31,8 @@ import org.springframework.context.annotation.Bean
  *   application ships neither SQL nor migration classes, so a service that creates its schema
  *   differently gets no empty history table. Set `surf.database.migrations.enabled` to `false` to
  *   skip it.
- * - A health indicator named `database` that runs `SELECT 1`.
+ * - A health indicator, bean `databaseHealthIndicator`, that runs `SELECT 1` and reports as the
+ *   health component `database`.
  * - The default NATS handler limits, sized to the connection pool, when surf-nats is on the class
  *   path.
  *
@@ -118,7 +119,7 @@ public class MicroserviceDatabaseAutoConfiguration {
         public const val MIGRATION_SET_ORDER: Int = 0
 
         private const val MIGRATION_SET_BEAN = "microserviceMigrationSet"
-        private const val HEALTH_INDICATOR_BEAN = "database"
+        private const val HEALTH_INDICATOR_BEAN = "databaseHealthIndicator"
         private const val HANDLER_LIMITS_BEAN = "microserviceDatabaseHandlerLimits"
 
         private val log = logger()

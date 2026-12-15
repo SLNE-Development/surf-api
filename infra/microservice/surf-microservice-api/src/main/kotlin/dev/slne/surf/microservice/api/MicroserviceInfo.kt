@@ -10,14 +10,26 @@ import java.nio.file.Path
  * by single hyphens, at most [MAX_NAME_LENGTH] characters
  * @property dataPath the directory that holds the configuration files of the service and its
  * integrations
+ * @throws IllegalArgumentException if [name] is not lowercase letters and digits in groups
+ * separated by single hyphens or is longer than [MAX_NAME_LENGTH]
  */
 public class MicroserviceInfo(
     public val name: String,
     public val dataPath: Path,
 ) {
+
+    init {
+        require(name.length <= MAX_NAME_LENGTH && NAME_PATTERN.matches(name)) {
+            "Microservice name '$name' must be lowercase letters and digits in groups separated " +
+                "by single hyphens, at most $MAX_NAME_LENGTH characters."
+        }
+    }
+
     override fun toString(): String = "MicroserviceInfo(name=$name, dataPath=$dataPath)"
 
     public companion object {
+        private val NAME_PATTERN = Regex("[a-z0-9]+(-[a-z0-9]+)*")
+
         /**
          * Names the environment variable that sets [name].
          */

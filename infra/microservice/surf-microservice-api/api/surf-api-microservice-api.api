@@ -43,27 +43,6 @@ public final class dev/slne/surf/microservice/api/command/MicroserviceCommandFun
 	public static synthetic fun microserviceCommand$default (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
 }
 
-public abstract interface class dev/slne/surf/microservice/api/command/MicroserviceCommandResult {
-}
-
-public final class dev/slne/surf/microservice/api/command/MicroserviceCommandResult$Failure : dev/slne/surf/microservice/api/command/MicroserviceCommandResult {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/slne/surf/microservice/api/command/MicroserviceCommandResult$Failure;
-	public static synthetic fun copy$default (Ldev/slne/surf/microservice/api/command/MicroserviceCommandResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/microservice/api/command/MicroserviceCommandResult$Failure;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMessage ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/microservice/api/command/MicroserviceCommandResult$Success : dev/slne/surf/microservice/api/command/MicroserviceCommandResult {
-	public static final field INSTANCE Ldev/slne/surf/microservice/api/command/MicroserviceCommandResult$Success;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/slne/surf/microservice/api/command/MicroserviceCommandSource : java/lang/Enum {
 	public static final field CONSOLE Ldev/slne/surf/microservice/api/command/MicroserviceCommandSource;
 	public static final field LOCAL_SOCKET Ldev/slne/surf/microservice/api/command/MicroserviceCommandSource;

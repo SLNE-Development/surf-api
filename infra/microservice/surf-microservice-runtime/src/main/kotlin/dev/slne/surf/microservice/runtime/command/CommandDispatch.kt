@@ -1,7 +1,5 @@
 package dev.slne.surf.microservice.runtime.command
 
-import dev.slne.surf.microservice.api.command.MicroserviceCommandResult
-
 /**
  * Outcome of [MicroserviceCommandDispatcher.dispatch].
  *

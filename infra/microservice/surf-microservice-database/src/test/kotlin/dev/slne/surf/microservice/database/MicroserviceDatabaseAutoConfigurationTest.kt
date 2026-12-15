@@ -137,7 +137,7 @@ class MicroserviceDatabaseAutoConfigurationTest {
     fun `registers the health indicator as the database component`() {
         val context = context()
 
-        assertIs<HealthIndicator>(context.getBean<HealthIndicator>("database"))
+        assertIs<HealthIndicator>(context.getBean<HealthIndicator>("databaseHealthIndicator"))
     }
 
     @Test
