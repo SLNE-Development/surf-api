@@ -1,7 +1,7 @@
 package dev.slne.surf.api.paper.server.config.serializers
 
 import dev.slne.surf.api.config.ConfigHandles
-import dev.slne.surf.api.config.manager.SerializationConfigException
+import dev.slne.surf.api.config.SerializationConfigException
 import dev.slne.surf.api.config.serializer.ConfigSerializerCollections
 import dev.slne.surf.api.paper.config.type.ConfigLocation
 import dev.slne.surf.api.spring.SurfContexts
@@ -236,8 +236,13 @@ class PaperConfigSerializersTest {
         val file = folder.resolve("places.yml")
         val spawn = Location(overworld, 1.0, 2.0, 3.0, 4f, 5f)
 
-        ConfigHandles.open<Places>(file).use { handle -> handle.update { it.copy(spawn = spawn) } }
-        val written = file.readText()
+        val written = withLoadedWorlds(OVERWORLD_KEY to overworld) {
+            ConfigHandles.open<Places>(file).use { handle ->
+                handle.update { it.copy(spawn = spawn) }
+            }
+
+            file.readText()
+        }
         val reloaded = withLoadedWorlds(OVERWORLD_KEY to overworld) {
             ConfigHandles.open<Places>(file).use { handle -> handle.value.spawn }
         }

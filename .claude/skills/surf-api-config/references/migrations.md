@@ -104,9 +104,9 @@ migrations that tolerate the data already being in its new shape - the examples 
 
 ## Failure behaviour
 
-When the file is opened, a `ConfigurateException` from a migration becomes `LoadConfigException`;
-on a reload it becomes `UncheckedIOException` and the current value stays. Either way a broken
-migration is a hard failure, not a warning; for a `@SurfConfig` class it fails the plugin's start.
+A `ConfigurateException` from a migration becomes `LoadConfigException`, both when the file is
+opened and on a reload, where the current value stays. Either way a broken migration is a hard
+failure, not a warning; for a `@SurfConfig` class it fails the plugin's start.
 
 A successful run logs `Migrated config from version %d to %d`.
 

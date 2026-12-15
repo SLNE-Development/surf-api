@@ -1,6 +1,6 @@
 ---
 name: surf-api-config
-description: Use when touching surf-api configuration or environment variables - declaring a config file with @SurfConfig and injecting ConfigHandle, reading one statically with configHandle or by surfConfig, opening any file with ConfigHandles.open, loading/saving/reloading or validating a reload, editing or updating a config, choosing a config path or file name, adding a Configurate TypeSerializer as a @SurfConfigSerializer bean, choosing between applyToAll and @SurfConfig(serializers), making a config lazy or calling ConfigHandle.load, using the constraint annotations (@Range, @NotBlank, @MinSize, @Namespace, ...) or the helper types (ConfigDuration, IntOr, BooleanOrDefault, StringOrDefault), writing a versioned ConfigMigration or a ConfigMigrations bean, reading an environment variable through env/EnvironmentVariables or a property delegate, or diagnosing LoadConfigException, SerializationConfigException, a "@SurfConfig path" failure, "No running context holds the config handle", MissingEnvironmentVariableException and InvalidEnvironmentVariableException.
+description: Use when touching surf-api configuration or environment variables - declaring a config file with @SurfConfig and injecting ConfigHandle, reading one statically with configHandle or by surfConfig, opening any file with ConfigHandles.open, loading/saving/reloading or validating a reload, editing or updating a config, choosing a config path or file name, adding a Configurate TypeSerializer as a @SurfConfigSerializer bean, choosing between applyToAll and @SurfConfig(serializers), making a config lazy or calling ConfigHandle.load, using the constraint annotations (@Range, @NotBlank, @MinSize, @Namespace, ...) or the helper types (ConfigDuration, IntOr, BooleanOrDefault, StringOrDefault), writing a versioned ConfigMigration or a ConfigMigrations bean, reading an environment variable through env/EnvironmentVariables or a property delegate, or diagnosing LoadConfigException, SerializationConfigException, SaveConfigException, a "@SurfConfig path" failure, "No running context holds the config handle", MissingEnvironmentVariableException and InvalidEnvironmentVariableException.
 ---
 
 # surf-api configuration and environment variables
@@ -95,17 +95,30 @@ How it is wired (`impl/handle/SurfConfigContributor.kt`, `impl/handle/SurfConfig
 | `value` | the current configuration; loads the file first if it is not loaded yet |
 | `load()` | reads the file if it is not loaded yet, otherwise returns the value; idempotent |
 | `reload(validate = {})` | read the file into a candidate, migrate it in memory, install it once `validate` returns; writes the file only when a migration ran; a throwing `validate` leaves value and file untouched; on an unloaded handle it loads the file as `load()` does and stays unloaded when `validate` throws |
-| `edit { }` | change the current value in place as receiver, then save; for classes with `var` properties |
+| `edit { }` | change a copy of the value as receiver, then save and install the copy; for classes with `var` properties |
 | `update { it.copy(...) }` | replace the value with the result, save, return it; for immutable classes |
 | `save()` | write the current value to the file |
 | `close()` | reject every further call except `value`; `@SurfConfig` handles close with their context |
 
+`edit`, `update` and `save` check the value before they write: they serialize it and read it back,
+so its constraints and the post-processors (`@PostProcess`) of its class run as on a read, and its
+serializers must be able to read what they just wrote. A violation throws a
+`SerializationConfigException`, a file that cannot be written a `SaveConfigException`, and either
+leaves the in-memory value and the file as they were. An exception thrown by the `edit` block does
+the same. The `edit` copy is made the same way, so state the file does not store is reset in it.
+
 `load`, `reload`, `edit`, `update`, `save` and `close` run one at a time, so concurrent first
 accesses read the file once. Once loaded, `value` is not locked: it returns whatever the last load,
-`reload` or `update` installed, and an `edit` in progress is visible to readers. A handle closed
-before it loaded rejects `value` as well.
+`reload`, `edit` or `update` installed. `edit` changes a copy, so readers never see a change in
+progress. A handle closed before it loaded rejects `value` as well.
 Read `config.value` where you use it instead of caching the data class; that is why beans inject the
 handle and not `C`.
+
+Every failure a handle reports is a `ConfigException` (`config/ConfigException.kt`, sealed):
+`LoadConfigException` for a file that cannot be read or migrated, or written while it opens,
+`SerializationConfigException` for a file or value that does not match its class, and
+`SaveConfigException` for a file that cannot be written after it opened. Misuse, such as a closed
+handle, throws `IllegalStateException`.
 
 ## Reading a config outside a bean
 
@@ -210,8 +223,9 @@ Full list, type resolution, generic types and how surf-api adds a root default:
 Validation is declarative, on the field: `@field:Range(min = 0.0, max = 1.0)`,
 `@field:NotBlank`, `@field:MinSize(1)`, `@field:Namespace("minecraft")` and ~20 more in
 `config/constraints/`. A violated constraint throws `SerializationException` during load, which
-surfaces as `SerializationConfigException`. A constraint on a type none of its factories covers
-fails the load too, naming the annotation and the type.
+surfaces as `SerializationConfigException`; `edit`, `update` and `save` run the same check before
+they write. A constraint on a type none of its factories covers fails the load too, naming the
+annotation and the type.
 
 `config/type/` holds the three-state scalars: `ConfigDuration` (`"30s"`, `"5m"`, `"2h"`, `"1d"`),
 `DurationOrDisabled`, `BooleanOrDefault`, `StringOrDefault`, `IntOr.Default` / `IntOr.Disabled`,
@@ -275,9 +289,9 @@ behaviour: `references/environment-variables.md`.
   fields, because the plugin level is asked before the root defaults. Serialize the exact type.
 - **Lazy failures surface late.** With `lazy = true` a broken file fails the first `value` read,
   which may be deep inside a command or listener. Call `load()` where a failure should surface.
-- **Reload swaps the instance.** `ConfigHandle.reload()` and `update { }` install a new `C`;
-  anything that cached the old one keeps stale data. Read `handle.value` or a `surfConfig`
-  delegate at the point of use.
+- **Reload swaps the instance.** `ConfigHandle.reload()`, `edit { }` and `update { }` install a
+  new `C`; anything that cached the old one keeps stale data. Read `handle.value` or a
+  `surfConfig` delegate at the point of use.
 - **`ConfigHandle.edit` always saves.**
 - **Static access needs a running context.** `configHandle<C>()` and `surfConfig<C>()` fail before
   the plugin's context starts and after it closes. A Spring `Condition` runs during the component
@@ -304,9 +318,10 @@ behaviour: `references/environment-variables.md`.
   `org.spongepowered.configurate` fails to open with a `LoadConfigException` listing them; build
   the plugin with the Gradle plugin.
 - **JSON has no comments.** `@Comment` is silently lost in a JSON file.
-- **Save failures are unchecked.** `save()`, `reload()`, `edit` and `update` wrap
-  `ConfigurateException` in `UncheckedIOException`; opening and loading throw
-  `LoadConfigException` or `SerializationConfigException`. None of them are declared in Kotlin signatures.
+- **Failures are unchecked.** A file that cannot be read or migrated throws
+  `LoadConfigException`, a file or value that does not match its class throws
+  `SerializationConfigException`, and a file that cannot be written after it opened throws
+  `SaveConfigException`. All three extend `ConfigException`, and no Kotlin signature declares them.
 - **No runtime, no config.** Opening a file reads the default serializers from surf-api's root
   context. Without a running platform runtime that fails with "surf-api's root context has not been
   started yet …".

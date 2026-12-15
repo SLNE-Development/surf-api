@@ -51,19 +51,11 @@ class SpongeConfigHandle<C : Any>(
     }
 
     override fun edit(block: C.() -> Unit) {
-        withLoadedManager { current ->
-            current.config.block()
-            current.save()
-        }
+        withLoadedManager { current -> current.edit(block) }
     }
 
     override fun update(transform: (C) -> C): C {
-        return withLoadedManager { current ->
-            val updated = transform(current.config)
-            current.config = updated
-            current.save()
-            updated
-        }
+        return withLoadedManager { current -> current.update(transform) }
     }
 
     override fun save() {

@@ -1,6 +1,7 @@
 package dev.slne.surf.api.config.impl.handle
 
 import dev.slne.surf.api.config.ConfigHandle
+import dev.slne.surf.api.config.SerializationConfigException
 import dev.slne.surf.api.config.SurfConfig
 import dev.slne.surf.api.config.configHandle
 import dev.slne.surf.api.config.impl.handle.conflict.ConflictConfig
@@ -33,7 +34,6 @@ import dev.slne.surf.api.config.impl.handle.staticaccess.StaticReader
 import dev.slne.surf.api.config.impl.handle.versionkey.KeyedConfig
 import dev.slne.surf.api.config.impl.handle.versionkeyconflict.ConflictingKeyConfig
 import dev.slne.surf.api.config.impl.startConfigRoot
-import dev.slne.surf.api.config.manager.SerializationConfigException
 import dev.slne.surf.api.spring.SurfContexts
 import dev.slne.surf.api.spring.context.PluginContextException
 import dev.slne.surf.api.spring.context.PluginDescriptor

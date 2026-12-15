@@ -3,6 +3,14 @@ public final class dev/slne/surf/api/config/ConfigAccessKt {
 	public static final fun surfConfig (Ljava/lang/Class;)Lkotlin/properties/ReadOnlyProperty;
 }
 
+public abstract class dev/slne/surf/api/config/ConfigException : java/lang/RuntimeException {
+	public static final field Companion Ldev/slne/surf/api/config/ConfigException$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/slne/surf/api/config/ConfigException$Companion {
+}
+
 public abstract class dev/slne/surf/api/config/ConfigFormat : java/lang/Enum {
 	public static final field Companion Ldev/slne/surf/api/config/ConfigFormat$Companion;
 	public static final field JSON Ldev/slne/surf/api/config/ConfigFormat;
@@ -31,6 +39,33 @@ public final class dev/slne/surf/api/config/ConfigHandles {
 	public static final field INSTANCE Ldev/slne/surf/api/config/ConfigHandles;
 	public final fun open (Ljava/lang/Class;Ljava/nio/file/Path;Ldev/slne/surf/api/config/ConfigFormat;Ldev/slne/surf/api/config/migration/ConfigMigrations;Ljava/util/List;)Ldev/slne/surf/api/config/ConfigHandle;
 	public static synthetic fun open$default (Ldev/slne/surf/api/config/ConfigHandles;Ljava/lang/Class;Ljava/nio/file/Path;Ldev/slne/surf/api/config/ConfigFormat;Ldev/slne/surf/api/config/migration/ConfigMigrations;Ljava/util/List;ILjava/lang/Object;)Ldev/slne/surf/api/config/ConfigHandle;
+}
+
+public final class dev/slne/surf/api/config/LoadConfigException : dev/slne/surf/api/config/ConfigException {
+	public static final field Companion Ldev/slne/surf/api/config/LoadConfigException$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/slne/surf/api/config/LoadConfigException$Companion {
+}
+
+public final class dev/slne/surf/api/config/SaveConfigException : dev/slne/surf/api/config/ConfigException {
+	public static final field Companion Ldev/slne/surf/api/config/SaveConfigException$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/slne/surf/api/config/SaveConfigException$Companion {
+}
+
+public final class dev/slne/surf/api/config/SerializationConfigException : dev/slne/surf/api/config/ConfigException {
+	public static final field Companion Ldev/slne/surf/api/config/SerializationConfigException$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/slne/surf/api/config/SerializationConfigException$Companion {
 }
 
 public abstract interface annotation class dev/slne/surf/api/config/SurfConfig : java/lang/annotation/Annotation {
@@ -284,23 +319,6 @@ public final class dev/slne/surf/api/config/environment/InvalidEnvironmentVariab
 
 public final class dev/slne/surf/api/config/environment/MissingEnvironmentVariableException : dev/slne/surf/api/config/environment/EnvironmentVariableException {
 	public fun <init> (Ljava/lang/String;)V
-}
-
-public final class dev/slne/surf/api/config/manager/LoadConfigException : java/lang/RuntimeException {
-	public static final field Companion Ldev/slne/surf/api/config/manager/LoadConfigException$Companion;
-	public fun <init> (Ljava/lang/String;)V
-	public fun <init> (Lorg/spongepowered/configurate/ConfigurateException;)V
-}
-
-public final class dev/slne/surf/api/config/manager/LoadConfigException$Companion {
-}
-
-public final class dev/slne/surf/api/config/manager/SerializationConfigException : java/lang/RuntimeException {
-	public static final field Companion Ldev/slne/surf/api/config/manager/SerializationConfigException$Companion;
-	public fun <init> (Lorg/spongepowered/configurate/serialize/SerializationException;)V
-}
-
-public final class dev/slne/surf/api/config/manager/SerializationConfigException$Companion {
 }
 
 public abstract interface class dev/slne/surf/api/config/migration/ConfigMigration {

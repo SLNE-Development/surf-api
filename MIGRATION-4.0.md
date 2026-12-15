@@ -1551,6 +1551,8 @@ first access of its handle.
 | `Companion` of each of the 23 constraint annotations (`NotBlank.Companion`, `Range.Companion`, `MaxDuration.Companion`, …), which held internal factories only | Nothing. The factories are top-level internal objects, and the annotations keep their parameters. The `surf-api-config-api` ABI dump loses the 23 `Companion` fields and `$Companion` classes. |
 | `YamlConfigFileNamePattern`, `JsonConfigFileNamePattern` | Nothing; `ConfigHandles.open` takes any path |
 | The fallback that read config classes annotated with Configurate's original `org.spongepowered.configurate` packages | Nothing. surf-api still relocates Configurate to `dev.slne.surf.api.libs.configurate`, and the surf-api Gradle plugins relocate it in a plugin's jar as well. Opening a config class whose annotations were not relocated fails with a `LoadConfigException` that names them. |
+| `dev.slne.surf.api.config.manager.LoadConfigException` and `dev.slne.surf.api.config.manager.SerializationConfigException`, with their constructors that took a `ConfigurateException` or a `SerializationException` | The same names in `dev.slne.surf.api.config`, both subclasses of the new sealed `ConfigException`. Their constructors `LoadConfigException(String)`, `LoadConfigException(ConfigurateException)` and `SerializationConfigException(SerializationException)` become `(message, cause = null)`. Update the imports. |
+| `java.io.UncheckedIOException` thrown by `ConfigHandle.save()`, `reload()`, `edit { }` and `update { }` | `SaveConfigException` for a file that cannot be written, `LoadConfigException` for a file that cannot be read or migrated, and `SerializationConfigException` for a value that does not match its class. |
 | `DatabaseConfig.load(configApi, directory, fileName)`, `SurfDatabaseAutoConfiguration.surfDatabaseConfig(configApi, environment)` | `DatabaseConfig.load(directory, fileName)`, `surfDatabaseConfig(environment)` |
 
 Behaviour changes:
@@ -1601,6 +1603,23 @@ Behaviour changes:
 - A config class whose object mapper cannot be built fails its first load with a
   `SerializationConfigException` that names the cause. For a new file the failure used to surface
   as a `LoadConfigException` saying the config is empty after load.
+- Every failure a handle reports is a `ConfigException`, a sealed class in
+  `dev.slne.surf.api.config`: `LoadConfigException`, `SerializationConfigException` and the new
+  `SaveConfigException`. A caller that catches `UncheckedIOException` around `save()`, `reload()`,
+  `edit { }` or `update { }` catches `SaveConfigException` or `ConfigException` instead.
+- `edit { }`, `update { }` and `save()` check the value before they write it. Its constraints and
+  the post-processors of its class run as they do on a read, and a violation throws a
+  `SerializationConfigException`. Before, an in-game change could store a value that failed the
+  next start. A rejected or failed write leaves the in-memory value and the file unchanged. The
+  check serializes the value and reads it back, so a serializer must be able to read what it just
+  wrote at that moment: a Paper `Location` in a world that is not loaded is rejected on write, as
+  it already failed on the next read.
+- `edit { }` runs its block on a copy of the value and installs the copy once the file is written.
+  A reference to `handle.value` taken before the call keeps the old values, and an exception in the
+  block changes nothing. Read `handle.value` after the call, as for `update { }` and `reload()`.
+  The copy is made by serializing the value and reading it back, so state the file does not store,
+  such as a `@Transient` property, is reset in the copy, and `edit { }` fails before the block runs
+  if the current value cannot be read back.
 
 #### Recipe 1: static access through a companion
 

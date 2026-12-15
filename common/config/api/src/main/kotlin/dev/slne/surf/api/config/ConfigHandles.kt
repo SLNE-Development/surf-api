@@ -39,11 +39,10 @@ object ConfigHandles {
      * @param serializers serializers that apply before surf-api's root defaults, each to the type
      * its `TypeSerializer` supertype or `ScalarSerializer.type()` declares
      * @return an open handle owned by the caller
-     * @throws dev.slne.surf.api.config.manager.LoadConfigException if the file cannot be read,
-     * migrated or written, or if [configClass] carries Configurate annotations that were not
-     * relocated like surf-api's Configurate
-     * @throws dev.slne.surf.api.config.manager.SerializationConfigException if the file does not
-     * match [configClass]
+     * @throws LoadConfigException if the file cannot be read, migrated or written, or if
+     * [configClass] carries Configurate annotations that were not relocated like surf-api's
+     * Configurate
+     * @throws SerializationConfigException if the file does not match [configClass]
      * @throws IllegalArgumentException if the type of a serializer in [serializers] cannot be
      * resolved, or two of them serialize the same type
      * @throws IllegalStateException if surf-api's root context has not been started

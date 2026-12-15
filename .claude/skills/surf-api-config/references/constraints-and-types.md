@@ -9,7 +9,9 @@ All of them target a **field**, so in Kotlin they need the `@field:` use-site ta
 constructor property. Every one is wired into the object mapper in
 `ConfigObjectMappers.createFactory()`, and a violation throws
 `SerializationException` while the config is being deserialized - which the manager reports as
-`SerializationConfigException`. A `null` value is ignored by every constraint.
+`SerializationConfigException`. `ConfigHandle.edit`, `update` and `save` run every constraint on the
+value before they write it, so a violation there throws the same exception and changes neither the
+value nor the file. A `null` value is ignored by every constraint.
 
 ```kotlin
 @ConfigSerializable

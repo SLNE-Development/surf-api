@@ -2,6 +2,9 @@ package dev.slne.surf.api.config.manager
 
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.config.ConfigFormat
+import dev.slne.surf.api.config.LoadConfigException
+import dev.slne.surf.api.config.SaveConfigException
+import dev.slne.surf.api.config.SerializationConfigException
 import dev.slne.surf.api.config.migration.ConfigMigrations
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import org.spongepowered.configurate.ConfigurateException
@@ -10,8 +13,6 @@ import org.spongepowered.configurate.loader.ConfigurationLoader
 import org.spongepowered.configurate.serialize.SerializationException
 import org.spongepowered.configurate.serialize.TypeSerializerCollection
 import java.io.IOException
-import java.io.Serial
-import java.io.UncheckedIOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.notExists
@@ -21,8 +22,12 @@ import kotlin.io.path.readText
  * Reads, migrates and writes one configuration file with Configurate.
  *
  * Not thread-safe; [dev.slne.surf.api.config.ConfigHandle] serializes the access. [config] is
- * volatile, so readers on other threads see the value the last load, [reload] or assignment
+ * volatile, so readers on other threads see the value the last load, [reload], [edit] or [update]
  * installed.
+ *
+ * [save], [edit] and [update] first serialize the value into a scratch copy of the node and read it
+ * back, which runs the constraints and post-processors of [C]. A value that fails that check, or a
+ * file that cannot be written, leaves [config], the node and the file unchanged.
  *
  * @param C the configuration class
  */
@@ -33,27 +38,60 @@ class SpongeConfigManager<C : Any> private constructor(
     private val loader: ConfigurationLoader<out ConfigurationNode>,
     private val migrations: ConfigMigrations<C>,
     private var node: ConfigurationNode,
+    config: C,
+) {
+
     /**
      * The current configuration.
      */
-    @Volatile var config: C,
-) {
+    @Volatile
+    var config: C = config
+        private set
 
     /**
      * Writes [config] to the file, keeping keys the class does not know.
      *
-     * @throws UncheckedIOException if the file cannot be written
+     * @throws SerializationConfigException if [config] violates a constraint or is refused by a
+     * post-processor
+     * @throws SaveConfigException if the file cannot be written
      */
     fun save() {
-        try {
-            node.set(configClass, config)
-            loader.save(node)
-        } catch (exception: ConfigurateException) {
-            log.atSevere()
-                .withCause(exception)
-                .log("Failed to save config %s", configClass.name)
-            throw UncheckedIOException(exception)
-        }
+        commit(config)
+    }
+
+    /**
+     * Applies [block] to a copy of [config] and writes the copy; [config] is replaced by the copy
+     * only once the file is written.
+     *
+     * The copy is made by serializing [config] and reading it back, so state the file does not
+     * store is reset in it, and the call fails before [block] runs if [config] cannot be read back.
+     *
+     * @param block changes the copy it receives; an exception it throws leaves [config] and the
+     * file unchanged and propagates
+     * @throws SerializationConfigException if the copy violates a constraint or is refused by a
+     * post-processor
+     * @throws SaveConfigException if the file cannot be written
+     */
+    fun edit(block: C.() -> Unit) {
+        val copy = checked(node.copy(), config)
+        copy.block()
+        commit(copy)
+    }
+
+    /**
+     * Writes the result of [transform] and installs it as [config] once the file is written.
+     *
+     * @param transform returns the new value for the current one
+     * @return the installed configuration
+     * @throws SerializationConfigException if the result violates a constraint or is refused by a
+     * post-processor
+     * @throws SaveConfigException if the file cannot be written
+     */
+    fun update(transform: (C) -> C): C {
+        val updated = transform(config)
+        commit(updated)
+
+        return updated
     }
 
     /**
@@ -66,48 +104,92 @@ class SpongeConfigManager<C : Any> private constructor(
      * @param validate checks the candidate; an exception it throws leaves [config] and the file
      * unchanged and propagates
      * @return the installed configuration
-     * @throws UncheckedIOException if the file cannot be read, migrated or written, or does not
-     * match [C]
+     * @throws LoadConfigException if the file cannot be read or migrated
+     * @throws SerializationConfigException if the file does not match [C]
+     * @throws SaveConfigException if the migrated file cannot be written
      */
     fun reload(validate: (C) -> Unit): C {
+        val candidateNode = readCandidateNode() ?: return config
+        val isMigrated = loading(configClass) { migrations.migrate(candidateNode) }
+        val candidate = loading(configClass) { candidateNode.get(configClass) } ?: return config
+
+        validate(candidate)
+
+        if (isMigrated) {
+            checked(candidateNode, candidate)
+            write(candidateNode)
+        }
+
+        node = candidateNode
+        config = candidate
+
+        return candidate
+    }
+
+    /**
+     * Writes [value] through a scratch copy of the node, then installs it.
+     */
+    private fun commit(value: C) {
+        val candidateNode = node.copy()
+        checked(candidateNode, value)
+        write(candidateNode)
+
+        node = candidateNode
+        config = value
+    }
+
+    /**
+     * Serializes [value] into [target] and reads it back, which runs the constraints and
+     * post-processors.
+     *
+     * @return the value as read back, a copy of [value]
+     */
+    private fun checked(target: ConfigurationNode, value: C): C {
         try {
-            val candidateNode = if (isBlankFile()) null else loader.load()
+            target.set(configClass, value)
 
-            if (candidateNode == null || candidateNode.empty()) {
-                log.atWarning()
-                    .log(
-                        "Config file of %s is empty or missing; keeping the current value",
-                        configClass.name,
-                    )
+            return target.get(configClass) ?: throw SerializationConfigException(
+                "Config ${configClass.name} is empty after serialization",
+            )
+        } catch (exception: SerializationException) {
+            throw SerializationConfigException(
+                "Config ${configClass.name} was rejected: ${exception.message}",
+                exception,
+            )
+        }
+    }
 
-                return config
-            }
-
-            val isMigrated = migrations.migrate(candidateNode)
-            val candidate = candidateNode.get(configClass) ?: return config
-
-            validate(candidate)
-
-            if (isMigrated) {
-                candidateNode.set(configClass, candidate)
-                loader.save(candidateNode)
-            }
-
-            node = candidateNode
-            config = candidate
-
-            return candidate
+    private fun write(target: ConfigurationNode) {
+        try {
+            loader.save(target)
         } catch (exception: ConfigurateException) {
             log.atSevere()
                 .withCause(exception)
-                .log("Failed to reload config %s", configClass.name)
-            throw UncheckedIOException(exception)
-        } catch (exception: IOException) {
-            log.atSevere()
-                .withCause(exception)
-                .log("Failed to read config %s", configClass.name)
-            throw UncheckedIOException(exception)
+                .log("Failed to save config %s", configClass.name)
+            throw SaveConfigException(
+                "Failed to save config ${configClass.name}: ${exception.message}",
+                exception,
+            )
         }
+    }
+
+    /**
+     * Reads the file into a new node; `null` when the file holds no configuration.
+     */
+    private fun readCandidateNode(): ConfigurationNode? {
+        val candidateNode = loading(configClass) { if (isBlankFile()) null else loader.load() }
+
+        if (candidateNode == null || candidateNode.empty()) {
+            log.atWarning()
+                .log(
+                    "Config file of %s is empty or missing; keeping the current value",
+                    configClass.name,
+                )
+
+            return null
+        }
+
+        return candidateNode
     }
 
     /**
@@ -140,7 +222,6 @@ class SpongeConfigManager<C : Any> private constructor(
             migrations: ConfigMigrations<C>,
             serializers: TypeSerializerCollection,
         ): SpongeConfigManager<C> {
-            path.toAbsolutePath().parent?.createDirectories()
             val loader = format.loaderBuilder()
                 .path(path)
                 .defaultOptions { options ->
@@ -149,7 +230,8 @@ class SpongeConfigManager<C : Any> private constructor(
                 }
                 .build()
 
-            try {
+            return loading(configClass) {
+                path.toAbsolutePath().parent?.createDirectories()
                 val node = loader.load()
                 migrations.migrate(node)
                 val config = node.get(configClass)
@@ -158,53 +240,42 @@ class SpongeConfigManager<C : Any> private constructor(
                 node.set(configClass, config)
                 loader.save(node)
 
-                return SpongeConfigManager(configClass, path, loader, migrations, node, config)
+                SpongeConfigManager(configClass, path, loader, migrations, node, config)
+            }
+        }
+
+        /**
+         * Runs [action], which reads or migrates the file of [configClass], and reports its
+         * failures as [dev.slne.surf.api.config.ConfigException]s.
+         */
+        private inline fun <T> loading(configClass: Class<*>, action: () -> T): T {
+            try {
+                return action()
             } catch (exception: SerializationException) {
                 log.atSevere()
                     .withCause(exception)
                     .log("Failed to deserialize config %s", configClass.name)
-                throw SerializationConfigException(exception)
+                throw SerializationConfigException(
+                    "Failed to deserialize config ${configClass.name}: ${exception.message}",
+                    exception,
+                )
             } catch (exception: ConfigurateException) {
                 log.atSevere()
                     .withCause(exception)
                     .log("Failed to load config %s", configClass.name)
-                throw LoadConfigException(exception)
+                throw LoadConfigException(
+                    "Failed to load config ${configClass.name}: ${exception.message}",
+                    exception,
+                )
+            } catch (exception: IOException) {
+                log.atSevere()
+                    .withCause(exception)
+                    .log("Failed to read config %s", configClass.name)
+                throw LoadConfigException(
+                    "Failed to read config ${configClass.name}: ${exception.message}",
+                    exception,
+                )
             }
         }
-    }
-}
-
-/**
- * Thrown when a configuration file cannot be read, migrated or written while it is opened.
- */
-class LoadConfigException : RuntimeException {
-
-    /**
-     * Creates the exception for a Configurate failure.
-     *
-     * @param e the failure
-     */
-    constructor(e: ConfigurateException) : super(e)
-
-    /**
-     * Creates the exception with a message.
-     *
-     * @param message the failure
-     */
-    constructor(message: String) : super(message)
-
-    companion object {
-        @Serial
-        private const val serialVersionUID = 9079792924817337725L
-    }
-}
-
-/**
- * Thrown when a configuration file does not match its class while it is opened.
- */
-class SerializationConfigException(e: SerializationException?) : RuntimeException(e) {
-    companion object {
-        @Serial
-        private val serialVersionUID = -1667135777002012679L
     }
 }

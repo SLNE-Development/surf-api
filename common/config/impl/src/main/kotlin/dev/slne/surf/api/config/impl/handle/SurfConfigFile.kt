@@ -36,10 +36,9 @@ internal class SurfConfigFile<C : Any>(
      * @throws IllegalArgumentException if the path is absolute, leaves [dataDirectory] or has no
      * known extension, the version key is blank, a migration cannot be created, or the
      * migrations or the version key are declared both in the annotation and in a bean
-     * @throws dev.slne.surf.api.config.manager.LoadConfigException if an eager file cannot be
-     * loaded
-     * @throws dev.slne.surf.api.config.manager.SerializationConfigException if an eager file does
-     * not match the config class
+     * @throws dev.slne.surf.api.config.LoadConfigException if an eager file cannot be loaded
+     * @throws dev.slne.surf.api.config.SerializationConfigException if an eager file does not
+     * match the config class
      */
     fun createHandle(
         dataDirectory: Path,
