@@ -20,7 +20,6 @@ import io.papermc.paper.math.Position
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -189,7 +188,7 @@ class SurfVisualizerAreaImpl(
     }
 
     private suspend fun recomputeWhenRequested() {
-        wakeUps.consumeEach {
+        while (wakeUps.receiveCatching().isSuccess) {
             while (isRedrawRequested.compareAndSet(true, false)) {
                 drawExclusively { recompute() }
             }
