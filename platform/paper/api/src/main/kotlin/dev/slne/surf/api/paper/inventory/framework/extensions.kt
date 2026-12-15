@@ -13,6 +13,7 @@ import me.devnatan.inventoryframework.context.OpenContext
 import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.entity.Player
+import org.bukkit.plugin.java.JavaPlugin
 
 /**
  * Registers this [View] with the active [ViewFrame].
@@ -31,15 +32,21 @@ import org.bukkit.entity.Player
  * }
  * ```
  *
+ * The plugin that provides the view's class owns the view. When that plugin is disabled, its open
+ * views close and unregister first, so their `onClose` hooks run while the plugin's coroutine scope
+ * and beans are still alive.
+ *
  * The check and the registration run under the frame's monitor, so concurrent `register()` calls
  * cannot register two instances of one class.
  *
  * @receiver the [View] to register
  * @throws IllegalStateException if surf-api enabled already, or a view of this class is registered
+ * @throws IllegalArgumentException if no plugin provides the view's class
  * @see unregister
  */
 fun View.register() {
     val frame = ViewFrameAccessor.viewFrame
+    val owner = JavaPlugin.getProvidingPlugin(javaClass)
 
     synchronized(frame) {
         ViewRegistrationRules.checkRegistrable(
@@ -48,6 +55,7 @@ fun View.register() {
             findRegisteredByType = frame::getRegisteredViewByType,
         )
         frame.with(this)
+        ViewOwnership.instance.record(this, owner)
     }
 }
 
@@ -62,6 +70,7 @@ fun View.register() {
  */
 fun View.unregister() {
     ViewFrameAccessor.viewFrame.remove(this)
+    ViewOwnership.instance.forget(this)
 }
 
 /**

@@ -110,6 +110,11 @@ class** can be registered and a second one throws; vary content through `open(pl
 `register()` also throws once surf-api has enabled, because the frame initialises its views only
 then.
 
+On Paper, `register()` records the plugin that provides the view's class as the view's owner. In
+the owner's `PluginDisableEvent`, which fires before its disable phase, its open views close and
+unregister. Their `onClose` and `onCloseChanged` hooks therefore run while the owner's coroutine
+scope and beans are alive, also when the server stops with the view open.
+
 A bean that needs the frame itself injects `me.devnatan.inventoryframework.ViewFrame` directly, or
 the `ViewFrameAccessor` bean, whose `viewFrame()` returns the same frame. Both platforms ship
 `ViewFrameAccessor`; only surf-api implements it.

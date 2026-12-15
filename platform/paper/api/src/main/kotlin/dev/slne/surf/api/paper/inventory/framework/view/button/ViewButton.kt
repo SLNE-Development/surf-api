@@ -194,6 +194,9 @@ class ViewButtonBuilder<T> internal constructor() {
      * was never used, nor when it was cycled all the way back to its initial state, and it is
      * skipped entirely if the view's own `onClose` callback cancelled the close.
      *
+     * A view still open when the server stops or its plugin is disabled closes before the plugin's
+     * disable phase, so the hook runs while the plugin's coroutine scope and beans are still alive.
+     *
      * ```kotlin
      * onCloseChanged { initial, current ->
      *     settingsRepository.update(player, current)
