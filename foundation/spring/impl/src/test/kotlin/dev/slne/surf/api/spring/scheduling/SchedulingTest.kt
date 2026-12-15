@@ -13,11 +13,9 @@ import org.springframework.scheduling.TaskScheduler
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.scheduling.config.TaskManagementConfigUtils
+import org.springframework.scheduling.support.CronTrigger
 import java.net.URL
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import java.time.*
 import java.util.*
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -25,6 +23,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -228,6 +227,51 @@ class SchedulingTest {
     }
 
     @Test
+    fun `a task that never suspends observes cancellation within one run`() = runTest {
+        val clock = VirtualClock(this)
+        val scheduling = PluginScheduling("never-suspends", backgroundScope, clock)
+        val alwaysDue = TaskSchedule.Triggered { clock.instant() }
+        var runs = 0
+
+        scheduling.launch(EmptyCoroutineContext, alwaysDue, "spin") {
+            runs++
+            if (runs == CANCEL_AT_RUN) {
+                scheduling.cancel()
+            }
+            check(runs < SPIN_GUARD) { "The task kept running after the cancellation" }
+        }
+        runCurrent()
+
+        assertEquals(CANCEL_AT_RUN, runs)
+    }
+
+    @Test
+    fun `a cron run never starts before its instant on an off-millisecond clock`() = runTest {
+        val clock = VirtualClock(this, offsetNanos = 500_000)
+        val everyTenSeconds = CronTrigger("*/10 * * * * *", ZoneOffset.UTC)
+
+        val starts = startsOf(TaskSchedule.Triggered(everyTenSeconds), clock)
+
+        assertEquals(2, starts.size)
+        for ((index, start) in starts.withIndex()) {
+            val due = VirtualClock.EPOCH.plusSeconds(10L * (index + 1))
+            assertFalse(start.isBefore(due), "Run $index started at $start before $due")
+        }
+    }
+
+    @Test
+    fun `a one-time run never starts before its instant on an off-millisecond clock`() = runTest {
+        val clock = VirtualClock(this, offsetNanos = 500_000)
+        val schedule = TaskSchedule.Once(Duration.ofNanos(1_500_000))
+        val due = clock.instant().plus(schedule.delay)
+
+        val starts = startsOf(schedule, clock)
+
+        assertEquals(1, starts.size)
+        assertFalse(starts.single().isBefore(due), "The run started at ${starts.single()}")
+    }
+
+    @Test
     fun `a hosting root runs scheduled methods once enabled`() = runBlocking {
         val loader = SurfApiHidingClassLoader(javaClass.classLoader)
         val application = PluginDescriptor(
@@ -403,6 +447,22 @@ class SchedulingTest {
     private fun AnnotationConfigApplicationContext.startTasks() {
         startScheduledTasks(this)
     }
+
+    private fun TestScope.startsOf(schedule: TaskSchedule, clock: Clock): List<Instant> {
+        val scheduling = PluginScheduling("clock-variant", backgroundScope, clock)
+        val starts = ArrayList<Instant>()
+
+        scheduling.launch(EmptyCoroutineContext, schedule, "recorder") { starts += clock.instant() }
+        advanceTimeBy(25_000)
+        runCurrent()
+
+        return starts
+    }
+
+    private companion object {
+        const val CANCEL_AT_RUN = 5
+        const val SPIN_GUARD = 2_000
+    }
 }
 
 /**
@@ -422,8 +482,12 @@ private class SurfApiHidingClassLoader(parent: ClassLoader) : ClassLoader(parent
  * A clock that reads the virtual time of a test, starting at a full minute.
  *
  * [elapse] moves it ahead of the virtual time, for sync runs that cannot suspend to pass time.
+ * [offsetNanos] shifts it off the whole milliseconds of the virtual time.
  */
-internal class VirtualClock(private val test: TestScope) : Clock() {
+internal class VirtualClock(
+    private val test: TestScope,
+    private val offsetNanos: Long = 0,
+) : Clock() {
 
     @Volatile
     private var aheadMillis = 0L
@@ -434,7 +498,7 @@ internal class VirtualClock(private val test: TestScope) : Clock() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun instant(): Instant {
-        return EPOCH.plusMillis(test.testScheduler.currentTime + aheadMillis)
+        return EPOCH.plusMillis(test.testScheduler.currentTime + aheadMillis).plusNanos(offsetNanos)
     }
 
     fun elapse(millis: Long) {

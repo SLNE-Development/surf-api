@@ -13,6 +13,7 @@ import java.util.concurrent.TimeoutException
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toKotlinDuration
 
 /**
  * Runs the scheduled tasks of one context inside the context's coroutine scope.
@@ -155,9 +156,25 @@ private class ScheduleRunner(
         awaitUntil(clock.instant().plus(delay))
     }
 
+    /**
+     * Suspends until [clock] has reached [time], and checks for cancellation first even when
+     * [time] has passed.
+     *
+     * `delay` rounds a positive remainder up to whole milliseconds, so the wait keeps the full
+     * precision of the remainder. The clock is read again after each wait, so a run never starts
+     * before [time].
+     */
     private suspend fun awaitUntil(time: Instant) {
         nextRun.time = time
-        delay(Duration.between(clock.instant(), time).toMillis().milliseconds)
+
+        while (true) {
+            currentCoroutineContext().ensureActive()
+
+            val remaining = Duration.between(clock.instant(), time)
+            if (!remaining.isPositive) return
+
+            delay(remaining.toKotlinDuration())
+        }
     }
 }
 
