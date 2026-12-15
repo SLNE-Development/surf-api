@@ -98,7 +98,7 @@ class SurfBukkitVisualizerApiImpl : SurfPaperVisualizerApi {
         val activeAreas = getActiveAreaVisualizers(player)
 
         for (activeArea in activeAreas) {
-            activeArea.onChunkBecameVisible(player, chunk)
+            activeArea.onChunkBecameVisible(chunk)
         }
 
         val active = getActiveVisualizers(player)

@@ -5,6 +5,7 @@ package dev.slne.surf.api.paper.server.impl.visualizer.visualizer
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.slne.surf.api.common.algorithms.convexHull2D
 import dev.slne.surf.api.common.math.VoxelLineTracer
+import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import dev.slne.surf.api.paper.server.coroutine.surfDispatchers
 import dev.slne.surf.api.paper.server.coroutine.surfScope
@@ -21,6 +22,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.bukkit.Bukkit
 import org.bukkit.Chunk
 import org.bukkit.ChunkSnapshot
@@ -30,6 +33,7 @@ import org.bukkit.plugin.Plugin
 import org.bukkit.util.NumberConversions
 import org.spongepowered.math.vector.Vector3d
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 
 /**
@@ -37,6 +41,11 @@ import kotlin.time.Duration
  *
  * The outline is the convex hull of the corners. Corners and settings are copies, and every
  * mutator throws [IllegalStateException] once the visualizer is closed.
+ *
+ * A worker computes the outline while the visualizer is visualizing. It survives a stop and a
+ * start: a change made meanwhile, and an outline a stop interrupted, are drawn once the worker
+ * runs again. The worker and the callbacks for received chunks draw only while holding
+ * [drawLock], so a chunk callback never resolves points of an outline that is being replaced.
  */
 class SurfVisualizerAreaImpl(
     private val useHighestYBlock: Boolean,
@@ -50,7 +59,11 @@ class SurfVisualizerAreaImpl(
 
     private val corners = ConcurrentHashMap.newKeySet<FinePosition>(initialCorners.size)
     override val cornerLocations: Set<FinePosition> get() = corners.toSet()
-    private val computationChannel = Channel<Unit>(Channel.CONFLATED)
+    private val log = logger()
+    private val wakeUps = Channel<Unit>(Channel.CONFLATED)
+    private val isRedrawRequested = AtomicBoolean(false)
+    private val drawLock = Mutex()
+    private val workerLock = Any()
 
     private val scope = surfScope.let { root ->
         CoroutineScope(
@@ -153,16 +166,54 @@ class SurfVisualizerAreaImpl(
         check(!delegate.isClosed()) { "Visualizer is already closed!" }
     }
 
+    /**
+     * Requests a recompute of the outline.
+     *
+     * The request is the [isRedrawRequested] flag, and the wake-up only tells a running worker to
+     * look at it, so a request made while no worker runs, or one that a cancelled worker received
+     * and dropped, is not lost.
+     */
     private fun launchRecompute() {
-        computationChannel.trySend(Unit)
+        isRedrawRequested.set(true)
+        wakeUps.trySend(Unit)
     }
 
-    private fun startRecompute() {
-        workerJob?.cancel("Visualizer recompute cancelled.")
-        workerJob = scope.launch {
-            computationChannel.consumeEach {
-                recompute()
+    private fun ensureWorkerRunning() {
+        synchronized(workerLock) {
+            if (workerJob?.isActive != true) {
+                workerJob = scope.launch { recomputeWhenRequested() }
             }
+        }
+
+        wakeUps.trySend(Unit)
+    }
+
+    private suspend fun recomputeWhenRequested() {
+        wakeUps.consumeEach {
+            while (isRedrawRequested.compareAndSet(true, false)) {
+                drawExclusively { recompute() }
+            }
+        }
+    }
+
+    /**
+     * Runs [block] while holding [drawLock].
+     *
+     * A call cancelled while it waits for the lock or runs [block] requests a recompute, because
+     * the outline may be incomplete. A failing [block] is logged and does not end the coroutine,
+     * so a worker outlives it.
+     */
+    private suspend fun drawExclusively(block: suspend () -> Unit) {
+        try {
+            drawLock.withLock { block() }
+        } catch (e: CancellationException) {
+            launchRecompute()
+
+            throw e
+        } catch (e: Exception) {
+            log.atSevere()
+                .withCause(e)
+                .log("Failed to draw the area visualizer %s", uid)
         }
     }
 
@@ -237,23 +288,19 @@ class SurfVisualizerAreaImpl(
 
     /**
      * Resolves pending chunks that are currently visible to at least one viewer.
-     * Called after recompute and after startVisualizing.
+     * Called after a recompute.
      */
     private suspend fun resolveVisibleChunks(settingsSnapshot: BlockDisplaySettings) {
         val world = delegate.world
 
+        val pendingKeys = pendingByChunk.keys.toLongArray()
         val visibleKeys = LongOpenHashSet()
 
         for (viewerUuid in delegate.viewerUuids) {
             val player = Bukkit.getPlayer(viewerUuid) ?: continue
 
-            for (chunkKey in pendingByChunk.keys) {
-                val cx = getXFromChunkKey(chunkKey)
-                val cz = getZFromChunkKey(chunkKey)
-
-                if (player.isChunkVisible(world, cx, cz)) {
-                    visibleKeys.add(chunkKey)
-                }
+            for (chunkKey in visibleChunkKeys(player, world, pendingKeys)) {
+                visibleKeys.add(chunkKey)
             }
         }
 
@@ -263,19 +310,43 @@ class SurfVisualizerAreaImpl(
         }
     }
 
+    /**
+     * The keys among [chunkKeys] of the chunks of [world] that were sent to [player].
+     *
+     * The sent chunks belong to the thread that owns the player, so they are read there. A player
+     * who leaves meanwhile has no visible chunks; only the cancellation of the caller itself ends
+     * the call.
+     */
+    private suspend fun visibleChunkKeys(
+        player: Player,
+        world: World,
+        chunkKeys: LongArray,
+    ): LongArray {
+        try {
+            return withContext(surfDispatchers.entity(player)) {
+                chunkKeys
+                    .filter { chunkKey ->
+                        player.isChunkVisible(
+                            world = world,
+                            chunkX = getXFromChunkKey(chunkKey),
+                            chunkZ = getZFromChunkKey(chunkKey),
+                        )
+                    }
+                    .toLongArray()
+            }
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+
+            return LongArray(0)
+        }
+    }
+
     private suspend fun resolveChunk(chunkKey: Long, settingsSnapshot: BlockDisplaySettings) {
         val points = pendingByChunk.remove(chunkKey) ?: return
         val world = delegate.getWorldIfPresent() ?: return
 
         val snapshot = getOrLoadSnapshot(chunkKey, world) ?: return
-
-        val resolvedPoints = points.map { point ->
-            val y = snapshot.getHighestBlockYAtBlockCoordinates(
-                NumberConversions.floor(point.x()),
-                NumberConversions.floor(point.z()),
-            )
-            Position.fine(point.x(), (y + 1).toDouble(), point.z()) to settingsSnapshot
-        }
+        val resolvedPoints = resolvedPoints(points, snapshot, settingsSnapshot)
 
         if (placeDelay.isPositive()) {
             for ((i, pair) in resolvedPoints.withIndex()) {
@@ -305,44 +376,62 @@ class SurfVisualizerAreaImpl(
         }.await()
     }
 
-    fun onChunkBecameVisible(player: Player, chunk: Chunk) {
-        if (!useHighestYBlock) return
-        if (!delegate.isVisualizing()) return
-        if (delegate.isClosed()) return
-
-        val chunkKey = chunk.chunkKey
-        val points = pendingByChunk.remove(chunkKey) ?: return
-
-        // We're on the tick thread and the chunk is loaded — snapshot is cheap
-        val snapshot = chunk.getChunkSnapshot(true, false, false, false)
-        snapshotCache.put(chunkKey, snapshot)
-
-        val settingsSnapshot = pendingSettings?.clone() ?: return
-
-        val resolvedPoints = points.map { point ->
+    private fun resolvedPoints(
+        points: Collection<Vector3d>,
+        snapshot: ChunkSnapshot,
+        settingsSnapshot: BlockDisplaySettings,
+    ): List<Pair<FinePosition, BlockDisplaySettings>> {
+        return points.map { point ->
             val y = snapshot.getHighestBlockYAtBlockCoordinates(
                 NumberConversions.floor(point.x()),
                 NumberConversions.floor(point.z()),
             )
             Position.fine(point.x(), (y + 1).toDouble(), point.z()) to settingsSnapshot
         }
+    }
 
-        // Add to delegate — this will also spawn for the player since
-        // delegate.isVisualizing() is true and the player is a viewer
-        delegate.addVisualLocations(resolvedPoints)
+    /**
+     * Resolves the pending points of [chunk], which was sent to a viewer, from a snapshot taken on
+     * the calling thread. The points are drawn in the visualizer's own scope, ordered with the
+     * worker.
+     *
+     * A chunk of another world is ignored, because the pending points are keyed by chunk
+     * coordinates alone.
+     */
+    fun onChunkBecameVisible(chunk: Chunk) {
+        if (!useHighestYBlock) return
+        if (!delegate.isVisualizing()) return
+        if (delegate.isClosed()) return
+        if (chunk.world != delegate.getWorldIfPresent()) return
+
+        val chunkKey = chunk.chunkKey
+        if (!pendingByChunk.containsKey(chunkKey)) return
+
+        val snapshot = chunk.getChunkSnapshot(true, false, false, false)
+
+        scope.launch {
+            drawExclusively { resolveReceivedChunk(chunkKey, snapshot) }
+        }
+    }
+
+    private fun resolveReceivedChunk(chunkKey: Long, snapshot: ChunkSnapshot) {
+        if (!delegate.isVisualizing()) return
+
+        val settingsSnapshot = pendingSettings?.clone() ?: return
+        val points = pendingByChunk.remove(chunkKey) ?: return
+
+        snapshotCache.put(chunkKey, snapshot)
+        delegate.addVisualLocations(resolvedPoints(points, snapshot, settingsSnapshot))
     }
 
     override fun startVisualizing(): Boolean {
-        startRecompute()
         val result = delegate.startVisualizing()
 
         if (result && useHighestYBlock && pendingByChunk.isNotEmpty()) {
-            val settingsSnapshot = pendingSettings ?: return true
-
-            scope.launch {
-                resolveVisibleChunks(settingsSnapshot)
-            }
+            launchRecompute()
         }
+
+        ensureWorkerRunning()
 
         return result
     }
@@ -355,7 +444,7 @@ class SurfVisualizerAreaImpl(
 
     override fun close() {
         scope.cancel("Visualizer closed.")
-        computationChannel.close()
+        wakeUps.close()
         pendingByChunk.clear()
         snapshotCache.invalidateAll()
         pendingSettings = null
