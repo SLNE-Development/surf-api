@@ -158,6 +158,7 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
         }
     }
 
+    @InternalSurfApi
     override fun addExecutor(definition: ExecutorDefinition): CommandAPICommand {
         return apply {
             executors += definition

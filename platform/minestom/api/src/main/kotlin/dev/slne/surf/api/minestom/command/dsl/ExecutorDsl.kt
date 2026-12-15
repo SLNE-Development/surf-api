@@ -7,16 +7,16 @@ import net.minestom.server.command.CommandSender
 import net.minestom.server.command.ConsoleSender
 import net.minestom.server.entity.Player
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.anyExecutor(
-    crossinline executor: (CommandSender, CommandArguments) -> Unit,
+fun <SELF : CommandExecutable<SELF>> SELF.anyExecutor(
+    executor: (CommandSender, CommandArguments) -> Unit,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Normal(ExecutorType.ANY) { info -> executor(info.sender, info.args) },
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.playerExecutor(
-    crossinline executor: (Player, CommandArguments) -> Unit,
+fun <SELF : CommandExecutable<SELF>> SELF.playerExecutor(
+    executor: (Player, CommandArguments) -> Unit,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Normal(ExecutorType.PLAYER) { info ->
@@ -28,8 +28,8 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.playerExecutor(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutor(
-    crossinline executor: (ConsoleSender, CommandArguments) -> Unit,
+fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutor(
+    executor: (ConsoleSender, CommandArguments) -> Unit,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Normal(ExecutorType.CONSOLE) { info ->
@@ -42,16 +42,16 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutor(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfo(
-    crossinline executor: (ExecutionInfo<CommandSender>) -> Unit,
+fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfo(
+    executor: (ExecutionInfo<CommandSender>) -> Unit,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Normal(ExecutorType.ANY) { info -> executor(info) },
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfo(
-    crossinline executor: (ExecutionInfo<Player>) -> Unit,
+fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfo(
+    executor: (ExecutionInfo<Player>) -> Unit,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Normal(ExecutorType.PLAYER) { info ->
@@ -63,8 +63,8 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfo(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfo(
-    crossinline executor: (ExecutionInfo<ConsoleSender>) -> Unit,
+fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfo(
+    executor: (ExecutionInfo<ConsoleSender>) -> Unit,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Normal(ExecutorType.CONSOLE) { info ->
@@ -77,16 +77,16 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfo(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.anyResultingExecutor(
-    crossinline executor: (CommandSender, CommandArguments) -> Int,
+fun <SELF : CommandExecutable<SELF>> SELF.anyResultingExecutor(
+    executor: (CommandSender, CommandArguments) -> Int,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Resulting(ExecutorType.ANY) { info -> executor(info.sender, info.args) },
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.playerResultingExecutor(
-    crossinline executor: (Player, CommandArguments) -> Int,
+fun <SELF : CommandExecutable<SELF>> SELF.playerResultingExecutor(
+    executor: (Player, CommandArguments) -> Int,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Resulting(ExecutorType.PLAYER) { info ->
@@ -98,8 +98,8 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.playerResultingExecutor(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.consoleResultingExecutor(
-    crossinline executor: (ConsoleSender, CommandArguments) -> Int,
+fun <SELF : CommandExecutable<SELF>> SELF.consoleResultingExecutor(
+    executor: (ConsoleSender, CommandArguments) -> Int,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Resulting(ExecutorType.CONSOLE) { info ->
@@ -112,16 +112,16 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.consoleResultingExecutor(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.anyResultingExecutionInfo(
-    crossinline executor: (ExecutionInfo<CommandSender>) -> Int,
+fun <SELF : CommandExecutable<SELF>> SELF.anyResultingExecutionInfo(
+    executor: (ExecutionInfo<CommandSender>) -> Int,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Resulting(ExecutorType.ANY) { info -> executor(info) },
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.playerResultingExecutionInfo(
-    crossinline executor: (ExecutionInfo<Player>) -> Int,
+fun <SELF : CommandExecutable<SELF>> SELF.playerResultingExecutionInfo(
+    executor: (ExecutionInfo<Player>) -> Int,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Resulting(ExecutorType.PLAYER) { info ->
@@ -133,8 +133,8 @@ inline fun <SELF : CommandExecutable<SELF>> SELF.playerResultingExecutionInfo(
     )
 }
 
-inline fun <SELF : CommandExecutable<SELF>> SELF.consoleResultingExecutionInfo(
-    crossinline executor: (ExecutionInfo<ConsoleSender>) -> Int,
+fun <SELF : CommandExecutable<SELF>> SELF.consoleResultingExecutionInfo(
+    executor: (ExecutionInfo<ConsoleSender>) -> Int,
 ): SELF {
     return addExecutor(
         ExecutorDefinition.Resulting(ExecutorType.CONSOLE) { info ->

@@ -5,7 +5,8 @@ extensions in `command/dsl/SuggestionDsl.kt`.
 
 ## The four modes
 
-`SuggestionMode<out T>` in `command/argument/Argument.kt`:
+`SuggestionMode<out T>` in `command/argument/Argument.kt` is `@InternalSurfApi`; a consumer sets a
+mode through the four suggestion functions of an argument:
 
 | Mode | Set by | Behaviour |
 | --- | --- | --- |

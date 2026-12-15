@@ -124,11 +124,14 @@ executable path at the same node, and registration would fail with
 
 `command/argument/Argument.kt` is the base class. An argument is a mutable builder: `setOptional`
 (three overloads: a flag, a constant default, a `(CommandSender) -> T` default), `withPermission`,
-`withRequirement`, the four suggestion functions, `addExecutor` (via `CommandExecutable`) and
-`then(child)`. It snapshots into an immutable `ArgumentDefinition<T>` carrying `nodeName`,
-`kind: ArgumentKind<T>`, `optional`, `defaultValue`, `permissions`, `requirements`,
-`suggestions: SuggestionMode<T>`, `isGreedy`, `rawType: ArgumentType<T>`, `stringify` and
-`listDelimiter`.
+`withRequirement`, the four suggestion functions, `executes`/`executesPlayer`/`executesConsole`
+(via `CommandExecutable`) and `then(child)`.
+
+The `Argument` constructor is internal, and so are its `kind`, `rawType`, `stringify`, `isGreedy`
+and `listDelimiter` members: a consumer extends `CustomArgument` or `ListArgument`, never
+`Argument`. The platform compiles an argument through its `@InternalSurfApi` snapshot,
+`ArgumentDefinition<T>`, which names an `ArgumentKind<T>` and a `SuggestionMode<T>`; none of these
+is API.
 
 Groups, by file:
 
@@ -153,8 +156,8 @@ behaviour and the `CustomArgument`/`ListArgument` rules: `references/minestom-ar
 
 ## Reading arguments in an executor
 
-`command/executor/CommandArguments.kt`. It is built from `ParsedArgument(name, value, raw, isPresent)`
-entries and offers:
+`command/executor/CommandArguments.kt`. The platform builds it from `@InternalSurfApi`
+`ParsedArgument(name, value, raw, isPresent)` entries. It offers:
 
 ```kotlin
 val amount = args.get<Int>("amount")                 // throws when absent, null or the wrong type

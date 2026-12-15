@@ -133,8 +133,6 @@ public final class dev/slne/surf/api/minestom/command/CommandAPI {
 
 public final class dev/slne/surf/api/minestom/command/CommandAPICommand : dev/slne/surf/api/minestom/command/executor/CommandExecutable {
 	public fun <init> (Ljava/lang/String;)V
-	public fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public synthetic fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public final fun getName ()Ljava/lang/String;
 	public final fun register (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public static synthetic fun register$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
@@ -153,8 +151,6 @@ public final class dev/slne/surf/api/minestom/command/CommandAPICommand : dev/sl
 
 public final class dev/slne/surf/api/minestom/command/CommandTree : dev/slne/surf/api/minestom/command/executor/CommandExecutable {
 	public fun <init> (Ljava/lang/String;)V
-	public fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public synthetic fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public final fun getName ()Ljava/lang/String;
 	public final fun register (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public static synthetic fun register$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
@@ -200,409 +196,22 @@ public final class dev/slne/surf/api/minestom/command/args/SuspendCustomArgument
 
 public final class dev/slne/surf/api/minestom/command/argument/AngleArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public abstract class dev/slne/surf/api/minestom/command/argument/Argument : dev/slne/surf/api/minestom/command/executor/CommandExecutable {
-	public fun <init> (Ljava/lang/String;)V
-	public fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public synthetic fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
-	protected abstract fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	protected fun getListDelimiter ()Ljava/lang/Character;
 	public final fun getNodeName ()Ljava/lang/String;
-	protected abstract fun getRawType ()Lcom/mojang/brigadier/arguments/ArgumentType;
 	public final fun includeSafeSuggestions (Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun includeSuggestions (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	protected fun isGreedy ()Z
 	public final fun replaceSafeSuggestions (Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun replaceSuggestions (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun setOptional (Ljava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun setOptional (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun setOptional (Z)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	protected abstract fun stringify (Ljava/lang/Object;)Ljava/lang/String;
 	public final fun then (Ldev/slne/surf/api/minestom/command/argument/Argument;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun withPermission (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public final fun withRequirement (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentDefinition {
-	public fun <init> (Ljava/lang/String;Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;ZLkotlin/jvm/functions/Function1;Ljava/util/Set;Ljava/util/List;Ldev/slne/surf/api/minestom/command/argument/SuggestionMode;ZLcom/mojang/brigadier/arguments/ArgumentType;Lkotlin/jvm/functions/Function1;Ljava/lang/Character;)V
-	public synthetic fun <init> (Ljava/lang/String;Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;ZLkotlin/jvm/functions/Function1;Ljava/util/Set;Ljava/util/List;Ldev/slne/surf/api/minestom/command/argument/SuggestionMode;ZLcom/mojang/brigadier/arguments/ArgumentType;Lkotlin/jvm/functions/Function1;Ljava/lang/Character;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()Lkotlin/jvm/functions/Function1;
-	public final fun component11 ()Ljava/lang/Character;
-	public final fun component2 ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public final fun component3 ()Z
-	public final fun component4 ()Lkotlin/jvm/functions/Function1;
-	public final fun component5 ()Ljava/util/Set;
-	public final fun component6 ()Ljava/util/List;
-	public final fun component7 ()Ldev/slne/surf/api/minestom/command/argument/SuggestionMode;
-	public final fun component8 ()Z
-	public final fun component9 ()Lcom/mojang/brigadier/arguments/ArgumentType;
-	public final fun copy (Ljava/lang/String;Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;ZLkotlin/jvm/functions/Function1;Ljava/util/Set;Ljava/util/List;Ldev/slne/surf/api/minestom/command/argument/SuggestionMode;ZLcom/mojang/brigadier/arguments/ArgumentType;Lkotlin/jvm/functions/Function1;Ljava/lang/Character;)Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;Ljava/lang/String;Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;ZLkotlin/jvm/functions/Function1;Ljava/util/Set;Ljava/util/List;Ldev/slne/surf/api/minestom/command/argument/SuggestionMode;ZLcom/mojang/brigadier/arguments/ArgumentType;Lkotlin/jvm/functions/Function1;Ljava/lang/Character;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDefaultValue ()Lkotlin/jvm/functions/Function1;
-	public final fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public final fun getListDelimiter ()Ljava/lang/Character;
-	public final fun getNodeName ()Ljava/lang/String;
-	public final fun getOptional ()Z
-	public final fun getPermissions ()Ljava/util/Set;
-	public final fun getRawType ()Lcom/mojang/brigadier/arguments/ArgumentType;
-	public final fun getRequirements ()Ljava/util/List;
-	public final fun getStringify ()Lkotlin/jvm/functions/Function1;
-	public final fun getSuggestions ()Ldev/slne/surf/api/minestom/command/argument/SuggestionMode;
-	public fun hashCode ()I
-	public final fun isGreedy ()Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Angle : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Angle;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Axis : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Axis;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Biome : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Biome;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$BlockPosition : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$BlockPosition;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Boolean : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Boolean;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Command : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Command;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Custom : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;Lkotlin/jvm/functions/Function1;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Custom;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Custom;Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Custom;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBase ()Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;
-	public final fun getParser ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Double : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (DD)V
-	public final fun component1 ()D
-	public final fun component2 ()D
-	public final fun copy (DD)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Double;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Double;DDILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Double;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMax ()D
-	public final fun getMin ()D
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Enchantment : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Enchantment;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Entities : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Z)V
-	public final fun component1 ()Z
-	public final fun copy (Z)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Entities;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Entities;ZILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Entities;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAllowEmpty ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Entity : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Entity;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$EntityType : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$EntityType;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Enum : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Ljava/util/EnumSet;Lkotlin/jvm/functions/Function1;)V
-	public final fun component1 ()Ljava/util/EnumSet;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ljava/util/EnumSet;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Enum;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Enum;Ljava/util/EnumSet;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Enum;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFormatter ()Lkotlin/jvm/functions/Function1;
-	public final fun getValues ()Ljava/util/EnumSet;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Float : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (FF)V
-	public final fun component1 ()F
-	public final fun component2 ()F
-	public final fun copy (FF)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Float;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Float;FFILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Float;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMax ()F
-	public final fun getMin ()F
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$FloatRange : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$FloatRange;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$GameMode : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$GameMode;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$GreedyString : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$GreedyString;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Instance : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Instance;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Integer : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (II)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun copy (II)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Integer;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Integer;IIILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Integer;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMax ()I
-	public final fun getMin ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$IntegerRange : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$IntegerRange;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$List : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;CZ)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;
-	public final fun component2 ()C
-	public final fun component3 ()Z
-	public final fun copy (Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;CZ)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$List;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$List;Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;CZILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$List;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAllowEmpty ()Z
-	public final fun getDelimiter ()C
-	public final fun getElement ()Ldev/slne/surf/api/minestom/command/argument/ArgumentDefinition;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Literal : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Literal;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Literal;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Literal;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLiteral ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Long : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (JJ)V
-	public final fun component1 ()J
-	public final fun component2 ()J
-	public final fun copy (JJ)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Long;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Long;JJILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Long;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMax ()J
-	public final fun getMin ()J
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$MultiLiteral : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Ljava/util/List;)V
-	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$MultiLiteral;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$MultiLiteral;Ljava/util/List;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$MultiLiteral;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLiterals ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Particle : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Particle;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Player : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Player;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Players : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Z)V
-	public final fun component1 ()Z
-	public final fun copy (Z)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Players;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Players;ZILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Players;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAllowEmpty ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Position : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Position;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Position2D : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Position2D;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$PotionEffect : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$PotionEffect;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public fun <init> (Lnet/minestom/server/registry/Registry;)V
-	public final fun component1 ()Lnet/minestom/server/registry/Registry;
-	public final fun copy (Lnet/minestom/server/registry/Registry;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;Lnet/minestom/server/registry/Registry;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Resource;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getRegistry ()Lnet/minestom/server/registry/Registry;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$ResourceLocation : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$ResourceLocation;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Rotation : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Rotation;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$SignedMessage : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$SignedMessage;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Sound : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Sound;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$TeamColor : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$TeamColor;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Text : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Text;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Time : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Time;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Uuid : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Uuid;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/ArgumentKind$Word : dev/slne/surf/api/minestom/command/argument/ArgumentKind {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/ArgumentKind$Word;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/Axis : java/lang/Enum {
@@ -616,32 +225,32 @@ public final class dev/slne/surf/api/minestom/command/argument/Axis : java/lang/
 
 public final class dev/slne/surf/api/minestom/command/argument/AxisArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/BiomeArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/BlockPositionArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/BooleanArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/CommandArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/CompositeArgumentsKt {
@@ -653,11 +262,6 @@ public final class dev/slne/surf/api/minestom/command/argument/CompositeArgument
 public class dev/slne/surf/api/minestom/command/argument/CustomArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	protected fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	protected fun getListDelimiter ()Ljava/lang/Character;
-	protected fun getRawType ()Lcom/mojang/brigadier/arguments/ArgumentType;
-	protected fun isGreedy ()Z
-	protected fun stringify (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/CustomArgumentInfo {
@@ -669,164 +273,164 @@ public final class dev/slne/surf/api/minestom/command/argument/CustomArgumentInf
 public final class dev/slne/surf/api/minestom/command/argument/DoubleArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;DD)V
 	public synthetic fun <init> (Ljava/lang/String;DDILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/EnchantmentArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/EntitiesArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;Z)V
 	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAllowEmpty ()Z
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/EntityArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/EntityTypeArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/EnumArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;Ljava/util/Collection;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Collection;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/FloatArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;FF)V
 	public synthetic fun <init> (Ljava/lang/String;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/FloatRangeArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/GameModeArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/GreedyStringArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/InstanceArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/IntegerArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;II)V
 	public synthetic fun <init> (Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/IntegerRangeArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/minestom/command/argument/ListArgument : dev/slne/surf/api/minestom/command/argument/Argument {
+public class dev/slne/surf/api/minestom/command/argument/ListArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;Ldev/slne/surf/api/minestom/command/argument/Argument;CZ)V
 	public synthetic fun <init> (Ljava/lang/String;Ldev/slne/surf/api/minestom/command/argument/Argument;CZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAllowEmpty ()Z
 	public final fun getDelimiter ()C
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/LiteralArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
 	public final fun getLiteral ()Ljava/lang/String;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/LongArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;JJ)V
 	public synthetic fun <init> (Ljava/lang/String;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/MultiLiteralArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;[Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/ParticleArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/PlayerArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/PlayersArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;Z)V
 	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAllowEmpty ()Z
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/Position2DArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/PositionArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/PotionEffectArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/ResourceArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;Lnet/minestom/server/registry/Registry;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/ResourceLocationArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/Rotation {
@@ -844,104 +448,50 @@ public final class dev/slne/surf/api/minestom/command/argument/Rotation {
 
 public final class dev/slne/surf/api/minestom/command/argument/RotationArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/SignedMessageArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/SoundArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/StringArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
-}
-
-public abstract interface class dev/slne/surf/api/minestom/command/argument/SuggestionMode {
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/SuggestionMode$BuiltIns : dev/slne/surf/api/minestom/command/argument/SuggestionMode {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$BuiltIns;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/SuggestionMode$Include : dev/slne/surf/api/minestom/command/argument/SuggestionMode {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$Include;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$Include;Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$Include;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getProvider ()Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/SuggestionMode$IncludeSafe : dev/slne/surf/api/minestom/command/argument/SuggestionMode {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$IncludeSafe;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$IncludeSafe;Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$IncludeSafe;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getProvider ()Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/SuggestionMode$Replace : dev/slne/surf/api/minestom/command/argument/SuggestionMode {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$Replace;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$Replace;Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$Replace;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getProvider ()Ldev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/argument/SuggestionMode$ReplaceSafe : dev/slne/surf/api/minestom/command/argument/SuggestionMode {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$ReplaceSafe;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$ReplaceSafe;Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/SuggestionMode$ReplaceSafe;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getProvider ()Ldev/slne/surf/api/minestom/command/suggestion/SafeSuggestions;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/TeamColorArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/TextArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/TimeArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/argument/UUIDArgument : dev/slne/surf/api/minestom/command/argument/Argument {
 	public fun <init> (Ljava/lang/String;)V
-	public synthetic fun getKind ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
-	public synthetic fun stringify (Ljava/lang/Object;)Ljava/lang/String;
+	public synthetic fun getKind$dev_slne_surf_api_surf_api_minestom_api ()Ldev/slne/surf/api/minestom/command/argument/ArgumentKind;
+	public synthetic fun stringify$dev_slne_surf_api_surf_api_minestom_api (Ljava/lang/Object;)Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/dsl/ArgumentDslKt {
@@ -1320,25 +870,15 @@ public final class dev/slne/surf/api/minestom/command/executor/CommandArguments$
 }
 
 public abstract interface class dev/slne/surf/api/minestom/command/executor/CommandExecutable {
-	public abstract fun addExecutor (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public fun executes (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public fun executesConsole (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 	public fun executesPlayer (Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/executor/CommandExecutable;
 }
 
 public final class dev/slne/surf/api/minestom/command/executor/ExecutionInfo {
-	public fun <init> (Lnet/minestom/server/command/CommandSender;Ldev/slne/surf/api/minestom/command/executor/CommandArguments;Ljava/lang/String;)V
-	public final fun component1 ()Lnet/minestom/server/command/CommandSender;
-	public final fun component2 ()Ldev/slne/surf/api/minestom/command/executor/CommandArguments;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Lnet/minestom/server/command/CommandSender;Ldev/slne/surf/api/minestom/command/executor/CommandArguments;Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/executor/ExecutionInfo;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/executor/ExecutionInfo;Lnet/minestom/server/command/CommandSender;Ldev/slne/surf/api/minestom/command/executor/CommandArguments;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/executor/ExecutionInfo;
-	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArgs ()Ldev/slne/surf/api/minestom/command/executor/CommandArguments;
 	public final fun getInput ()Ljava/lang/String;
 	public final fun getSender ()Lnet/minestom/server/command/CommandSender;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/slne/surf/api/minestom/command/executor/ExecutorDefinition {
@@ -1346,44 +886,19 @@ public abstract interface class dev/slne/surf/api/minestom/command/executor/Exec
 }
 
 public final class dev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Normal : dev/slne/surf/api/minestom/command/executor/ExecutorDefinition {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function1;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Normal;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Normal;Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Normal;
-	public fun equals (Ljava/lang/Object;)Z
 	public final fun getExecutor ()Lkotlin/jvm/functions/Function1;
 	public fun getType ()Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Resulting : dev/slne/surf/api/minestom/command/executor/ExecutorDefinition {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function1;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Resulting;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Resulting;Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Resulting;
-	public fun equals (Ljava/lang/Object;)Z
 	public final fun getExecutor ()Lkotlin/jvm/functions/Function1;
 	public fun getType ()Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Suspending : dev/slne/surf/api/minestom/command/executor/ExecutorDefinition {
-	public fun <init> (Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;)V
-	public final fun component1 ()Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-	public final fun component2 ()Lkotlin/jvm/functions/Function0;
-	public final fun component3 ()Lkotlin/jvm/functions/Function3;
-	public final fun copy (Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;)Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Suspending;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Suspending;Ldev/slne/surf/api/minestom/command/executor/ExecutorType;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/executor/ExecutorDefinition$Suspending;
-	public fun equals (Ljava/lang/Object;)Z
 	public final fun getExecutor ()Lkotlin/jvm/functions/Function3;
 	public final fun getScopeProvider ()Lkotlin/jvm/functions/Function0;
 	public fun getType ()Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/api/minestom/command/executor/ExecutorType : java/lang/Enum {
@@ -1393,23 +908,6 @@ public final class dev/slne/surf/api/minestom/command/executor/ExecutorType : ja
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
 	public static fun values ()[Ldev/slne/surf/api/minestom/command/executor/ExecutorType;
-}
-
-public final class dev/slne/surf/api/minestom/command/executor/ParsedArgument {
-	public fun <init> (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;Z)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/Object;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;Z)Ldev/slne/surf/api/minestom/command/executor/ParsedArgument;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/executor/ParsedArgument;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;ZILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/executor/ParsedArgument;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getName ()Ljava/lang/String;
-	public final fun getRaw ()Ljava/lang/String;
-	public final fun getValue ()Ljava/lang/Object;
-	public fun hashCode ()I
-	public final fun isPresent ()Z
-	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/slne/surf/api/minestom/command/suggestion/ArgumentSuggestions {

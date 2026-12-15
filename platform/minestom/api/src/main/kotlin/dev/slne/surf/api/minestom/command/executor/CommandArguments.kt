@@ -4,6 +4,7 @@ import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
 
+@InternalSurfApi
 data class ParsedArgument(
     val name: String,
     val value: Any?,

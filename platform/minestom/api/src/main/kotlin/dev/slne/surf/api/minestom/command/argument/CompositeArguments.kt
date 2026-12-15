@@ -37,6 +37,9 @@ class CustomArgumentInfo<B> internal constructor(
 /**
  * Argument that parses its input with [base] and converts the result to [T] with a parser.
  *
+ * Open for extension: a subclass declares a reusable argument type. [Argument] itself cannot be
+ * extended outside this module.
+ *
  * The parser reports invalid input by throwing a [CommandSyntaxException], an
  * [ApiCommandSyntaxException] (for example through [CommandAPI.failWithMessage]) or a
  * [WrapperCommandSyntaxException]; the failure is shown at the start of the argument. Parsing needs
@@ -173,6 +176,8 @@ private fun ApiCommandSyntaxException.toBrigadier(reader: StringReader): Command
  * space-separated tokens. The argument is greedy and must be the last argument of its path.
  * Values are stringified with the formatter of the element and joined with the delimiter.
  *
+ * Open for extension, like [CustomArgument]: a subclass declares a reusable list argument type.
+ *
  * Without [allowEmpty], an empty list and an empty element, such as a leading, trailing or doubled
  * delimiter, fail with `List must not be empty`. With it, an empty input parses to an empty list.
  *
@@ -184,7 +189,7 @@ private fun ApiCommandSyntaxException.toBrigadier(reader: StringReader): Command
  * @throws CommandValidationException when [element] is a [LiteralArgument] or a
  * [SignedMessageArgument], which have no parser to repeat
  */
-class ListArgument<T>(
+open class ListArgument<T>(
     nodeName: String,
     private val element: Argument<T>,
     val delimiter: Char = ',',

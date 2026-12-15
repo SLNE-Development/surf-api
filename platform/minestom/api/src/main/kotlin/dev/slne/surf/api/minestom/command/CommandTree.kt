@@ -107,6 +107,7 @@ class CommandTree(val name: String) : CommandExecutable<CommandTree> {
     /**
      * Adds an executor that runs when the command is invoked without arguments.
      */
+    @InternalSurfApi
     override fun addExecutor(definition: ExecutorDefinition): CommandTree {
         return apply {
             executors += definition

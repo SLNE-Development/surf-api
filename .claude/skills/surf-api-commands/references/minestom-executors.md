@@ -8,13 +8,26 @@
 ```kotlin
 enum class ExecutorType { ANY, PLAYER, CONSOLE }
 
-data class ExecutionInfo<S : CommandSender>(val sender: S, val args: CommandArguments, val input: String)
+class ExecutionInfo<S : CommandSender> @InternalSurfApi constructor(
+    val sender: S,
+    val args: CommandArguments,
+    val input: String,
+)
 
 sealed interface ExecutorDefinition {
     val type: ExecutorType
-    data class Normal(override val type: ExecutorType, val executor: (ExecutionInfo<CommandSender>) -> Unit) : ExecutorDefinition
-    data class Resulting(override val type: ExecutorType, val executor: (ExecutionInfo<CommandSender>) -> Int) : ExecutorDefinition
-    data class Suspending(
+
+    class Normal @InternalSurfApi constructor(
+        override val type: ExecutorType,
+        val executor: (ExecutionInfo<CommandSender>) -> Unit,
+    ) : ExecutorDefinition
+
+    class Resulting @InternalSurfApi constructor(
+        override val type: ExecutorType,
+        val executor: (ExecutionInfo<CommandSender>) -> Int,
+    ) : ExecutorDefinition
+
+    class Suspending @InternalSurfApi constructor(
         override val type: ExecutorType,
         val scopeProvider: () -> CoroutineScope,
         val executor: suspend CoroutineScope.(ExecutionInfo<CommandSender>) -> Unit,
@@ -23,10 +36,14 @@ sealed interface ExecutorDefinition {
 ```
 
 `input` is the raw command line the dispatch started from. A `Resulting` executor's `Int` is the
-Brigadier result that `CommandAPI.execute` returns.
+Brigadier result that `CommandAPI.execute` returns. `ExecutionInfo` is a plain class that only the
+platform creates, and so are the executor definitions: their constructors are internal API, so a
+consumer registers executors through the DSL below and `executes`, `executesPlayer` and
+`executesConsole`, never through `addExecutor`.
 
 `CommandExecutable<SELF>` is implemented by `CommandAPICommand`, `CommandTree` and `Argument<T>`.
-It declares `addExecutor(definition): SELF` (`@InternalSurfApi`) and three convenience members:
+It declares `addExecutor(definition): SELF` (`@InternalSurfApi`, not for consumers) and three
+convenience members:
 
 ```kotlin
 fun executes(executor: (CommandSender, CommandArguments) -> Unit): SELF
@@ -60,6 +77,9 @@ registration with *"Executable path contains equal-specificity executor conflict
 The `ExecutionInfo` variants hand the player/console executor an `ExecutionInfo<Player>` /
 `ExecutionInfo<ConsoleSender>`, narrowed from the generic one. There is no suspending *resulting*
 executor.
+
+None of the functions is `inline`: a `return` out of an executor lambda needs a label, such as
+`return@playerExecutor`, and the lambdas are not inlined into plugin bytecode.
 
 Every suspending function comes in two overloads:
 
@@ -99,9 +119,9 @@ path, which the Brigadier bridge calls.
 
 ## `CommandArguments`
 
-`executor/CommandArguments.kt`. Built by the platform from
-`ParsedArgument(name, value: Any?, raw: String?, isPresent: Boolean)` entries — `of(list)` requires the
-names to be unique; `empty()` for none.
+`executor/CommandArguments.kt`. Built by the platform from `@InternalSurfApi`
+`ParsedArgument(name, value: Any?, raw: String?, isPresent: Boolean)` entries — `of(list)` requires
+the names to be unique; `empty()` for none.
 
 ```kotlin
 inline fun <reified T> get(name: String): T

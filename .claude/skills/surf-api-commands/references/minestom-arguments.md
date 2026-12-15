@@ -8,8 +8,9 @@
 thread-safe while being configured, every `with*`/`set*` returns `this`. A blank `nodeName` throws in
 `init`.
 
-Subclasses override `kind: ArgumentKind<T>`, `rawType: ArgumentType<T>` (the Brigadier parser),
-`stringify(value): String` and optionally `isGreedy` and `listDelimiter`.
+The constructor is internal, and so are `kind: ArgumentKind<T>`, `rawType: ArgumentType<T>` (the
+Brigadier parser), `stringify(value): String`, `isGreedy` and `listDelimiter`, which every argument
+type of the module overrides. Outside the module, extend `CustomArgument` or `ListArgument`.
 
 Configuration available on every argument:
 
@@ -21,21 +22,22 @@ Configuration available on every argument:
 | `withPermission(permission)` | accumulates; blank throws `IllegalArgumentException`; applies to this argument and everything nested below |
 | `withRequirement((CommandSender) -> Boolean)` | accumulates; all must pass |
 | `replaceSuggestions` / `includeSuggestions` / `replaceSafeSuggestions` / `includeSafeSuggestions` | sets the single `SuggestionMode`; the last call wins |
-| `executes`, `executesPlayer`, `executesConsole`, `addExecutor` | the command ends at this argument |
+| `executes`, `executesPlayer`, `executesConsole` | the command ends at this argument |
 | `then(child: Argument<*>)` | nests; `child === this` throws immediately, longer cycles at registration |
 
 For a `BooleanArgument` the two one-parameter `setOptional` overloads are ambiguous — use the named
 form, `setOptional(optional = true)` or `setOptional(default = true)`. The DSL functions take
 `optional: Boolean = false` and call `setOptional(optional)`.
 
-`toDefinition(): ArgumentDefinition<T>` is the immutable snapshot the platform compiles:
-`nodeName`, `kind`, `optional`, `defaultValue`, `permissions`, `requirements`, `suggestions`,
-`isGreedy`, `rawType`, `stringify`, `listDelimiter`.
+`toDefinition(): ArgumentDefinition<T>` (`@InternalSurfApi`) is the immutable snapshot the platform
+compiles: `nodeName`, `kind`, `optional`, `defaultValue`, `permissions`, `requirements`,
+`suggestions`, `isGreedy`, `rawType`, `stringify`, `listDelimiter`.
 
-`ArgumentKind<T>` is a sealed interface with one case per argument type; it is protocol metadata for
-the platform, *not* something to implement outside the package. `UnsupportedArgumentType<T>` is the
-placeholder `rawType` for the two kinds the platform parses itself (`Literal`, `SignedMessage`) —
-parsing through it always fails.
+`ArgumentKind<T>` is a sealed interface with one case per argument type; it is `@InternalSurfApi`
+protocol metadata for the platform, as are `ArgumentDefinition` and `SuggestionMode`. Each case
+carries the marker itself, because the ABI dump filter skips nested classes of a marked class.
+`UnsupportedArgumentType<T>` is the placeholder `rawType` for the two kinds the platform parses
+itself (`Literal`, `SignedMessage`) — parsing through it always fails.
 
 ## The catalogue
 

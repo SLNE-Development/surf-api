@@ -49,93 +49,135 @@ import kotlin.collections.List as KList
  * Describes how an argument is parsed and declared to the client; [T] is the type of the parsed
  * value.
  *
- * Kinds are consumed by the server platform and not meant to be implemented outside this module.
+ * Kinds are consumed by the server platform. Every argument has exactly one, so a consumer extends
+ * [CustomArgument] or [ListArgument] instead of declaring a kind.
  */
+@InternalSurfApi
 sealed interface ArgumentKind<T> {
+    @InternalSurfApi
     data object Boolean : ArgumentKind<KBoolean>
 
+    @InternalSurfApi
     data class Integer(val min: KInt, val max: KInt) : ArgumentKind<KInt>
 
+    @InternalSurfApi
     data class Long(val min: KLong, val max: KLong) : ArgumentKind<KLong>
 
+    @InternalSurfApi
     data class Float(val min: KFloat, val max: KFloat) : ArgumentKind<KFloat>
 
+    @InternalSurfApi
     data class Double(val min: KDouble, val max: KDouble) : ArgumentKind<KDouble>
 
+    @InternalSurfApi
     data object Word : ArgumentKind<String>
 
+    @InternalSurfApi
     data object Text : ArgumentKind<String>
 
+    @InternalSurfApi
     data object GreedyString : ArgumentKind<String>
 
+    @InternalSurfApi
     data class Literal(val literal: String) : ArgumentKind<String>
 
+    @InternalSurfApi
     data class MultiLiteral(val literals: KList<String>) : ArgumentKind<String>
 
+    @InternalSurfApi
     data class Enum<E : KEnum<E>>(
         val values: EnumSet<E>,
         val formatter: (E) -> String,
     ) : ArgumentKind<E>
 
+    @InternalSurfApi
     data object Uuid : ArgumentKind<UUID>
 
+    @InternalSurfApi
     data object IntegerRange : ArgumentKind<Range.Int>
 
+    @InternalSurfApi
     data object FloatRange : ArgumentKind<Range.Float>
 
+    @InternalSurfApi
     data object Command : ArgumentKind<String>
 
+    @InternalSurfApi
     data object SignedMessage : ArgumentKind<AdventureSignedMessage>
 
+    @InternalSurfApi
     data object Player : ArgumentKind<MinestomPlayer>
 
+    @InternalSurfApi
     data class Players(val allowEmpty: KBoolean) : ArgumentKind<KList<MinestomPlayer>>
 
+    @InternalSurfApi
     data object Entity : ArgumentKind<MinestomEntity>
 
+    @InternalSurfApi
     data class Entities(val allowEmpty: KBoolean) : ArgumentKind<KList<MinestomEntity>>
 
+    @InternalSurfApi
     data object EntityType : ArgumentKind<MinestomEntityType>
 
+    @InternalSurfApi
     data object Position : ArgumentKind<MinestomVec>
 
+    @InternalSurfApi
     data object Position2D : ArgumentKind<MinestomVec>
 
+    @InternalSurfApi
     data object BlockPosition : ArgumentKind<MinestomVec>
 
+    @InternalSurfApi
     data object Rotation : ArgumentKind<RotationType>
 
+    @InternalSurfApi
     data object Angle : ArgumentKind<KFloat>
 
+    @InternalSurfApi
     data object Axis : ArgumentKind<Set<AxisType>>
 
+    @InternalSurfApi
     data object ResourceLocation : ArgumentKind<AdventureKey>
 
+    @InternalSurfApi
     data object Time : ArgumentKind<Duration>
 
+    @InternalSurfApi
     data object TeamColor : ArgumentKind<MinestomTeamColor>
 
+    @InternalSurfApi
     data object Particle : ArgumentKind<MinestomParticle>
 
+    @InternalSurfApi
     data object GameMode : ArgumentKind<MinestomGameMode>
 
+    @InternalSurfApi
     data object Sound : ArgumentKind<MinestomSoundEvent>
 
+    @InternalSurfApi
     data object PotionEffect : ArgumentKind<MinestomPotionEffect>
 
+    @InternalSurfApi
     data object Biome : ArgumentKind<MinestomRegistryKey<MinestomBiome>>
 
+    @InternalSurfApi
     data object Enchantment : ArgumentKind<MinestomRegistryKey<MinestomEnchantment>>
 
+    @InternalSurfApi
     data class Resource<T>(val registry: MinestomRegistry<T>) : ArgumentKind<MinestomRegistryKey<T>>
 
+    @InternalSurfApi
     data object Instance : ArgumentKind<MinestomInstance>
 
+    @InternalSurfApi
     data class Custom<T, B>(
         val base: ArgumentDefinition<B>,
         val parser: (CustomArgumentInfo<B>) -> T,
     ) : ArgumentKind<T>
 
+    @InternalSurfApi
     data class List<T>(
         val element: ArgumentDefinition<T>,
         val delimiter: Char,
@@ -150,21 +192,28 @@ sealed interface ArgumentKind<T> {
  * provider's entries to the built-in ones; the `Replace` modes offer only the provider's entries.
  * The `Safe` modes take typed values that are converted to text with the argument's formatter.
  */
+@InternalSurfApi
 sealed interface SuggestionMode<out T> {
+    @InternalSurfApi
     data object BuiltIns : SuggestionMode<Nothing>
 
+    @InternalSurfApi
     data class Include<T>(val provider: ArgumentSuggestions) : SuggestionMode<T>
 
+    @InternalSurfApi
     data class Replace<T>(val provider: ArgumentSuggestions) : SuggestionMode<T>
 
+    @InternalSurfApi
     data class IncludeSafe<T>(val provider: SafeSuggestions<T>) : SuggestionMode<T>
 
+    @InternalSurfApi
     data class ReplaceSafe<T>(val provider: SafeSuggestions<T>) : SuggestionMode<T>
 }
 
 /**
  * Immutable snapshot of an [Argument] that the server platform compiles into a command node.
  */
+@InternalSurfApi
 data class ArgumentDefinition<T>(
     val nodeName: String,
     val kind: ArgumentKind<T>,
@@ -205,15 +254,20 @@ class UnsupportedArgumentType<T>(private val nodeName: String) : ArgumentType<T>
  * Instances are mutable builders; the `with*`, `set*` and suggestion functions return the same
  * instance. An argument is not thread-safe while it is being configured.
  *
+ * The constructor is internal: the argument types of this module are the only direct subclasses.
+ * Consumers extend [CustomArgument] or [ListArgument].
+ *
  * @property nodeName name under which the parsed value is available; must not be blank
  */
-abstract class Argument<T>(val nodeName: String) : CommandExecutable<Argument<T>> {
-    protected abstract val kind: ArgumentKind<T>
+abstract class Argument<T> internal constructor(
+    val nodeName: String,
+) : CommandExecutable<Argument<T>> {
+    internal abstract val kind: ArgumentKind<T>
 
     /**
      * The Brigadier type that parses this argument's value.
      */
-    protected abstract val rawType: ArgumentType<T>
+    internal abstract val rawType: ArgumentType<T>
 
     /**
      * Whether this argument consumes the rest of the command line.
@@ -221,9 +275,9 @@ abstract class Argument<T>(val nodeName: String) : CommandExecutable<Argument<T>
      * A greedy argument must be the last argument of its path; registration throws
      * [CommandValidationException] otherwise.
      */
-    protected open val isGreedy: KBoolean = false
+    internal open val isGreedy: KBoolean = false
 
-    protected open val listDelimiter: Char? = null
+    internal open val listDelimiter: Char? = null
 
     private var optional = false
     private var defaultValue: ((CommandSender) -> T)? = null
@@ -237,7 +291,7 @@ abstract class Argument<T>(val nodeName: String) : CommandExecutable<Argument<T>
         require(nodeName.isNotBlank()) { "Argument node name must not be blank" }
     }
 
-    protected abstract fun stringify(value: T): String
+    internal abstract fun stringify(value: T): String
 
     /**
      * Marks this argument as optional or required without assigning a default value.
@@ -361,6 +415,7 @@ abstract class Argument<T>(val nodeName: String) : CommandExecutable<Argument<T>
     /**
      * Adds an executor that runs when the command ends at this argument.
      */
+    @InternalSurfApi
     override fun addExecutor(definition: ExecutorDefinition): Argument<T> {
         return apply {
             executors += definition

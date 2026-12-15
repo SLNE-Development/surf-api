@@ -1,6 +1,6 @@
 package dev.slne.surf.api.minestom.command.executor
 
-import dev.slne.surf.api.shared.api.util.PublishedSurfApi
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import kotlinx.coroutines.CoroutineScope
 import net.minestom.server.command.CommandSender
 import net.minestom.server.command.ConsoleSender
@@ -12,26 +12,38 @@ enum class ExecutorType {
     CONSOLE,
 }
 
-data class ExecutionInfo<S : CommandSender>(
+/**
+ * Sender, parsed arguments and raw command line of one command execution.
+ *
+ * Only the platform creates instances.
+ *
+ * @property input raw command line the dispatch started from
+ */
+class ExecutionInfo<S : CommandSender> @InternalSurfApi constructor(
     val sender: S,
     val args: CommandArguments,
     val input: String,
 )
 
+/**
+ * An executor registered on a command, a tree or an argument, with the sender type it serves.
+ *
+ * Only the platform creates instances; the constructors are internal API.
+ */
 sealed interface ExecutorDefinition {
     val type: ExecutorType
 
-    data class Normal(
+    class Normal @InternalSurfApi constructor(
         override val type: ExecutorType,
         val executor: (ExecutionInfo<CommandSender>) -> Unit,
     ) : ExecutorDefinition
 
-    data class Resulting(
+    class Resulting @InternalSurfApi constructor(
         override val type: ExecutorType,
         val executor: (ExecutionInfo<CommandSender>) -> Int,
     ) : ExecutorDefinition
 
-    data class Suspending(
+    class Suspending @InternalSurfApi constructor(
         override val type: ExecutorType,
         val scopeProvider: () -> CoroutineScope,
         val executor: suspend CoroutineScope.(ExecutionInfo<CommandSender>) -> Unit,
@@ -39,7 +51,7 @@ sealed interface ExecutorDefinition {
 }
 
 interface CommandExecutable<SELF : CommandExecutable<SELF>> {
-    @PublishedSurfApi
+    @InternalSurfApi
     fun addExecutor(definition: ExecutorDefinition): SELF
 
     fun executes(executor: (CommandSender, CommandArguments) -> Unit): SELF {
