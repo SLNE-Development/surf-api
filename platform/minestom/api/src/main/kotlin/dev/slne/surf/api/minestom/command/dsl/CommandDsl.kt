@@ -26,7 +26,16 @@ inline fun commandTree(
     block: CommandTree.() -> Unit = {},
 ): RegisteredCommand = CommandTree(name).apply(block).register(namespace)
 
-inline fun subcommand(
+/**
+ * Builds the subcommand [name] with [block] and attaches it to this command.
+ *
+ * A call inside the block of a subcommand attaches to that subcommand. The function returns
+ * nothing: to build a subcommand apart from its parent, pass `CommandAPICommand(name)` to
+ * [CommandAPICommand.withSubcommand].
+ */
+inline fun CommandAPICommand.subcommand(
     name: String,
     block: CommandAPICommand.() -> Unit = {},
-): CommandAPICommand = CommandAPICommand(name).apply(block)
+) {
+    withSubcommand(CommandAPICommand(name).apply(block))
+}

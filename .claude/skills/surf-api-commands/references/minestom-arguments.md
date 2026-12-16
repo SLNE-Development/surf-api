@@ -207,17 +207,17 @@ booleanArgument  integerArgument  longArgument  floatArgument  doubleArgument
 stringArgument  textArgument  greedyStringArgument  literalArgument  multiLiteralArgument
 enumArgument  uuidArgument  integerRangeArgument  floatRangeArgument
 playerArgument  playersArgument  entityArgument  entitiesArgument  entityTypeArgument
-locationArgument  location2DArgument  blockPositionArgument  rotationArgument  angleArgument  axisArgument
+positionArgument  position2DArgument  blockPositionArgument  rotationArgument  angleArgument
+axisArgument
 resourceLocationArgument  timeArgument  teamColorArgument  particleArgument  gameModeArgument
 soundArgument  potionEffectArgument  biomeArgument  enchantmentArgument  resourceArgument  instanceArgument
 commandArgument  signedMessageArgument  customArgument  listArgument
 ```
 
-Note `locationArgument` / `location2DArgument` for `PositionArgument` / `Position2DArgument` — the
-DSL name does not match the class name. `literalArgument` and `multiLiteralArgument` take no
-`optional` parameter. `enumArgument(nodeName, values, formatter, optional) { }` takes a `noinline`
-formatter. `customArgument(base, parser, optional: Boolean? = null) { }` leaves the base's
-optionality alone when `optional` is `null`.
+`positionArgument` and `position2DArgument` yield a `Vec`, not a `Location`. `literalArgument` and
+`multiLiteralArgument` take no `optional` parameter. `enumArgument(nodeName, values, formatter,
+optional) { }` takes a `noinline` formatter. `customArgument(base, parser, optional: Boolean? =
+null) { }` leaves the base's optionality alone when `optional` is `null`.
 
 ## Which arguments reject suggestions
 

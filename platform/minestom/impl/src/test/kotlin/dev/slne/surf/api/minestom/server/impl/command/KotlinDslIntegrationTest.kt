@@ -258,15 +258,13 @@ class KotlinDslIntegrationTest {
     ) = runTest {
         val info = suggestionInfo(env, currentArg = "a")
 
-        // A lambda literal resolves to the `replaceSuggestions(ArgumentSuggestions)` /
-        // `includeSuggestions(ArgumentSuggestions)` member; an explicitly typed
-        // `(SuggestionInfo) -> Collection<String>` selects the provider overload.
-        val stringProvider: (SuggestionInfo) -> Collection<String> = { listOf("provided") }
         val replaceVararg = StringArgument("a").replaceSuggestions("apple", "avocado")
-        val replaceProvider = StringArgument("a").replaceSuggestions(stringProvider)
+        val replaceProvider = StringArgument("a")
+            .replaceSuggestions(ArgumentSuggestions.strings { _ -> listOf("provided") })
         val replaceAsync = StringArgument("a").replaceSuggestionsAsync { _ -> listOf("async") }
         val includeVararg = StringArgument("a").includeSuggestions("apple")
-        val includeProvider = StringArgument("a").includeSuggestions(stringProvider)
+        val includeProvider = StringArgument("a")
+            .includeSuggestions(ArgumentSuggestions.strings { _ -> listOf("provided") })
         val includeAsync = StringArgument("a").includeSuggestionsAsync { _ -> listOf("async") }
 
         assertEquals(
@@ -330,21 +328,16 @@ class KotlinDslIntegrationTest {
     ) = runTest {
         val info = suggestionInfo(env, currentArg = "1")
 
-        // A lambda literal resolves to the `replaceSafeSuggestions(SafeSuggestions<T>)` /
-        // `includeSafeSuggestions(SafeSuggestions<T>)` member; an explicitly typed
-        // `(SuggestionInfo) -> Collection<T>` selects the provider overload.
-        val replaceProviderFn: (SuggestionInfo) -> Collection<Int> = { listOf(3) }
-        val includeProviderFn: (SuggestionInfo) -> Collection<Int> = { listOf(6) }
         val replaceVararg = IntegerArgument("n")
             .replaceSafeSuggestions(1, 2)
         val replaceProvider = IntegerArgument("n")
-            .replaceSafeSuggestions(replaceProviderFn)
+            .replaceSafeSuggestions(SafeSuggestions.suggest { _ -> listOf(3) })
         val replaceAsync = IntegerArgument("n")
             .replaceSafeSuggestionsAsync { _ -> listOf(4) }
         val includeVararg = IntegerArgument("n")
             .includeSafeSuggestions(5)
         val includeProvider = IntegerArgument("n")
-            .includeSafeSuggestions(includeProviderFn)
+            .includeSafeSuggestions(SafeSuggestions.suggest { _ -> listOf(6) })
         val includeAsync = IntegerArgument("n")
             .includeSafeSuggestionsAsync { _ -> listOf(7) }
 
@@ -546,6 +539,39 @@ class KotlinDslIntegrationTest {
             assertFalse(runCommandReporting(console, "gated blocked"))
             assertFalse(runCommand(plain, "gated admin"))
             assertEquals(listOf("root", "open", "admin", "root", "open"), executed)
+        }
+    }
+
+    @Test
+    fun `nested subcommand blocks attach to the enclosing command`() {
+        val command = CommandAPICommand("root")
+
+        command.subcommand("outer") {
+            integerArgument("count")
+            anyExecutor { _, _ -> }
+
+            subcommand("inner") {
+                anyExecutor { _, _ -> }
+            }
+        }
+
+        val paths = command.toDefinition().paths.map { path ->
+            path.arguments.map { argument -> argument.nodeName }
+        }
+
+        assertEquals(listOf(listOf("outer", "count"), listOf("outer", "count", "inner")), paths)
+    }
+
+    @Test
+    fun `subcommand returns Unit on a CommandAPICommand receiver`() {
+        val dslClass = Class.forName("dev.slne.surf.api.minestom.command.dsl.CommandDslKt")
+        val subcommandFunctions = dslClass.methods.filter { method -> method.name == "subcommand" }
+
+        assertTrue(subcommandFunctions.isNotEmpty())
+
+        for (function in subcommandFunctions) {
+            assertEquals(Void.TYPE, function.returnType)
+            assertEquals(CommandAPICommand::class.java, function.parameterTypes.first())
         }
     }
 

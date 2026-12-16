@@ -80,7 +80,7 @@ class PositionArgumentIntegrationTest {
             val capturedPos = AtomicReference<Vec>()
             val capturedTag = AtomicReference<String>()
             CommandAPICommand("boundary-2d")
-                .location2DArgument("pos")
+                .position2DArgument("pos")
                 .stringArgument("tag")
                 .anyExecutor { _, arguments ->
                     capturedPos.set(arguments.get("pos"))
@@ -246,8 +246,8 @@ class PositionArgumentIntegrationTest {
     @Test
     fun `all six position argument DSL builders register across command tree and child argument receivers`() {
         val command = CommandAPICommand("position-dsl-command")
-            .locationArgument("pos")
-            .location2DArgument("pos2d")
+            .positionArgument("pos")
+            .position2DArgument("pos2d")
             .blockPositionArgument("blockPos")
             .rotationArgument("look")
             .angleArgument("angle")
@@ -256,8 +256,8 @@ class PositionArgumentIntegrationTest {
             .toDefinition()
 
         val tree = CommandTree("position-dsl-tree")
-            .locationArgument("pos") { anyExecutor { _, _ -> } }
-            .location2DArgument("pos2d") { anyExecutor { _, _ -> } }
+            .positionArgument("pos") { anyExecutor { _, _ -> } }
+            .position2DArgument("pos2d") { anyExecutor { _, _ -> } }
             .blockPositionArgument("blockPos") { anyExecutor { _, _ -> } }
             .rotationArgument("look") { anyExecutor { _, _ -> } }
             .angleArgument("angle") { anyExecutor { _, _ -> } }
@@ -267,8 +267,8 @@ class PositionArgumentIntegrationTest {
         val child = CommandTree("position-dsl-child")
             .then(
                 StringArgument("prefix")
-                    .locationArgument("pos") { anyExecutor { _, _ -> } }
-                    .location2DArgument("pos2d") { anyExecutor { _, _ -> } }
+                    .positionArgument("pos") { anyExecutor { _, _ -> } }
+                    .position2DArgument("pos2d") { anyExecutor { _, _ -> } }
                     .blockPositionArgument("blockPos") { anyExecutor { _, _ -> } }
                     .rotationArgument("look") { anyExecutor { _, _ -> } }
                     .angleArgument("angle") { anyExecutor { _, _ -> } }

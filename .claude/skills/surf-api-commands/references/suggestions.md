@@ -79,7 +79,8 @@ enum class SuggestionFilter { PREFIX, NONE }
 
 `command/dsl/SuggestionDsl.kt` wraps the factories so you rarely name them. For every combination of
 `replace`/`include` × plain/`WithTooltips`/safe/`SafeWithTooltips` × fixed-values/provider/async
-there is an extension on `Argument<T>`:
+there is an extension on `Argument<T>`, except for the blocking provider of the plain and the safe
+form:
 
 ```kotlin
 stringArgument("warp") {
@@ -98,13 +99,12 @@ Full name list: `replaceSuggestions`, `includeSuggestions`, `replaceSuggestionsA
 `includeSafeSuggestionsWithTooltipsAsync`, plus `replaceSuggestions(branch)` /
 `includeSuggestions(branch)`.
 
-**Overload trap, documented in the file itself:** a lambda literal passed straight to
-`replaceSuggestions { … }` resolves to the *member* `Argument.replaceSuggestions(ArgumentSuggestions)`
-— the SAM-converted interface — not to the extension taking
-`(SuggestionInfo) -> Collection<String>`. Since `ArgumentSuggestions.suggest` is `suspend` and
-returns `List<StringTooltip>`, a lambda returning strings will not compile against it. Either use
-the `…Async` extension, or give the value an explicit
-`(SuggestionInfo) -> Collection<String>` type. The same applies to the safe variants.
+**No blocking-provider extension.** A lambda literal passed straight to `replaceSuggestions { … }`
+resolves to the *member* `Argument.replaceSuggestions(ArgumentSuggestions)`, the SAM-converted
+interface. Since `ArgumentSuggestions.suggest` is `suspend` and returns `List<StringTooltip>`, a
+lambda returning strings does not compile against it. Use the `…Async` extension, or pass the
+factory: `replaceSuggestions(ArgumentSuggestions.strings { info -> … })`. The safe variants take
+`SafeSuggestions.suggest { info -> … }` the same way.
 
 ## `SuggestionsBranch`
 

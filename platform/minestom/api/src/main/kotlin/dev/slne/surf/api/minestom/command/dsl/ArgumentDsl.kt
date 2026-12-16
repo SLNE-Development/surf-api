@@ -143,13 +143,13 @@ inline fun CommandAPICommand.entityTypeArgument(
     )
 }
 
-inline fun CommandAPICommand.locationArgument(
+inline fun CommandAPICommand.positionArgument(
     nodeName: String,
     optional: Boolean = false,
     block: Argument<Vec>.() -> Unit = {},
 ): CommandAPICommand = withArguments(PositionArgument(nodeName).setOptional(optional).apply(block))
 
-inline fun CommandAPICommand.location2DArgument(
+inline fun CommandAPICommand.position2DArgument(
     nodeName: String,
     optional: Boolean = false,
     block: Argument<Vec>.() -> Unit = {},
@@ -392,13 +392,13 @@ inline fun CommandTree.entityTypeArgument(
     block: Argument<EntityType>.() -> Unit = {},
 ): CommandTree = then(EntityTypeArgument(nodeName).setOptional(optional).apply(block))
 
-inline fun CommandTree.locationArgument(
+inline fun CommandTree.positionArgument(
     nodeName: String,
     optional: Boolean = false,
     block: Argument<Vec>.() -> Unit = {},
 ): CommandTree = then(PositionArgument(nodeName).setOptional(optional).apply(block))
 
-inline fun CommandTree.location2DArgument(
+inline fun CommandTree.position2DArgument(
     nodeName: String,
     optional: Boolean = false,
     block: Argument<Vec>.() -> Unit = {},
@@ -635,13 +635,13 @@ inline fun <T> Argument<T>.entityTypeArgument(
     block: Argument<EntityType>.() -> Unit = {},
 ): Argument<T> = then(EntityTypeArgument(nodeName).setOptional(optional).apply(block))
 
-inline fun <T> Argument<T>.locationArgument(
+inline fun <T> Argument<T>.positionArgument(
     nodeName: String,
     optional: Boolean = false,
     block: Argument<Vec>.() -> Unit = {},
 ): Argument<T> = then(PositionArgument(nodeName).setOptional(optional).apply(block))
 
-inline fun <T> Argument<T>.location2DArgument(
+inline fun <T> Argument<T>.position2DArgument(
     nodeName: String,
     optional: Boolean = false,
     block: Argument<Vec>.() -> Unit = {},

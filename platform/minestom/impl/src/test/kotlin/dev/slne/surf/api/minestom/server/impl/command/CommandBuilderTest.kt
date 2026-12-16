@@ -47,27 +47,16 @@ class CommandBuilderTest {
     }
 
     @Test
-    fun `root path retains aliases metadata and conditions`() {
+    fun `root path retains aliases and conditions`() {
         val requirement: (CommandSender) -> Boolean = { true }
         val definition = CommandAPICommand("announce")
             .withAliases("broadcast", "notice")
-            .withShortDescription("Short")
-            .withFullDescription("First line", "Second line")
-            .withUsage("/announce <message>", "/broadcast <message>")
-            .withHelp("Long-form help")
             .withPermission("lobby.announce")
             .withRequirement(requirement)
             .anyExecutor { _, _ -> }
             .toDefinition()
 
         assertEquals(setOf("broadcast", "notice"), definition.aliases)
-        assertEquals("Short", definition.metadata.shortDescription)
-        assertEquals(listOf("First line", "Second line"), definition.metadata.fullDescription)
-        assertEquals(
-            listOf("/announce <message>", "/broadcast <message>"),
-            definition.metadata.usage,
-        )
-        assertEquals("Long-form help", definition.metadata.help)
         assertEquals(setOf("lobby.announce"), definition.paths.single().permissions)
         assertSame(requirement, definition.paths.single().requirements.single())
     }

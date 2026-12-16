@@ -28,11 +28,6 @@ class CommandTree(val name: String) : CommandExecutable<CommandTree> {
     private val arguments = mutableListOf<Argument<*>>()
     private val executors = mutableListOf<ExecutorDefinition>()
 
-    private var shortDescription: String? = null
-    private val fullDescription = mutableListOf<String>()
-    private val usage = mutableListOf<String>()
-    private var help: String? = null
-
     fun withAliases(vararg aliases: String): CommandTree {
         return apply {
             this.aliases += aliases
@@ -66,32 +61,6 @@ class CommandTree(val name: String) : CommandExecutable<CommandTree> {
     fun withRequirement(requirement: (CommandSender) -> Boolean): CommandTree {
         return apply {
             requirements += requirement
-        }
-    }
-
-    fun withShortDescription(description: String): CommandTree {
-        return apply {
-            shortDescription = description
-        }
-    }
-
-    fun withFullDescription(vararg description: String): CommandTree {
-        return apply {
-            fullDescription.clear()
-            fullDescription += description
-        }
-    }
-
-    fun withUsage(vararg usage: String): CommandTree {
-        return apply {
-            this.usage.clear()
-            this.usage += usage
-        }
-    }
-
-    fun withHelp(help: String): CommandTree {
-        return apply {
-            this.help = help
         }
     }
 
@@ -144,7 +113,6 @@ class CommandTree(val name: String) : CommandExecutable<CommandTree> {
         return CommandDefinition(
             name = name,
             aliases = immutableSet(aliases),
-            metadata = CommandMetadata.snapshot(shortDescription, fullDescription, usage, help),
             paths = validateAndFreezePaths(output, name),
         )
     }

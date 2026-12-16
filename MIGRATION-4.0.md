@@ -1978,6 +1978,54 @@ Paper uses CommandAPI's own class. Minestom and Velocity differed.
   with it; source that omits `greedy` compiles unchanged. CommandAPI does not treat a greedy
   `MiniMessageArgument` as greedy, so it does not check that the argument is last.
 
+### Minestom command DSL
+
+- **Description builders.** `withShortDescription`, `withFullDescription`, `withUsage` and
+  `withHelp` are removed from `CommandAPICommand` and `CommandTree`, together with the internal
+  `CommandMetadata`. Minestom stored the text and nothing read it. Delete the calls.
+- **`subcommand(name) { }` attaches.** It is an extension of `CommandAPICommand` that adds the
+  subcommand to the receiver and returns `Unit`. Inside a command block it used to build a
+  subcommand and discard it. `withSubcommand(subcommand(…))` no longer compiles; rewrite it in one
+  of two ways:
+
+  ```kotlin
+  // before: in a command block
+  withSubcommand(subcommand("reload") { anyExecutor { _, _ -> reload() } })
+
+  // after: drop withSubcommand
+  subcommand("reload") { anyExecutor { _, _ -> reload() } }
+
+  // before: a subcommand built apart from its parent
+  fun reloadCommand(): CommandAPICommand {
+      return subcommand("reload") { anyExecutor { _, _ -> reload() } }
+  }
+
+  // after: construct it yourself and keep withSubcommand
+  fun reloadCommand(): CommandAPICommand {
+      return CommandAPICommand("reload").anyExecutor { _, _ -> reload() }
+  }
+  ```
+
+  A `subcommand` call outside a `commandAPICommand { }` or `subcommand { }` block, in a
+  `commandTree { }` block for example, no longer resolves, because the extension needs a
+  `CommandAPICommand` receiver. A `subcommand` call inside a subcommand block attaches to that
+  subcommand.
+- **Suggestion providers.** `replaceSuggestions`, `includeSuggestions`, `replaceSafeSuggestions` and
+  `includeSafeSuggestions` with a `(SuggestionInfo) -> Collection<…>` parameter are removed. A
+  lambda literal always resolved to the member that takes `ArgumentSuggestions` or
+  `SafeSuggestions`, so only a value typed as that function could reach them. Pass the factory:
+  `replaceSuggestions(ArgumentSuggestions.strings { info -> … })` and
+  `replaceSafeSuggestions(SafeSuggestions.suggest { info -> … })`, likewise for `include`, or use
+  the `…Async` extension.
+- **Position arguments.** `locationArgument` is `positionArgument` and `location2DArgument` is
+  `position2DArgument`, on `CommandAPICommand`, `CommandTree` and `Argument<T>`. The value is a
+  `Vec`, not a `Location`. Parameters and blocks are unchanged.
+
+The ABI dump of `surf-api-minestom-api` loses the eight description builders, `locationArgument`
+and `location2DArgument` on three receivers with their `$default` bridges, the receiver-less
+`subcommand(String, Function1)` with its `$default`, and the four provider overloads; it gains
+`positionArgument`, `position2DArgument` and `CommandAPICommand.subcommand`, which returns `void`.
+
 ### Bukkit listener helpers
 
 `listen<T> { }` was an extension on `Any` that registered under the plugin which provided the

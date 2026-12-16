@@ -7,34 +7,8 @@ fun <T> Argument<T>.replaceSuggestions(vararg values: String): Argument<T> {
     return replaceSuggestions(ArgumentSuggestions.strings(*values))
 }
 
-/**
- * Replaces the built-in suggestions with the strings [provider] returns for each request.
- *
- * A lambda literal passed directly resolves to the member [Argument.replaceSuggestions] instead of
- * this extension; pass a value explicitly typed `(SuggestionInfo) -> Collection<String>` to select
- * it.
- */
-fun <T> Argument<T>.replaceSuggestions(
-    provider: (SuggestionInfo) -> Collection<String>,
-): Argument<T> {
-    return replaceSuggestions(ArgumentSuggestions.strings(provider))
-}
-
 fun <T> Argument<T>.includeSuggestions(vararg values: String): Argument<T> {
     return includeSuggestions(ArgumentSuggestions.strings(*values))
-}
-
-/**
- * Adds the strings [provider] returns for each request to the built-in suggestions.
- *
- * A lambda literal passed directly resolves to the member [Argument.includeSuggestions] instead of
- * this extension; pass a value explicitly typed `(SuggestionInfo) -> Collection<String>` to select
- * it.
- */
-fun <T> Argument<T>.includeSuggestions(
-    provider: (SuggestionInfo) -> Collection<String>,
-): Argument<T> {
-    return includeSuggestions(ArgumentSuggestions.strings(provider))
 }
 
 fun <T> Argument<T>.replaceSuggestionsAsync(
@@ -73,34 +47,8 @@ fun <T> Argument<T>.replaceSafeSuggestions(vararg values: T): Argument<T> {
     return replaceSafeSuggestions(SafeSuggestions.suggest(*values))
 }
 
-/**
- * Replaces the built-in suggestions with the values [provider] returns for each request.
- *
- * A lambda literal passed directly resolves to the member [Argument.replaceSafeSuggestions]
- * instead of this extension; pass a value explicitly typed `(SuggestionInfo) -> Collection<T>` to
- * select it.
- */
-fun <T> Argument<T>.replaceSafeSuggestions(
-    provider: (SuggestionInfo) -> Collection<T>,
-): Argument<T> {
-    return replaceSafeSuggestions(SafeSuggestions.suggest(provider))
-}
-
 fun <T> Argument<T>.includeSafeSuggestions(vararg values: T): Argument<T> {
     return includeSafeSuggestions(SafeSuggestions.suggest(*values))
-}
-
-/**
- * Adds the values [provider] returns for each request to the built-in suggestions.
- *
- * A lambda literal passed directly resolves to the member [Argument.includeSafeSuggestions]
- * instead of this extension; pass a value explicitly typed `(SuggestionInfo) -> Collection<T>` to
- * select it.
- */
-fun <T> Argument<T>.includeSafeSuggestions(
-    provider: (SuggestionInfo) -> Collection<T>,
-): Argument<T> {
-    return includeSafeSuggestions(SafeSuggestions.suggest(provider))
 }
 
 fun <T> Argument<T>.replaceSafeSuggestionsAsync(

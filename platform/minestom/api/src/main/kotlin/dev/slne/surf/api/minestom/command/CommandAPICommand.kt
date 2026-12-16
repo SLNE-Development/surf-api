@@ -18,7 +18,6 @@ import java.util.*
 data class CommandDefinition(
     val name: String,
     val aliases: Set<String>,
-    val metadata: CommandMetadata,
     val paths: List<CommandPath>,
 )
 
@@ -49,11 +48,6 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
     private val arguments = mutableListOf<Argument<*>>()
     private val subcommands = mutableListOf<CommandAPICommand>()
     private val executors = mutableListOf<ExecutorDefinition>()
-
-    private var shortDescription: String? = null
-    private val fullDescription = mutableListOf<String>()
-    private val usage = mutableListOf<String>()
-    private var help: String? = null
 
     fun withAliases(vararg aliases: String): CommandAPICommand {
         return apply {
@@ -132,32 +126,6 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
         }
     }
 
-    fun withShortDescription(description: String): CommandAPICommand {
-        return apply {
-            shortDescription = description
-        }
-    }
-
-    fun withFullDescription(vararg description: String): CommandAPICommand {
-        return apply {
-            fullDescription.clear()
-            fullDescription += description
-        }
-    }
-
-    fun withUsage(vararg usage: String): CommandAPICommand {
-        return apply {
-            this.usage.clear()
-            this.usage += usage
-        }
-    }
-
-    fun withHelp(help: String): CommandAPICommand {
-        return apply {
-            this.help = help
-        }
-    }
-
     @InternalSurfApi
     override fun addExecutor(definition: ExecutorDefinition): CommandAPICommand {
         return apply {
@@ -212,7 +180,6 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
         return CommandDefinition(
             name = name,
             aliases = immutableSet(aliases),
-            metadata = CommandMetadata.snapshot(shortDescription, fullDescription, usage, help),
             paths = paths,
         )
     }

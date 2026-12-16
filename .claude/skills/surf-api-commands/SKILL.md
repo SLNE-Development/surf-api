@@ -32,8 +32,8 @@ other two.
 ## `CommandAPICommand` or `CommandTree`
 
 Both are builders that end in `register(namespace: String? = null)`, both implement
-`CommandExecutable`, both carry aliases, permissions, requirements and the four description fields.
-The difference is the argument shape:
+`CommandExecutable`, both carry aliases, permissions and requirements. The difference is the
+argument shape:
 
 - **`CommandAPICommand`** — one *linear* argument chain plus subcommands. `withArguments(vararg)`,
   `withOptionalArguments(vararg)` (marks each argument optional), `withSubcommand`/`withSubcommands`.
@@ -45,8 +45,8 @@ The difference is the argument shape:
   argument shapes.
 
 Both flatten into the same internal form at `register()` time: `toDefinition()` → a
-`CommandDefinition(name, aliases, metadata, paths)` of `CommandPath(arguments, executors,
-permissions, requirements)`. That is where the validation lives, so these failures are
+`CommandDefinition(name, aliases, paths)` of `CommandPath(arguments, executors, permissions,
+requirements)`. That is where the validation lives, so these failures are
 `CommandValidationException` from `register()`, not compile errors:
 
 | Message | Cause |
@@ -69,29 +69,31 @@ A namespace must match `[a-z0-9_.-]+`; with one, the name and every alias are al
 
 `command/dsl/CommandDsl.kt` — `commandAPICommand(name) { }` and `commandTree(name) { }`
 **register immediately** (they end in `.register()`); the `(name, namespace) { }` overloads register
-namespaced as well. `subcommand(name) { }` builds a `CommandAPICommand` *without* registering, for
-`withSubcommand`.
+namespaced as well. Inside a command block, `subcommand(name) { }` builds a nested
+`CommandAPICommand` and attaches it to the enclosing command. It returns `Unit`, so
+`withSubcommand(subcommand(…))` does not compile; outside a command block, pass
+`CommandAPICommand(name)` to `withSubcommand`.
 
 Adapted from `local/minestom-example/src/main/kotlin/dev/slne/minestom/example/ExampleCommands.kt`:
 
 ```kotlin
 commandAPICommand("example") {
-    withSubcommand(subcommand("highlight") {
+    subcommand("highlight") {
         integerArgument("seconds", min = 1, max = 60, optional = true)
         playerExecutorSuspend { player, args ->
             val seconds = args.getOptional<Int>("seconds") ?: 5
             delay(seconds.seconds)
         }
-    })
+    }
 }
 
 commandAPICommand("gamemode") {
     withAliases("gm")
     withPermission("example.gamemode")
     for (mode in GameMode.entries) {
-        withSubcommand(subcommand(mode.name.lowercase()) {
+        subcommand(mode.name.lowercase()) {
             playerExecutor { player, _ -> player.gameMode = mode }
-        })
+        }
     }
 }
 ```

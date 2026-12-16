@@ -132,15 +132,11 @@ public final class dev/slne/surf/api/minestom/command/CommandAPICommand : dev/sl
 	public static synthetic fun register$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public final fun withAliases ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public final fun withArguments ([Ldev/slne/surf/api/minestom/command/argument/Argument;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public final fun withFullDescription ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public final fun withHelp (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public final fun withOptionalArguments ([Ldev/slne/surf/api/minestom/command/argument/Argument;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public final fun withPermission (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public final fun withRequirement (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public final fun withShortDescription (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public final fun withSubcommand (Ldev/slne/surf/api/minestom/command/CommandAPICommand;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public final fun withSubcommands ([Ldev/slne/surf/api/minestom/command/CommandAPICommand;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public final fun withUsage ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 }
 
 public final class dev/slne/surf/api/minestom/command/CommandTree : dev/slne/surf/api/minestom/command/executor/CommandExecutable {
@@ -150,12 +146,8 @@ public final class dev/slne/surf/api/minestom/command/CommandTree : dev/slne/sur
 	public static synthetic fun register$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public final fun then (Ldev/slne/surf/api/minestom/command/argument/Argument;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public final fun withAliases ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public final fun withFullDescription ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public final fun withHelp (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public final fun withPermission (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public final fun withRequirement (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public final fun withShortDescription (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public final fun withUsage ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
 }
 
 public final class dev/slne/surf/api/minestom/command/RegisteredCommand {
@@ -621,18 +613,6 @@ public final class dev/slne/surf/api/minestom/command/dsl/ArgumentDslKt {
 	public static synthetic fun literalArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public static synthetic fun literalArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public static synthetic fun literalArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static final fun location2DArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static final fun location2DArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static final fun location2DArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static synthetic fun location2DArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static synthetic fun location2DArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static synthetic fun location2DArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static final fun locationArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static final fun locationArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static final fun locationArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static synthetic fun locationArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static synthetic fun locationArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static synthetic fun locationArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun longArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;JJZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public static final fun longArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;JJZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public static final fun longArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;JJZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
@@ -663,6 +643,18 @@ public final class dev/slne/surf/api/minestom/command/dsl/ArgumentDslKt {
 	public static synthetic fun playersArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public static synthetic fun playersArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public static synthetic fun playersArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static final fun position2DArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static final fun position2DArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static final fun position2DArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static synthetic fun position2DArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static synthetic fun position2DArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static synthetic fun position2DArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static final fun positionArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static final fun positionArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static final fun positionArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static synthetic fun positionArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static synthetic fun positionArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static synthetic fun positionArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun potionEffectArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 	public static final fun potionEffectArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public static final fun potionEffectArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
@@ -740,8 +732,8 @@ public final class dev/slne/surf/api/minestom/command/dsl/CommandDslKt {
 	public static final fun commandTree (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public static synthetic fun commandTree$default (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
 	public static synthetic fun commandTree$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/RegisteredCommand;
-	public static final fun subcommand (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static synthetic fun subcommand$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static final fun subcommand (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun subcommand$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class dev/slne/surf/api/minestom/command/dsl/ExecutorDslKt {
@@ -778,27 +770,23 @@ public final class dev/slne/surf/api/minestom/command/dsl/ExecutorDslKt {
 }
 
 public final class dev/slne/surf/api/minestom/command/dsl/SuggestionDslKt {
-	public static final fun includeSafeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSafeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ljava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSafeSuggestionsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSafeSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSafeSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ldev/slne/surf/api/minestom/command/suggestion/Tooltip;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSafeSuggestionsWithTooltipsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;Ldev/slne/surf/api/minestom/command/suggestion/SuggestionsBranch;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static final fun includeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSuggestionsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ldev/slne/surf/api/minestom/command/suggestion/StringTooltip;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun includeSuggestionsWithTooltipsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static final fun replaceSafeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSafeSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ljava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSafeSuggestionsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSafeSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSafeSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ldev/slne/surf/api/minestom/command/suggestion/Tooltip;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSafeSuggestionsWithTooltipsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;Ldev/slne/surf/api/minestom/command/suggestion/SuggestionsBranch;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static final fun replaceSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSuggestions (Ldev/slne/surf/api/minestom/command/argument/Argument;[Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSuggestionsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 	public static final fun replaceSuggestionsWithTooltips (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
