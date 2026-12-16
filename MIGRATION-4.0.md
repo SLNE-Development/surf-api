@@ -638,6 +638,11 @@ only in their packages (`dev.slne.surf.api.paper.inventory.framework.…` and
   button on a slot of its own.
 - **Subclassing both bases is supported.** `AbstractSurfView` and `AbstractPaginatedSurfView` are
   meant to be subclassed as well as built through `surfView { }` and `paginatedSurfView { }`.
+- **On Paper, the page-switch sound plays in the UI category.**
+  `SurfViewSettingsDefaults.DEFAULT_PAGINATION_SWITCH_SOUND` used `Sound.Source.PLAYER` there and
+  uses `Sound.Source.UI` now, as on Minestom, so a player's UI volume setting controls it
+  instead of the Players one. Set `paginationSwitchSound(...)` with a `Sound` of source
+  `Sound.Source.PLAYER` to keep the old category.
 
 | Removed | Replacement |
 |---|---|
@@ -649,6 +654,7 @@ only in their packages (`dev.slne.surf.api.paper.inventory.framework.…` and
 | `SurfViewRef`'s `view`, which returned `SurfViewDSLImpl` | It returns `AbstractSurfView` |
 | Direct use of `SurfViewDSLImpl` and `PaginatedSurfViewDSLImpl` | `surfView { }`, `paginatedSurfView { }` or a subclass of `AbstractSurfView`; both classes are `@PublishedSurfApi` now |
 | `SurfViewSettingsDefaults.DEFAULT_NAVIGATE_BACK_ON_CLOSE` | `DEFAULT_NAVIGATE_BACK_ON_OUTSIDE_CLICK` |
+| `ViewFrameAccessorImpl` of `surf-api-paper-impl`, which was public | Inject `ViewFrameAccessor`; the class is internal now, as on Minestom |
 
 ## 13. surf-nats, surf-redis, surf-database-r2dbc and surf-microservice moved into this repository
 

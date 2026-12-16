@@ -5,6 +5,6 @@ import me.devnatan.inventoryframework.ViewFrame
 import org.springframework.stereotype.Service
 
 @Service
-class ViewFrameAccessorImpl(private val viewFrame: ViewFrame) : ViewFrameAccessor {
+internal class ViewFrameAccessorImpl(private val viewFrame: ViewFrame) : ViewFrameAccessor {
     override fun viewFrame(): ViewFrame = viewFrame
 }

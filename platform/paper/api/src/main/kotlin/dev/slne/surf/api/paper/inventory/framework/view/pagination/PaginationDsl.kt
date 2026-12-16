@@ -23,7 +23,7 @@ import me.devnatan.inventoryframework.context.Context
  *         source { listOf("Item A", "Item B", "Item C") }
  *         itemFactory { name ->
  *             withItem(Material.PAPER) {
- *                 itemMeta = itemMeta?.also { it.displayName(Component.text(name)) }
+ *                 displayName { text(name) }
  *             }
  *         }
  *     }

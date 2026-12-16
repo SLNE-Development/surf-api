@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.inventory.framework.view.settings
 
+import dev.slne.surf.api.core.generated.SoundKeys
 import dev.slne.surf.api.inventory.framework.internal.ViewSlotGeometry
 import dev.slne.surf.api.inventory.framework.view.pagination.PaginationPageIndicator
 import dev.slne.surf.api.inventory.framework.view.settings.*
@@ -161,7 +162,7 @@ object SurfViewSettingsDefaults {
      * `minecraft:item.book.page_turn`, the sound the client plays when a book page is turned.
      */
     val DEFAULT_PAGINATION_SWITCH_SOUND: Sound = Sound.sound(
-        key("minecraft", "item.book.page_turn"),
+        SoundKeys.ITEM_BOOK_PAGE_TURN,
         Sound.Source.UI,
         1f,
         1f,
@@ -185,8 +186,6 @@ object SurfViewSettingsDefaults {
      * have, keyed by its one-based row number.
      */
     val DEFAULT_ROW_FONTS: Map<Int, Key> = (1..ViewSlotGeometry.MAX_ROWS).associateWith { row ->
-        rowFont(
-            row,
-        )
+        rowFont(row)
     }
 }

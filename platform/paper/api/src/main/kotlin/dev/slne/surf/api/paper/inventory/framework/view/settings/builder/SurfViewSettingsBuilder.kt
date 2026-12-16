@@ -191,7 +191,7 @@ sealed class SurfViewSettingsBuilder {
      * @param font the Adventure [Key] of the font ascended onto that row
      */
     fun rowFont(row: Int, font: Key) {
-        this.rowFonts = rowFonts + (row to font)
+        rowFonts = rowFonts + (row to font)
     }
 
     /**

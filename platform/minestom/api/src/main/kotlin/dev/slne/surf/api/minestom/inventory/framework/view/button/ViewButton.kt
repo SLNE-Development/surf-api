@@ -1,8 +1,6 @@
 package dev.slne.surf.api.minestom.inventory.framework.view.button
 
 import dev.slne.surf.api.inventory.framework.view.InventoryFrameworkDSL
-import dev.slne.surf.api.inventory.framework.view.icon.ViewIconColor
-import dev.slne.surf.api.inventory.framework.view.icon.ViewIconType
 import dev.slne.surf.api.minestom.builder.ItemDsl
 import dev.slne.surf.api.minestom.builder.ItemDslMarker
 import dev.slne.surf.api.minestom.builder.buildItem
@@ -57,7 +55,7 @@ class ViewButtonStateScope<T> internal constructor(val value: T) {
      *
      * ```kotlin
      * state(Difficulty.HARD) {
-     *     renderItem { viewIcon(ViewIconType.SWORD, ViewIconColor.RED) { amount = player.level } }
+     *     renderItem { viewIcon(ViewIconType.SWORD, ViewIconColor.RED) { amount(player.level) } }
      * }
      * ```
      *

@@ -158,7 +158,7 @@ class PaginationDslBuilder<T> internal constructor() {
      * ```kotlin
      * itemFactory { item ->
      *     withItem(Material.PAPER) {
-     *         itemMeta = itemMeta?.also { it.displayName(Component.text(item.name)) }
+     *         displayName { text(item.name) }
      *     }
      *     onItemClick { cancel() }
      * }

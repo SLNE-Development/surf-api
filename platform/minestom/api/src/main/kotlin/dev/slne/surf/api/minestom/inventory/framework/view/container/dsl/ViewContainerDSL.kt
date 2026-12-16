@@ -547,7 +547,7 @@ fun blockColumn(
  * ```kotlin
  * containerDefaults {
  *     // every slot of a 5-row view is blocked, except the one in the middle
- *     blockAllSlots(ViewRows.FIVE, intSetOf(22))
+ *     blockAllSlots(ViewRows.FIVE, setOf(22))
  * }
  * ```
  *

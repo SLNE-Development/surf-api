@@ -26,8 +26,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * @see ViewContainerModificationContext
  */
 internal class ViewContainer {
-    private val _children = CopyOnWriteArrayList<ViewContainerComponent>()
-    val children: List<ViewContainerComponent> get() = _children
+    val children: List<ViewContainerComponent>
+        field = CopyOnWriteArrayList<ViewContainerComponent>()
 
     /**
      * The title [Component] the last [render] call produced, or `null` while the container has
@@ -41,11 +41,11 @@ internal class ViewContainer {
         private set
 
     fun addChild(component: ViewContainerComponent) {
-        _children.addIfAbsent(component)
+        children.addIfAbsent(component)
     }
 
     fun removeChild(component: ViewContainerComponent) {
-        _children.remove(component)
+        children.remove(component)
     }
 
     fun <T : ViewContainerComponent> hasComponentOfType(type: Class<T>): Boolean {
@@ -53,11 +53,11 @@ internal class ViewContainer {
     }
 
     fun <T : ViewContainerComponent> removeChildrenOfType(type: Class<T>) {
-        _children.removeIf { type.isInstance(it) }
+        children.removeIf { type.isInstance(it) }
     }
 
     fun removeChildren(predicate: (ViewContainerComponent) -> Boolean) {
-        _children.removeIf(predicate)
+        children.removeIf(predicate)
     }
 
     fun render(): Component {

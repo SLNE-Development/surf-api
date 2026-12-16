@@ -21,7 +21,6 @@ class ViewIcon(
     val itemModel: String
         get() = "surf_menu_icon_${color.configName}_${icon.configName}"
 
-    @Suppress("UnstableApiUsage")
     fun build(init: ItemDsl.() -> Unit): ItemStack {
         return buildItem(Material.PAPER) {
             init()

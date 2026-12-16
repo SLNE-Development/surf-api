@@ -22,7 +22,7 @@ import me.devnatan.inventoryframework.state.State
  *     val counter = mutableState(0)
  *     onFirstRender {
  *         slot(4) {
- *             withItem(Material.PAPER) { amount = counter[this@onFirstRender] }
+ *             withItem(Material.PAPER) { amount(counter[this@onFirstRender]) }
  *             onItemClick {
  *                 counter[this] = counter[this] + 1
  *                 update()
