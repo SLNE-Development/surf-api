@@ -31,8 +31,8 @@ class PluginsFeatureTest {
         TestPlugin.surfEventsHandled = 0
         val commands = env.process().command()
 
-        val server = surfMinestomServer {
-            withPlugins { this.directory = directory }
+        val server = withPluginsDirectory(directory) {
+            surfMinestomServer { withPlugins() }
         }
 
         val plugin = try {

@@ -181,7 +181,7 @@ class MannequinNpcTest {
             mannequinNpc("missing", instance, Pos(0.5, 42.0, 0.5)) {}
         }
 
-        assertTrue(failure.message.orEmpty().contains("withNpcLib"), failure.message)
+        assertTrue(failure.message.orEmpty().contains("withNpc"), failure.message)
     }
 
     private fun holograms(instance: Instance): List<Entity> {

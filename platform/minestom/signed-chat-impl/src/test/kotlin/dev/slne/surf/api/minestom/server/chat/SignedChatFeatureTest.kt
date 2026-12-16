@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class SignedChatFeatureTest {
 
     private fun withFeature(
-        settings: SignedChatSettings.() -> Unit = {},
+        settings: SignedChatFeatureBuilder.() -> Unit = {},
         block: (SurfMinestomServer) -> Unit,
     ) {
         val api = surfMinestomServer { withSignedChat(settings) }

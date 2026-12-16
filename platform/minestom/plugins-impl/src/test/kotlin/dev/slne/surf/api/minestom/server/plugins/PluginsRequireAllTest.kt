@@ -132,13 +132,14 @@ class PluginsRequireAllTest {
         }
     }
 
-    private fun feature(directory: Path, requireAll: Boolean) = PluginsFeature(
-        PluginsFeatureBuilder().apply {
-            this.directory = directory
+    private fun feature(requireAll: Boolean): PluginsFeature {
+        val settings = PluginsFeatureBuilder().apply {
             loadClassPathPlugins = false
             this.requireAll = requireAll
-        },
-    )
+        }
+
+        return PluginsFeature(settings)
+    }
 
     private fun <T> withFeature(
         directory: Path,
@@ -146,12 +147,14 @@ class PluginsRequireAllTest {
         block: (PluginsFeature, SurfMinestomServer) -> T,
     ): T {
         val api = fakeServer()
-        val feature = feature(directory, requireAll)
+        val feature = feature(requireAll)
 
-        try {
-            return block(feature, api)
-        } finally {
-            feature.disable(api)
+        return withPluginsDirectory(directory) {
+            try {
+                block(feature, api)
+            } finally {
+                feature.disable(api)
+            }
         }
     }
 

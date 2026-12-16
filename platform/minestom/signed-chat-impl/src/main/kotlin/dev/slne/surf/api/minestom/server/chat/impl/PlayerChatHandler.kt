@@ -1,7 +1,7 @@
 package dev.slne.surf.api.minestom.server.chat.impl
 
 import dev.slne.surf.api.minestom.coroutine.minestomBlockingScope
-import dev.slne.surf.api.minestom.server.chat.SignedChatSettings
+import dev.slne.surf.api.minestom.server.chat.SignedChatFeatureBuilder
 import dev.slne.surf.api.minestom.server.chat.impl.PlayerChatHandler.Companion.MAX_PENDING_CHATS
 import dev.slne.surf.api.minestom.server.chat.impl.signature.*
 import dev.slne.surf.api.minestom.server.impl.command.SignedCommandArguments
@@ -35,7 +35,7 @@ import java.time.Instant
  */
 internal class PlayerChatHandler(
     private val player: Player,
-    private val config: SignedChatSettings,
+    private val config: SignedChatFeatureBuilder,
 ) : AutoCloseable {
     companion object {
         private val LOGGER = ComponentLogger.logger()
@@ -156,8 +156,8 @@ internal class PlayerChatHandler(
     /**
      * Runs [command] received without signatures.
      *
-     * With [SignedChatSettings.enforceSecureProfile], a command that has signable arguments is
-     * rejected instead.
+     * With [SignedChatFeatureBuilder.enforceSecureProfile], a command that has signable arguments
+     * is rejected instead.
      */
     fun handleUnsignedCommandChat(command: String, onCommand: (String) -> Unit) {
         tryHandleChat(command, isCommand = true) {
@@ -264,11 +264,11 @@ internal class PlayerChatHandler(
      * node name.
      *
      * Without signature entries, every signable argument is unpacked without a signature, so a
-     * player with a profile key, or any player while [SignedChatSettings.enforceSecureProfile] is
-     * set, fails with [SignedMessageChain.DecodeException.MISSING_PROFILE_KEY]. Entries that do not
-     * match the parsed arguments fail with
-     * [SignedMessageChain.DecodeException.INVALID_COMMAND_SIGNATURE]; an unknown argument name also
-     * breaks the signature chain.
+     * player with a profile key, or any player while
+     * [SignedChatFeatureBuilder.enforceSecureProfile] is set, fails with
+     * [SignedMessageChain.DecodeException.MISSING_PROFILE_KEY]. Entries that do not match the
+     * parsed arguments fail with [SignedMessageChain.DecodeException.INVALID_COMMAND_SIGNATURE]; an
+     * unknown argument name also breaks the signature chain.
      *
      * @throws SignedMessageChain.DecodeException when the command must not run
      */

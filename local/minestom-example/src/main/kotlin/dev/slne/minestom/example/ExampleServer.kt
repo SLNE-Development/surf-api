@@ -9,7 +9,7 @@ import dev.slne.surf.api.minestom.server.chat.withSignedChat
 import dev.slne.surf.api.minestom.server.configuration.ConfigurationTaskId
 import dev.slne.surf.api.minestom.server.configuration.ConfigurationTasks
 import dev.slne.surf.api.minestom.server.console.withConsole
-import dev.slne.surf.api.minestom.server.npc.withNpcLib
+import dev.slne.surf.api.minestom.server.npc.withNpc
 import dev.slne.surf.api.minestom.server.plugins.withPlugins
 import dev.slne.surf.api.minestom.server.spark.withSpark
 import dev.slne.surf.api.minestom.server.surfMinestomServer
@@ -65,7 +65,7 @@ fun main() {
         withExamplePermissions()
         withSignedChat()
         withSpark()
-        withNpcLib()
+        withNpc()
         withPlayerVisibility {
             maxVisible = 10
             activateAt = 15

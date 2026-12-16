@@ -392,8 +392,7 @@ internal class SurfMinestomRuntime private constructor(
          * surf-api's own data folder on a Minestom server, `surf-api` inside the plugins directory
          * next to the plugins' folders.
          */
-        private val SURF_API_DATA_DIRECTORY: Path = PluginsDirectory.fromSystemProperty()
-            .resolve("surf-api")
+        private val SURF_API_DATA_DIRECTORY: Path = PluginsDirectory.dataFolder("surf-api")
 
         private const val SERVER_BEAN = "surfMinestomServer"
 

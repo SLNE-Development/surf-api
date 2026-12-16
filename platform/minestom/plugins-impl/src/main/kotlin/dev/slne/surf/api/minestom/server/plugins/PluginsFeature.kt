@@ -22,17 +22,6 @@ import kotlin.io.path.createDirectories
 class PluginsFeatureBuilder internal constructor() {
 
     /**
-     * The directory plugin jars are loaded from, and their data directories are created in.
-     * Defaults to the `surf.minestom.plugins` system property, or `plugins` when it is not set.
-     *
-     * surf-api keeps its own data folder, `surf-api`, in the directory named by the system
-     * property, which is what the bootstrap reads too. When the server declares plugin dependencies
-     * or runs surf-api's Redis and NATS integrations and this value is changed, also start it with
-     * `-Dsurf.minestom.plugins=<dir>`, so that all of them use the same directory.
-     */
-    var directory: Path = PluginsDirectory.fromSystemProperty()
-
-    /**
      * Whether plugins shaded into the server itself are loaded too, e.g. the plugin modules of the
      * same Gradle project.
      */
@@ -45,19 +34,23 @@ class PluginsFeatureBuilder internal constructor() {
      * created, its context cannot be built, a load hook of its beans throws or it requires a plugin
      * that could not be loaded; it cannot be enabled when registering its listeners and commands or
      * an enable hook of its beans throws, or it requires a plugin that could not be enabled. A jar
-     * in [directory] without a `minestom-plugin.json` is no plugin and does not count. When
-     * `false`, the server logs the failure and runs without that plugin and the plugins that depend
-     * on it.
+     * in the plugins directory without a `minestom-plugin.json` is no plugin and does not count.
+     * When `false`, the server logs the failure and runs without that plugin and the plugins that
+     * depend on it.
      */
     var requireAll: Boolean = false
 }
 
 /**
- * Loads the plugins in the `plugins` directory and those shaded into the server.
+ * Loads the plugins in the plugins directory and those shaded into the server.
+ *
+ * The plugins directory is the `surf.minestom.plugins` system property, or `plugins` when it is not
+ * set. The server bootstrap, surf-api's own data folder and the LuckPerms and spark data folders
+ * resolve it the same way.
  *
  * Plugins extend [dev.slne.surf.api.minestom.plugin.SurfMinestomPlugin] and are described by a
  * `minestom-plugin.json`, which the `dev.slne.surf.api.gradle.minestom` Gradle plugin generates.
- * Each plugin jar loaded from the `plugins` directory gets its own class loader, which sees the
+ * Each plugin jar loaded from the plugins directory gets its own class loader, which sees the
  * server, the plugin itself and the plugins it depends on, but no other plugin. Each plugin also
  * gets its own Spring context, whose beans carry the plugin's logic; it sees surf-api's beans and
  * the `@PluginApi` beans of the plugins it depends on.
@@ -66,9 +59,9 @@ class PluginsFeatureBuilder internal constructor() {
  * loaded, before [dev.slne.surf.api.minestom.server.surfMinestomServer] returns and so before the
  * server accepts players, and are disabled in reverse order on shutdown.
  *
- * Each plugin's data directory, `<directory>/<id>`, is created before the plugin is constructed.
- * A plugin that fails to load or enable is skipped, unless [PluginsFeatureBuilder.requireAll] is
- * set.
+ * Each plugin's data directory, `<plugins directory>/<id>`, is created before the plugin is
+ * constructed. A plugin that fails to load or enable is skipped, unless
+ * [PluginsFeatureBuilder.requireAll] is set.
  *
  * The server's own code cannot see into a plugin class loader, so it can only use plugins on the
  * system class path. The bootstrap of the server jar places the plugins declared in
@@ -89,7 +82,7 @@ class PluginsFeature internal constructor(
     private var manager: PluginManagerImpl? = null
 
     override fun load(api: SurfMinestomServer) {
-        val directory = settings.directory.createDirectories()
+        val directory = PluginsDirectory.fromSystemProperty().createDirectories()
         val serverClassLoader = PluginsFeature::class.java.classLoader
 
         val discoveryFailures = linkedMapOf<String, String>()

@@ -18,7 +18,7 @@ import java.util.function.Predicate
  * Configures [withPlayerVisibility].
  */
 @SurfMinestomServerDsl
-class PlayerVisibilitySettings internal constructor() {
+class PlayerVisibilityFeatureBuilder internal constructor() {
 
     /**
      * How many players a player sees at most while the limit is active.
@@ -70,7 +70,7 @@ class PlayerVisibilitySettings internal constructor() {
  * `Player#updateViewerRule` directly removes the limit for that player.
  */
 class PlayerVisibilityFeature internal constructor(
-    private val settings: PlayerVisibilitySettings,
+    private val settings: PlayerVisibilityFeatureBuilder,
 ) : SurfMinestomFeature {
 
     override val id: String = ID
@@ -199,9 +199,9 @@ class PlayerVisibilityFeature internal constructor(
  * @see PlayerVisibilityFeature
  */
 fun SurfMinestomServerBuilder.withPlayerVisibility(
-    block: PlayerVisibilitySettings.() -> Unit = {},
+    block: PlayerVisibilityFeatureBuilder.() -> Unit = {},
 ) {
-    val settings = PlayerVisibilitySettings().apply(block)
+    val settings = PlayerVisibilityFeatureBuilder().apply(block)
     settings.validate()
     install(PlayerVisibilityFeature(settings))
 }

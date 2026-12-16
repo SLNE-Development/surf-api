@@ -23,8 +23,11 @@ class ConsoleFeatureBuilder internal constructor() {
      * Calls [exitFlushingLogs] by default: stops the server with [SurfMinestomServer.stop], which
      * also runs its shutdown actions, flushes the logs and exits the process. The console thread is
      * no tick thread, so it may block; this also works when the api is already stopped.
+     *
+     * Setting it replaces the default stop; to run code after the stop instead, add a hook with
+     * [SurfMinestomServerBuilder.onShutdown].
      */
-    var onShutdown: () -> Unit = { exitFlushingLogs(0) }
+    var onInterrupt: () -> Unit = { exitFlushingLogs(0) }
 }
 
 /**
@@ -50,7 +53,7 @@ class ConsoleFeature internal constructor(
 
     override fun enable(api: SurfMinestomServer) {
         val console = Thread(
-            SurfTerminalConsole(settings.onShutdown)::start,
+            SurfTerminalConsole(settings.onInterrupt)::start,
             settings.threadName,
         ).apply {
             isDaemon = true
@@ -65,7 +68,7 @@ class ConsoleFeature internal constructor(
     }
 
     private class SurfTerminalConsole(
-        private val shutdownHandler: () -> Unit,
+        private val interruptHandler: () -> Unit,
     ) : SimpleTerminalConsole() {
         override fun isRunning(): Boolean = MinecraftServer.isStarted()
 
@@ -74,7 +77,7 @@ class ConsoleFeature internal constructor(
             commandManager.execute(commandManager.consoleSender, command)
         }
 
-        override fun shutdown(): Unit = shutdownHandler()
+        override fun shutdown(): Unit = interruptHandler()
     }
 
     companion object {

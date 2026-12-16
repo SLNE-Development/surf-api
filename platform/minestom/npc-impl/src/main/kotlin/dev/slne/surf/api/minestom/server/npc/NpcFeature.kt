@@ -71,6 +71,6 @@ class NpcFeature internal constructor() : SurfMinestomFeature {
  *
  * @see NpcFeature
  */
-fun SurfMinestomServerBuilder.withNpcLib() {
+fun SurfMinestomServerBuilder.withNpc() {
     install(NpcFeature())
 }

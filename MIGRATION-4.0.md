@@ -103,6 +103,23 @@ file that names one fails to resolve it:
 You do not normally name these at all: the `withXxx()` calls in the Gradle block
 `surfMinestomServerApi { }` put the features you ask for on the class path.
 
+Feature settings were also renamed or removed, and the LuckPerms and spark data folders moved:
+
+- `withNpcLib()` is `withNpc()`, in `surfMinestomServer { }` and in `surfMinestomServerApi { }`.
+- The settings receivers `SignedChatSettings` and `PlayerVisibilitySettings` are
+  `SignedChatFeatureBuilder` and `PlayerVisibilityFeatureBuilder`, like those of the other features.
+  A lambda passed to `withSignedChat { }` or `withPlayerVisibility { }` compiles unchanged.
+- `ConsoleFeatureBuilder.onShutdown` is `onInterrupt`. It replaces what the console does when it
+  asks the server to stop. `onShutdown { }` in `surfMinestomServer { }` keeps its name and still
+  adds a hook that runs after the stop.
+- `PluginsFeatureBuilder.directory` is gone. The plugins directory is the `surf.minestom.plugins`
+  system property, or `plugins` when it is not set; set the property instead, so that the
+  bootstrap, surf-api and every feature use the same directory.
+- The LuckPerms and spark data folders default to `luckperms` and `spark` inside that directory, so
+  the property moves them too. They used to be `plugins/luckperms` and `plugins/spark` whatever the
+  property said. A server that sets the property moves those two folders into its plugins
+  directory, or keeps them with `dataDirectory` in `withLuckPerms { }` and `withSpark { }`.
+
 ## 5. Added artifacts
 
 | Artifact | What it is |
@@ -2719,7 +2736,7 @@ that used a StomNPCs type directly declares `codes.bed.minestom:npc` itself.
 - **`mannequinNpc` and `buildInstance` are regular functions,** no longer `inline`. Recompile; the
   calls are unchanged, except that a bare `return` inside the block now needs a label
   (`return@mannequinNpc`, `return@buildInstance`). `mannequinNpc` throws `IllegalStateException`
-  when the server did not install the NPC feature (`withNpcLib()`).
+  when the server did not install the NPC feature (`withNpc()`).
 - **`Entity.displayName` is `Entity.nameComponent`.** The extension in
   `dev.slne.surf.api.minestom.extension` was hidden by `Player.getDisplayName()` whenever the static
   type was `Player`. Replace the import `…extension.displayName` with `…extension.nameComponent`

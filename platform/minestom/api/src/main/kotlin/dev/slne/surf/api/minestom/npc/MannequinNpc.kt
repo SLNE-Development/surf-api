@@ -10,7 +10,7 @@ import java.util.*
 /**
  * A mannequin NPC spawned by [mannequinNpc].
  *
- * The NPC feature of the server (`withNpcLib()`) must be installed to spawn one.
+ * The NPC feature of the server (`withNpc()`) must be installed to spawn one.
  */
 @ApiStatus.NonExtendable
 interface MannequinNpc {

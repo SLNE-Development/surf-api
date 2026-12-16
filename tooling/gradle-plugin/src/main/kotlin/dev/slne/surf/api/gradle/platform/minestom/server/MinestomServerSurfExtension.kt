@@ -143,7 +143,7 @@ open class MinestomServerSurfExtension @Inject constructor(objects: ObjectFactor
      */
     fun withLuckPerms(): Unit = feature(MinestomServerFeature.LUCKPERMS)
     fun withSpark(): Unit = feature(MinestomServerFeature.SPARK)
-    fun withNpcLib(): Unit = feature(MinestomServerFeature.NPC)
+    fun withNpc(): Unit = feature(MinestomServerFeature.NPC)
     fun withPlayerVisibility(): Unit = feature(MinestomServerFeature.PLAYER_VISIBILITY)
     fun withConsole(): Unit = feature(MinestomServerFeature.CONSOLE)
     fun withPlugins(): Unit = feature(MinestomServerFeature.PLUGINS)

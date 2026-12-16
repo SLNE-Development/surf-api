@@ -65,7 +65,7 @@ lives in, the delegate agent it needs and the mixin configuration it ships:
 | `SIGNED_CHAT` | `withSignedChat()` | `surf-api-minestom-signed-chat-impl` | - |
 | `LUCKPERMS` | `withLuckPerms()` | `surf-api-minestom-luckperms-impl` | agent `me.lucko.luckperms.minestom.dependencies.LuckPermsAgent` |
 | `SPARK` | `withSpark()` | `surf-api-minestom-spark-impl` | - |
-| `NPC` | `withNpcLib()` | `surf-api-minestom-npc-impl` | mixin `mixins.surf-api-minestom-server-npc.json` |
+| `NPC` | `withNpc()` | `surf-api-minestom-npc-impl` | mixin `mixins.surf-api-minestom-server-npc.json` |
 | `PLAYER_VISIBILITY` | `withPlayerVisibility()` | `surf-api-minestom-player-visibility-impl` | - |
 | `CONSOLE` | `withConsole()` | `surf-api-minestom-console-impl` | - |
 | `PLUGINS` | `withPlugins()` | `surf-api-minestom-plugins-impl` | - |
@@ -80,23 +80,27 @@ The runtime installers, with their configuration blocks:
 
 ```kotlin
 surfMinestomServer {
-    withSignedChat()                 // SignedChatSettings
+    withSignedChat()                 // SignedChatFeatureBuilder
     withLuckPerms()                  // LuckPermsFeatureBuilder
     withSpark()                      // SparkFeatureBuilder
-    withNpcLib()                     // no settings
+    withNpc()                        // no settings
     withPlayerVisibility { maxVisible = 10; activateAt = 15; deactivateBelow = 8 }
-    withConsole()                    // ConsoleFeatureBuilder: threadName, onShutdown
+    withConsole()                    // ConsoleFeatureBuilder: threadName, onInterrupt
     withPlugins()                    // PluginsFeatureBuilder, below
 }
 ```
 
-`PluginsFeatureBuilder` has `directory` (default: the `surf.minestom.plugins` system property, else
-`plugins`), `loadClassPathPlugins` (default `true`, so plugin modules shaded into the same jar are
-loaded as well) and `requireAll` (default `false`). surf-api keeps its own data folder, `surf-api`,
-in the directory named by the system property, and reads its Redis and NATS configuration from
-there. When the server declares `pluginDependencies` or runs the Redis or NATS integration and
-`directory` is changed in code, also start it with `-Dsurf.minestom.plugins=<dir>`, so the
-bootstrap, surf-api and the feature use the same directory.
+`PluginsFeatureBuilder` has `loadClassPathPlugins` (default `true`, so plugin modules shaded into
+the same jar are loaded as well) and `requireAll` (default `false`). It has no directory setting:
+the plugins directory is the `surf.minestom.plugins` system property, else `plugins`, and the
+bootstrap, surf-api and every feature resolve it the same way. surf-api keeps its own data folder,
+`surf-api`, in it and reads its Redis and NATS configuration from there. The LuckPerms and spark
+data folders default to `luckperms` and `spark` in it as well, and `dataDirectory` in their blocks
+moves them.
+
+`onInterrupt` of `ConsoleFeatureBuilder` replaces what happens when the console asks the server to
+stop (Ctrl+C, end of input); `onShutdown` of `surfMinestomServer { }` adds a hook that runs after
+the stop.
 
 Writing a feature of your own: implement `SurfMinestomFeature` (`id`, `loadPriority`, `load`,
 `enable`, `disable`) and `install(...)` it. Features load by ascending `loadPriority` (ties in

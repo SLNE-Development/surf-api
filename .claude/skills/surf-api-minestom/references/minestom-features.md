@@ -124,7 +124,7 @@ server that does not install it; the bean exists on every server.
 
 ## `npc/` - mannequin NPCs
 
-Needs `withNpcLib()`, which installs StomNPCs on a process-wide event node and ships
+Needs `withNpc()`, which installs StomNPCs on a process-wide event node and ships
 `mixins.surf-api-minestom-server-npc.json`.
 
 From `local/minestom-example/.../ExampleNpcs.kt`:

@@ -31,7 +31,7 @@ import net.minestom.server.utils.PacketSendingUtils
  * Configures [withSignedChat].
  */
 @SurfMinestomServerDsl
-class SignedChatSettings internal constructor() {
+class SignedChatFeatureBuilder internal constructor() {
 
     /**
      * Whether chat messages must be signed with a Mojang-issued profile key.
@@ -68,7 +68,7 @@ class SignedChatSettings internal constructor() {
  * [dev.slne.surf.api.minestom.chat.SignedChat.holder].
  */
 class SignedChatFeature internal constructor(
-    private val settings: SignedChatSettings,
+    private val settings: SignedChatFeatureBuilder,
 ) : SurfMinestomFeature {
 
     override val id: String = ID
@@ -211,6 +211,6 @@ class SignedChatFeature internal constructor(
  *
  * @see SignedChatFeature
  */
-fun SurfMinestomServerBuilder.withSignedChat(block: SignedChatSettings.() -> Unit = {}) {
-    install(SignedChatFeature(SignedChatSettings().apply(block)))
+fun SurfMinestomServerBuilder.withSignedChat(block: SignedChatFeatureBuilder.() -> Unit = {}) {
+    install(SignedChatFeature(SignedChatFeatureBuilder().apply(block)))
 }

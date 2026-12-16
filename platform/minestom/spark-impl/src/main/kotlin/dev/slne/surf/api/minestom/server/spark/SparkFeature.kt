@@ -6,9 +6,9 @@ import dev.slne.surf.api.minestom.server.SurfMinestomFeature
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
+import dev.slne.surf.api.minestom.server.impl.PluginsDirectory
 import me.lucko.spark.minestom.MinestomSparkPlugin
 import java.nio.file.Path
-import kotlin.io.path.Path
 
 /**
  * Configures [withSpark].
@@ -17,9 +17,10 @@ import kotlin.io.path.Path
 class SparkFeatureBuilder internal constructor() {
 
     /**
-     * Where spark keeps its configuration and data.
+     * Where spark keeps its configuration and data. Defaults to `spark` inside the plugins
+     * directory, which the `surf.minestom.plugins` system property moves.
      */
-    var dataDirectory: Path = Path("plugins/spark")
+    var dataDirectory: Path = PluginsDirectory.dataFolder("spark")
 
     /**
      * Whether the profiler starts sampling all threads on the first tick after the server started.

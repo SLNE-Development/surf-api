@@ -13,12 +13,12 @@ import net.minestom.server.timer.TaskSchedule
  * Scheduler task that selects the visible players of every viewer with a [NearestPlayerSelector].
  *
  * Runs every tick. A viewer is refreshed when its rule or instance changed, and otherwise once
- * every [PlayerVisibilitySettings.refreshIntervalTicks] ticks, staggered by entity ID. A failing
- * refresh is logged and does not affect other viewers. Selection state is confined to the tick;
- * the service is not thread-safe.
+ * every [PlayerVisibilityFeatureBuilder.refreshIntervalTicks] ticks, staggered by entity ID. A
+ * failing refresh is logged and does not affect other viewers. Selection state is confined to the
+ * tick; the service is not thread-safe.
  */
 internal class PlayerVisibilityService(
-    private val settings: PlayerVisibilitySettings,
+    private val settings: PlayerVisibilityFeatureBuilder,
     private val handlers: (Player) -> PlayerVisibilityHandler?,
 ) {
 

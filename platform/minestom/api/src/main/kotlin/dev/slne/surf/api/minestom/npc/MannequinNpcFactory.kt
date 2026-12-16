@@ -35,7 +35,7 @@ interface MannequinNpcFactory {
          * @throws IllegalStateException if the NPC feature is not installed
          */
         val instance: MannequinNpcFactory
-            get() = checkNotNull(provider) { "The NPC feature (withNpcLib) is not installed" }
+            get() = checkNotNull(provider) { "The NPC feature (withNpc) is not installed" }
 
         fun installProvider(provider: MannequinNpcFactory?) {
             this.provider = provider

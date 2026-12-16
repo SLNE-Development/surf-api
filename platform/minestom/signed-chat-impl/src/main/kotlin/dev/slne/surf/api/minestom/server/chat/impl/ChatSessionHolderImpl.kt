@@ -4,7 +4,7 @@ import dev.slne.surf.api.minestom.chat.ChatSessionHolder
 import dev.slne.surf.api.minestom.chat.RemoteChatSender
 import dev.slne.surf.api.minestom.chat.RemoteSignedMessage
 import dev.slne.surf.api.minestom.extension.ConnectionManager
-import dev.slne.surf.api.minestom.server.chat.SignedChatSettings
+import dev.slne.surf.api.minestom.server.chat.SignedChatFeatureBuilder
 import dev.slne.surf.api.minestom.server.chat.impl.signature.*
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.text.Component
@@ -155,7 +155,7 @@ internal class ChatSessionHolderImpl(
          * Returns the holder of [player], creating it on first use. Returns `null` for a player
          * that is no longer online.
          */
-        fun create(player: Player, settings: SignedChatSettings): ChatSessionHolderImpl? {
+        fun create(player: Player, settings: SignedChatFeatureBuilder): ChatSessionHolderImpl? {
             if (!player.isOnline) return null
 
             return holders.compute(player.uuid) { _, existing ->

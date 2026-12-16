@@ -6,6 +6,7 @@ import dev.slne.surf.api.minestom.server.SurfMinestomFeature
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
+import dev.slne.surf.api.minestom.server.impl.PluginsDirectory
 import dev.slne.surf.api.minestom.server.luckperms.config.LuckPermsConfigAdapter
 import dev.slne.surf.api.spring.SurfContexts
 import me.lucko.luckperms.minestom.CommandRegistry
@@ -17,7 +18,6 @@ import net.luckperms.api.util.Tristate
 import org.springframework.context.ApplicationContext
 import java.nio.file.Path
 import java.util.*
-import kotlin.io.path.Path
 import kotlin.io.path.div
 
 /**
@@ -27,9 +27,10 @@ import kotlin.io.path.div
 class LuckPermsFeatureBuilder internal constructor() {
 
     /**
-     * Where LuckPerms keeps its configuration and data.
+     * Where LuckPerms keeps its configuration and data. Defaults to `luckperms` inside the plugins
+     * directory, which the `surf.minestom.plugins` system property moves.
      */
-    var dataDirectory: Path = Path("plugins/luckperms")
+    var dataDirectory: Path = PluginsDirectory.dataFolder("luckperms")
 
     /**
      * Whether the `/lp` commands are registered.
