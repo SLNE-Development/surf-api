@@ -10,7 +10,7 @@ import org.jetbrains.annotations.ApiStatus
  * Provides the server's inventory framework [ViewFrame].
  *
  * The [ViewFrame] is also a Spring bean of surf-api's root context, so consumers can inject it
- * directly instead of this accessor. Only surf-api implements this interface.
+ * directly instead of this accessor.
  */
 @ApiStatus.NonExtendable
 @SurfApiBean

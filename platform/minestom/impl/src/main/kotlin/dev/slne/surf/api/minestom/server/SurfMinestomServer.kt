@@ -5,6 +5,7 @@ import dev.slne.surf.api.minestom.permission.PermissionProvider
 import dev.slne.surf.api.minestom.player.SurfMinestomPlayer
 import dev.slne.surf.api.minestom.server.configuration.ConfigurationPhaseBuilder
 import dev.slne.surf.api.minestom.server.impl.SurfMinestomRuntime
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.entity.EntityType
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
@@ -194,7 +195,7 @@ class SurfMinestomServerBuilder internal constructor() {
      *
      * Actions run in registration order on the thread that stops the server; one that throws is
      * logged and the others still run. They do not terminate the process, and must not call
-     * [exitFlushingLogs]; [SurfMinestomServer.instance] is no longer available while they run.
+     * [exitFlushingLogs]; the surf api no longer runs while they do.
      *
      * @see SurfMinestomServer.stop
      */
@@ -271,17 +272,21 @@ interface SurfMinestomServer {
      * Runs [exitFlushingLogs] on a new non-daemon thread named `surf-minestom-exit` and returns
      * right away, so it may be called from any thread, including a tick thread, e.g. the executor
      * of a command a player ran, and the console. A shutdown action or a `disable` may call it on a
-     * server reference captured before the stop, since [instance] is unavailable then. The process
-     * terminates asynchronously with the status of the first exit request, after a start in
+     * server reference captured before the stop, since the surf api no longer runs then. The
+     * process terminates asynchronously with the status of the first exit request, after a start in
      * progress has finished; the stop itself runs once. While the JVM already shuts down, the
      * request is logged and ignored.
      */
     fun exit(status: Int = 0)
 
+    @InternalSurfApi
     companion object {
         /**
-         * The running surf api.
+         * The running surf api, for the surf-api feature modules.
+         *
+         * Server code uses the server [surfMinestomServer] returns.
          */
+        @InternalSurfApi
         val instance: SurfMinestomServer
             get() = SurfMinestomRuntime.current()
     }

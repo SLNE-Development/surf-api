@@ -119,8 +119,7 @@ installation order), enable in that order, disable in reverse.
 | `onShutdown { }` | runs after Minestom stopped and features and plugins are disabled |
 | `install(feature)` / `isInstalled(id)` | the raw feature calls |
 
-The returned `SurfMinestomServer` (also `SurfMinestomServer.instance`, and a bean of surf-api's root
-Spring context) has `eventNode`, `features`, `feature(id)` and three ways to stop:
+The returned `SurfMinestomServer` has `eventNode`, `features`, `feature(id)` and three ways to stop:
 
 - `shutdown()` - disables features and the api only. Runs automatically when Minestom stops.
 - `stop()` - stops Minestom, which shuts the api down, then runs the `onShutdown` actions. Blocks,
@@ -128,6 +127,9 @@ Spring context) has `eventNode`, `features`, `feature(id)` and three ways to sto
   `IllegalStateException`. The process keeps running afterwards.
 - `exit(status = 0)` - does `stop()` plus log flush plus JVM exit, on a new non-daemon thread named
   `surf-minestom-exit`, so it is safe from any thread including a tick thread and the console.
+
+A server's `main` keeps the returned instance and passes it on; beans inject `SurfMinestomServer`
+from surf-api's root Spring context. `SurfMinestomServer.instance` is `@InternalSurfApi`.
 
 `exitFlushingLogs(status)` (`platform/minestom/impl/.../server/Exit.kt`) is the blocking form the
 console feature uses by default.

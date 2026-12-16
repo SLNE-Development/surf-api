@@ -125,7 +125,7 @@ fun main() {
     val server = MinecraftServer.init(Auth.Online())
     val world = createWorld()
 
-    surfMinestomServer {
+    val surfServer = surfMinestomServer {
         withConfigurationPhase()
         withSignedChat()
         withConsole()
@@ -136,7 +136,7 @@ fun main() {
         onShutdown { LOGGER.info("stopped") }
     }
 
-    ExampleCommands.register()
+    ExampleCommands.register(surfServer)
     server.start("0.0.0.0", 25565)
 }
 ```

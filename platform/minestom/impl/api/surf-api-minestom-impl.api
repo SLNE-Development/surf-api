@@ -15,7 +15,6 @@ public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomPl
 }
 
 public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomServer {
-	public static final field Companion Ldev/slne/surf/api/minestom/server/SurfMinestomServer$Companion;
 	public abstract fun exit (I)V
 	public static synthetic fun exit$default (Ldev/slne/surf/api/minestom/server/SurfMinestomServer;IILjava/lang/Object;)V
 	public abstract fun feature (Ljava/lang/String;)Ldev/slne/surf/api/minestom/server/SurfMinestomFeature;
@@ -23,10 +22,6 @@ public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomSe
 	public abstract fun getFeatures ()Ljava/util/Collection;
 	public abstract fun shutdown ()V
 	public abstract fun stop ()V
-}
-
-public final class dev/slne/surf/api/minestom/server/SurfMinestomServer$Companion {
-	public final fun getInstance ()Ldev/slne/surf/api/minestom/server/SurfMinestomServer;
 }
 
 public final class dev/slne/surf/api/minestom/server/SurfMinestomServerBuilder {

@@ -10,8 +10,7 @@ import java.util.*
 /**
  * A mannequin NPC spawned by [mannequinNpc].
  *
- * Only surf-api implements this interface. The NPC feature of the server (`withNpcLib()`) must be
- * installed to spawn one.
+ * The NPC feature of the server (`withNpcLib()`) must be installed to spawn one.
  */
 @ApiStatus.NonExtendable
 interface MannequinNpc {

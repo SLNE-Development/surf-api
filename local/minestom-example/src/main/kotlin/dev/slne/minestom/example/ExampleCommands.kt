@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 internal object ExampleCommands {
 
-    fun register(visibility: PlayerVisibility) {
+    fun register(surfServer: SurfMinestomServer, visibility: PlayerVisibility) {
         commandAPICommand("example") {
             subcommand("highlight") {
                 integerArgument("seconds", min = 1, max = 60, optional = true)
@@ -72,7 +72,7 @@ internal object ExampleCommands {
         // tick thread must not wait for
         commandAPICommand("stop") {
             withPermission("example.stop")
-            anyExecutor { _, _ -> SurfMinestomServer.instance.exit() }
+            anyExecutor { _, _ -> surfServer.exit() }
         }
 
         // The message keeps the signature the client produced for the argument

@@ -47,7 +47,7 @@ fun main() {
     val server = MinecraftServer.init(Auth.Online())
     val world = createWorld()
 
-    surfMinestomServer {
+    val surfServer = surfMinestomServer {
         withConfigurationPhase {
             codeOfConduct { player ->
                 "Hello ${player.username}! This is the surf api example server. Please be nice."
@@ -81,7 +81,7 @@ fun main() {
         onShutdown { LOGGER.info("Example server stopped") }
     }
 
-    ExampleCommands.register(PlayerVisibility.instance)
+    ExampleCommands.register(surfServer, PlayerVisibility.instance)
     ExampleNpcs.spawn(world)
 
     val port = System.getProperty("example.port")?.toInt() ?: 25565

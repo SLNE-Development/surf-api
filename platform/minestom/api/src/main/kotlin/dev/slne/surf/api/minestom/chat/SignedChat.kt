@@ -14,8 +14,6 @@ import java.util.*
  * A server that does not run signed chat has no holders: the lookups return `null` and
  * [deleteMessage] does nothing. The extensions on [Player], such as [Player.chatSessionHolder],
  * go through this bean and need no injection.
- *
- * Only surf-api implements this interface.
  */
 @ApiStatus.NonExtendable
 @SurfApiBean
