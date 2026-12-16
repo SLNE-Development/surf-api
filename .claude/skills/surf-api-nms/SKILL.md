@@ -87,12 +87,12 @@ and record the change in `MIGRATION-4.0.md`. Everything not under the marker kee
    is registered; the classes of the others are never loaded.
 3. That configuration's `@ComponentScan(useDefaultFilters = false, includeFilters =
    [Filter(NmsComponent::class)])` registers the module's `@NmsComponent` classes: the bridge
-   implementations, `TickThreadGuard`, `PacketLoreRegistry`, `GlowingLifecycleHandler` and the
-   command packet blocker. `@NmsComponent` is no Spring stereotype, so the root scan skips these
-   classes, also the packet bridge handler, the glowing bridge and API, the channel injector and
-   the lore and glowing packet listeners, which get their collaborators through constructor
-   injection. Only `NmsPacketListeners`, `PlayerNmsScoreboardFactory` and
-   `PlayerDataEditGuard` come from `@Bean` methods of the configuration.
+   implementations, `TickThreadGuard`, `PacketLoreRegistry` and `GlowingLifecycleHandler`.
+   `@NmsComponent` is no Spring stereotype, so the root scan skips these classes, also the packet
+   bridge handler, the glowing bridge and API, the channel injector and the lore and glowing packet
+   listeners, which get their collaborators through constructor injection. Only
+   `NmsPacketListeners`, `PlayerNmsScoreboardFactory` and `PlayerDataEditGuard` come from `@Bean`
+   methods of the configuration.
 4. Consumers inject the bridge interface; surf-api's static code reads `X.instance` (`surfBean`).
    `PacketApiLoader.onEnable()` registers `NmsPacketListeners.instance.listeners` and calls
    `AbstractChannelInjector.instance.register(plugin)`. The item bridge implements `SurfLifecycle`

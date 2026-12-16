@@ -87,7 +87,6 @@ Adventure types in the parameter list, with
 | `InternalPacketListenerApiBridge.kt` | same shape over `SurfPaperPacketListenerApi` |
 | `NmsPacketBridgeHandler.kt` | `wrapServerboundPacket(Any)`, `wrapClientboundPacket(Any)`, `unwrapPacket(NmsPacket)` — raw NMS crosses as `Any` |
 | `AbstractChannelInjector.kt` | abstract Netty injector + nested `AbstractPacketHandler : ChannelDuplexHandler` |
-| `CommandSendPacketBlockerListener.kt` | abstract `PacketListener` that owns `blockedPlayers`, which `SuspendRequirementServiceImpl` fills, and `receivedFirstCommandPacket` |
 | `PacketLoreRegistry.kt` | `register`/`unregister` for `SurfPaperPacketLoreHandler` |
 | `GlowingLifecycleHandler.kt` | `removeAllGlowingOnQuit`, `getBlockGlowSpawnOperationForChunk` |
 | `PlayerDataEditGuard.kt` | a `Listener` that runs the player bridges' `editInventory` on the live player while the player is online, on the player's file one edit at a time while offline, and waits while the player is connecting |
@@ -109,10 +108,10 @@ common, entity, portal, player, item, NBT, stats, loot table and command argumen
 the packet bridges and the block, spawn, player, player chat and player toast packets,
 `V<prefix>PacketListenerApiImpl` (`InternalPacketListenerApiBridge`), `V<prefix>TickThreadGuard`,
 `V<prefix>PacketLoreRegistry`, `V<prefix>GlowingLifecycleHandler`,
-`V<prefix>CommandSendPacketBlockerListenerImpl`, `V<prefix>NmsPacketBridgeHandler`,
-`V<prefix>SurfPaperNmsGlowingBridgeImpl`, `V<prefix>SurfGlowingApiImpl` (which injects surf-api's
-own `Plugin`, a fallback bean of the root context), `V<prefix>ChannelInjector`,
-`V<prefix>PacketLoreListener` and `V<prefix>GlowingPacketListener`.
+`V<prefix>NmsPacketBridgeHandler`, `V<prefix>SurfPaperNmsGlowingBridgeImpl`,
+`V<prefix>SurfGlowingApiImpl` (which injects surf-api's own `Plugin`, a fallback bean of the root
+context), `V<prefix>ChannelInjector`, `V<prefix>PacketLoreListener` and
+`V<prefix>GlowingPacketListener`.
 
 `@Bean` methods: `nmsPacketListeners` (the injected lore and glowing listener) and
 `nmsPlayerScoreboardFactory`.

@@ -31,7 +31,6 @@ class SurfApiTestCommand : CommandAPICommand("surfapitest") {
             BlockPdcContainerTest("blockpdc"),
             InventoryEditTest("editInventory"),
             ModernSerializerTestConfigCommand("modernSerializerTestConfig"),
-            SuspendRequirementTestCommand("suspendRequirement"),
         )
     }
 }

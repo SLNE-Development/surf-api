@@ -1,13 +1,13 @@
 package dev.slne.surf.api.paper.server
 
 import dev.slne.surf.api.core.server.CoreInstance
-import dev.slne.surf.api.paper.server.listener.ListenerManager
 import dev.slne.surf.api.paper.server.packet.PacketApiLoader
 import dev.slne.surf.api.shared.internal.nms.NmsVersion
 import dev.slne.surf.api.spring.surfBean
 import org.bukkit.Bukkit
 
 object PaperInstance : CoreInstance() {
+    private const val BUNGEE_CORD_CHANNEL = "BungeeCord"
 
     override suspend fun onLoad() {
         super.onLoad()
@@ -27,13 +27,13 @@ object PaperInstance : CoreInstance() {
         )
 
         PacketApiLoader.onEnable()
-        ListenerManager.registerListeners()
+        Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, BUNGEE_CORD_CHANNEL)
     }
 
     override suspend fun onDisable() {
         super.onDisable()
 
-        ListenerManager.unregisterListeners()
+        Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin, BUNGEE_CORD_CHANNEL)
         PacketApiLoader.onDisable()
     }
 }

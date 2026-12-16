@@ -305,8 +305,8 @@ Read on demand, not up front:
   `StringTooltip`/`Tooltip`, `SuggestionFilter`, the four suggestion modes and which arguments
   reject them.
 - `references/paper-and-velocity.md` — what surf adds on top of upstream CommandAPI: extra
-  arguments, suspending executors and requirements, `CommandArguments` await helpers, the shared
-  `common/command` modules: `surf-api-command-upstream` for the exception types and `awaiting`
-  helpers, `surf-api-command-api` for what every platform shares.
+  arguments, suspending executors, `CommandArguments` await helpers, the shared `common/command`
+  modules: `surf-api-command-upstream` for the exception types and `awaiting` helpers,
+  `surf-api-command-api` for what every platform shares.
 - `references/minestom-brigadier-bridge.md` — file-by-file walk of the bridge, for when you change
   argument declaration or dispatch.

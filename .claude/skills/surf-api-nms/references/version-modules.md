@@ -28,7 +28,7 @@ are looking at a version module.
 | `extensions/AdventureNBT.kt` | Adventure ↔ NMS NBT conversion |
 | `glow/` | `V26_3SurfGlowingApiImpl`, `V26_3GlowingLifecycleHandler`, `V26_3TeamData`, `block/BlockGlowingData`, `block/BlockPlayerData`, `entity/V26_3EntityGlowingData`, `entity/EntityPlayerData` |
 | `listener/packets/` | `V26_3NmsPacketImpl`, `V26_3PacketRegistry`, then `clientbound/` and `serverbound/` wrapper impls |
-| `packet/listener/` | `V26_3ChannelInjector`, `V26_3CommandSendPacketBlockerListenerImpl`, `V26_3GlowingPacketListener` |
+| `packet/listener/` | `V26_3ChannelInjector`, `V26_3GlowingPacketListener` |
 | `packet/lore/` | `V26_3PacketLoreListener`, `V26_3PacketLoreRegistry` |
 | `reflection/` | `V26_3NmsReflections`: one `@ReflectionProxy` interface per target class and the facade `object` that delegates to them |
 | `region/V26_3TickThreadGuard.kt` | Folia tick-thread checks |

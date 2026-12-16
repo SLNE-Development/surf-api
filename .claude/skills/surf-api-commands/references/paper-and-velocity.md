@@ -91,23 +91,12 @@ playerExecutorSuspend(scope = { scope }) { player, args -> … }
 message to the sender (rethrowing when it has none) and otherwise logs
 *"Failed to execute command"* and sends `text("Failed to execute command", Colors.ERROR)`.
 
-### Suspending requirements (`requirement/`)
+### Requirements
 
-```kotlin
-fun <Impl : ExecutableCommand<Impl, CommandSender>> ExecutableCommand<Impl, CommandSender>.withSuspendPlayerRequirement(
-    scope: CoroutineScopeProvider = callingPluginCommandScope(),
-    allowIfNonPlayer: Boolean = false,
-    requirement: suspend CoroutineScope.(Player) -> Boolean,
-)
-```
-
-The default scope is the same as for the executors. The function delegates to the
-`@InternalSurfApi` `SuspendRequirementService`, a bean of surf-api's root context implemented in
-`platform/paper/impl/.../command/`. Read the KDoc of `withSuspendPlayerRequirement` before using
-it: the suspending predicate is refreshed **asynchronously when the command tree is sent to the
-player**, and the *cached* result is what the CommandAPI requirement checks at execution time.
-`Player.updateCommands()` forces a refresh. So treat it as command *visibility*, and re-check
-anything that must be enforced inside the executor as well.
+surf-api adds no requirement helper. Declare a requirement with CommandAPI's synchronous
+`withRequirement { sender -> … }`; it runs on every command-tree send and every execution, so keep
+it cheap and free of suspending work. Load slow data ahead of time and read the cached value in
+the requirement, and call `Player.updateCommands()` after the value changed.
 
 ### Other helpers (`util/`)
 
@@ -149,5 +138,5 @@ Inside a command, use `idOrFail()`: a profile without an id fails the command th
   CoroutineName("Velocity Default Command Executor Scope") + handler)`. Failure handling mirrors
   Paper's.
 
-Velocity has no entity/command-block/proxy/native executors (Velocity has no such senders), no
-suspending requirement service, and no NMS-backed arguments.
+Velocity has no entity/command-block/proxy/native executors (Velocity has no such senders) and no
+NMS-backed arguments.
