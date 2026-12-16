@@ -58,8 +58,10 @@ internal class ChatSessionHolderImpl(
     ): RemoteSignedMessage? {
         val signed = (message as? PlayerChatMessage.AdventureView)?.playerChatMessage ?: return null
 
+        val sender = RemoteChatSender(signed.link.sender, player.username, chatSession)
+
         return RemoteSignedMessage(
-            sender = signed.link.sender,
+            sender = sender,
             sessionId = signed.link.sessionId,
             index = signed.link.index,
             signature = signed.signature,
@@ -72,14 +74,14 @@ internal class ChatSessionHolderImpl(
     }
 
     override fun sendRemoteSignedMessage(
-        sender: RemoteChatSender,
         message: RemoteSignedMessage,
         boundName: Component,
     ) {
         if (!handler.acceptsChatMessages()) return
 
+        val sender = message.sender
         val signed = PlayerChatMessage(
-            link = SignedMessageLink(message.index, message.sender, message.sessionId),
+            link = SignedMessageLink(message.index, sender.uuid, message.sessionId),
             signature = message.signature,
             signedBody = SignedMessageBody(
                 message.content,

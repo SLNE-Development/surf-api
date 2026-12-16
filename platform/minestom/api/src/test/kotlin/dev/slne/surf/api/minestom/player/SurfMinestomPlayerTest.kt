@@ -1,7 +1,6 @@
 package dev.slne.surf.api.minestom.player
 
 import dev.slne.surf.api.minestom.chat.ChatSessionHolder
-import dev.slne.surf.api.minestom.chat.RemoteChatSender
 import dev.slne.surf.api.minestom.chat.RemoteSignedMessage
 import dev.slne.surf.api.minestom.chat.SignedChat
 import dev.slne.surf.api.minestom.permission.MinestomPermissions
@@ -278,7 +277,6 @@ class SurfMinestomPlayerTest {
         ): RemoteSignedMessage? = unsupported()
 
         override fun sendRemoteSignedMessage(
-            sender: RemoteChatSender,
             message: RemoteSignedMessage,
             boundName: Component,
         ) = unsupported()

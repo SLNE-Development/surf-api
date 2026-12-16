@@ -48,7 +48,8 @@ interface ChatSessionHolder {
      * Captures [message], which this player sent, so that it can be shown to a player on another
      * server.
      *
-     * [unsignedContent] replaces what is displayed there without touching what was signed.
+     * [unsignedContent] replaces what is displayed there without touching what was signed. The
+     * result carries this player as its [RemoteSignedMessage.sender].
      *
      * Returns `null` for a message this server did not receive from a client, which therefore
      * carries nothing another server could hand to a client.
@@ -59,16 +60,16 @@ interface ChatSessionHolder {
     ): RemoteSignedMessage?
 
     /**
-     * Shows [message] to this player as coming from [sender], a player on another server.
+     * Shows [message] to this player as coming from its [RemoteSignedMessage.sender], a player on
+     * another server.
      *
-     * [sender] is announced to this player's client for as long as it takes to deliver the
+     * The sender is announced to this player's client for as long as it takes to deliver the
      * message, so that the signature can be verified without the sender ever being on this
      * server.
      *
      * @see captureSignedMessage
      */
     fun sendRemoteSignedMessage(
-        sender: RemoteChatSender,
         message: RemoteSignedMessage,
         boundName: Component,
     )
@@ -132,14 +133,14 @@ fun Player.captureSignedMessage(
 ): RemoteSignedMessage? = chatSessionHolder?.captureSignedMessage(message, unsignedContent)
 
 /**
- * Shows [message] to this player as coming from [sender], a player on another server.
+ * Shows [message] to this player as coming from its [RemoteSignedMessage.sender], a player on
+ * another server.
  *
  * Without signed chat, the message is sent as plain system text.
  *
  * @see ChatSessionHolder.sendRemoteSignedMessage
  */
 fun Player.sendRemoteSignedMessage(
-    sender: RemoteChatSender,
     message: RemoteSignedMessage,
     boundName: Component,
 ) {
@@ -151,7 +152,7 @@ fun Player.sendRemoteSignedMessage(
         return
     }
 
-    holder.sendRemoteSignedMessage(sender, message, boundName)
+    holder.sendRemoteSignedMessage(message, boundName)
 }
 
 /**

@@ -53,7 +53,7 @@ public abstract interface class dev/slne/surf/api/minestom/chat/ChatSessionHolde
 	public abstract fun deleteMessage (Lnet/kyori/adventure/chat/SignedMessage$Signature;)V
 	public abstract fun getChatSession ()Lnet/minestom/server/crypto/ChatSession;
 	public abstract fun getPlayer ()Lnet/minestom/server/entity/Player;
-	public abstract fun sendRemoteSignedMessage (Ldev/slne/surf/api/minestom/chat/RemoteChatSender;Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;Lnet/kyori/adventure/text/Component;)V
+	public abstract fun sendRemoteSignedMessage (Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;Lnet/kyori/adventure/text/Component;)V
 	public abstract fun sendSignedMessage (Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;)V
 	public static synthetic fun sendSignedMessage$default (Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)V
 }
@@ -64,18 +64,12 @@ public final class dev/slne/surf/api/minestom/chat/ChatSessionHolderKt {
 	public static final fun deleteSignedMessage (Lnet/minestom/server/entity/Player;Lnet/kyori/adventure/chat/SignedMessage$Signature;)V
 	public static final fun getChatSessionHolder (Lnet/minestom/server/entity/Player;)Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;
 	public static final fun getSignedChatSession (Lnet/minestom/server/entity/Player;)Lnet/minestom/server/crypto/ChatSession;
-	public static final fun sendRemoteSignedMessage (Lnet/minestom/server/entity/Player;Ldev/slne/surf/api/minestom/chat/RemoteChatSender;Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;Lnet/kyori/adventure/text/Component;)V
+	public static final fun sendRemoteSignedMessage (Lnet/minestom/server/entity/Player;Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;Lnet/kyori/adventure/text/Component;)V
 	public static final fun sendSignedMessage (Lnet/minestom/server/entity/Player;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;)V
 	public static synthetic fun sendSignedMessage$default (Lnet/minestom/server/entity/Player;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)V
 }
 
 public final class dev/slne/surf/api/minestom/chat/RemoteChatSender {
-	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Lnet/minestom/server/crypto/ChatSession;)V
-	public final fun component1 ()Ljava/util/UUID;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lnet/minestom/server/crypto/ChatSession;
-	public final fun copy (Ljava/util/UUID;Ljava/lang/String;Lnet/minestom/server/crypto/ChatSession;)Ldev/slne/surf/api/minestom/chat/RemoteChatSender;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/chat/RemoteChatSender;Ljava/util/UUID;Ljava/lang/String;Lnet/minestom/server/crypto/ChatSession;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/chat/RemoteChatSender;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getSession ()Lnet/minestom/server/crypto/ChatSession;
 	public final fun getUsername ()Ljava/lang/String;
@@ -85,30 +79,24 @@ public final class dev/slne/surf/api/minestom/chat/RemoteChatSender {
 }
 
 public final class dev/slne/surf/api/minestom/chat/RemoteSignedMessage {
-	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;ILnet/minestom/server/crypto/MessageSignature;Ljava/lang/String;Ljava/time/Instant;JLjava/util/List;Lnet/kyori/adventure/text/Component;)V
-	public final fun component1 ()Ljava/util/UUID;
-	public final fun component2 ()Ljava/util/UUID;
-	public final fun component3 ()I
-	public final fun component4 ()Lnet/minestom/server/crypto/MessageSignature;
-	public final fun component5 ()Ljava/lang/String;
-	public final fun component6 ()Ljava/time/Instant;
-	public final fun component7 ()J
-	public final fun component8 ()Ljava/util/List;
-	public final fun component9 ()Lnet/kyori/adventure/text/Component;
-	public final fun copy (Ljava/util/UUID;Ljava/util/UUID;ILnet/minestom/server/crypto/MessageSignature;Ljava/lang/String;Ljava/time/Instant;JLjava/util/List;Lnet/kyori/adventure/text/Component;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;Ljava/util/UUID;Ljava/util/UUID;ILnet/minestom/server/crypto/MessageSignature;Ljava/lang/String;Ljava/time/Instant;JLjava/util/List;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
+	public static final field Companion Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage$Companion;
+	public final fun encode ()[B
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getIndex ()I
 	public final fun getLastSeen ()Ljava/util/List;
 	public final fun getSalt ()J
-	public final fun getSender ()Ljava/util/UUID;
+	public final fun getSender ()Ldev/slne/surf/api/minestom/chat/RemoteChatSender;
 	public final fun getSessionId ()Ljava/util/UUID;
 	public final fun getSignature ()Lnet/minestom/server/crypto/MessageSignature;
 	public final fun getTimestamp ()Ljava/time/Instant;
 	public final fun getUnsignedContent ()Lnet/kyori/adventure/text/Component;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/minestom/chat/RemoteSignedMessage$Companion {
+	public final fun decode ([B)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
 }
 
 public abstract interface class dev/slne/surf/api/minestom/chat/SignedChat {

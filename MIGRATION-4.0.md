@@ -2733,6 +2733,59 @@ the `MannequinNpc` interface, `MannequinInteraction` (without a public construct
 `MannequinInteractionType`, `MannequinNpcBuilder.getHologram`, `setHologram`, `getHologramOffset`,
 `setHologramOffset` and `EntityKt.getNameComponent`.
 
+### Remote signed messages carry their sender and an opaque codec
+
+`RemoteSignedMessage` and `RemoteChatSender` were two data classes that a caller kept consistent and
+copied field by field between servers, so a field added later was dropped without a sign.
+`RemoteSignedMessage` now carries its sender, and its bytes are the only form that leaves a server.
+
+- **`RemoteSignedMessage.sender` is a `RemoteChatSender`,** not a `UUID`. Read the sender's UUID
+  with `message.sender.uuid`.
+- **Both are plain classes with `@InternalSurfApi` constructors.** Their public constructors,
+  `copy` and `componentN` are gone; `equals`, `hashCode` and `toString` stay. Only
+  `captureSignedMessage` and `decode` create them.
+- **`encode()` and `RemoteSignedMessage.decode(bytes)` replace your own field mappings.** `encode()`
+  returns a `ByteArray` that `decode` turns back into an equal message, with the sender, the chat
+  session and every signature. Do not read or write the bytes yourself. They start with a format
+  version, and `decode` throws `IllegalArgumentException` for bytes of another version, for bytes
+  that end early and for bytes that continue after the message, so run the same surf-api version on
+  every server that exchanges them.
+- **`sendRemoteSignedMessage(message, boundName)` has no `sender` parameter,** on
+  `ChatSessionHolder` and on `Player`. The sender is `message.sender`.
+- **`captureSignedMessage` fills the sender** with the player's UUID and name and their current
+  chat session.
+
+The recipe that surf-chat follows has three steps. The server of the sender captures the message
+and encodes it, any transport (NATS, Redis, a proxy) carries the bytes, and each receiving server
+decodes them and sends the message to its players:
+
+```kotlin
+// Capture on the server of the sender, in a listener of AsyncPlayerChatEvent.
+val captured = event.player.captureSignedMessage(event.signedMessage, rendered) ?: return
+transport.publish(captured.encode())
+
+// Forward: the transport hands the bytes to every other server.
+
+// Send on the receiving server.
+val message = RemoteSignedMessage.decode(bytes)
+
+for (player in ConnectionManager.onlinePlayers) {
+    player.sendRemoteSignedMessage(message, boundName)
+}
+```
+
+`captureSignedMessage` returns `null` when the server does not run signed chat or the message did
+not come from a client. There is nothing to forward as a signed message in that case.
+
+The ABI dump of `surf-api-minestom-api` loses the public constructors of `RemoteChatSender` and
+`RemoteSignedMessage`, their `componentN`, `copy` and `copy$default`,
+`RemoteSignedMessage.getSender` returning a `UUID`,
+`ChatSessionHolder.sendRemoteSignedMessage (RemoteChatSender, RemoteSignedMessage, Component)` and
+`ChatSessionHolderKt.sendRemoteSignedMessage (Player, RemoteChatSender, RemoteSignedMessage,
+Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSender`,
+`RemoteSignedMessage.encode`, `RemoteSignedMessage.Companion` with `decode`, and the two shorter
+`sendRemoteSignedMessage` signatures.
+
 ## 21. Checklist for a downstream repository
 
 1. Replace or drop any coordinate from sections 3 and 4; the others keep working.

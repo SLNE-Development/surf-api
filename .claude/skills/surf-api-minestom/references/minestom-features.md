@@ -48,9 +48,24 @@ for (player in ConnectionManager.onlinePlayers) {
 ```
 
 `SignedChat` is the root bean that looks holders up (`holder(player)`, `holder(uuid)`); the `Player`
-extensions use it for you. `ChatSessionHolder`, `RemoteChatSender` and `RemoteSignedMessage` are the
-pieces for messages that arrive from elsewhere (a proxy or another server) with their signature
-intact. Without `withSignedChat()` every lookup returns `null`.
+extensions use it for you. Without `withSignedChat()` every lookup returns `null`.
+
+A signed message crosses a server boundary as a `RemoteSignedMessage`, which carries its
+`RemoteChatSender`. Both are plain classes with `@InternalSurfApi` constructors; only
+`captureSignedMessage` and `decode` create them. Capture on the server of the sender, forward the
+bytes of `encode()` through any transport, decode and send on the receiving server:
+
+```kotlin
+val captured = event.player.captureSignedMessage(event.signedMessage, rendered) ?: return
+transport.publish(captured.encode())
+
+val message = RemoteSignedMessage.decode(bytes)
+player.sendRemoteSignedMessage(message, boundName)
+```
+
+The bytes are opaque and carry a format version, so every server that exchanges them runs the same
+surf-api version; `decode` throws `IllegalArgumentException` for another one. Never copy the fields
+by hand, because a field added later would be lost.
 
 ## `player/` - the surf player and its events
 

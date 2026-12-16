@@ -2,17 +2,12 @@ package dev.slne.surf.api.minestom.server.chat
 
 import dev.slne.surf.api.event.SurfEventBus
 import dev.slne.surf.api.event.onAsync
-import dev.slne.surf.api.minestom.chat.AsyncPlayerChatEvent
-import dev.slne.surf.api.minestom.chat.SignedChat
-import dev.slne.surf.api.minestom.chat.chatSessionHolder
+import dev.slne.surf.api.minestom.chat.*
 import dev.slne.surf.api.minestom.command.CommandAPICommand
 import dev.slne.surf.api.minestom.command.dsl.anyExecutor
 import dev.slne.surf.api.minestom.command.dsl.signedMessageArgument
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
-import dev.slne.surf.api.minestom.server.chat.impl.BoundChatType
-import dev.slne.surf.api.minestom.server.chat.impl.ChatProcessor
-import dev.slne.surf.api.minestom.server.chat.impl.ChatSessionHolderImpl
-import dev.slne.surf.api.minestom.server.chat.impl.SignedChatImpl
+import dev.slne.surf.api.minestom.server.chat.impl.*
 import dev.slne.surf.api.minestom.server.chat.impl.signature.PlayerChatMessage
 import dev.slne.surf.api.minestom.server.surfMinestomServer
 import dev.slne.surf.api.spring.SurfContexts
@@ -30,6 +25,8 @@ import net.minestom.server.message.ChatMessageType
 import net.minestom.server.message.ChatType
 import net.minestom.server.network.packet.client.play.ClientSignedCommandChatPacket
 import net.minestom.server.network.packet.server.play.PlayerChatMessagePacket
+import net.minestom.server.network.packet.server.play.PlayerInfoRemovePacket
+import net.minestom.server.network.packet.server.play.PlayerInfoUpdatePacket
 import net.minestom.server.network.packet.server.play.SystemChatPacket
 import net.minestom.server.network.player.ClientSettings
 import net.minestom.testing.Collector
@@ -38,6 +35,7 @@ import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.getBean
+import java.time.Instant
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -178,6 +176,59 @@ class SignedChatFeatureTest {
 
         fullPackets.assertCount(1)
         hiddenPackets.assertEmpty()
+    }
+
+    @Test
+    fun `a captured message is forwarded as bytes and sent as its sender`(env: Env) = withFeature {
+        val instance = env.createFlatInstance()
+        val sender = env.createPlayer(instance, Pos.ZERO)
+        val receiverConnection = env.createConnection()
+        val receiver = receiverConnection.connect(instance, Pos.ZERO)
+
+        val captured = checkNotNull(
+            sender.captureSignedMessage(
+                PlayerChatMessage.unsigned(sender.uuid, "hello").adventureView(),
+            ),
+        )
+        assertEquals(sender.uuid, captured.sender.uuid)
+        assertEquals(sender.username, captured.sender.username)
+
+        val forwarded = RemoteSignedMessage.decode(captured.encode())
+        assertEquals(captured, forwarded)
+
+        val chat = receiverConnection.trackIncoming(PlayerChatMessagePacket::class.java)
+
+        receiver.sendRemoteSignedMessage(forwarded, Component.text(sender.username))
+
+        chat.assertCount(1)
+    }
+
+    @Test
+    fun `an unknown sender is announced only while its message arrives`(env: Env) = withFeature {
+        val instance = env.createFlatInstance()
+        val receiverConnection = env.createConnection()
+        val receiver = receiverConnection.connect(instance, Pos.ZERO)
+        val remoteSender = RemoteChatSender(UUID.randomUUID(), "Remote", session = null)
+        val message = RemoteSignedMessage(
+            sender = remoteSender,
+            sessionId = NIL_UUID,
+            index = 0,
+            signature = null,
+            content = "hello",
+            timestamp = Instant.now(),
+            salt = 0L,
+            lastSeen = emptyList(),
+            unsignedContent = null,
+        )
+        val chat = receiverConnection.trackIncoming(PlayerChatMessagePacket::class.java)
+        val announced = receiverConnection.trackIncoming(PlayerInfoUpdatePacket::class.java)
+        val withdrawn = receiverConnection.trackIncoming(PlayerInfoRemovePacket::class.java)
+
+        receiver.sendRemoteSignedMessage(message, Component.text(remoteSender.username))
+
+        chat.assertCount(1)
+        announced.assertCount(1)
+        withdrawn.assertCount(1)
     }
 
     @Test
