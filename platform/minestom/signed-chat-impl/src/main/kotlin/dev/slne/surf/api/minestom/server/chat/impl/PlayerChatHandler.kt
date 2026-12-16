@@ -97,7 +97,8 @@ internal class PlayerChatHandler(
      * Validates a chat message and queues [onMessage] on the message chain.
      *
      * The last-seen update and signature are validated immediately in packet order; only the
-     * broadcast runs on the chain. Does nothing while the server stops.
+     * broadcast runs on the chain. Every handled message counts towards the chat spam threshold on
+     * receipt, so slow listeners cannot delay the kick. Does nothing while the server stops.
      */
     fun handleChat(
         packet: ClientChatMessagePacket,
@@ -108,6 +109,8 @@ internal class PlayerChatHandler(
         val lastSeen = unpackAndApplyLastSeen(LastSeenMessages.Update.fromPacket(packet)) ?: return
 
         tryHandleChat(packet.message(), isCommand = false) {
+            detectRateSpam(chatSpamThrottler)
+
             val signedMessage = try {
                 getSignedMessage(packet, lastSeen)
             } catch (failure: SignedMessageChain.DecodeException) {
@@ -394,8 +397,6 @@ internal class PlayerChatHandler(
         } else {
             onMessage(message)
         }
-
-        detectRateSpam(chatSpamThrottler)
     }
 
     private fun detectRateSpam(throttler: TickThrottler) {

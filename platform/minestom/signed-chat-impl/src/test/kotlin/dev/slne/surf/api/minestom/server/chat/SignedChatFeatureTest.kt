@@ -11,6 +11,7 @@ import dev.slne.surf.api.minestom.server.chat.impl.*
 import dev.slne.surf.api.minestom.server.chat.impl.signature.PlayerChatMessage
 import dev.slne.surf.api.minestom.server.surfMinestomServer
 import dev.slne.surf.api.spring.SurfContexts
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
@@ -23,6 +24,7 @@ import net.minestom.server.event.EventDispatcher
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
 import net.minestom.server.message.ChatMessageType
 import net.minestom.server.message.ChatType
+import net.minestom.server.network.packet.client.play.ClientChatMessagePacket
 import net.minestom.server.network.packet.client.play.ClientSignedCommandChatPacket
 import net.minestom.server.network.packet.server.play.PlayerChatMessagePacket
 import net.minestom.server.network.packet.server.play.PlayerInfoRemovePacket
@@ -107,6 +109,18 @@ class SignedChatFeatureTest {
         LastSeenMessages.Update(0, BitSet()),
         0,
     )
+
+    private fun chatPacket(message: String): ClientChatMessagePacket {
+        return ClientChatMessagePacket(
+            message,
+            System.currentTimeMillis(),
+            0L,
+            null,
+            0,
+            BitSet(),
+            0,
+        )
+    }
 
     private fun Collector<SystemChatPacket>.translationKeys(): List<String?> {
         return collect().map { (it.message() as? TranslatableComponent)?.key() }
@@ -269,7 +283,7 @@ class SignedChatFeatureTest {
 
     @Test
     fun `an unsigned command with signable arguments is rejected when profiles are enforced`(env: Env) = withFeature(
-        { enforceSecureProfile = true },
+        settings = { enforceSecureProfile = true },
     ) {
         CommandAPICommand("echoes").signedMessageArgument("text").anyExecutor { _, _ -> }.register()
         CommandAPICommand("plain").anyExecutor { _, _ -> }.register()
@@ -305,7 +319,7 @@ class SignedChatFeatureTest {
 
     @Test
     fun `a signed command without signatures reports the missing profile key when enforced`(env: Env) = withFeature(
-        { enforceSecureProfile = true },
+        settings = { enforceSecureProfile = true },
     ) {
         CommandAPICommand("echoes").signedMessageArgument("text").anyExecutor { _, _ -> }.register()
         val connection = env.createConnection()
@@ -325,7 +339,7 @@ class SignedChatFeatureTest {
 
     @Test
     fun `mismatching command signatures are reported and counted as command spam`(env: Env) = withFeature(
-        { commandSpamThresholdSeconds = 1 },
+        settings = { commandSpamThresholdSeconds = 1 },
     ) {
         CommandAPICommand("echoes").signedMessageArgument("text").anyExecutor { _, _ -> }.register()
         val connection = env.createConnection()
@@ -349,6 +363,43 @@ class SignedChatFeatureTest {
 
         env.tick()
         assertFalse(player.isOnline, "the rejected command must count towards the spam threshold")
+    }
+
+    @Test
+    fun `a spamming player is kicked although the chat listeners are slow`(env: Env) = withFeature(
+        settings = { chatSpamThresholdSeconds = 3 },
+    ) {
+        val player = env.createPlayer(env.createFlatInstance(), Pos.ZERO)
+        val handler = player.holder()!!.handler
+        val listenerRelease = CompletableDeferred<Unit>()
+
+        try {
+            asStartedServer(env) {
+                repeat(3) { index ->
+                    handler.handleChat(chatPacket("spam $index")) { listenerRelease.await() }
+                }
+            }
+            env.tick()
+
+            assertFalse(player.isOnline, "chat spam must be counted on receipt")
+        } finally {
+            listenerRelease.complete(Unit)
+        }
+    }
+
+    @Test
+    fun `a player below the chat spam threshold is not kicked`(env: Env) = withFeature(
+        settings = { chatSpamThresholdSeconds = 3 },
+    ) {
+        val player = env.createPlayer(env.createFlatInstance(), Pos.ZERO)
+        val handler = player.holder()!!.handler
+
+        asStartedServer(env) {
+            repeat(2) { index -> handler.handleChat(chatPacket("hello $index")) {} }
+        }
+        env.tick()
+
+        assertTrue(player.isOnline)
     }
 
     @Test
