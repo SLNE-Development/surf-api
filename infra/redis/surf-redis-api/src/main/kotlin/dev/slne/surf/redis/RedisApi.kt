@@ -275,7 +275,7 @@ class RedisApi private constructor(
             )
         }
 
-        private fun createJson(serializerModule: SerializersModule): Json {
+        internal fun createJson(serializerModule: SerializersModule): Json {
             return Json {
                 ignoreUnknownKeys = true
                 namingStrategy = JsonNamingStrategy.SnakeCase

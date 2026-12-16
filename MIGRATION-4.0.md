@@ -2440,8 +2440,34 @@ nested in `PlayerSerializer`, `OfflinePlayerSerializer`, `LocationSerializer` or
 {"world_uuid":"00112233-4455-6677-8899-aabbccddeeff","x":1.0,...}
 ```
 
-Values written by 3.x cannot be read back; there is no tolerant decoder. Clear or rewrite such keys
-when you upgrade.
+Values written by 3.x cannot be read back. A decoder that accepts both shapes would add work to
+every read of a value 4.0 wrote, so `JavaUUIDStringSerializer` reads only the string and a left-over
+3.x value fails to decode with a `SerializationException`.
+
+**Required step: delete the affected keys before the first 4.0 start.** Stop every 3.x node first,
+so that none writes a byte-array value again. Then delete:
+
+- every key under `surf-redis:sync:`, the keys of all `SyncValue`, `SyncList`, `SyncSet` and
+  `SyncMap` structures, including their snapshots and streams;
+- every key of each `SimpleRedisCache` and `SimpleSetRedisCache` namespace whose values contain a
+  `Location`, `OfflinePlayer`, `Player` or `AdventureResourcePackInfo`. The keys have the form
+  `<namespace>:{<namespace>}:*`, with each `:` of the namespace written as `_`.
+
+```bash
+redis-cli --scan --pattern 'surf-redis:sync:*' |
+    while IFS= read -r key; do redis-cli DEL "$key"; done
+redis-cli --scan --pattern 'players:{players}:*' |
+    while IFS= read -r key; do redis-cli DEL "$key"; done
+```
+
+The second command is the example for a cache namespace `players`; run one such command per
+affected namespace. The loop reads one key per line, so a key that contains a space, a quote or a
+backslash is deleted as a whole; `xargs` would split or reject such a key, leave its 3.x value in
+place and let the first 4.0 start fail again. Each `DEL` takes a single key: the keys of one sync
+structure carry no common hash tag, so on a Redis Cluster a `DEL` of several keys fails with
+`CROSSSLOT`. `--scan` reads one node only, so on a Redis Cluster run the commands against every
+primary, and give the `redis-cli` that runs `DEL` the same `-h`, `-p` and authentication options
+as the one that scans. A structure or cache is empty after the deletion.
 
 Further serializer changes:
 
