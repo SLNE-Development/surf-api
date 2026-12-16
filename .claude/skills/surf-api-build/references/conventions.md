@@ -264,8 +264,9 @@ Merges the Spring registries that many bundled jars extend:
   class that does not exist
 
 Exactly these files are included regardless of the task's duplicates strategy, so every copy
-reaches the transformer. Used by the `shadowJar` of `platform/paper/impl`, `platform/velocity/impl`
-and `platform/minestom/impl`. Covered by `buildSrc/src/test/kotlin/SpringRegistriesTest.kt`.
+reaches the transformer. Used by the `shadowJar` of `platform/paper/impl`, `platform/velocity/impl`,
+`platform/minestom/impl` and `platform/standalone/impl`. Covered by
+`buildSrc/src/test/kotlin/SpringRegistriesTest.kt`.
 
 ```kotlin
 fun ShadowJar.excludeSpringBootLogging()
@@ -274,7 +275,8 @@ fun ShadowJar.excludeSpringBootLogging()
 Excludes spring-boot's logging integration: `META-INF/services/org.apache.logging.log4j.util.PropertySource`
 (turns off log4j's shutdown hook), `META-INF/services/ch.qos.logback.classic.spi.Configurator`
 (sets logback's root level) and the log4j plugin cache `Log4j2Plugins.dat`, which no other bundled
-jar ships. The same three modules call it next to `mergeSpringRegistries()`.
+jar ships. The Paper, Velocity and Minestom impl modules call it next to `mergeSpringRegistries()`;
+the standalone impl does not, because `enable()` relies on `SpringBootPropertySource`.
 
 ### CheckShadowServiceFile.kt
 
@@ -306,6 +308,21 @@ tasks.check { dependsOn(checkContextContributors) }
 
 Covered by `buildSrc/src/test/kotlin/CheckShadowServiceFileTest.kt`.
 
+### CheckShadowSpringFactories.kt
+
+```kotlin
+abstract class CheckShadowSpringFactories : DefaultTask() {
+    abstract val jar: RegularFileProperty
+    abstract val bundledJars: ConfigurableFileCollection
+}
+```
+
+Fails with `<jar> lists no entry <key=value> (<bundled file>) in META-INF/spring.factories.`
+when the jar's `spring.factories` lacks a `key=value` entry that one of the bundled jars or
+directories ships. `platform/standalone/impl` registers it as `checkSpringFactories` with its
+runtime class path as `bundledJars`, wired into `check`. Covered by
+`buildSrc/src/test/kotlin/CheckShadowSpringFactoriesTest.kt`.
+
 ### NatsRelocation.kt
 
 ```kotlin
@@ -333,5 +350,6 @@ relocates, and inside this build it has to see the same ones. The platform impl 
 
 ## buildSrc tests
 
-`buildSrc/src/test/kotlin/` holds `CheckShadowServiceFileTest` and `SpringRegistriesTest`. They run
-with `./gradlew -p buildSrc test`, never as part of the main build's `check`.
+`buildSrc/src/test/kotlin/` holds `CheckShadowServiceFileTest`, `CheckShadowSpringFactoriesTest` and
+`SpringRegistriesTest`. They run with `./gradlew -p buildSrc test`, never as part of the main
+build's `check`.

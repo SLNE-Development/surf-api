@@ -111,6 +111,12 @@ Each of the three registers `checkContextContributors`, a `CheckShadowServiceFil
 lacks the config, reflection, NATS or Redis contributor; a lost contributor otherwise shows up only as missing
 beans at startup.
 
+`platform/standalone/impl` merges the Spring registries in its `shadowJar` as well, but keeps
+spring-boot's logging files: `enable()` relies on `SpringBootPropertySource` turning off log4j's
+shutdown hook. Its `checkSpringFactories`, a `CheckShadowSpringFactories` task wired into `check`,
+fails when the jar's `META-INF/spring.factories` lacks an entry that a jar of the runtime class path
+ships; a lost entry, such as Spring Boot's failure analyzers, otherwise shows up only at startup.
+
 ## ABI validation is a separate opt-in
 
 It is **not** part of `surf.module-api`. Three mechanisms produce a tracked dump at
@@ -255,8 +261,8 @@ Run `./gradlew` from the repository root:
 ```
 
 `buildSrc` is built for its jar and nothing else, so its tests (`CheckShadowServiceFileTest`,
-`SpringRegistriesTest`) are not part of `check`. CI runs them as a step of their own; run them
-after touching `buildSrc`.
+`CheckShadowSpringFactoriesTest`, `SpringRegistriesTest`) are not part of `check`. CI runs them as a
+step of their own; run them after touching `buildSrc`.
 
 `platform/minestom/luckperms-impl` is included only once `vendor/LuckPerms` exists; create it with
 `git submodule update --init --recursive` and then `./gradlew applyPatches` from `vendor/`. CI

@@ -16,3 +16,16 @@ dependencies {
     runtimeOnly(libs.netty.common)
     runtimeOnly(libs.flogger.slf4j.backend)
 }
+
+tasks.shadowJar {
+    mergeSpringRegistries()
+}
+
+val checkSpringFactories = tasks.register<CheckShadowSpringFactories>("checkSpringFactories") {
+    group = "verification"
+    description = "Checks that the shadow jar keeps every bundled spring.factories entry."
+    jar.set(tasks.shadowJar.flatMap { it.archiveFile })
+    bundledJars.from(configurations.runtimeClasspath)
+}
+
+tasks.check { dependsOn(checkSpringFactories) }
