@@ -2199,6 +2199,29 @@ public final class dev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toas
 	public static final fun toast (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/bridges/packets/player/toast/Toast;
 }
 
+public abstract interface class dev/slne/surf/api/paper/nms/listener/PacketEvent {
+	public abstract fun getPacket ()Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;
+	public abstract fun getPlayer ()Lorg/bukkit/entity/Player;
+	public abstract fun isCancelled ()Z
+	public abstract fun setCancelled (Z)V
+}
+
+public abstract interface annotation class dev/slne/surf/api/paper/nms/listener/PacketHandler : java/lang/annotation/Annotation {
+	public abstract fun ignoreCancelled ()Z
+	public abstract fun priority ()Ldev/slne/surf/api/event/SurfEventPriority;
+}
+
+public abstract interface class dev/slne/surf/api/paper/nms/listener/PacketSubscription : java/lang/AutoCloseable {
+	public abstract fun close ()V
+}
+
+public abstract interface class dev/slne/surf/api/paper/nms/listener/SurfPaperPacketListeners {
+	public abstract fun onClientbound (Lkotlin/reflect/KClass;Ldev/slne/surf/api/event/SurfEventPriority;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/listener/PacketSubscription;
+	public static synthetic fun onClientbound$default (Ldev/slne/surf/api/paper/nms/listener/SurfPaperPacketListeners;Lkotlin/reflect/KClass;Ldev/slne/surf/api/event/SurfEventPriority;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/listener/PacketSubscription;
+	public abstract fun onServerbound (Lkotlin/reflect/KClass;Ldev/slne/surf/api/event/SurfEventPriority;ZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/paper/nms/listener/PacketSubscription;
+	public static synthetic fun onServerbound$default (Ldev/slne/surf/api/paper/nms/listener/SurfPaperPacketListeners;Lkotlin/reflect/KClass;Ldev/slne/surf/api/event/SurfEventPriority;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/listener/PacketSubscription;
+}
+
 public abstract interface class dev/slne/surf/api/paper/nms/listener/packets/NmsPacket {
 	public abstract fun getPacketClass ()Ljava/lang/Class;
 }
