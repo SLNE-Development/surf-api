@@ -29,6 +29,7 @@ class V26_3ChannelInjector(
     private val packetBridgeHandler: NmsPacketBridgeHandler,
     private val nmsBridge: InternalNmsBridge,
     private val packetListenerApi: InternalPacketListenerApiBridge,
+    private val packetHandlers: PacketHandlerRegistry,
 ) : AbstractChannelInjector<V26_3ChannelInjector.PacketHandler>() {
 
     override fun registerChannelInitializeListener(
@@ -43,7 +44,7 @@ class V26_3ChannelInjector(
     }
 
     override fun createPacketHandler(): PacketHandler {
-        return PacketHandler(packetBridgeHandler, nmsBridge, packetListenerApi)
+        return PacketHandler(packetBridgeHandler, nmsBridge, packetListenerApi, packetHandlers)
     }
 
     override fun getNmsChannelHandlerName(): String = HandlerNames.PACKET_HANDLER
@@ -90,7 +91,8 @@ class V26_3ChannelInjector(
         packetBridgeHandler: NmsPacketBridgeHandler,
         nmsBridge: InternalNmsBridge,
         packetListenerApi: InternalPacketListenerApiBridge,
-    ) : AbstractPacketHandler(packetBridgeHandler, nmsBridge, packetListenerApi) {
+        packetHandlers: PacketHandlerRegistry,
+    ) : AbstractPacketHandler(packetBridgeHandler, nmsBridge, packetListenerApi, packetHandlers) {
         @Volatile
         var connection: Connection? = null
 

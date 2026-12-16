@@ -1,8 +1,17 @@
 package dev.slne.surf.api.paper.server.nms.v26_1.listener.packets
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
+import dev.slne.surf.api.paper.nms.common.NmsComponent
+import dev.slne.surf.api.paper.nms.common.PacketDirection
+import dev.slne.surf.api.paper.nms.common.PacketWrapping
+import dev.slne.surf.api.paper.nms.listener.packets.NmsPacket
+import dev.slne.surf.api.paper.nms.listener.packets.clientbound.DisconnectPacket
 import dev.slne.surf.api.paper.nms.listener.packets.clientbound.NmsClientboundPacket
+import dev.slne.surf.api.paper.nms.listener.packets.clientbound.SystemChatPacket
+import dev.slne.surf.api.paper.nms.listener.packets.serverbound.CommandSuggestionPacket
 import dev.slne.surf.api.paper.nms.listener.packets.serverbound.NmsServerboundPacket
+import dev.slne.surf.api.paper.nms.listener.packets.serverbound.RenameItemPacket
+import dev.slne.surf.api.paper.nms.listener.packets.serverbound.SignUpdatePacket
 import dev.slne.surf.api.paper.server.nms.v26_1.listener.packets.clientbound.V26_1ClientboundDisconnectPacketImpl
 import dev.slne.surf.api.paper.server.nms.v26_1.listener.packets.clientbound.V26_1ClientboundSystemChatPacketImpl
 import dev.slne.surf.api.paper.server.nms.v26_1.listener.packets.serverbound.V26_1CommandSuggestionPacketImpl
@@ -19,79 +28,96 @@ import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket
 import net.minecraft.network.protocol.game.ServerboundRenameItemPacket
 import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket
 import kotlin.reflect.KClass
+import dev.slne.surf.api.paper.nms.listener.packets.serverbound.ServerboundCustomPayloadPacket as ApiServerboundCustomPayloadPacket
 
-@OptIn(NmsUseWithCaution::class)
+/**
+ * Maps the raw packets of this version to their [NmsPacket] wrappers.
+ *
+ * The packet classes are registered once at construction and never change, so every method is safe
+ * to call from any thread.
+ */
 @Suppress("ClassName")
-object V26_1PacketRegistry {
-    private typealias PacketMap<F> = MutableMap<Class<out Packet<*>>, F>
-
-    private val SERVERBOUND_PACKETS: PacketMap<ServerboundPacketFactory<*, *>> = mutableMapOf()
-    private val CLIENTBOUND_PACKETS: PacketMap<ClientboundPacketFactory<*, *>> = mutableMapOf()
+@OptIn(NmsUseWithCaution::class)
+@NmsComponent
+class V26_1PacketRegistry : PacketWrapping {
+    private val serverboundPackets = HashMap<Class<*>, Registration>()
+    private val clientboundPackets = HashMap<Class<*>, Registration>()
 
     init {
         // @formatter:off
-        registerServerboundPacket(ServerboundSignUpdatePacket::class) {
+        registerServerbound<_, SignUpdatePacket>(ServerboundSignUpdatePacket::class) {
             V26_1SignUpdatePacketImpl(it)
         }
-        registerServerboundPacket(ServerboundRenameItemPacket::class) {
+        registerServerbound<_, RenameItemPacket>(ServerboundRenameItemPacket::class) {
             V26_1RenameItemPacketImpl(it)
         }
-        registerServerboundPacket(ServerboundCommandSuggestionPacket::class) {
+        registerServerbound<_, CommandSuggestionPacket>(ServerboundCommandSuggestionPacket::class) {
             V26_1CommandSuggestionPacketImpl(it)
         }
-        registerServerboundPacket(ServerboundCustomPayloadPacket::class) {
-            V26_1ServerboundCustomPayloadPacketImpl(it)
-        }
+        registerServerbound<_, ApiServerboundCustomPayloadPacket>(
+            ServerboundCustomPayloadPacket::class,
+        ) { V26_1ServerboundCustomPayloadPacketImpl(it) }
 
-        registerClientboundPacket(ClientboundDisconnectPacket::class) {
+        registerClientbound<_, DisconnectPacket, _>(ClientboundDisconnectPacket::class) {
             V26_1ClientboundDisconnectPacketImpl(it)
         }
-        registerClientboundPacket(ClientboundSystemChatPacket::class) {
+        registerClientbound<_, SystemChatPacket, _>(ClientboundSystemChatPacket::class) {
             V26_1ClientboundSystemChatPacketImpl(it)
         }
         // @formatter:on
     }
 
-    private fun <
+    override fun wrapperType(
+        direction: PacketDirection,
+        packetClass: Class<*>,
+    ): Class<out NmsPacket>? {
+        return registrations(direction)[packetClass]?.wrapperType
+    }
+
+    override fun wrap(direction: PacketDirection, packet: Any): NmsPacket? {
+        return registrations(direction)[packet.javaClass]?.factory?.invoke(packet)
+    }
+
+    override fun unwrap(wrapper: NmsPacket): Any {
+        return V26_1NmsPacketImpl.getFromApi(wrapper).nmsPacket
+    }
+
+    private fun registrations(direction: PacketDirection): Map<Class<*>, Registration> {
+        return when (direction) {
+            PacketDirection.SERVERBOUND -> serverboundPackets
+            PacketDirection.CLIENTBOUND -> clientboundPackets
+        }
+    }
+
+    private inline fun <
         Nms : Packet<out ServerCommonPacketListener>,
-        Api : NmsServerboundPacket,
-    > registerServerboundPacket(
+        reified Api : NmsServerboundPacket,
+    > registerServerbound(
         nms: KClass<Nms>,
-        factory: ServerboundPacketFactory<Nms, Api>,
+        noinline factory: (Nms) -> Api,
     ) {
-        SERVERBOUND_PACKETS[nms.java] = factory
+        serverboundPackets[nms.java] = Registration(Api::class.java) { packet ->
+            @Suppress("UNCHECKED_CAST")
+            factory(packet as Nms)
+        }
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun <Nms : Packet<*>> createServerboundPacketOrNull(packet: Nms): NmsServerboundPacket? {
-        val factory = SERVERBOUND_PACKETS[packet.javaClass] as? ServerboundPacketFactory<Nms, *>
-
-        return factory?.create(packet)
-    }
-
-    private fun <
+    private inline fun <
         Nms : Packet<Listener>,
-        Api : NmsClientboundPacket,
+        reified Api : NmsClientboundPacket,
         Listener : ClientCommonPacketListener,
-    > registerClientboundPacket(
+    > registerClientbound(
         nms: KClass<Nms>,
-        factory: ClientboundPacketFactory<Nms, Api>,
+        noinline factory: (Nms) -> Api,
     ) {
-        CLIENTBOUND_PACKETS[nms.java] = factory
+        clientboundPackets[nms.java] = Registration(Api::class.java) { packet ->
+            @Suppress("UNCHECKED_CAST")
+            factory(packet as Nms)
+        }
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun <Nms : Packet<*>> createClientboundPacketOrNull(packet: Nms): NmsClientboundPacket? {
-        val factory = CLIENTBOUND_PACKETS[packet.javaClass] as? ClientboundPacketFactory<Nms, *>
-
-        return factory?.create(packet)
-    }
-
-    private fun interface ServerboundPacketFactory<Nms : Packet<*>, Api : NmsServerboundPacket> {
-        fun create(packet: Nms): Api
-    }
-
-    private fun interface ClientboundPacketFactory<Nms : Packet<*>, Api : NmsClientboundPacket> {
-        fun create(packet: Nms): Api
-    }
+    private class Registration(
+        val wrapperType: Class<out NmsPacket>,
+        val factory: (Any) -> NmsPacket?,
+    )
 }

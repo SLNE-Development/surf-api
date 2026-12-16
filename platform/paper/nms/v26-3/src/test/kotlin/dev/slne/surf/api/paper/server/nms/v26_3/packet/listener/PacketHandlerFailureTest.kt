@@ -5,6 +5,8 @@ import dev.slne.surf.api.paper.nms.common.AbstractChannelInjector.AbstractPacket
 import dev.slne.surf.api.paper.nms.common.InternalNmsBridge
 import dev.slne.surf.api.paper.nms.common.InternalPacketListenerApiBridge
 import dev.slne.surf.api.paper.nms.common.NmsPacketBridgeHandler
+import dev.slne.surf.api.paper.nms.common.PacketHandlerRegistry
+import dev.slne.surf.api.paper.server.nms.v26_3.listener.packets.V26_3PacketRegistry
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -29,13 +31,19 @@ class PacketHandlerFailureTest {
         every { wrapServerboundPacket(any()) } returns null
         every { wrapClientboundPacket(any()) } returns null
     }
-    private val handler = PlayerlessPacketHandler(packetBridgeHandler, mockk(), listenerApi)
+    private val handler = PlayerlessPacketHandler(
+        packetBridgeHandler,
+        mockk(),
+        listenerApi,
+        PacketHandlerRegistry(V26_3PacketRegistry()),
+    )
 
     class PlayerlessPacketHandler(
         packetBridgeHandler: NmsPacketBridgeHandler,
         bridge: InternalNmsBridge,
         packetListenerApi: InternalPacketListenerApiBridge,
-    ) : AbstractPacketHandler(packetBridgeHandler, bridge, packetListenerApi) {
+        packetHandlers: PacketHandlerRegistry,
+    ) : AbstractPacketHandler(packetBridgeHandler, bridge, packetListenerApi, packetHandlers) {
         override fun isPacket(msg: Any): Boolean = msg is Packet<*>
         override fun getPlayerFromConnection(): Any? = null
         override fun getBukkitPlayer(player: Any?): Player? = null
