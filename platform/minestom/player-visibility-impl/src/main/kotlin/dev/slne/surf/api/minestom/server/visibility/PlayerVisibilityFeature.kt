@@ -5,7 +5,6 @@ import dev.slne.surf.api.minestom.server.SurfMinestomFeature
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
-import dev.slne.surf.api.minestom.visibility.PlayerVisibility
 import net.minestom.server.entity.Entity
 import net.minestom.server.entity.Player
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
@@ -66,20 +65,24 @@ class PlayerVisibilitySettings internal constructor() {
  * Limits how many players each player sees at once to the nearest ones.
  *
  * The feature owns the viewer rule and the viewable rule of every player from their first
- * configuration on. Restrict what a player sees through [PlayerVisibility.updateViewerRule];
- * calling `Player#updateViewerRule` directly removes the limit for that player.
+ * configuration on. Restrict what a player sees through
+ * [dev.slne.surf.api.minestom.visibility.PlayerVisibility.updateViewerRule]; calling
+ * `Player#updateViewerRule` directly removes the limit for that player.
  */
 class PlayerVisibilityFeature internal constructor(
     private val settings: PlayerVisibilitySettings,
-) : SurfMinestomFeature, PlayerVisibility.Provider {
+) : SurfMinestomFeature {
 
     override val id: String = ID
 
     private val handlers = ConcurrentHashMap<UUID, PlayerVisibilityHandler>()
     private val service = PlayerVisibilityService(settings) { player -> handler(player) }
 
+    @Volatile
+    private var isRunning = false
+
     override fun load(api: SurfMinestomServer) {
-        PlayerVisibility.installProvider(this)
+        isRunning = true
 
         api.eventNode.addListener<AsyncPlayerConfigurationEvent> { event ->
             handlerFor(event.player)
@@ -106,7 +109,7 @@ class PlayerVisibilityFeature internal constructor(
     }
 
     override fun disable(api: SurfMinestomServer) {
-        PlayerVisibility.installProvider(null)
+        isRunning = false
         service.stop()
         handlers.values.forEach(PlayerVisibilityHandler::close)
         handlers.clear()
@@ -148,7 +151,14 @@ class PlayerVisibilityFeature internal constructor(
         return current
     }
 
-    override fun updateViewerRule(player: Player, predicate: Predicate<in Entity>?): Boolean {
+    /**
+     * Takes over the viewer rule [predicate] of [player].
+     *
+     * @return whether the rule was taken over, `false` to let the player apply it itself
+     */
+    internal fun updateViewerRule(player: Player, predicate: Predicate<in Entity>?): Boolean {
+        if (!isRunning) return false
+
         val handler = handlerFor(player) ?: return false
 
         handler.requestRule(predicate)
@@ -156,7 +166,14 @@ class PlayerVisibilityFeature internal constructor(
         return true
     }
 
-    override fun refreshViewerRule(player: Player): Boolean {
+    /**
+     * Takes over the refresh of the viewer rule of [player].
+     *
+     * @return whether the refresh was taken over
+     */
+    internal fun refreshViewerRule(player: Player): Boolean {
+        if (!isRunning) return false
+
         val handler = handlerFor(player) ?: return false
 
         handler.requestRuleRefresh()
@@ -164,9 +181,11 @@ class PlayerVisibilityFeature internal constructor(
         return true
     }
 
-    override fun isLimited(player: Player): Boolean = handler(player)?.visibilityLimited == true
+    internal fun isLimited(player: Player): Boolean {
+        return isRunning && handler(player)?.visibilityLimited == true
+    }
 
-    override fun isManaged(player: Player): Boolean = handler(player) != null
+    internal fun isManaged(player: Player): Boolean = isRunning && handler(player) != null
 
     companion object {
         const val ID = "player-visibility"

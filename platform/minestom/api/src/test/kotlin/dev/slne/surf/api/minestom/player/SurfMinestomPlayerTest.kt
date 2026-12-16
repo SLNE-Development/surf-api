@@ -3,8 +3,11 @@ package dev.slne.surf.api.minestom.player
 import dev.slne.surf.api.minestom.chat.ChatSessionHolder
 import dev.slne.surf.api.minestom.chat.RemoteChatSender
 import dev.slne.surf.api.minestom.chat.RemoteSignedMessage
+import dev.slne.surf.api.minestom.chat.SignedChat
 import dev.slne.surf.api.minestom.permission.MinestomPermissions
 import dev.slne.surf.api.minestom.permission.PermissionProvider
+import dev.slne.surf.api.minestom.visibility.PlayerVisibility
+import dev.slne.surf.api.spring.SurfContexts
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.permission.PermissionChecker
 import net.kyori.adventure.text.Component
@@ -12,6 +15,7 @@ import net.kyori.adventure.util.TriState
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.crypto.ChatSession
 import net.minestom.server.crypto.PlayerPublicKey
+import net.minestom.server.entity.Entity
 import net.minestom.server.entity.GameMode
 import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
@@ -22,15 +26,36 @@ import net.minestom.server.network.player.PlayerConnection
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import net.minestom.testing.TestConnection
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.context.support.GenericApplicationContext
 import java.security.KeyPairGenerator
 import java.time.Instant
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.function.Predicate
 
 @EnvTest
 class SurfMinestomPlayerTest {
+
+    private val signedChat = StubSignedChat()
+    private val root = GenericApplicationContext()
+
+    @BeforeEach
+    fun installRoot() {
+        root.beanFactory.registerSingleton("signedChat", signedChat)
+        root.beanFactory.registerSingleton("playerVisibility", UnmanagedVisibility)
+        root.refresh()
+        SurfContexts.install(root)
+    }
+
+    @AfterEach
+    fun uninstallRoot() {
+        SurfContexts.uninstall()
+        root.close()
+    }
 
     @Test
     fun `a spectator is taken off every client that is not one`(env: Env) = withPlayerPair(env) { spectator, other, otherConnection ->
@@ -114,19 +139,15 @@ class SurfMinestomPlayerTest {
                 "the entry carried a session without signed chat",
             )
 
-            ChatSessionHolder.installProvider(SessionProvider(player, session))
+            signedChat.holder = SessionHolder(player, session)
 
-            try {
-                val packet = player.addPlayerToList()
+            val packet = player.addPlayerToList()
 
-                assertEquals(
-                    listOf(session),
-                    packet.entries().map { entry -> entry.chatSession() },
-                    "the entry lost the chat session",
-                )
-            } finally {
-                ChatSessionHolder.installProvider(null)
-            }
+            assertEquals(
+                listOf(session),
+                packet.entries().map { entry -> entry.chatSession() },
+                "the entry lost the chat session",
+            )
         }
     }
 
@@ -240,51 +261,64 @@ class SurfMinestomPlayerTest {
         fun addPlayerToList(): PlayerInfoUpdatePacket = getAddPlayerToList()
     }
 
-    private class SessionProvider(
-        private val player: Player,
-        private val session: ChatSession,
-    ) : ChatSessionHolder.Provider {
-        private val holder = object : ChatSessionHolder {
-            override val player: Player get() = this@SessionProvider.player
-            override val chatSession: ChatSession get() = session
+    private class SessionHolder(
+        override val player: Player,
+        override val chatSession: ChatSession,
+    ) : ChatSessionHolder {
 
-            override fun sendSignedMessage(
-                message: SignedMessage,
-                boundName: Component,
-                unsignedContent: Component?,
-            ) = unsupported()
-
-            override fun captureSignedMessage(
-                message: SignedMessage,
-                unsignedContent: Component?,
-            ): RemoteSignedMessage? = unsupported()
-
-            override fun sendRemoteSignedMessage(
-                sender: RemoteChatSender,
-                message: RemoteSignedMessage,
-                boundName: Component,
-            ) = unsupported()
-
-            override fun deleteMessage(signature: SignedMessage.Signature) = unsupported()
-        }
-
-        override fun fromPlayer(player: Player): ChatSessionHolder? {
-            return holder.takeIf { player === this.player }
-        }
-
-        override fun fromUuid(uuid: UUID): ChatSessionHolder? {
-            return holder.takeIf { uuid == player.uuid }
-        }
-
-        override fun deleteMessage(
-            player: Player,
-            signature: SignedMessage.Signature,
+        override fun sendSignedMessage(
+            message: SignedMessage,
+            boundName: Component,
+            unsignedContent: Component?,
         ) = unsupported()
 
-        private fun unsupported(): Nothing = error("not needed by the test")
+        override fun captureSignedMessage(
+            message: SignedMessage,
+            unsignedContent: Component?,
+        ): RemoteSignedMessage? = unsupported()
+
+        override fun sendRemoteSignedMessage(
+            sender: RemoteChatSender,
+            message: RemoteSignedMessage,
+            boundName: Component,
+        ) = unsupported()
+
+        override fun deleteMessage(signature: SignedMessage.Signature) = unsupported()
+    }
+
+    private class StubSignedChat : SignedChat {
+        var holder: ChatSessionHolder? = null
+
+        override fun holder(player: Player): ChatSessionHolder? {
+            return holder?.takeIf { it.player === player }
+        }
+
+        override fun holder(uuid: UUID): ChatSessionHolder? {
+            return holder?.takeIf { it.player.uuid == uuid }
+        }
+
+        override fun deleteMessage(player: Player, signature: SignedMessage.Signature) {
+            unsupported()
+        }
+    }
+
+    private object UnmanagedVisibility : PlayerVisibility {
+        override fun updateViewerRule(player: Player, predicate: Predicate<in Entity>?) {
+            player.updateViewerRule(predicate)
+        }
+
+        override fun updateViewerRule(player: Player) {
+            player.updateViewerRule()
+        }
+
+        override fun isLimited(player: Player): Boolean = false
+
+        override fun isManaged(player: Player): Boolean = false
     }
 
     private companion object {
+        fun unsupported(): Nothing = error("not needed by the test")
+
         const val GRANTED = "surf.test.granted"
         const val SPAWN_ATTEMPTS = 200
         const val SPAWN_POLL_MILLIS = 5L

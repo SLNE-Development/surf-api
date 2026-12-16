@@ -9,6 +9,7 @@ import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.permission.PermissionChecker
 import net.kyori.adventure.pointer.Pointers
 import net.kyori.adventure.pointer.PointersSupplier
+import net.minestom.server.entity.Entity
 import net.minestom.server.entity.GameMode
 import net.minestom.server.entity.Player
 import net.minestom.server.entity.PlayerHand
@@ -30,8 +31,8 @@ import java.util.function.Predicate
  *   deleted through the signed chat of the server.
  *
  * The surf server creates every player as this class or a subclass, using the factory set in
- * `surfMinestomServer { playerFactory { ... } }`. Subclasses must not override the viewer or
- * viewable rule methods: the player visibility feature calls them on the player.
+ * `surfMinestomServer { playerFactory { ... } }`. The viewer and viewable rule methods are final:
+ * the player visibility feature owns the rules of the player and calls these methods on it.
  */
 open class SurfMinestomPlayer(
     playerConnection: PlayerConnection,
@@ -68,6 +69,22 @@ open class SurfMinestomPlayer(
         return true
     }
 
+    final override fun updateViewerRule(predicate: Predicate<in Entity>?) {
+        super.updateViewerRule(predicate)
+    }
+
+    final override fun updateViewerRule() {
+        super.updateViewerRule()
+    }
+
+    final override fun updateViewableRule(predicate: Predicate<in Player>?) {
+        super.updateViewableRule(predicate)
+    }
+
+    final override fun updateViewableRule() {
+        super.updateViewableRule()
+    }
+
     /**
      * Applies the viewable rule that matches the game mode and the visibility limit.
      *
@@ -82,7 +99,7 @@ open class SurfMinestomPlayer(
     fun refreshViewableRule() {
         when {
             gameMode == GameMode.SPECTATOR -> updateViewableRule(SPECTATORS_ONLY)
-            PlayerVisibility.isManaged(this) -> updateViewableRule(ALWAYS_VIEWABLE)
+            PlayerVisibility.instance.isManaged(this) -> updateViewableRule(ALWAYS_VIEWABLE)
             else -> updateViewableRule(null)
         }
     }

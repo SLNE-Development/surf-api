@@ -1,23 +1,25 @@
 package dev.slne.surf.api.minestom.chat
 
-import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.text.Component
 import net.minestom.server.crypto.ChatSession
 import net.minestom.server.entity.Player
-import java.util.*
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * The secure chat state of one player while the server runs signed chat.
  *
  * ```
- * val holder = ChatSessionHolder.fromPlayer(player) ?: return
+ * val holder = player.chatSessionHolder ?: return
  * holder.sendSignedMessage(event.signedMessage, player.name, rendered)
  * ```
  *
  * The extensions on [Player], such as [Player.sendSignedMessage], look the holder up themselves
  * and fall back to plain system messages when the server does not run signed chat.
+ *
+ * @see SignedChat
  */
+@ApiStatus.NonExtendable
 interface ChatSessionHolder {
 
     val player: Player
@@ -75,59 +77,16 @@ interface ChatSessionHolder {
      * Deletes the message with [signature] from this player's chat.
      */
     fun deleteMessage(signature: SignedMessage.Signature)
-
-    /**
-     * Looks up holders. Installed by the server when it runs signed chat.
-     */
-    @InternalSurfApi
-    interface Provider {
-        fun fromPlayer(player: Player): ChatSessionHolder?
-        fun fromUuid(uuid: UUID): ChatSessionHolder?
-
-        /**
-         * Deletes the message with [signature] from [player]'s chat; [player] needs no holder.
-         */
-        fun deleteMessage(player: Player, signature: SignedMessage.Signature)
-    }
-
-    companion object {
-        @Volatile
-        private var provider: Provider? = null
-
-        /**
-         * The secure chat state of [player], or `null` when the server does not run signed chat
-         * or the player is no longer online.
-         */
-        fun fromPlayer(player: Player): ChatSessionHolder? = provider?.fromPlayer(player)
-
-        /**
-         * The secure chat state of the online player [uuid], or `null` when the server does not
-         * run signed chat or no such player is online.
-         */
-        fun fromUuid(uuid: UUID): ChatSessionHolder? = provider?.fromUuid(uuid)
-
-        @InternalSurfApi
-        fun installProvider(provider: Provider?) {
-            this.provider = provider
-        }
-
-        internal fun deleteMessage(player: Player, signature: SignedMessage.Signature): Boolean {
-            val provider = provider ?: return false
-
-            provider.deleteMessage(player, signature)
-
-            return true
-        }
-    }
 }
 
 /**
- * The secure chat state of this player.
+ * The secure chat state of this player, or `null` when the server does not run signed chat or the
+ * player is no longer online.
  *
- * @see ChatSessionHolder.fromPlayer
+ * @see SignedChat.holder
  */
 val Player.chatSessionHolder: ChatSessionHolder?
-    get() = ChatSessionHolder.fromPlayer(this)
+    get() = SignedChat.instance.holder(this)
 
 /**
  * The chat session this player currently signs their messages under, or `null` while they have
@@ -200,5 +159,5 @@ fun Player.sendRemoteSignedMessage(
  * does not run signed chat, since then no message carries a signature.
  */
 fun Player.deleteSignedMessage(signature: SignedMessage.Signature) {
-    ChatSessionHolder.deleteMessage(this, signature)
+    SignedChat.instance.deleteMessage(this, signature)
 }

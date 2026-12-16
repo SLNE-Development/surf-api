@@ -1,6 +1,5 @@
 package dev.slne.surf.api.minestom.player.event
 
-import dev.slne.surf.api.minestom.player.PlayerLimit
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.text.Component
 import net.minestom.server.entity.Player
@@ -10,10 +9,11 @@ import net.minestom.server.event.trait.PlayerEvent
 /**
  * Called once per player, before the server configures them, to decide whether they may join.
  *
- * [result] arrives as [Result.KICK_FULL] when the player would exceed [PlayerLimit.maxPlayers] and
- * as [Result.ALLOWED] otherwise. A listener may [allow] a refused player in anyway, e.g. one with
- * a bypass permission, or [disallow] one the server would have taken. A refused player is kicked
- * with [kickMessage] before the configuration phase continues.
+ * [result] arrives as [Result.KICK_FULL] when the player would exceed
+ * [dev.slne.surf.api.minestom.player.PlayerLimit.maxPlayers] and as [Result.ALLOWED] otherwise. A
+ * listener may [allow] a refused player in anyway, e.g. one with a bypass permission, or
+ * [disallow] one the server would have taken. A refused player is kicked with [kickMessage] before
+ * the configuration phase continues.
  *
  * ```
  * node.addListener<AsyncPlayerCountEvent> { event ->

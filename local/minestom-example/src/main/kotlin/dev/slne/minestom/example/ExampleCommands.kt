@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 internal object ExampleCommands {
 
-    fun register() {
+    fun register(visibility: PlayerVisibility) {
         commandAPICommand("example") {
             subcommand("highlight") {
                 integerArgument("seconds", min = 1, max = 60, optional = true)
@@ -37,7 +37,7 @@ internal object ExampleCommands {
                 playerArgument("target")
                 playerExecutor { player, args ->
                     val target = args.get<Player>("target")
-                    PlayerVisibility.updateViewerRule(player) { entity -> entity !== target }
+                    visibility.updateViewerRule(player) { entity -> entity !== target }
                     player.sendMessage(
                         Component.text("${target.username} is now hidden from you"),
                     )
@@ -46,7 +46,7 @@ internal object ExampleCommands {
 
             subcommand("showall") {
                 playerExecutor { player, _ ->
-                    PlayerVisibility.updateViewerRule(player, null)
+                    visibility.updateViewerRule(player, null)
                     player.sendMessage(Component.text("Everyone is visible again"))
                 }
             }

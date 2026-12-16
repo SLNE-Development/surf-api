@@ -24,8 +24,10 @@ fun interface PermissionProvider {
 /**
  * The permission provider every surf feature asks, e.g. the CommandAPI for its requirements.
  *
- * Without an installed provider, players hold no permissions at all.
+ * Without an installed provider, players hold no permissions at all. Plugin code asks through the
+ * extensions [hasPermission] and [permissionValue] of [CommandSender].
  */
+@InternalSurfApi
 object MinestomPermissions {
 
     private val NONE = PermissionProvider { _, _ -> TriState.NOT_SET }
@@ -37,7 +39,6 @@ object MinestomPermissions {
     /**
      * Installs [provider], or removes the installed one when `null`.
      */
-    @InternalSurfApi
     fun installProvider(provider: PermissionProvider?) {
         this.provider = provider ?: NONE
     }

@@ -3,7 +3,8 @@ package dev.slne.surf.api.minestom.server.chat
 import dev.slne.surf.api.event.SurfEventBus
 import dev.slne.surf.api.event.onAsync
 import dev.slne.surf.api.minestom.chat.AsyncPlayerChatEvent
-import dev.slne.surf.api.minestom.chat.ChatSessionHolder
+import dev.slne.surf.api.minestom.chat.SignedChat
+import dev.slne.surf.api.minestom.chat.chatSessionHolder
 import dev.slne.surf.api.minestom.command.CommandAPICommand
 import dev.slne.surf.api.minestom.command.dsl.anyExecutor
 import dev.slne.surf.api.minestom.command.dsl.signedMessageArgument
@@ -11,8 +12,10 @@ import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.chat.impl.BoundChatType
 import dev.slne.surf.api.minestom.server.chat.impl.ChatProcessor
 import dev.slne.surf.api.minestom.server.chat.impl.ChatSessionHolderImpl
+import dev.slne.surf.api.minestom.server.chat.impl.SignedChatImpl
 import dev.slne.surf.api.minestom.server.chat.impl.signature.PlayerChatMessage
 import dev.slne.surf.api.minestom.server.surfMinestomServer
+import dev.slne.surf.api.spring.SurfContexts
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
@@ -34,6 +37,7 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.getBean
 import java.util.*
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -74,6 +78,8 @@ class SignedChatFeatureTest {
 
     private fun Player.holder() = ChatSessionHolderImpl.fromPlayer(this)
 
+    private fun signedChat(): SignedChat = SurfContexts.root.getBean<SignedChat>()
+
     private fun Player.setChatMessageType(type: ChatMessageType) {
         val current = settings
         refreshSettings(
@@ -113,7 +119,30 @@ class SignedChatFeatureTest {
         val player = env.createPlayer(env.createFlatInstance(), Pos.ZERO)
 
         assertNotNull(player.holder())
-        assertSame(player.holder(), ChatSessionHolder.fromPlayer(player))
+        assertSame(player.holder(), signedChat().holder(player))
+        assertSame(player.holder(), signedChat().holder(player.uuid))
+        assertSame(player.holder(), player.chatSessionHolder)
+    }
+
+    @Test
+    fun `the signed chat is an injectable root bean`(env: Env) = withFeature {
+        assertInstanceOf(SignedChatImpl::class.java, signedChat())
+        assertSame(signedChat(), SignedChat.instance)
+    }
+
+    @Test
+    fun `without the feature no player has a chat session holder`(env: Env) {
+        val api = surfMinestomServer()
+
+        try {
+            val player = env.createPlayer(env.createFlatInstance(), Pos.ZERO)
+
+            assertInstanceOf(SignedChatImpl::class.java, signedChat())
+            assertNull(signedChat().holder(player))
+            assertNull(player.chatSessionHolder)
+        } finally {
+            api.shutdown()
+        }
     }
 
     @Test

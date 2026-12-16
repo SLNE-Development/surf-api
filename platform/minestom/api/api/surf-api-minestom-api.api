@@ -48,7 +48,6 @@ public abstract interface class dev/slne/surf/api/minestom/chat/ChatRenderer$Vie
 }
 
 public abstract interface class dev/slne/surf/api/minestom/chat/ChatSessionHolder {
-	public static final field Companion Ldev/slne/surf/api/minestom/chat/ChatSessionHolder$Companion;
 	public abstract fun captureSignedMessage (Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
 	public static synthetic fun captureSignedMessage$default (Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;
 	public abstract fun deleteMessage (Lnet/kyori/adventure/chat/SignedMessage$Signature;)V
@@ -57,11 +56,6 @@ public abstract interface class dev/slne/surf/api/minestom/chat/ChatSessionHolde
 	public abstract fun sendRemoteSignedMessage (Ldev/slne/surf/api/minestom/chat/RemoteChatSender;Ldev/slne/surf/api/minestom/chat/RemoteSignedMessage;Lnet/kyori/adventure/text/Component;)V
 	public abstract fun sendSignedMessage (Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;)V
 	public static synthetic fun sendSignedMessage$default (Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;Lnet/kyori/adventure/chat/SignedMessage;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;ILjava/lang/Object;)V
-}
-
-public final class dev/slne/surf/api/minestom/chat/ChatSessionHolder$Companion {
-	public final fun fromPlayer (Lnet/minestom/server/entity/Player;)Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;
-	public final fun fromUuid (Ljava/util/UUID;)Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;
 }
 
 public final class dev/slne/surf/api/minestom/chat/ChatSessionHolderKt {
@@ -115,6 +109,12 @@ public final class dev/slne/surf/api/minestom/chat/RemoteSignedMessage {
 	public final fun getUnsignedContent ()Lnet/kyori/adventure/text/Component;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/slne/surf/api/minestom/chat/SignedChat {
+	public abstract fun deleteMessage (Lnet/minestom/server/entity/Player;Lnet/kyori/adventure/chat/SignedMessage$Signature;)V
+	public abstract fun holder (Ljava/util/UUID;)Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;
+	public abstract fun holder (Lnet/minestom/server/entity/Player;)Ldev/slne/surf/api/minestom/chat/ChatSessionHolder;
 }
 
 public final class dev/slne/surf/api/minestom/command/CommandAPI {
@@ -2064,13 +2064,6 @@ public final class dev/slne/surf/api/minestom/npc/MannequinNpcBuilderKt {
 	public static final fun mannequinNpc (Ljava/lang/String;Lnet/minestom/server/instance/Instance;Lnet/minestom/server/coordinate/Pos;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/npc/MannequinNpc;
 }
 
-public final class dev/slne/surf/api/minestom/permission/MinestomPermissions {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/permission/MinestomPermissions;
-	public final fun getProvider ()Ldev/slne/surf/api/minestom/permission/PermissionProvider;
-	public final fun hasPermission (Lnet/minestom/server/command/CommandSender;Ljava/lang/String;)Z
-	public final fun permissionValue (Lnet/minestom/server/command/CommandSender;Ljava/lang/String;)Lnet/kyori/adventure/util/TriState;
-}
-
 public final class dev/slne/surf/api/minestom/permission/MinestomPermissionsKt {
 	public static final fun hasPermission (Lnet/minestom/server/command/CommandSender;Ljava/lang/String;)Z
 	public static final fun permissionValue (Lnet/minestom/server/command/CommandSender;Ljava/lang/String;)Lnet/kyori/adventure/util/TriState;
@@ -2080,12 +2073,11 @@ public abstract interface class dev/slne/surf/api/minestom/permission/Permission
 	public abstract fun permissionValue (Lnet/minestom/server/entity/Player;Ljava/lang/String;)Lnet/kyori/adventure/util/TriState;
 }
 
-public final class dev/slne/surf/api/minestom/player/PlayerLimit {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/player/PlayerLimit;
-	public final fun getMaxPlayers ()Ljava/lang/Integer;
-	public final fun getPlayerCount ()I
-	public final fun isFull ()Z
-	public final fun setMaxPlayers (Ljava/lang/Integer;)V
+public abstract interface class dev/slne/surf/api/minestom/player/PlayerLimit {
+	public abstract fun getMaxPlayers ()Ljava/lang/Integer;
+	public abstract fun getPlayerCount ()I
+	public abstract fun isFull ()Z
+	public abstract fun setMaxPlayers (Ljava/lang/Integer;)V
 }
 
 public class dev/slne/surf/api/minestom/player/SurfMinestomPlayer : net/minestom/server/entity/Player {
@@ -2094,6 +2086,10 @@ public class dev/slne/surf/api/minestom/player/SurfMinestomPlayer : net/minestom
 	protected fun getAddPlayerToList ()Lnet/minestom/server/network/packet/server/play/PlayerInfoUpdatePacket;
 	public fun pointers ()Lnet/kyori/adventure/pointer/Pointers;
 	public fun setGameMode (Lnet/minestom/server/entity/GameMode;)Z
+	public final fun updateViewableRule ()V
+	public final fun updateViewableRule (Ljava/util/function/Predicate;)V
+	public final fun updateViewerRule ()V
+	public final fun updateViewerRule (Ljava/util/function/Predicate;)V
 }
 
 public final class dev/slne/surf/api/minestom/player/event/AsyncPlayerCountEvent : net/minestom/server/event/trait/AsyncEvent, net/minestom/server/event/trait/PlayerEvent {
@@ -2244,11 +2240,10 @@ public abstract class dev/slne/surf/api/minestom/plugin/SurfMinestomPlugin {
 public final class dev/slne/surf/api/minestom/plugin/SurfMinestomPlugin$Companion {
 }
 
-public final class dev/slne/surf/api/minestom/visibility/PlayerVisibility {
-	public static final field INSTANCE Ldev/slne/surf/api/minestom/visibility/PlayerVisibility;
-	public final fun isLimited (Lnet/minestom/server/entity/Player;)Z
-	public final fun isManaged (Lnet/minestom/server/entity/Player;)Z
-	public final fun updateViewerRule (Lnet/minestom/server/entity/Player;)V
-	public final fun updateViewerRule (Lnet/minestom/server/entity/Player;Ljava/util/function/Predicate;)V
+public abstract interface class dev/slne/surf/api/minestom/visibility/PlayerVisibility {
+	public abstract fun isLimited (Lnet/minestom/server/entity/Player;)Z
+	public abstract fun isManaged (Lnet/minestom/server/entity/Player;)Z
+	public abstract fun updateViewerRule (Lnet/minestom/server/entity/Player;)V
+	public abstract fun updateViewerRule (Lnet/minestom/server/entity/Player;Ljava/util/function/Predicate;)V
 }
 

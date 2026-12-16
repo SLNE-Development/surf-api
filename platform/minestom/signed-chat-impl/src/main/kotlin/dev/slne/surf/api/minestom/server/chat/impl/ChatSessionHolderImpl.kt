@@ -134,17 +134,17 @@ internal class ChatSessionHolderImpl(
         )
     }
 
-    companion object : ChatSessionHolder.Provider {
+    companion object {
         private val holders = ConcurrentHashMap<UUID, ChatSessionHolderImpl>()
 
-        override fun fromPlayer(player: Player): ChatSessionHolderImpl? {
+        fun fromPlayer(player: Player): ChatSessionHolderImpl? {
             return holders[player.uuid]
                 ?.takeIf { it.player === player }
         }
 
-        override fun fromUuid(uuid: UUID): ChatSessionHolderImpl? = holders[uuid]
+        fun fromUuid(uuid: UUID): ChatSessionHolderImpl? = holders[uuid]
 
-        override fun deleteMessage(player: Player, signature: SignedMessage.Signature) {
+        fun deleteMessage(player: Player, signature: SignedMessage.Signature) {
             val packed = MessageSignature.Packed(MessageSignature(signature.bytes()))
             player.sendPacket(DeleteChatPacket(packed))
         }

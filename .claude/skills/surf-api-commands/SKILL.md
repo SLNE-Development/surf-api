@@ -198,7 +198,8 @@ and falls back to `ANY`. Full matrix: `references/minestom-executors.md`.
 requirement must pass — and both are inherited down a path by `flatten()`. A blank permission throws
 (`CommandValidationException` on a command, `IllegalArgumentException` on an argument).
 
-Resolution goes through `MinestomPermissions` (`minestom/permission/MinestomPermissions.kt`):
+Resolution goes through the internal `MinestomPermissions`
+(`minestom/permission/MinestomPermissions.kt`), which `CommandSender.hasPermission` calls:
 `ConsoleSender` and `ServerSender` always resolve to `TriState.TRUE`, a `Player` goes to the
 installed `PermissionProvider`, anything else is `NOT_SET` — so with **no provider installed players
 hold no permissions at all**, and a non-player, non-console sender passes only while no permission

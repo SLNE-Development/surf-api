@@ -47,8 +47,10 @@ for (player in ConnectionManager.onlinePlayers) {
 }
 ```
 
-`ChatSessionHolder`, `RemoteChatSender` and `RemoteSignedMessage` are the pieces for messages that
-arrive from elsewhere (a proxy or another server) with their signature intact.
+`SignedChat` is the root bean that looks holders up (`holder(player)`, `holder(uuid)`); the `Player`
+extensions use it for you. `ChatSessionHolder`, `RemoteChatSender` and `RemoteSignedMessage` are the
+pieces for messages that arrive from elsewhere (a proxy or another server) with their signature
+intact. Without `withSignedChat()` every lookup returns `null`.
 
 ## `player/` - the surf player and its events
 
@@ -62,8 +64,8 @@ A surf server creates every player as `SurfMinestomPlayer` (or a subclass set th
 - player-list entries that keep the signed chat session, and signed-message deletion through the
   server's signed chat
 
-A subclass **must not** override the viewer or viewable rule methods: the player visibility feature
-calls them on the player.
+The viewer and viewable rule methods of `SurfMinestomPlayer` are final: the player visibility
+feature owns the rules and calls these methods on the player.
 
 Surf player events, in `player/event/`:
 
@@ -75,7 +77,8 @@ Surf player events, in `player/event/`:
 | `PlayerQuitEvent` | `quitMessage` |
 | `PlayerToggleFlightEvent` | cancellable |
 
-`player/PlayerLimit` is the limit `SurfMinestomServerBuilder.maxPlayers` sets up.
+`player/PlayerLimit` is a root bean: the limit `SurfMinestomServerBuilder.maxPlayers` sets up, with
+`maxPlayers`, `playerCount` and `isFull`.
 
 ## `visibility/` - how many players a player sees
 
@@ -90,19 +93,19 @@ withPlayerVisibility {
 ```
 
 When the limit is active, the server **owns** each player's viewer rule. Restricting what a player
-sees therefore goes through `PlayerVisibility`, not `Player#updateViewerRule`, which would drop the
-limit for that player:
+sees therefore goes through the root bean `PlayerVisibility`, not `Player#updateViewerRule`, which
+would drop the limit for that player. Inject it:
 
 ```kotlin
-PlayerVisibility.updateViewerRule(player) { entity -> entity !is Player || canSee(player, entity) }
-PlayerVisibility.updateViewerRule(player)                 // re-evaluate
-PlayerVisibility.updateViewerRule(player, null)           // lift the restriction
+visibility.updateViewerRule(player) { entity -> entity !is Player || canSee(player, entity) }
+visibility.updateViewerRule(player)                 // re-evaluate
+visibility.updateViewerRule(player, null)           // lift the restriction
 ```
 
 `isLimited(player)` says whether the limit currently restricts that player, `isManaged(player)`
 whether the limit owns its viewer and viewable rules. Without the feature these functions simply
 forward to the player's own viewer rule, so code written against `PlayerVisibility` also works on a
-server that does not install it.
+server that does not install it; the bean exists on every server.
 
 ## `npc/` - mannequin NPCs
 

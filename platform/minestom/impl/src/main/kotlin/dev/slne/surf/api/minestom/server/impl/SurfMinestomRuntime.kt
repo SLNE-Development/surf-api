@@ -132,7 +132,7 @@ internal class SurfMinestomRuntime private constructor(
 
         DialogCallbackListener.register(eventNode)
         PlayerFlightListener.install()
-        PlayerLimit.maxPlayers = builder.maxPlayers
+        PlayerLimit.instance.maxPlayers = builder.maxPlayers
         EntityTickFilter.configure(builder.disabledEntityTicks)
         PlayerEvents.install(eventNode, configurationPhase = builder.configurationPhase != null)
         commandApi.start(eventNode)

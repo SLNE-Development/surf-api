@@ -17,6 +17,8 @@ dependencies {
     compileOnlyApi(libs.bundles.surf.runtime.utils)
     compileOnlyApi(libs.inventory.framework.platform.minestom)
 
+    testImplementation(platform(libs.spring.framework.bom))
+    testImplementation(libs.spring.context)
     testImplementation(libs.minestom.server)
     testImplementation(libs.minestom.testing)
     testImplementation(libs.glm)

@@ -1,6 +1,5 @@
 package dev.slne.surf.api.minestom.server.chat
 
-import dev.slne.surf.api.minestom.chat.ChatSessionHolder
 import dev.slne.surf.api.minestom.extension.CommandManager
 import dev.slne.surf.api.minestom.extension.ConnectionManager
 import dev.slne.surf.api.minestom.extension.PacketListenerManager
@@ -65,7 +64,8 @@ class SignedChatSettings internal constructor() {
  * Replaces Minestom's play listeners for chat messages, chat acknowledgements, chat session updates
  * and commands while the feature is loaded; [disable] restores Minestom's listeners. Chat messages
  * pass through [AsyncPlayerChatEvent] off the tick thread, in the order they were received per
- * player. The secure chat state of a player is available through [ChatSessionHolder.fromPlayer].
+ * player. The secure chat state of a player is available through
+ * [dev.slne.surf.api.minestom.chat.SignedChat.holder].
  */
 class SignedChatFeature internal constructor(
     private val settings: SignedChatSettings,
@@ -75,7 +75,6 @@ class SignedChatFeature internal constructor(
 
     override fun load(api: SurfMinestomServer) {
         SurfChatTypes.register()
-        ChatSessionHolder.installProvider(ChatSessionHolderImpl)
         ChatTranslations.register()
         registerPacketListeners()
 
@@ -123,7 +122,6 @@ class SignedChatFeature internal constructor(
         }
 
         SignedCommandArguments.resetUnsignedFactory()
-        ChatSessionHolder.installProvider(null)
         ChatSessionHolderImpl.clear()
     }
 

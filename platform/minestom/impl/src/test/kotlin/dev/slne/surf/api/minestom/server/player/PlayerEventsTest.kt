@@ -7,6 +7,7 @@ import dev.slne.surf.api.minestom.player.event.AsyncPlayerSpawnLocationEvent
 import dev.slne.surf.api.minestom.player.event.PlayerJoinEvent
 import dev.slne.surf.api.minestom.server.impl.player.PlayerEvents
 import dev.slne.surf.api.minestom.server.surfMinestomServer
+import dev.slne.surf.api.spring.SurfContexts
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.event.EventDispatcher
 import net.minestom.server.event.EventListener
@@ -16,6 +17,8 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.beans.factory.getBean
 import java.util.concurrent.CompletableFuture
 
 @EnvTest
@@ -28,7 +31,8 @@ class PlayerEventsTest {
         val second = env.createPlayer(instance, Pos.ZERO)
         val node = EventNode.all("player-count-test")
         env.process().eventHandler().addChild(node)
-        PlayerLimit.maxPlayers = 1
+        val api = surfMinestomServer()
+        PlayerLimit.instance.maxPlayers = 1
 
         try {
             val results = mutableListOf<AsyncPlayerCountEvent.Result>()
@@ -50,7 +54,7 @@ class PlayerEventsTest {
                 results,
             )
         } finally {
-            PlayerLimit.maxPlayers = null
+            api.shutdown()
             env.process().eventHandler().removeChild(node)
         }
     }
@@ -59,10 +63,49 @@ class PlayerEventsTest {
     fun `everyone is admitted without a limit`(env: Env) {
         val instance = env.createFlatInstance()
         val player = env.createPlayer(instance, Pos.ZERO)
+        val api = surfMinestomServer()
 
-        assertNull(PlayerLimit.maxPlayers)
-        assertFalse(PlayerLimit.isFull)
-        assertTrue(onVirtualThread { PlayerEvents.admit(player) })
+        try {
+            assertNull(PlayerLimit.instance.maxPlayers)
+            assertFalse(PlayerLimit.instance.isFull)
+            assertTrue(onVirtualThread { PlayerEvents.admit(player) })
+        } finally {
+            api.shutdown()
+        }
+    }
+
+    @Test
+    fun `a limit must be greater than zero`(env: Env) {
+        val api = surfMinestomServer()
+
+        try {
+            assertThrows<IllegalArgumentException> { PlayerLimit.instance.maxPlayers = 0 }
+            assertNull(PlayerLimit.instance.maxPlayers)
+        } finally {
+            api.shutdown()
+        }
+    }
+
+    @Test
+    fun `the limit is a bean of the root context that the server configures`(env: Env) {
+        val api = surfMinestomServer { maxPlayers = 7 }
+
+        try {
+            val limit = SurfContexts.root.getBean<PlayerLimit>()
+
+            assertSame(limit, PlayerLimit.instance)
+            assertEquals(7, limit.maxPlayers)
+        } finally {
+            api.shutdown()
+        }
+
+        val restarted = surfMinestomServer()
+
+        try {
+            assertNull(PlayerLimit.instance.maxPlayers)
+        } finally {
+            restarted.shutdown()
+        }
     }
 
     @Test

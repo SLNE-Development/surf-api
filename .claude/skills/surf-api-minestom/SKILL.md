@@ -166,16 +166,16 @@ Details and examples: **`references/minestom-features.md`**.
 | Package | What it is for |
 | --- | --- |
 | `plugin/` | the plugin model: `SurfMinestomPlugin`, its `PluginMeta` (what `minestom-plugin.json` says), and `PluginManager.instance` to look other plugins up. Loaded by the plugins feature. |
-| `player/` | `SurfMinestomPlayer`, the player class a surf server creates: it resolves Adventure's `PermissionChecker` pointer, completes game-mode switches the way vanilla does, and keeps the signed chat session in the player-list packet. Plus `PlayerLimit` and the surf player events (`AsyncPlayerCountEvent`, `AsyncPlayerSpawnLocationEvent`, `PlayerJoinEvent`, `PlayerQuitEvent`, `PlayerToggleFlightEvent`). |
-| `chat/` | chat that Minestom has no api for: `AsyncPlayerChatEvent` (a `SurfAsyncEvent`: `@SurfEventHandler` beans run off the tick thread and may suspend or block), `ChatRenderer` / `ChatRenderer.viewerUnaware`, and signed-message handling (`sendSignedMessage`, `ChatSessionHolder`, `RemoteSignedMessage`). Needs `withSignedChat()`. |
-| `visibility/` | `PlayerVisibility` - restrict what a player sees while the server limits how many players each player sees. Go through it rather than `Player#updateViewerRule`, which would drop the limit. Needs `withPlayerVisibility()`. |
+| `player/` | `SurfMinestomPlayer`, the player class a surf server creates: it resolves Adventure's `PermissionChecker` pointer, completes game-mode switches the way vanilla does, and keeps the signed chat session in the player-list packet. Plus the root bean `PlayerLimit` and the surf player events (`AsyncPlayerCountEvent`, `AsyncPlayerSpawnLocationEvent`, `PlayerJoinEvent`, `PlayerQuitEvent`, `PlayerToggleFlightEvent`). |
+| `chat/` | chat that Minestom has no api for: `AsyncPlayerChatEvent` (a `SurfAsyncEvent`: `@SurfEventHandler` beans run off the tick thread and may suspend or block), `ChatRenderer` / `ChatRenderer.viewerUnaware`, and signed-message handling (`sendSignedMessage`, the root bean `SignedChat`, `ChatSessionHolder`, `RemoteSignedMessage`). Needs `withSignedChat()`. |
+| `visibility/` | the root bean `PlayerVisibility` - restrict what a player sees while the server limits how many players each player sees. Go through it rather than `Player#updateViewerRule`, which would drop the limit. Needs `withPlayerVisibility()`. |
 | `npc/` | `mannequinNpc(name, instance, pos) { }` builds and spawns a `MannequinNpc` - an interface over a mannequin entity with a hologram, equipment, scale and click handlers; StomNPCs stays inside the feature. Needs `withNpcLib()`. |
 | `highlight/` | `BlockHighlights.show(viewer, instance, position, color)` outlines one block for one player with a block display; `hide`/`hideAll` take it back. No feature needed. |
 | `coroutine/` | `MinestomDispatchers.Main` (the next tick, with working `delay`) and `.Blocking` (virtual threads), the ready-made scopes `minestomScope` / `minestomAsyncScope` / `minestomBlockingScope`, `entity.withEntity { }` to run on an entity's own scheduler and get its result back, and `delayTicks(n)` / `entity.delayTicks(n)` to wait for `n` real ticks. |
 
 Also Minestom-side: `extension/` (`addListener<T>`, `buildInstance`, and properties for every
-`MinecraftServer` manager and registry), `permission/MinestomPermissions` with
-`CommandSender.hasPermission(...)`, and `event/EventRegistrar` for grouping listeners.
+`MinecraftServer` manager and registry), `permission/` with `CommandSender.hasPermission(...)` and
+the `PermissionProvider` a server installs, and `event/EventRegistrar` for grouping listeners.
 `PermissionRegistry` (`dev.slne.surf.api.core.permission`) compiles on Minestom for plugin code
 shared with Paper; it registers nothing here, because Minestom has no permission registry.
 

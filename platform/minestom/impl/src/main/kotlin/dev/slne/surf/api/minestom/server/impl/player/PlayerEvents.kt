@@ -94,8 +94,9 @@ internal object PlayerEvents {
      * @return whether the player may join
      */
     fun admit(player: Player): Boolean {
-        val maxPlayers = PlayerLimit.maxPlayers
-        val playerCount = PlayerLimit.playerCount
+        val limit = PlayerLimit.instance
+        val maxPlayers = limit.maxPlayers
+        val playerCount = limit.playerCount
         val full = maxPlayers != null && playerCount > maxPlayers
 
         val event = AsyncPlayerCountEvent(
@@ -173,13 +174,14 @@ internal object PlayerEvents {
     }
 
     private fun reportPlayerCount(event: ServerListPingEvent) {
-        val maxPlayers = PlayerLimit.maxPlayers ?: return
+        val limit = PlayerLimit.instance
+        val maxPlayers = limit.maxPlayers ?: return
         val playerInfo = event.status.playerInfo() ?: return
 
         event.status = Status.builder(event.status)
             .playerInfo(
                 Status.PlayerInfo.builder(playerInfo)
-                    .onlinePlayers(PlayerLimit.playerCount)
+                    .onlinePlayers(limit.playerCount)
                     .maxPlayers(maxPlayers)
                     .build(),
             )

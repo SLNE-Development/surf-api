@@ -14,6 +14,7 @@ import dev.slne.surf.api.minestom.server.plugins.withPlugins
 import dev.slne.surf.api.minestom.server.spark.withSpark
 import dev.slne.surf.api.minestom.server.surfMinestomServer
 import dev.slne.surf.api.minestom.server.visibility.withPlayerVisibility
+import dev.slne.surf.api.minestom.visibility.PlayerVisibility
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
@@ -80,7 +81,7 @@ fun main() {
         onShutdown { LOGGER.info("Example server stopped") }
     }
 
-    ExampleCommands.register()
+    ExampleCommands.register(PlayerVisibility.instance)
     ExampleNpcs.spawn(world)
 
     val port = System.getProperty("example.port")?.toInt() ?: 25565
