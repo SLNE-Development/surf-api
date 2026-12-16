@@ -7,8 +7,7 @@ import dev.slne.surf.api.minestom.command.argument.IntegerArgument
 import dev.slne.surf.api.minestom.command.argument.LiteralArgument
 import dev.slne.surf.api.minestom.command.argument.TextArgument
 import dev.slne.surf.api.minestom.command.dsl.*
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
-import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.executor.GENERIC_COMMAND_FAILURE
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -174,17 +173,11 @@ class MinestomExecutorIntegrationTest {
     }
 
     @Test
-    fun `sync syntax failures render directly while unexpected failures render and log once`(env: Env) {
+    fun `sync command failures render directly, unexpected ones render and log once`(env: Env) {
         withPlatform(env) { manager ->
-            val direct = Component.text("Direct syntax failure", NamedTextColor.YELLOW)
-            val wrapped = Component.text("Wrapped syntax failure", NamedTextColor.RED)
+            val direct = Component.text("Direct command failure", NamedTextColor.YELLOW)
             CommandAPICommand("fail-direct")
-                .anyExecutor { _, _ -> throw CommandSyntaxException(direct) }
-                .register()
-            CommandAPICommand("fail-wrapped")
-                .anyExecutor { _, _ ->
-                    throw WrapperCommandSyntaxException(CommandSyntaxException(wrapped))
-                }
+                .anyExecutor { _, _ -> throw CommandFailureException(direct) }
                 .register()
             CommandAPICommand("fail-unexpected")
                 .anyResultingExecutor { _, _ ->
@@ -206,11 +199,10 @@ class MinestomExecutorIntegrationTest {
                 loggerContext.configuration.rootLogger.addAppender(appender, Level.ERROR, null)
 
                 assertTrue(runCommand(player, "fail-direct"))
-                assertTrue(runCommand(player, "fail-wrapped"))
                 val unexpectedResult = runCommand(player, "fail-unexpected")
 
                 assertTrue(unexpectedResult)
-                val expectedMessages = listOf(direct, wrapped, GENERIC_COMMAND_FAILURE).map(::plain)
+                val expectedMessages = listOf(direct, GENERIC_COMMAND_FAILURE).map(::plain)
                 assertEquals(
                     expectedMessages,
                     messages.collect().map { packet -> plain(packet.message) },

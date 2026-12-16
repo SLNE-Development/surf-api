@@ -1,8 +1,7 @@
 package dev.slne.surf.api.minestom.server.impl.command
 
 import dev.slne.surf.api.minestom.command.dsl.*
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
-import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.executor.*
 import dev.slne.surf.api.minestom.coroutine.minestomAsyncScope
 import kotlinx.coroutines.*
@@ -477,18 +476,10 @@ class SuspendExecutorTest {
     }
 
     @Test
-    fun `direct syntax failure sends its component`(env: Env) = runTest {
+    fun `command failure sends its component`(env: Env) = runTest {
         val component = Component.text("Expected a destination", NamedTextColor.RED)
         assertFailureMessage(env, component) {
-            throw CommandSyntaxException(component, "/warp", 5)
-        }
-    }
-
-    @Test
-    fun `wrapped syntax failure sends its nested component`(env: Env) = runTest {
-        val component = Component.text("Expected a player", NamedTextColor.RED)
-        assertFailureMessage(env, component) {
-            throw WrapperCommandSyntaxException(CommandSyntaxException(component, "/tell", 6))
+            throw CommandFailureException(component, "/warp", 5)
         }
     }
 

@@ -1,8 +1,7 @@
 package dev.slne.surf.api.minestom.server.impl.command
 
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
-import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
 import dev.slne.surf.api.minestom.command.executor.CommandArguments
 import dev.slne.surf.api.minestom.command.executor.ParsedArgument
 import net.kyori.adventure.text.Component
@@ -79,18 +78,16 @@ class CommandArgumentsTest {
     }
 
     @Test
-    fun `preserves syntax failure context when wrapped`() {
+    fun `command failure keeps its component, input, cursor and cause`() {
         val component = Component.text("Expected a destination")
         val cause = IllegalStateException("bad input")
-        val syntax = CommandSyntaxException(component, "/warp", 5, cause)
-        val wrapper = WrapperCommandSyntaxException(syntax)
+        val failure = CommandFailureException(component, "/warp", 5, cause)
 
-        assertEquals("Expected a destination", syntax.message)
-        assertSame(component, wrapper.component)
-        assertEquals("/warp", wrapper.input)
-        assertEquals(5, wrapper.cursor)
-        assertSame(syntax, wrapper.exception)
-        assertSame(syntax, wrapper.cause)
+        assertEquals("Expected a destination", failure.message)
+        assertSame(component, failure.component)
+        assertEquals("/warp", failure.input)
+        assertEquals(5, failure.cursor)
+        assertSame(cause, failure.cause)
         assertEquals("invalid", CommandValidationException("invalid").message)
     }
 }

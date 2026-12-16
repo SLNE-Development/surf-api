@@ -1,6 +1,7 @@
 package dev.slne.surf.api.minestom.server.impl.command
 
 import com.mojang.brigadier.StringReader
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.minestom.command.CommandAPI
 import dev.slne.surf.api.minestom.command.CommandAPICommand
 import dev.slne.surf.api.minestom.command.CommandTree
@@ -9,7 +10,7 @@ import dev.slne.surf.api.minestom.command.dsl.anyExecutionInfo
 import dev.slne.surf.api.minestom.command.dsl.anyExecutor
 import dev.slne.surf.api.minestom.command.dsl.customArgument
 import dev.slne.surf.api.minestom.command.dsl.listArgument
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.exception.componentOrNull
 import dev.slne.surf.api.minestom.command.suggestion.ArgumentSuggestions
@@ -27,7 +28,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.util.*
 import java.util.concurrent.atomic.AtomicReference
-import com.mojang.brigadier.exceptions.CommandSyntaxException as BrigadierCommandSyntaxException
 
 @EnvTest
 class CompositeArgumentIntegrationTest {
@@ -170,13 +170,13 @@ class CompositeArgumentIntegrationTest {
             allowEmpty = true,
         ).toDefinition().rawType
 
-        assertThrows(BrigadierCommandSyntaxException::class.java) {
+        assertThrows(CommandSyntaxException::class.java) {
             positive.parse(StringReader("-1"), sender)
         }
-        assertThrows(BrigadierCommandSyntaxException::class.java) {
+        assertThrows(CommandSyntaxException::class.java) {
             ids.parse(StringReader("$firstId,,${secondId}"), sender)
         }
-        assertThrows(BrigadierCommandSyntaxException::class.java) {
+        assertThrows(CommandSyntaxException::class.java) {
             ids.parse(StringReader("$firstId,not-a-uuid"), sender)
         }
         assertEquals(
@@ -197,12 +197,12 @@ class CompositeArgumentIntegrationTest {
     }
 
     @Test
-    fun `custom syntax failures retain styled components and the base parser declaration`(env: Env) {
+    fun `custom command failures keep styled components and the base parser declaration`(env: Env) {
         val sender = env.process().command().consoleSender
         val styled = Component.text("Amount is reserved", NamedTextColor.GOLD)
         val definition = CustomArgument(IntegerArgument("amount", 1, 8)) { info ->
             if (info.currentInput == 3) {
-                throw CommandSyntaxException(styled, input = "reserved-three")
+                throw CommandFailureException(styled, input = "reserved-three")
             }
 
             info.currentInput
@@ -216,13 +216,13 @@ class CompositeArgumentIntegrationTest {
         )
 
         // The value is rejected where it started, so the client underlines the value itself.
-        val failure = assertThrows(BrigadierCommandSyntaxException::class.java) {
+        val failure = assertThrows(CommandSyntaxException::class.java) {
             definition.rawType.parse(StringReader("3"), sender)
         }
         assertEquals(styled, failure.rawMessage.componentOrNull())
         assertEquals(0, failure.cursor)
 
-        val filterFailure = assertThrows(BrigadierCommandSyntaxException::class.java) {
+        val filterFailure = assertThrows(CommandSyntaxException::class.java) {
             IntegerArgument("positive").filter { it > 0 }.toDefinition()
                 .rawType.parse(StringReader("-1"), sender)
         }

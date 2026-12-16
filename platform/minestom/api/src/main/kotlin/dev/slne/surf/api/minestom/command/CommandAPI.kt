@@ -1,6 +1,6 @@
 package dev.slne.surf.api.minestom.command
 
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.internal.CommandAPIPlatform
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
@@ -60,16 +60,16 @@ object CommandAPI {
     }
 
     /**
-     * Aborts the running command with a [CommandSyntaxException] whose message is the plain text
+     * Aborts the running command with a [CommandFailureException] whose message is the plain text
      * [message].
      */
     fun failWithString(message: String): Nothing = failWithMessage(Component.text(message))
 
     /**
-     * Aborts the running command with a [CommandSyntaxException] that carries [message] as its
+     * Aborts the running command with a [CommandFailureException] that carries [message] as its
      * component.
      */
-    fun failWithMessage(message: Component): Nothing = throw CommandSyntaxException(message)
+    fun failWithMessage(message: Component): Nothing = throw CommandFailureException(message)
 
     private fun installedPlatform(): CommandAPIPlatform {
         return checkNotNull(platform.get()) {

@@ -104,8 +104,8 @@ thread. Work that must run on a tick has to be dispatched there explicitly.
 `launchCommandExecutor(definition, sender, arguments, input)` in `executor/SuspendExecutors.kt`
 launches in `definition.scopeProvider()` and wraps the body:
 
-- surf's `CommandSyntaxException` or a `WrapperCommandSyntaxException` → its `component` is sent to
-  the sender; if the component is `null` the exception is rethrown;
+- a `CommandFailureException` → its `component` is sent to the sender; if the component is `null`
+  the exception is rethrown;
 - a `CancellationException` that is not a `TimeoutCancellationException` → rethrown, so coroutine
   cancellation still works;
 - a `TimeoutCancellationException` from the executor's own `withTimeout` → reported like any other

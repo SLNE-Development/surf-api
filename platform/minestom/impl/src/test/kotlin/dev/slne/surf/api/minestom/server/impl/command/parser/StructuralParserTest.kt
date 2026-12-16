@@ -5,7 +5,7 @@ import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import dev.slne.surf.api.minestom.command.argument.*
-import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import net.kyori.adventure.identity.Identity
 import net.kyori.adventure.text.Component
 import net.minestom.server.command.CommandSender
@@ -130,11 +130,9 @@ class StructuralParserTest {
     }
 
     @Test
-    fun `the project's own syntax exception is translated to a brigadier syntax error`() {
-        val argument = CustomArgument(StringArgument("name")) { info ->
-            throw dev.slne.surf.api.minestom.command.exception.CommandSyntaxException(
-                Component.text("bad value"),
-            )
+    fun `a command failure thrown by the lambda is translated to a brigadier syntax error`() {
+        val argument = CustomArgument(StringArgument("name")) {
+            throw CommandFailureException(Component.text("bad value"))
         }
         val reader = StringReader("lobby")
         val failure = assertThrows(CommandSyntaxException::class.java) {
@@ -142,23 +140,6 @@ class StructuralParserTest {
         }
         assertEquals(0, failure.cursor)
         assertEquals("bad value", failure.rawMessage.string)
-    }
-
-    @Test
-    fun `a wrapped project syntax exception is unwrapped and translated`() {
-        val argument = CustomArgument(StringArgument("name")) { info ->
-            throw WrapperCommandSyntaxException(
-                dev.slne.surf.api.minestom.command.exception.CommandSyntaxException(
-                    Component.text("wrapped failure"),
-                ),
-            )
-        }
-        val reader = StringReader("lobby")
-        val failure = assertThrows(CommandSyntaxException::class.java) {
-            argument.toDefinition().rawType.parse(reader, sender)
-        }
-        assertEquals(0, failure.cursor)
-        assertEquals("wrapped failure", failure.rawMessage.string)
     }
 
     @Test

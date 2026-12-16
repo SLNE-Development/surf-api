@@ -12,11 +12,11 @@ import kotlinx.coroutines.*
  * The value of the argument is a [Deferred] that a suspending executor awaits, for example with
  * `args.get<Deferred<User>>("user").await()`.
  *
- * A surf
- * [CommandSyntaxException][dev.slne.surf.api.minestom.command.exception.CommandSyntaxException] or
- * a `WrapperCommandSyntaxException` thrown by the parser surfaces from `await` and the suspending
- * executors report it as a syntax failure. Any other throwable, a Brigadier
- * `CommandSyntaxException` included, is reported as an unexpected failure.
+ * A
+ * [CommandFailureException][dev.slne.surf.api.minestom.command.exception.CommandFailureException]
+ * thrown by the parser surfaces from `await` and the suspending executors report it as a command
+ * failure. Any other throwable, a Brigadier `CommandSyntaxException` included, is reported as an
+ * unexpected failure.
  *
  * The platform parses the command line for tab completion too, so the parser starts on the first
  * `await`, and a command line that is never executed runs no parser. The coroutine runs with the

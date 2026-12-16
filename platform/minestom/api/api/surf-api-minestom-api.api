@@ -794,8 +794,8 @@ public final class dev/slne/surf/api/minestom/command/dsl/SuggestionDslKt {
 	public static final fun replaceSuggestionsWithTooltipsAsync (Ldev/slne/surf/api/minestom/command/argument/Argument;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 }
 
-public class dev/slne/surf/api/minestom/command/exception/CommandSyntaxException : java/lang/RuntimeException {
-	public static final field Companion Ldev/slne/surf/api/minestom/command/exception/CommandSyntaxException$Companion;
+public class dev/slne/surf/api/minestom/command/exception/CommandFailureException : java/lang/RuntimeException {
+	public static final field Companion Ldev/slne/surf/api/minestom/command/exception/CommandFailureException$Companion;
 	public fun <init> (Lnet/kyori/adventure/text/Component;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Lnet/kyori/adventure/text/Component;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getComponent ()Lnet/kyori/adventure/text/Component;
@@ -803,7 +803,7 @@ public class dev/slne/surf/api/minestom/command/exception/CommandSyntaxException
 	public final fun getInput ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/api/minestom/command/exception/CommandSyntaxException$Companion {
+public final class dev/slne/surf/api/minestom/command/exception/CommandFailureException$Companion {
 }
 
 public final class dev/slne/surf/api/minestom/command/exception/CommandValidationException : java/lang/IllegalArgumentException {
@@ -823,18 +823,6 @@ public final class dev/slne/surf/api/minestom/command/exception/ComponentMessage
 
 public final class dev/slne/surf/api/minestom/command/exception/ComponentMessageKt {
 	public static final fun componentOrNull (Lcom/mojang/brigadier/Message;)Lnet/kyori/adventure/text/Component;
-}
-
-public final class dev/slne/surf/api/minestom/command/exception/WrapperCommandSyntaxException : java/lang/RuntimeException {
-	public static final field Companion Ldev/slne/surf/api/minestom/command/exception/WrapperCommandSyntaxException$Companion;
-	public fun <init> (Ldev/slne/surf/api/minestom/command/exception/CommandSyntaxException;)V
-	public final fun getComponent ()Lnet/kyori/adventure/text/Component;
-	public final fun getCursor ()Ljava/lang/Integer;
-	public final fun getException ()Ldev/slne/surf/api/minestom/command/exception/CommandSyntaxException;
-	public final fun getInput ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/api/minestom/command/exception/WrapperCommandSyntaxException$Companion {
 }
 
 public final class dev/slne/surf/api/minestom/command/executor/CommandArguments {

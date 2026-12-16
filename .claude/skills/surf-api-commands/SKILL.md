@@ -187,9 +187,9 @@ returning the Brigadier `Int`, or `…Suspend`): `anyExecutor`, `playerExecution
 
 The suspending variants take `scope: () -> CoroutineScope = { minestomAsyncScope }` (or a
 `CoroutineScope` directly) and are launched by `launchCommandExecutor`, which reports a
-`CommandSyntaxException` to the sender as its component and anything else as a logged generic German
-failure. Only one executor per `ExecutorType` per path; the bridge prefers the sender-specific one
-and falls back to `ANY`. Full matrix: `references/minestom-executors.md`.
+`CommandFailureException` to the sender as its component and anything else as a logged generic
+German failure. Only one executor per `ExecutorType` per path; the bridge prefers the
+sender-specific one and falls back to `ANY`. Full matrix: `references/minestom-executors.md`.
 
 ## Permissions and requirements
 
@@ -257,7 +257,7 @@ them with the plugin's other commands when it unloads.
 
 `CommandAPI.execute(sender, input)` runs an input (no leading slash) and returns the Brigadier
 result; `CommandAPI.failWithString(message)` / `failWithMessage(component)` abort the running
-command with a `CommandSyntaxException` that carries a component.
+command with a `CommandFailureException` that carries a component.
 
 ## The Brigadier bridge (Minestom)
 

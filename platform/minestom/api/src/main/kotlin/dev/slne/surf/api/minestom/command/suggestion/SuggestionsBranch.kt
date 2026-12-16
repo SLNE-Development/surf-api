@@ -5,7 +5,7 @@
  */
 package dev.slne.surf.api.minestom.command.suggestion
 
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.executor.CommandArguments
 import dev.slne.surf.api.minestom.command.executor.ParsedArgument
 import net.kyori.adventure.text.Component
@@ -44,7 +44,7 @@ class SuggestionsBranch private constructor(
      * When several continuations match, the providers they define are merged with
      * [ArgumentSuggestions.merge]; continuations without a provider are ignored.
      *
-     * @throws CommandSyntaxException when a value in [previousRaw] is not among the suggestions of
+     * @throws CommandFailureException when a value in [previousRaw] is not among the suggestions of
      * its position
      */
     suspend fun getNextSuggestion(
@@ -62,7 +62,7 @@ class SuggestionsBranch private constructor(
     /**
      * Verifies that [previousRaw] is a complete, valid sequence for this branch.
      *
-     * @throws CommandSyntaxException when a value is not among the suggestions of its position, or
+     * @throws CommandFailureException when a value is not among the suggestions of its position, or
      * when values are missing for a position whose provider has suggestions
      */
     suspend fun enforceReplacements(
@@ -134,12 +134,12 @@ class SuggestionsBranch private constructor(
         }
 
         val successes = mutableListOf<TraversalResult>()
-        val failures = mutableListOf<CommandSyntaxException>()
+        val failures = mutableListOf<CommandFailureException>()
 
         for (branch in branches) {
             try {
                 successes += branch.traverse(mode, sender, rawArguments, currentProcessed)
-            } catch (exception: CommandSyntaxException) {
+            } catch (exception: CommandFailureException) {
                 failures += exception
             }
         }
@@ -190,8 +190,8 @@ class SuggestionsBranch private constructor(
         message: String,
         rawArguments: List<String>,
         processed: List<String>,
-    ): CommandSyntaxException {
-        return CommandSyntaxException(
+    ): CommandFailureException {
+        return CommandFailureException(
             component = Component.text(message),
             input = rawArguments.joinToString(" "),
             cursor = processed.joinToString(" ").length + if (processed.isEmpty()) 0 else 1,

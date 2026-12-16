@@ -6,7 +6,7 @@ import dev.slne.surf.api.minestom.command.dsl.anyExecutor
 import dev.slne.surf.api.minestom.command.dsl.commandAPICommand
 import dev.slne.surf.api.minestom.command.dsl.integerArgument
 import dev.slne.surf.api.minestom.command.dsl.playerExecutor
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.executor.ExecutorType
 import dev.slne.surf.api.minestom.command.internal.CommandAPIPlatform
@@ -380,12 +380,12 @@ class CommandBuilderTest {
     }
 
     @Test
-    fun `syntax failure helpers retain text and adventure messages`() {
-        val textFailure = assertThrows(CommandSyntaxException::class.java) {
+    fun `failure helpers throw command failures with text and adventure messages`() {
+        val textFailure = assertThrows(CommandFailureException::class.java) {
             CommandAPI.failWithString("bad input")
         }
         val component = Component.text("component input")
-        val componentFailure = assertThrows(CommandSyntaxException::class.java) {
+        val componentFailure = assertThrows(CommandFailureException::class.java) {
             CommandAPI.failWithMessage(component)
         }
 

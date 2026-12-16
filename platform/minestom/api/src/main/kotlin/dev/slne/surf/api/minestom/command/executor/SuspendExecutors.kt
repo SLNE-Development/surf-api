@@ -1,7 +1,6 @@
 package dev.slne.surf.api.minestom.command.executor
 
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
-import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import kotlinx.coroutines.*
 import net.kyori.adventure.text.Component
@@ -40,7 +39,7 @@ fun launchCommandExecutor(
 }
 
 /**
- * Reports [failure] to [sender]: a syntax failure with its component, anything else as a logged
+ * Reports [failure] to [sender]: a command failure with its component, anything else as a logged
  * generic failure.
  *
  * Rethrows a [CancellationException] other than a [TimeoutCancellationException].
@@ -53,8 +52,7 @@ internal fun handleCommandFailure(
     if (failure is CancellationException && failure !is TimeoutCancellationException) throw failure
 
     when (failure) {
-        is WrapperCommandSyntaxException -> sendSyntaxFailure(sender, failure.exception)
-        is CommandSyntaxException -> sendSyntaxFailure(sender, failure)
+        is CommandFailureException -> sendCommandFailure(sender, failure)
         else -> sendUnexpectedFailure(sender, input, failure, GENERIC_COMMAND_FAILURE)
     }
 }
@@ -76,7 +74,7 @@ private fun sendUnexpectedFailure(
     sender.sendMessage(component)
 }
 
-private fun sendSyntaxFailure(sender: CommandSender, failure: CommandSyntaxException) {
+private fun sendCommandFailure(sender: CommandSender, failure: CommandFailureException) {
     val component = failure.component ?: throw failure
 
     sender.sendMessage(component)

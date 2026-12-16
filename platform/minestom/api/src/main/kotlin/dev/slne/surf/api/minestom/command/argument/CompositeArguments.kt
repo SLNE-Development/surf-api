@@ -14,12 +14,11 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import dev.slne.surf.api.minestom.command.CommandAPI
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.exception.ComponentMessage
-import dev.slne.surf.api.minestom.command.exception.WrapperCommandSyntaxException
 import net.minestom.server.command.CommandSender
 import java.util.concurrent.CompletableFuture
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException as ApiCommandSyntaxException
 
 /**
  * Input of a [CustomArgument] parser, with the meaning of CommandAPI's `CustomArgumentInfo`.
@@ -40,10 +39,10 @@ class CustomArgumentInfo<B> internal constructor(
  * Open for extension: a subclass declares a reusable argument type. [Argument] itself cannot be
  * extended outside this module.
  *
- * The parser reports invalid input by throwing a [CommandSyntaxException], an
- * [ApiCommandSyntaxException] (for example through [CommandAPI.failWithMessage]) or a
- * [WrapperCommandSyntaxException]; the failure is shown at the start of the argument. Parsing needs
- * a command source, so the argument cannot be parsed without one.
+ * The parser reports invalid input by throwing a [CommandSyntaxException] or a
+ * [CommandFailureException] (for example through [CommandAPI.failWithMessage]); the failure is
+ * shown at the start of the argument. Parsing needs a command source, so the argument cannot be
+ * parsed without one.
  *
  * The optional flag, default value, permissions and requirements of [base] carry over; a default
  * value is passed through the parser with an empty [CustomArgumentInfo.input]. Suggestions come
@@ -114,9 +113,9 @@ private val CUSTOM_ARGUMENT_NEEDS_SENDER = SimpleCommandExceptionType(
  * The overload without a source always fails, because [CustomArgumentInfo] requires a
  * [CommandSender].
  *
- * A Brigadier [CommandSyntaxException] from [parser] propagates unchanged. An
- * [ApiCommandSyntaxException], also when wrapped in a [WrapperCommandSyntaxException], is converted
- * into a Brigadier exception positioned at the start of the value, keeping its component message.
+ * A Brigadier [CommandSyntaxException] from [parser] propagates unchanged. A
+ * [CommandFailureException] is converted into a Brigadier exception positioned at the start of the
+ * value, keeping its component message.
  */
 private class CustomArgumentType<T, B>(
     private val baseType: ArgumentType<B>,
@@ -139,10 +138,7 @@ private class CustomArgumentType<T, B>(
             parser(info)
         } catch (failure: CommandSyntaxException) {
             throw failure
-        } catch (failure: WrapperCommandSyntaxException) {
-            reader.cursor = start
-            throw failure.exception.toBrigadier(reader)
-        } catch (failure: ApiCommandSyntaxException) {
+        } catch (failure: CommandFailureException) {
             reader.cursor = start
             throw failure.toBrigadier(reader)
         }
@@ -161,7 +157,7 @@ private class CustomArgumentType<T, B>(
  * Converts this exception to a Brigadier exception at the cursor of [reader], keeping the
  * component message when there is one.
  */
-private fun ApiCommandSyntaxException.toBrigadier(reader: StringReader): CommandSyntaxException {
+private fun CommandFailureException.toBrigadier(reader: StringReader): CommandSyntaxException {
     val message = component
         ?.let(::ComponentMessage)
         ?: LiteralMessage(this.message ?: "Invalid argument")

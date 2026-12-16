@@ -3,7 +3,7 @@ package dev.slne.surf.api.minestom.server.impl.command.parser
 import com.mojang.brigadier.StringReader
 import dev.slne.surf.api.minestom.command.args.SuspendCustomArgument
 import dev.slne.surf.api.minestom.command.argument.IntegerArgument
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import kotlinx.coroutines.*
 import net.kyori.adventure.identity.Identity
 import net.kyori.adventure.text.Component
@@ -74,10 +74,10 @@ class SuspendCustomArgumentTest {
             IntegerArgument("amount"),
             scope = { scope },
         ) {
-            throw CommandSyntaxException(Component.text("bad value"))
+            throw CommandFailureException(Component.text("bad value"))
         }
 
-        val failure = assertThrows(CommandSyntaxException::class.java) {
+        val failure = assertThrows(CommandFailureException::class.java) {
             runBlocking { argument.parse("4").await() }
         }
 

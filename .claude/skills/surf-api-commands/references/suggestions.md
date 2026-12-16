@@ -128,13 +128,13 @@ val branch = SuggestionsBranch.suggest(
 - `enforceReplacements(sender, vararg previousRaw)` validates a complete sequence instead.
 
 A value typed at a position that has a provider must equal one of that provider's suggestions;
-otherwise traversal throws surf's `CommandSyntaxException` with `Unknown command` (at position 0) or
+otherwise traversal throws a `CommandFailureException` with `Unknown command` (at position 0) or
 `Unknown argument`, carrying the joined input and a cursor. When several continuations match, their
 providers are merged with `ArgumentSuggestions.merge`; when all fail, the failure with the largest
 cursor is rethrown.
 
 `ArgumentSuggestions.branch(branch)` adapts it to a normal provider: it calls `getNextSuggestion`
-with `info.previousArgs.rawArguments()`, swallows a `CommandSyntaxException` into no entries, and
+with `info.previousArgs.rawArguments()`, swallows a `CommandFailureException` into no entries, and
 offers whatever the selected provider returns. The same branch object is therefore attached to
 *every* argument it covers — it selects the right position from how many raw values precede it.
 

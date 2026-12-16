@@ -5,7 +5,7 @@
  */
 package dev.slne.surf.api.minestom.command.suggestion
 
-import dev.slne.surf.api.minestom.command.exception.CommandSyntaxException
+import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import kotlinx.coroutines.*
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 
@@ -157,7 +157,7 @@ fun interface ArgumentSuggestions {
                         info.sender,
                         *info.previousArgs.rawArguments().toTypedArray(),
                     )
-                } catch (_: CommandSyntaxException) {
+                } catch (_: CommandFailureException) {
                     null
                 }
 
