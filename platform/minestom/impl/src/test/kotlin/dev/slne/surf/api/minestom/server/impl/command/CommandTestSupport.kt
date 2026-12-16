@@ -11,11 +11,16 @@ import dev.slne.surf.api.minestom.server.impl.command.brigadier.NodeDeclarations
 import net.kyori.adventure.util.TriState
 import net.minestom.server.command.CommandSender
 import net.minestom.server.command.builder.CommandResult
+import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Player
+import net.minestom.server.instance.Instance
 import net.minestom.server.network.packet.server.play.DeclareCommandsPacket
 import net.minestom.server.network.player.GameProfile
 import net.minestom.server.network.player.PlayerConnection
 import net.minestom.testing.Env
+import net.minestom.testing.TestConnection
+import java.util.*
+import java.util.concurrent.CompletableFuture
 
 /**
  * Runs [input] as [sender] and reports whether a command executed.
@@ -63,6 +68,51 @@ internal fun ArgumentDefinition<*>.declaration(): NodeDeclaration = NodeDeclarat
  */
 internal fun declaredCommands(env: Env, player: Player): DeclareCommandsPacket {
     return env.process().command().createDeclareCommandsPacket(player)
+}
+
+/**
+ * Runs [block] with a connected player that holds exactly [grantedPermissions] and a CommandAPI
+ * platform installed for the duration of the call.
+ */
+internal inline fun withPlayer(
+    env: Env,
+    grantedPermissions: Set<String> = emptySet(),
+    block: (Player) -> Unit,
+) {
+    env.process().connection().setPlayerProvider { connection, profile ->
+        TestPermissionPlayer(connection, profile, grantedPermissions)
+    }
+
+    val platform = MinestomCommandAPIPlatform(env.process().command(), MinestomCommandOwnership())
+    CommandAPI.installPlatform(platform)
+    val instance = env.createEmptyInstance()
+    var player: Player? = null
+
+    try {
+        val profile = GameProfile(UUID.randomUUID(), "Subject")
+        player = connectPlayer(env.createConnection(profile), instance)
+        block(player)
+    } finally {
+        try {
+            player?.remove()
+            platform.close()
+        } finally {
+            CommandAPI.uninstallPlatform(platform)
+            env.process().connection().setPlayerProvider(null)
+            env.destroyInstance(instance)
+        }
+    }
+}
+
+internal fun connectPlayer(connection: TestConnection, instance: Instance): Player {
+    val connected = CompletableFuture<Player>()
+    Thread.startVirtualThread {
+        runCatching { connection.connect(instance, Pos.ZERO) }
+            .onSuccess(connected::complete)
+            .onFailure(connected::completeExceptionally)
+    }
+
+    return connected.join()
 }
 
 /**

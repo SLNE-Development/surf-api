@@ -429,8 +429,9 @@ internal fun validateAndFreezePaths(
  * Rejects sibling paths that the command tree would merge into one node with a conflict.
  *
  * Paths share a node when they agree on the node names of the whole prefix. Sharing is valid when
- * the arguments of one node are of the same kind and at most one path executes there; otherwise
- * the first node would silently win its type and the later executor would replace the earlier one.
+ * the arguments of one node are of the same kind and carry the same suggestion provider, and at
+ * most one path executes there; otherwise the first node would silently win its type and its
+ * suggestions, and the later executor would replace the earlier one.
  */
 private fun validateNoMergeConflicts(paths: List<CommandPath>, commandName: String) {
     val root = PathNode(null)
@@ -462,6 +463,13 @@ private fun validateNoMergeConflicts(paths: List<CommandPath>, commandName: Stri
                     )
                 }
 
+                if (existing.argument?.suggestions != argument.suggestions) {
+                    throw CommandValidationException(
+                        "Command '$commandName' declares conflicting suggestions for the " +
+                            "argument '$name' at '${existing.describe()}'",
+                    )
+                }
+
                 existing
             }
 
@@ -478,7 +486,8 @@ private fun validateNoMergeConflicts(paths: List<CommandPath>, commandName: Stri
  * Name under which the command tree registers this argument: the keyword of a literal, otherwise
  * the argument name.
  */
-private fun ArgumentDefinition<*>.treeName(): String {
+@InternalSurfApi
+fun ArgumentDefinition<*>.treeName(): String {
     return (kind as? ArgumentKind.Literal)?.literal ?: nodeName
 }
 

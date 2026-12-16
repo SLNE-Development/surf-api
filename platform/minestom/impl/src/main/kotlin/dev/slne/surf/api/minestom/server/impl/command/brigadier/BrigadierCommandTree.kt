@@ -14,6 +14,7 @@ import dev.slne.surf.api.minestom.command.CommandPath
 import dev.slne.surf.api.minestom.command.argument.ArgumentDefinition
 import dev.slne.surf.api.minestom.command.argument.ArgumentKind
 import dev.slne.surf.api.minestom.command.executor.*
+import dev.slne.surf.api.minestom.command.treeName
 import dev.slne.surf.api.minestom.coroutine.minestomAsyncScope
 import dev.slne.surf.api.minestom.server.impl.command.AccumulatedConditions
 import dev.slne.surf.api.minestom.server.impl.command.MinestomConditions
@@ -153,6 +154,8 @@ internal class BrigadierCommandTree(
             }
         }
 
+        val alternatives = conditionAlternatives(definition)
+
         for (path in definition.paths) {
             val executableDepths = path.executableDepths()
 
@@ -160,7 +163,7 @@ internal class BrigadierCommandTree(
                 root.executes(executor(path, depth = 0))
             }
 
-            val chain = chainFor(path, executableDepths)
+            val chain = chainFor(path, executableDepths, alternatives)
 
             if (chain != null) {
                 root.then(chain)
@@ -174,10 +177,41 @@ internal class BrigadierCommandTree(
         return conditions.commonForPaths(definition.paths)
     }
 
+    /**
+     * Collects, for every node of [definition]'s tree, the argument conditions of each path that
+     * reaches it.
+     *
+     * Brigadier merges nodes of the same name into the first one built, so a node can only carry
+     * one requirement. It must pass a sender that fits any path through the node; [executor]
+     * checks the conditions of the path that actually executes.
+     *
+     * @return the conditions of each path through a node, keyed by the tree names of the arguments
+     * from the first argument down to that node
+     */
+    private fun conditionAlternatives(
+        definition: CommandDefinition,
+    ): Map<List<String>, Set<AccumulatedConditions>> {
+        val alternatives = HashMap<List<String>, LinkedHashSet<AccumulatedConditions>>()
+
+        for (path in definition.paths) {
+            val names = path.arguments.map(ArgumentDefinition<*>::treeName)
+
+            for (length in 1..names.size) {
+                alternatives
+                    .getOrPut(names.take(length), ::LinkedHashSet)
+                    .add(conditions.ofArguments(path.arguments.take(length)))
+            }
+        }
+
+        return alternatives
+    }
+
     private fun chainFor(
         path: CommandPath,
         executableDepths: IntRange,
+        alternatives: Map<List<String>, Set<AccumulatedConditions>>,
     ): ArgumentBuilder<CommandSender, *>? {
+        val names = path.arguments.map(ArgumentDefinition<*>::treeName)
         var current: ArgumentBuilder<CommandSender, *>? = null
 
         for (index in path.arguments.indices.reversed()) {
@@ -190,11 +224,10 @@ internal class BrigadierCommandTree(
 
             current?.let(builder::then)
 
-            val permissions = definition.permissions
-            val requirements = definition.requirements
+            val nodeAlternatives = alternatives.getValue(names.take(index + 1))
 
-            if (permissions.isNotEmpty() || requirements.isNotEmpty()) {
-                builder.requires { sender -> conditions.canUse(sender, permissions, requirements) }
+            if (nodeAlternatives.none(AccumulatedConditions::isEmpty)) {
+                builder.requires { sender -> conditions.canUseAny(sender, nodeAlternatives) }
             }
 
             current = builder
@@ -232,16 +265,21 @@ internal class BrigadierCommandTree(
     /**
      * The command executed when [path] is run with [depth] arguments.
      *
-     * Returns `0` when the sender fails the path's conditions, no executor matches its type, or the
-     * arguments cannot be resolved or the executor throws; the last three cases are reported to the
-     * sender. A suspending executor is
-     * launched and reported as successful before it completes.
+     * Returns `0` when the sender fails the conditions of the path or of the first [depth] of its
+     * arguments, no executor matches its type, or the arguments cannot be resolved or the executor
+     * throws; the last three cases are reported to the sender. A suspending executor is launched
+     * and reported as successful before it completes.
      */
     private fun executor(path: CommandPath, depth: Int): Command<CommandSender> {
+        val argumentConditions = conditions.ofArguments(path.arguments.take(depth))
+
         return Command { context ->
             val sender = context.source
 
-            if (!conditions.canUse(sender, path.permissions, path.requirements)) {
+            if (
+                !conditions.canUse(sender, path.permissions, path.requirements) ||
+                !conditions.canUse(sender, argumentConditions)
+            ) {
                 return@Command 0
             }
 

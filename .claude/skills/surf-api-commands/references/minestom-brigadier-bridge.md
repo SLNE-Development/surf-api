@@ -55,6 +55,12 @@ Two details worth knowing when you read it:
   its full length, or every length from the first optional argument onwards. The Brigadier tree and
   the declared tree both derive their executable nodes from it and have to agree, which is also why
   `validateAndFreezePaths` in the api module rejects paths that would merge with a conflict.
+- Sibling paths whose nodes share a name merge into the first node Brigadier builds, which keeps
+  only its own requirement. `conditionAlternatives` therefore gives every node the requirement
+  "some path through this node passes", and the executor re-checks the conditions of its path and
+  of the arguments it consumed, so a merged branch never runs for a sender that fails its own
+  argument permissions or requirements. The first node also keeps its type and suggestion provider,
+  so `validateAndFreezePaths` rejects merged arguments of different kinds or suggestions.
 - `selectExecutor` picks the executor whose `ExecutorType` matches the sender, preferring
   `PLAYER`/`CONSOLE` over `ANY`, and reports
   *"Dieser Befehl kann von diesem Absendertyp nicht ausgeführt werden."* when none matches. A

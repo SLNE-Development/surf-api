@@ -59,6 +59,7 @@ requirements)`. That is where the validation lives, so these failures are
 | `Executable path contains duplicate argument node names` | two non-literal arguments share a `nodeName` |
 | `Executable path contains equal-specificity executor conflicts` | two executors of the same `ExecutorType` on one path |
 | `Command '…' declares conflicting arguments named '…' at '…'` | sibling paths merge into one node with different `ArgumentKind`s |
+| `Command '…' declares conflicting suggestions for the argument '…' at '…'` | sibling paths merge into one node whose arguments carry different suggestion providers; share one provider instance |
 | `Command '…' declares more than one executable path ending at '…'` | two paths would execute at the same node |
 | `Command '…' contains a subcommand cycle` / `Argument '…' contains a child cycle` | detected by identity, during flattening |
 

@@ -10,6 +10,7 @@ import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.executor.ExecutorType
 import dev.slne.surf.api.minestom.command.internal.CommandAPIPlatform
+import dev.slne.surf.api.minestom.command.suggestion.ArgumentSuggestions
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.minestom.server.command.CommandSender
@@ -264,6 +265,37 @@ class CommandBuilderTest {
                 .then(IntegerArgument("second").setOptional(true).anyExecutor { _, _ -> })
                 .toDefinition()
         }
+    }
+
+    @Test
+    fun `sibling paths merging into one node with different suggestions are rejected`() {
+        val failure = assertThrows(CommandValidationException::class.java) {
+            CommandTree("suggestions")
+                .then(StringArgument("value").anyExecutor { _, _ -> })
+                .then(
+                    StringArgument("value")
+                        .replaceSuggestions(ArgumentSuggestions.strings("a", "b"))
+                        .then(LiteralArgument("more").anyExecutor { _, _ -> }),
+                )
+                .toDefinition()
+        }
+
+        assertTrue(failure.message.orEmpty().contains("conflicting suggestions"))
+    }
+
+    @Test
+    fun `sibling paths merging into one node may share one suggestion provider`() {
+        val provider = ArgumentSuggestions.strings("a", "b")
+        val definition = CommandTree("shared-suggestions")
+            .then(StringArgument("value").replaceSuggestions(provider).anyExecutor { _, _ -> })
+            .then(
+                StringArgument("value")
+                    .replaceSuggestions(provider)
+                    .then(LiteralArgument("more").anyExecutor { _, _ -> }),
+            )
+            .toDefinition()
+
+        assertEquals(2, definition.paths.size)
     }
 
     @Test

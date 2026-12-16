@@ -2024,6 +2024,11 @@ Paper uses CommandAPI's own class. Minestom and Velocity differed.
   `replaceSuggestions(ArgumentSuggestions.strings { info -> … })` and
   `replaceSafeSuggestions(SafeSuggestions.suggest { info -> … })`, likewise for `include`, or use
   the `…Async` extension.
+- **Merged arguments share one suggestion provider.** Sibling paths whose arguments have the same
+  name merge into one node, and the node keeps the first argument's suggestions. Registration now
+  throws `CommandValidationException` ("declares conflicting suggestions") when the merged
+  arguments carry different providers, instead of dropping the later one. Pass the same
+  `ArgumentSuggestions` instance to every merged argument.
 - **Position arguments.** `locationArgument` is `positionArgument` and `location2DArgument` is
   `position2DArgument`, on `CommandAPICommand`, `CommandTree` and `Argument<T>`. The value is a
   `Vec`, not a `Location`. Parameters and blocks are unchanged.
