@@ -129,8 +129,11 @@ The types in `dev.slne.surf.api.spring` (`surf-api-spring-api`):
   evaluates it without loading the class. Several names are alternatives for one plugin (its
   names on different platforms); repeat the annotation to require several plugins. Inject the adapter's interface as `T?`.
 
-The platforms ship Spring Framework, not Spring Boot, so Boot's `@ConditionalOn*` annotations are
-available only in microservices.
+Every runtime ships `spring-boot` and `spring-boot-autoconfigure` for their conditions and failure
+analyzers, without running Spring Boot. Boot's `@ConditionalOn*` annotations therefore work in every
+context; `@ConditionalOnProperty` reads system properties and environment variables only.
+`@ConditionalOnMissingBean` belongs on `@Bean` methods, and auto-configurations enter through
+`@ImportAutoConfiguration(classes = [...])`.
 
 The Gradle plugin generates the platform main class (`GeneratedSurfPlugin`, and on Paper
 `GeneratedSurfBootstrapper`) into the plugin's base package. It extends `SurfPaperPlugin`,

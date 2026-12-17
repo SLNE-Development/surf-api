@@ -446,29 +446,28 @@ own annotations:
 | `…shared.api.component.processor.ComponentPostProcessor` | Spring's `BeanPostProcessor` |
 | `…shared.api.component.condition.ComponentCondition` and `@ConditionalOn` | Spring's `Condition` with `@Conditional` |
 | `ConditionalOnEnvironment`, `ConditionalOnProductionEnvironment`, `ConditionalOnDevelopmentEnvironment` | Spring's `@Profile`. surf-api activates no profile and does not read `SURF_ENVIRONMENT`; set `-Dspring.profiles.active=production` or `SPRING_PROFILES_ACTIVE` on the server JVM. |
-| `ConditionalOnProperty` | A `Condition` that reads `context.environment`; see the example after this table. |
+| `ConditionalOnProperty` | Boot's `@ConditionalOnProperty`; see the example after this table. It reads system properties and environment variables, where the 3.x annotation read `properties.yml`. |
 | `DependsOnPlugin` | `@ConditionalOnPlugin` from `dev.slne.surf.api.spring`. Repeat it once per required plugin; several names in one annotation are alternatives. |
 | `DependsOnOnePlugin` | One `@ConditionalOnPlugin` with every name: it holds when any of them is installed. |
-| `DependsOnClass`, `DependsOnClassName` | A `Condition` of your own, for example with Spring's `ClassUtils.isPresent`. |
+| `DependsOnClass`, `DependsOnClassName` | Boot's `@ConditionalOnClass`; `name = [...]` takes a class that may be missing. |
 | `DependsOnComponent` | A constructor parameter. A required parameter fails the start when no bean provides it; a nullable one (`T?`) or `ObjectProvider<T>` makes it optional. |
 | `ConditionalOnMissingComponent` | `@Fallback` on the default bean, or `@Primary` on the bean that should win |
 | `SurfComponentApi`, `surfComponentApi`, `AbstractComponent`, `ComponentService` | Nothing. surf-api builds and drives the plugin's context itself. |
-| `surfComponentApi.load(this)`, `.enable(this)`, `.disable(this)` | Delete the calls. The platform base class of the main class drives the plugin's context; see section 15. |
+| `surfComponentApi.load(this)`, `.enable(this)`, `.disable(this)`; on Velocity with the plugin's `PluginContainer` | Delete the calls. The platform base class of the main class drives the plugin's context; see section 15. |
 
-The plugin contexts on Paper, Velocity and Minestom run Spring Framework, not Spring Boot, so Boot's
-`@ConditionalOnProperty`, `@ConditionalOnClass` and `@ConditionalOnMissingBean` are not available
-there. A property condition looks like this:
+The plugin contexts on Paper, Velocity and Minestom run Spring Framework without a Spring Boot
+application, and every runtime ships `spring-boot` and `spring-boot-autoconfigure`. Boot's
+conditions, such as `@ConditionalOnProperty`, `@ConditionalOnClass` and `@ConditionalOnMissingBean`,
+work there; see "Spring Boot conditions" in section 15. A property condition looks like this:
 
 ```kotlin
-class ShopFeatureEnabled : Condition {
-    override fun matches(context: ConditionContext, metadata: AnnotatedTypeMetadata) =
-        context.environment.getProperty("shop.feature") == "true"
-}
-
 @Service
-@Conditional(ShopFeatureEnabled::class)
+@ConditionalOnProperty(name = ["shop.feature"], havingValue = "true")
 class ShopFeature : SurfLifecycle
 ```
+
+There is no property source per plugin and no `application.yml`; the settings of a plugin belong in
+a `@SurfConfig` class (section 17).
 
 A bean that uses the API of an optional plugin goes into an adapter guarded by
 `@ConditionalOnPlugin`. Spring evaluates the condition without loading the class, so the adapter's
@@ -1372,12 +1371,20 @@ class unless you need one. A plugin that keeps its own class names it in the bui
 `mainClass(…)` and `bootstrapper(…)` in `surfPaperPluginApi { }`, `main` in
 `velocityPluginFile { }` or `minestomPluginFile { }`. The class extends the base class of its
 platform; `checkSurfPluginClasses` fails `check` and the jar tasks otherwise.
-`verifyPluginClasses = false` turns the check off. `SurfVelocityPlugin` has a no-argument
-constructor, so a Velocity class takes only what it needs itself:
+`verifyPluginClasses = false` turns the check off. 3.x had no Velocity base class: a plugin's main
+class extended nothing and handed its injected `PluginContainer` to the component API, the only
+owner that the component API accepted on Velocity. `SurfVelocityPlugin` has a no-argument
+constructor, so a Velocity class takes only what it needs itself. The generated
+`velocity-plugin.json` declares `surf-api-velocity` as a dependency, so Velocity creates the plugin
+after surf-api:
 
 ```kotlin
 // before
-class ShopPlugin @Inject constructor(container: PluginContainer) : SurfVelocityPlugin(container)
+class ShopPlugin @Inject constructor(val proxy: ProxyServer, val container: PluginContainer) {
+    init {
+        surfComponentApi.load(container)
+    }
+}
 // after
 class ShopPlugin @Inject constructor(val proxy: ProxyServer) : SurfVelocityPlugin()
 ```
@@ -1636,26 +1643,26 @@ surf-api:
 | mccoroutine | 4.0 |
 |---|---|
 | `SuspendingJavaPlugin`, `onEnableAsync` and the other suspending phases | `SurfPaperPlugin` and `SurfLifecycle` beans (section 15) |
+| Velocity: mccoroutine's `SuspendingPluginContainer` and its suspending listener registration | Delete them; `SurfVelocityPlugin` needs no initialisation and Velocity's `register` takes a `suspend` `@Subscribe` method as it is. The handler runs in the `CoroutineScope` of the plugin whose class loader defined the listener's class, which dispatches on `Dispatchers.Default`, and is cancelled with that scope. A listener of no plugin runs in surf-api's own scope. Move the suspending phases into `SurfLifecycle` beans (section 15). |
 | `plugin.scope`, `plugin.launch { }` | Inject `CoroutineScope` and call `scope.launch { }`. A paginated view loads its page with `suspendSource(scope)` on that scope; the page is rendered on the viewer's thread whatever the scope's dispatcher. |
 | `plugin.entityDispatcher(…)`, `plugin.regionDispatcher(…)`, `plugin.globalRegionDispatcher` and mccoroutine's other dispatchers | Inject `PaperDispatchers` (`dev.slne.surf.api.paper.coroutine`) and use `entity(entity)`, `region(…)`, `main` or `async`. |
 | `forEachPlayerInRegion(SuspendingPlugin, …)` | `forEachPlayerInRegion(Plugin, …)` |
 
 Each plugin context holds its own `CoroutineScope` bean. It has a `SupervisorJob`, is cancelled
 when the plugin is disabled, and dispatches on `Dispatchers.Default` by default, where mccoroutine's
-`plugin.scope` dispatched on the server thread. Code that has to run on the server thread asks for
-it explicitly:
+`plugin.scope` dispatched on the server thread. Work on an entity, a player included, asks for the
+thread that owns it:
 
 ```kotlin
 @Service
-class Rewards(
-    private val scope: CoroutineScope,
-    private val dispatchers: PaperDispatchers,
-) {
+class Rewards(private val scope: CoroutineScope) {
     fun reward(player: Player) {
         scope.launch {
             val amount = loadAmount(player.uniqueId)
-            player.withEntity { it.giveExp(amount) }
-            withContext(dispatchers.main) { player.updateInventory() }
+            player.withEntity {
+                it.giveExp(amount)
+                it.updateInventory()
+            }
         }
     }
 
@@ -1665,9 +1672,14 @@ class Rewards(
 
 `entity.withEntity { }` runs a non-suspending block on the thread that owns the entity. If the
 entity is removed or the plugin disabled before the block runs, the block never runs and the call
-throws a `CancellationException`. `Int.ticks` converts ticks to a `Duration`, 50 ms per tick, on
-Paper and Minestom alike. It is wall-clock time; `delayTicks(n)` waits for ticks that pass (section
-20).
+throws a `CancellationException`. A dispatcher of `PaperDispatchers` behaves the same way: when
+Paper cannot run a block, because the plugin is disabled or the entity was removed, it cancels the
+coroutine. `PaperDispatchers.main` is the server thread on Paper and the global region on Folia and
+SurfCanvas, which owns no player, entity or chunk. Run work on those with `withEntity`,
+`entity(entity)` or `region(…)`, and keep `main` for work that needs only the global tick thread.
+
+`Int.ticks` converts ticks to a `Duration`, 50 ms per tick, on Paper and Minestom alike. It is
+wall-clock time; `delayTicks(n)` waits for ticks that pass (section 20).
 
 On Paper, the default scope of the suspending command executors and arguments is the declaring
 plugin's scope with its main dispatcher. An executor whose sender is an `Entity`, a `Player`
@@ -3164,8 +3176,8 @@ Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSen
 10. Delete your plugin's main class or reduce it to an empty subclass of the platform base class,
     and move its lifecycle code into beans (section 15). Declare surf plugin dependencies with
     `surfPluginDependency` and export shared beans through `@PluginApi`.
-11. Replace mccoroutine: inject `CoroutineScope` and `PaperDispatchers`, and dispatch to the server
-    thread explicitly where code needs it (section 16).
+11. Replace mccoroutine: inject `CoroutineScope`, and on Paper `PaperDispatchers`. Run work on an
+    entity with `withEntity` or `entity(entity)`, and work on a chunk with `region(…)` (section 16).
 12. Replace every `SpongeYmlConfigClass` / `SpongeJsonConfigClass` companion and `SurfConfigApi` call
     with `@SurfConfig` or `ConfigHandles.open`, following the recipes in section 17, and turn
     every registered serializer into a `@SurfConfigSerializer` class (recipe 6).

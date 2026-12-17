@@ -20,10 +20,12 @@ It does not cover replacing Configurate, the `SurfEventBus` or CommandAPI.
 
 Spring Boot runs only in microservices, where one application owns the process and its context is
 surf-api's root context. Every other context is a plain `AnnotationConfigApplicationContext`: the
-root context on Paper, Velocity, Minestom and the standalone runtime, and every plugin context. The
-platforms ship Spring Framework but not Spring Boot, so `@EnableAutoConfiguration` and
-`@ImportAutoConfiguration` are available only in microservices. A standalone program that wants
-Spring Boot hands its context to surf-api with `SurfApiStandaloneBootstrap.adopt`, as the
+root context on Paper, Velocity, Minestom and the standalone runtime, and every plugin context.
+The platforms ship the `spring-boot` and `spring-boot-autoconfigure` libraries without running
+Spring Boot, so Boot's conditions and `@ImportAutoConfiguration` work in every context, while
+`@EnableAutoConfiguration` and the discovery of auto-configurations are available only in
+microservices; see [Spring Boot conditions](#spring-boot-conditions). A standalone program that
+wants Spring Boot hands its context to surf-api with `SurfApiStandaloneBootstrap.adopt`, as the
 microservice runtime does.
 
 Each JVM has three kinds of context:

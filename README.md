@@ -467,7 +467,7 @@ Gradle consumers only.
 | Library | Purpose |
 |---|---|
 | [Spring Framework](https://spring.io/projects/spring-framework) | Dependency injection and the application contexts |
-| [Spring Boot](https://spring.io/projects/spring-boot) | Microservice runtime (microservices only) |
+| [Spring Boot](https://spring.io/projects/spring-boot) | Microservice runtime; every runtime ships its conditions and failure analyzers |
 | [PacketEvents](https://github.com/retrooper/packetevents) | Packet-level networking abstraction |
 | [CommandAPI](https://commandapi.jorel.dev/) | Brigadier-based command framework |
 | [Inventory Framework](https://github.com/devnatan/inventory-framework) (SLNE fork) | GUI/inventory DSL |
