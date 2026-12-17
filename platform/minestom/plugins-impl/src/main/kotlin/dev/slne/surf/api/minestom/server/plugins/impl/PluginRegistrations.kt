@@ -29,9 +29,10 @@ import org.springframework.context.ConfigurableApplicationContext
  *
  * Commands are attributed to the plugin that is current on the calling thread, so [register] has to
  * run while the plugin's lifecycle runs. What [register] did stays recorded when it fails halfway,
- * so that [unregister] still removes it. Commands are removed by the plugin manager together with
- * the plugin's other commands. Not thread-safe; the plugin manager calls it from one thread at a
- * time.
+ * so that [unregister] and [unregisterEventHandlers] still remove it. Commands are removed by the
+ * plugin manager together with the plugin's other commands. The event bus listeners are removed
+ * before the plugin's disable hooks, the event nodes after them. Not thread-safe; the plugin
+ * manager calls it from one thread at a time.
  *
  * Minestom's commands are surf's own, not CommandAPI's, so they are registered here rather than
  * through `CommandApiCommandBeans` of the core module.
@@ -51,27 +52,34 @@ internal class PluginRegistrations(private val pluginNode: EventNode<Event>) {
     }
 
     /**
-     * Removes the event nodes and event bus listeners [register] added.
+     * Removes the event bus listeners [register] added, so that no event fired from then on reaches
+     * them.
+     *
+     * The plugin manager calls it before the plugin's disable hooks; it removes every listener even
+     * when one fails and throws the first failure afterwards.
      */
-    fun unregister() {
+    fun unregisterEventHandlers() {
         val listeners = surfEventListeners.toList()
         surfEventListeners.clear()
+
+        SurfEventHandlerBeans.unregister(listeners)
+    }
+
+    /**
+     * Removes the event nodes [register] attached.
+     */
+    fun unregister() {
         val nodes = attachedNodes.toList()
         attachedNodes.clear()
 
         val failures = FailureCollector()
-        fun step(action: () -> Unit) {
-            try {
-                action()
-            } catch (stepFailure: Throwable) {
-                failures.add(stepFailure)
-            }
-        }
-
-        step { SurfEventHandlerBeans.unregister(listeners) }
 
         for (node in nodes) {
-            step { pluginNode.removeChild(node) }
+            try {
+                pluginNode.removeChild(node)
+            } catch (failure: Throwable) {
+                failures.add(failure)
+            }
         }
 
         failures.throwIfAny()

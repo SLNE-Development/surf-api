@@ -2015,10 +2015,10 @@ class ShopCommands(private val shop: ShopService) : CommandRegistrar {
 Remove your own registration calls for these beans; otherwise surf-api registers them a second
 time.
 
-On Paper, surf-api unregisters a plugin's `@SurfEventHandler` beans before its `onDisable` hooks
-run, and when its enable fails. An event fired from then on, also by a hook, does not reach them.
-On Velocity, Minestom and in the standalone runtime the handlers stay registered until the hooks
-have run.
+On every platform, surf-api unregisters a plugin's `@SurfEventHandler` beans before its `onDisable`
+hooks run, and when its enable fails. An event fired from then on, also by a hook, does not reach
+them. A failure to unregister is logged and does not stop the hooks. In the standalone runtime the
+beans are those of the root context, and `shutdown` unregisters them before the hooks.
 
 On Minestom, surf-api calls `register` of an `EventRegistrar` bean with a child node of the plugin's
 event node, named after the bean. The node and its listeners are removed when the plugin is

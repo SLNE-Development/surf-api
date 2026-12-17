@@ -1,6 +1,7 @@
 package dev.slne.surf.api.standalone
 
 import com.github.retrooper.packetevents.PacketEvents
+import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.core.extensions.packetEvents
 import dev.slne.surf.api.core.server.packet.NoopPacketEvents
 import dev.slne.surf.api.core.server.spring.SurfEventHandlerBeans
@@ -25,6 +26,7 @@ import kotlin.concurrent.thread
  * has shut down can bootstrap again.
  */
 object SurfApiStandaloneBootstrap {
+    private val log = logger()
     private val shutdown = AtomicBoolean(false)
 
     /**
@@ -51,7 +53,7 @@ object SurfApiStandaloneBootstrap {
      * The root context's beans that [enable] registered as event bus listeners; [shutdown]
      * unregisters them.
      */
-    private val surfEventListeners = mutableListOf<Any>()
+    private val surfEventListeners = ArrayList<Any>()
 
     /**
      * Builds surf-api's root context and runs its load hooks.
@@ -164,7 +166,8 @@ object SurfApiStandaloneBootstrap {
 
     /**
      * Registers the root context's `@SurfEventHandler` beans with the event bus, runs the root
-     * context's enable hooks, then surf-api's own load and enable phases.
+     * context's enable hooks, then surf-api's own load and enable phases. A failing enable
+     * unregisters the beans again before the failure propagates.
      *
      * With [registerShutdownHook], a JVM shutdown hook calls [shutdown] and then shuts log4j down,
      * if the process uses it: `spring-boot`, which surf-api ships, turns off log4j's own shutdown
@@ -190,11 +193,16 @@ object SurfApiStandaloneBootstrap {
         val root = checkNotNull(root) { "surf-api has not been bootstrapped" }
         check(!enabled.getAndSet(true)) { "surf-api is already enabled" }
 
-        SurfEventHandlerBeans.register(listOf(root.context), surfEventListeners)
-        root.enable()
+        try {
+            SurfEventHandlerBeans.register(listOf(root.context), surfEventListeners)
+            root.enable()
 
-        SurfStandaloneInstance.onLoad()
-        SurfStandaloneInstance.onEnable()
+            SurfStandaloneInstance.onLoad()
+            SurfStandaloneInstance.onEnable()
+        } catch (exception: Throwable) {
+            unregisterSurfEventListeners()
+            throw exception
+        }
 
         if (registerShutdownHook) {
             val hook = thread(start = false) {
@@ -228,7 +236,8 @@ object SurfApiStandaloneBootstrap {
      *
      * Idempotent until the next [bootstrap] or [adopt]. The state is released even if a step fails,
      * and the disable hooks run only while the root context is active. The listeners are
-     * unregistered after the disable hooks and before the root context closes.
+     * unregistered before the disable hooks, so an event fired from then on, also by a hook, does
+     * not reach them; a failure to unregister is logged and does not stop the hooks.
      */
     suspend fun shutdown() {
         if (shutdown.getAndSet(true)) {
@@ -236,6 +245,7 @@ object SurfApiStandaloneBootstrap {
         }
 
         try {
+            unregisterSurfEventListeners()
             SurfStandaloneInstance.onDisable()
 
             root?.let { root ->
@@ -244,11 +254,7 @@ object SurfApiStandaloneBootstrap {
                         root.disable()
                     }
                 } finally {
-                    try {
-                        unregisterSurfEventListeners()
-                    } finally {
-                        root.close()
-                    }
+                    root.close()
                 }
             }
         } finally {
@@ -276,7 +282,14 @@ object SurfApiStandaloneBootstrap {
     private fun unregisterSurfEventListeners() {
         val listeners = surfEventListeners.toList()
         surfEventListeners.clear()
-        SurfEventHandlerBeans.unregister(listeners)
+
+        try {
+            SurfEventHandlerBeans.unregister(listeners)
+        } catch (exception: Throwable) {
+            log.atSevere()
+                .withCause(exception)
+                .log("Failed to unregister the event handlers of the root context")
+        }
     }
 
     private fun release() {

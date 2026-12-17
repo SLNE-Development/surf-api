@@ -43,6 +43,10 @@ import java.util.*
  * continue. A plugin whose creation failed after its context loaded is closed without being
  * enabled.
  *
+ * A plugin's event bus listeners are unregistered before its disable hooks run, so an event fired
+ * from then on, also by a hook, does not reach them. A failure to unregister is logged and does not
+ * stop the hooks. Velocity's own listeners stay registered until the hooks have run.
+ *
  * Listener beans are registered while Velocity fires `ProxyInitializeEvent`, so their handlers for
  * that event never run; beans use [dev.slne.surf.api.spring.SurfLifecycle.onEnable] instead.
  *
@@ -181,14 +185,22 @@ internal class VelocitySpringRuntime(
      * Closes every plugin context that is still open.
      */
     fun closePlugins() {
-        synchronized(loaded) {
+        val remaining = synchronized(loaded) {
+            val states = loaded.values.toList()
             loaded.clear()
 
             for (pluginContext in listening.values) {
                 retiredLoaders += pluginContext.descriptor.classLoader
             }
             listening.clear()
+
+            states
         }
+
+        for (state in remaining) {
+            unregisterEventHandlers(state)
+        }
+
         contexts.closeAll()
     }
 
@@ -222,9 +234,10 @@ internal class VelocitySpringRuntime(
         if (!removed) return
 
         try {
+            unregisterEventHandlers(state)
             state.pluginContext.disable()
         } finally {
-            unregisterListeners(state)
+            unregisterVelocityListeners(state)
             retireListening(state.name)
             contexts.close(state.name)
         }
@@ -237,14 +250,23 @@ internal class VelocitySpringRuntime(
         }
     }
 
-    private fun unregisterListeners(state: VelocityPluginState) {
-        runCatching { SurfEventHandlerBeans.unregister(state.surfEventListeners) }
-            .onFailure {
-                log.atSevere()
-                    .withCause(it)
-                    .log("Failed to unregister the event bus listeners of '%s'", state.name)
-            }
+    /**
+     * Stops the plugin's event bus listeners from receiving events, without throwing, so that the
+     * plugin's disable hooks and the other plugins' phases still run.
+     */
+    private fun unregisterEventHandlers(state: VelocityPluginState) {
+        try {
+            SurfEventHandlerBeans.unregister(state.surfEventListeners)
+        } catch (exception: Throwable) {
+            log.atSevere()
+                .withCause(exception)
+                .log("Failed to unregister the event bus listeners of '%s'", state.name)
+        } finally {
+            state.surfEventListeners.clear()
+        }
+    }
 
+    private fun unregisterVelocityListeners(state: VelocityPluginState) {
         for (listener in state.velocityListeners) {
             runCatching { server.eventManager.unregisterListener(state.plugin, listener) }
                 .onFailure {
@@ -341,7 +363,7 @@ private class VelocityPluginState(
     /**
      * The event bus listeners registered when the plugin was enabled.
      */
-    val surfEventListeners: MutableList<Any> = Collections.synchronizedList(mutableListOf())
+    val surfEventListeners: MutableList<Any> = Collections.synchronizedList(ArrayList())
 }
 
 /**

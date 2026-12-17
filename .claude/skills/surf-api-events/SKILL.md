@@ -95,10 +95,10 @@ class ShopListener {
 
 surf-api registers every singleton bean of a plugin context whose class declares or inherits a
 `@SurfEventHandler` method, in the plugin's enable phase, before the `onEnable` hooks run. It
-unregisters them when the plugin is disabled: on Paper before the `onDisable` hooks, also when
-the enable fails, so no event fired from then on reaches them; on Velocity and Minestom after the
-hooks. Beans of the plugin's ancestor contexts are not scanned. The standalone runtime does the
-same for its root context, which hosts the application: `SurfApiStandaloneBootstrap.enable`
+unregisters them when the plugin is disabled, before the `onDisable` hooks and also when the enable
+fails, so no event fired from then on, also by a hook, reaches them. This holds on Paper, Velocity
+and Minestom; beans of the plugin's ancestor contexts are not scanned. The standalone runtime does
+the same for its root context, which hosts the application: `SurfApiStandaloneBootstrap.enable`
 registers the beans and `shutdown` unregisters them, and a microservice gets this through `adopt`.
 Do not also call `registerListeners` on such a bean: the bus does not deduplicate, so every handler
 would fire twice.

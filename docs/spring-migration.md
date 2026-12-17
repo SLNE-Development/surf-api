@@ -693,18 +693,23 @@ status 0. A single plugin whose enable fails is disabled and closed again, and t
 `SurfEventHandlerBeans` in the core implementation registers the event bus listeners on every
 platform. The standalone runtime has no plugin contexts, so `SurfApiStandaloneBootstrap.enable`
 registers the beans of the root context, which hosts the application, before its `onEnable` hooks,
-and `shutdown` unregisters them after the `onDisable` hooks. Microservices adopt their context
-through `SurfApiStandaloneBootstrap.adopt` and take the same path. `CommandApiCommandBeans`
-registers the commands on Paper and Velocity, which run CommandAPI; Minestom registers its own
-`CommandAPICommand` and `CommandTree` beans. On Paper, `PapiExpansionBeans` registers the
-`@PapiExpansion` beans with PlaceholderAPI in the same step and unregisters them on disable.
+and `shutdown` unregisters them before the `onDisable` hooks. A failing enable unregisters them as
+well. Microservices adopt their context through `SurfApiStandaloneBootstrap.adopt` and take the same
+path. `CommandApiCommandBeans` registers the commands on Paper and Velocity, which run CommandAPI;
+Minestom registers its own `CommandAPICommand` and `CommandTree` beans. On Paper,
+`PapiExpansionBeans` registers the `@PapiExpansion` beans with PlaceholderAPI in the same step and
+unregisters them on disable.
 
-On Paper, `PaperSpringRuntime` unregisters a plugin's `@SurfEventHandler` beans before the plugin's
+On every platform, the runtime unregisters a plugin's `@SurfEventHandler` beans before the plugin's
 disable hooks run, so that no event fired from then on reaches a handler while the hooks tear down
-the beans it depends on. It does the same when the enable fails and in `closePlugins`, in the step
-that closes the packet handler owner below. A dispatch that began before the unregistration can
-still call the handler. Velocity, Minestom and the standalone runtime keep unregistering after the
-hooks.
+the beans it depends on. A failure to unregister is logged and does not stop the hooks. On Paper,
+`PaperSpringRuntime` does the same when the enable fails and in `closePlugins`, in the step that
+closes the packet handler owner below. `VelocitySpringRuntime` unregisters in the plugin's disable,
+which a failed enable also runs, and in `closePlugins`. `PluginManagerImpl` on Minestom unregisters
+in the plugin's disable, which a failed enable also runs, ahead of the hooks; the plugin's event
+nodes and commands still go after them. `SurfApiStandaloneBootstrap` unregisters first in
+`shutdown` and when the enable fails. A dispatch that began before the unregistration can still
+call the handler.
 
 Packet handlers on Paper belong to an owner that the runtime creates for each plugin context. The
 plugin context holds a `SurfPaperPacketListeners` bean bound to that owner, and the plugin's

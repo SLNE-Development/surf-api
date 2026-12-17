@@ -296,7 +296,7 @@ context is surf-api's root context. A start runs in this order:
    | Phase | Component |
    |---|---|
    | `-1000` | spark |
-   | `0` | The surf-api hooks: `onLoad`, then `onEnable` of every `SurfLifecycle` bean. Beans with `@SurfEventHandler` methods are registered on the surf event bus before `onEnable` and unregistered after `onDisable`. surf-nats connects before the first `onLoad` and registers `@NatsService` and `@NatsListener` beans when the hooks enable the application. |
+   | `0` | The surf-api hooks: `onLoad`, then `onEnable` of every `SurfLifecycle` bean. Beans with `@SurfEventHandler` methods are registered on the surf event bus before `onEnable` and unregistered before `onDisable`. surf-nats connects before the first `onLoad` and registers `@NatsService` and `@NatsListener` beans when the hooks enable the application. |
    | `1000` | The command socket and the console |
 
 A bean that needs to start or stop at another point implements Spring's `SmartLifecycle` and chooses a phase. A phase

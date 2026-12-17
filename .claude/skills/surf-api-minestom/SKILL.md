@@ -104,7 +104,8 @@ or as `SurfMinestomPlugin` when the main class is the generated one.
 and `CommandTree` beans, `CommandRegistrar` beans) and `@SurfEventHandler` beans.
 `@ManualListenerRegistration` on an `EventNode` or `EventRegistrar` bean leaves it to its owner.
 Listeners on `eventNode`, coroutines in `scope` and commands registered while a hook runs are
-removed, cancelled or unregistered when the plugin is disabled.
+removed, cancelled or unregistered when the plugin is disabled. The `@SurfEventHandler` beans are
+unregistered first, before the `onDisable` hooks, so an event fired by a hook does not reach them.
 
 The plugin's package must lie outside `dev.slne.surf.api`: a plugin shaded into the server shares
 surf-api's class loader, and surf-api's root context scans that package. The Gradle plugin fails the

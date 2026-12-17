@@ -28,8 +28,9 @@ import kotlin.io.path.div
  * Every plugin gets a Spring context below [root], built by a [SurfContextManager] in dependency
  * order. The load phase creates the plugin, builds its context and runs the load hooks of its
  * beans. The enable phase attaches the plugin's [EventNode] beans to its event node, registers its
- * commands and event bus listeners, and runs the enable hooks. The disable phase runs the disable
- * hooks, removes everything the enable phase registered and closes the context. A plugin's class
+ * commands and event bus listeners, and runs the enable hooks. The disable phase unregisters the
+ * event bus listeners, so that no event fired from then on reaches them, runs the disable hooks,
+ * removes the rest of what the enable phase registered and closes the context. A plugin's class
  * loader is closed once no plugin imports from its context anymore.
  *
  * Phases run to completion on the calling thread. A plugin that fails to load is cleaned up and
@@ -240,9 +241,26 @@ internal class PluginManagerImpl(
         val meta = loadedPlugin.plugin.meta
         LOGGER.info("Disabling {} {}", meta.name, meta.version)
 
+        unregisterEventHandlers(loadedPlugin)
         runLifecycle(loadedPlugin, "disable") { loadedPlugin.context?.disable() }
         cleanUp(loadedPlugin)
         synchronized(loaded) { loaded -= loadedPlugin }
+    }
+
+    /**
+     * Stops the plugin's event bus listeners from receiving events, without throwing, so that the
+     * plugin's disable hooks still run.
+     */
+    private fun unregisterEventHandlers(loadedPlugin: LoadedPlugin) {
+        try {
+            loadedPlugin.registrations.unregisterEventHandlers()
+        } catch (failure: Throwable) {
+            LOGGER.error(
+                "Could not unregister the event bus listeners of the plugin {}",
+                loadedPlugin.plugin.meta.id,
+                failure,
+            )
+        }
     }
 
     private fun create(
@@ -440,7 +458,7 @@ internal class PluginManagerImpl(
         try {
             loadedPlugin.registrations.unregister()
         } catch (failure: Throwable) {
-            LOGGER.error("Could not unregister the listeners of the plugin {}", id, failure)
+            LOGGER.error("Could not remove the event nodes of the plugin {}", id, failure)
         }
 
         PluginCommands.unregisterAll(plugin)

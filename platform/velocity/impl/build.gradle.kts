@@ -18,6 +18,7 @@ dependencies {
     compileOnly(libs.velocity.proxy.ctd)
 
     testImplementation(libs.velocity.api)
+    testRuntimeOnly(libs.commandapi.core)
 }
 
 tasks {

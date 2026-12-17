@@ -176,7 +176,7 @@ The phases, per plugin:
 | --- | --- |
 | load | creates the plugin, builds its Spring context below surf-api's root, runs the `SurfLifecycle.onLoad` hooks |
 | enable | attaches the `EventNode` beans to `eventNode`, gives each `EventRegistrar` bean a child node, registers the command beans, `CommandRegistrar` beans and `@SurfEventHandler` beans, runs `onEnable` |
-| disable | runs `onDisable` in reverse order, removes what enable registered, closes the context |
+| disable | unregisters the `@SurfEventHandler` beans, runs `onDisable` in reverse order, removes the remaining registrations (event nodes, commands) and closes the context |
 
 A plugin injects the `@PluginApi` beans of the plugins listed as its `dependencies` in
 `minestom-plugin.json` (`minestomPluginFile { pluginDependencies { } }`); everything else of another

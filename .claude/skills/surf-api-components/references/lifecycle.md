@@ -212,11 +212,13 @@ contexts start their tasks when the refresh completes, because they have no enab
 
 ## Shutdown
 
-On Paper, the plugin's `@SurfEventHandler` beans are unregistered first, so no event fired from
-then on reaches them. The `onDisable` hooks run, the scope is cancelled, then the plugin's contexts
-close: the full context, its import context, then its bootstrap context. Closing destroys the
-plugin's own beans, exports included, through Spring's `@PreDestroy`, `DisposableBean` and inferred
-destroy methods. The import context only drops its references.
+The plugin's `@SurfEventHandler` beans are unregistered first, so no event fired from then on,
+also by a hook, reaches them; a failure to unregister is logged and does not stop the hooks. The
+standalone runtime's `shutdown()` does the same for the root context's beans. The `onDisable` hooks
+run, the scope is cancelled, then the plugin's contexts close: the full context, its import
+context, then its bootstrap context. Closing destroys the plugin's own beans, exports included,
+through Spring's `@PreDestroy`, `DisposableBean` and inferred destroy methods. The import context
+only drops its references.
 
 A provider whose exports are still imported by an open plugin keeps its contexts open until the
 last importer closes, so no consumer ever holds a destroyed bean. At server shutdown the contexts
