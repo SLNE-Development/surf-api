@@ -785,7 +785,7 @@ surf-nats replaces both. Removed are the packages `dev.slne.surf.redis.event` an
 `registerRequestHandler`, along with the Reactor helpers `Mono.asDeferred()` and the `Tuple2`
 destructuring operators from `dev.slne.surf.redis.util`. The surf-nats README maps each of them to
 its replacement under "Migrating from surf-redis and surf-rabbitmq". Apart from the lifecycle change
-below, sync structures and caches are unchanged.
+below and the simple-cache changes after it, sync structures are unchanged.
 
 **The Redis codec helper objects are internal.** `RedisVarInt`, `RedisVarLong` and
 `RedisUtf8String` left the API; the `ByteBuf` extensions are the replacement. The wire format is
@@ -827,6 +827,36 @@ constructor, a new class `OwnedRedisApi`, and the deleted members `connect`, `di
 `freeze`, `freezeAndConnect` and `getRedisOsType` of `RedisApi`. Its `create` and `create$default`
 overloads return `OwnedRedisApi`, and the three interfaces lose the supertypes
 `reactor/core/Disposable` and `dev/slne/surf/redis/util/Initializable`.
+
+**The simple caches take a required `negativeTtl`, use namespaces verbatim and have consistent
+names.** An absent key was not remembered by default, and each call of `cachedOrLoadNullable`
+chose with a `Boolean` whether it was, so two callers of one cache could disagree. The index
+lookup of a set cache never remembered a `null` result.
+
+| Removed or changed | Replacement |
+|--------------------|-------------|
+| `RedisApi.createSimpleCache(namespace, ttl, keyToString)` and its `serializer` overload | `createSimpleRedisCache(namespace, ttl, negativeTtl, keyToString)` and `createSimpleRedisCache(namespace, serializer, ttl, negativeTtl, keyToString)`, named like `createSimpleSetRedisCache`. |
+| `createSimpleRedisCache` and `createSimpleSetRedisCache` without a negative TTL | Both take `negativeTtl: Duration?` right after `ttl`, with no default. It is how long a `null` loader result is remembered; `null` remembers none, as the old default did. Pass the value you want on every call site, for example `negativeTtl = ttl / 10`. |
+| `SimpleRedisCache.cachedOrLoadNullable(key, cacheNull, loader)` | `cachedOrLoadNullable(key, loader)`. A `null` loader result is stored as a marker for the cache's `negativeTtl`, on every node; a read does not extend it, and `put` and `invalidate` replace it. A caller that passed `cacheNull = true` takes a `negativeTtl` on the factory instead. |
+| `SimpleSetRedisCache.findCachedByIndexOrLoadNullable(index, value, loader)`, which never remembered a `null` result | It remembers a `null` result for that index value for `negativeTtl`, on the node that ran the loader. Storing an element with that index value, on any node, ends it on every node. `findCachedOrLoadNullable(condition, loader)` has no key to remember a result under and still calls its loader every time. |
+| `SimpleSetRedisCache.add(element)` | `put(element)`, with the same `Boolean` result. `add` read like `MutableSet.add` but replaces an element with the same id, as `SimpleRedisCache.put` does. |
+| The namespace of both caches with each `:` written as `_` | The namespace is used verbatim, so `clans:eu` and `clans_eu` are two caches. |
+| `RedisSetIndexes` accepting any index name | An index name that contains `:` fails with `IllegalArgumentException` when the registry is created. |
+
+A set cache also kept some absent results in memory, such as an unknown id or an empty index. They
+expired after a tenth of `ttl`; they now live for `negativeTtl`, and a cache without one does not
+keep them.
+
+**Orphaned keys.** A cache whose namespace contains `:` reads and writes other Redis keys than in
+3.x: `clans:eu:{clans:eu}:*` replaces `clans_eu:{clans_eu}:*`. The old keys are no longer read or
+refreshed and disappear when their TTL runs out; delete them with the commands under "Required
+step" below if you do not want to wait. A namespace without `:` keeps its keys.
+
+The ABI dump of `surf-api-redis-api` loses `createSimpleCache-exY8QGI` and the old
+`createSimpleSetRedisCache-1Y68eR8`, each with its `$default`, the three-parameter
+`cachedOrLoadNullable` with its `$default`, and `SimpleSetRedisCache.add`.
+`createSimpleRedisCache-sI0rep0` and `createSimpleSetRedisCache-Mfieg1o` (each with `$default`),
+the two-parameter `cachedOrLoadNullable` and `SimpleSetRedisCache.put` replace them.
 
 **Plugin `SerializersModule` beans override surf-api's serializers.** The JSON of a `RedisApi`
 merges its serializers modules in a fixed precedence; a later module wins a contextual serializer
@@ -2603,8 +2633,8 @@ so that none writes a byte-array value again. Then delete:
   `SyncMap` structures, including their snapshots and streams;
 - every key of each `SimpleRedisCache` and `SimpleSetRedisCache` namespace whose values contain a
   `Location`, `OfflinePlayer`, `Player`, `AdventureResourcePackInfo`, `OffsetDateTime` or
-  `ZonedDateTime`. The keys have the form `<namespace>:{<namespace>}:*`, with each `:` of the
-  namespace written as `_`.
+  `ZonedDateTime`. In 3.x the keys have the form `<namespace>:{<namespace>}:*`, with each `:` of
+  the namespace written as `_`; from 4.0 the namespace is used verbatim.
 
 ```bash
 redis-cli --scan --pattern 'surf-redis:sync:*' |

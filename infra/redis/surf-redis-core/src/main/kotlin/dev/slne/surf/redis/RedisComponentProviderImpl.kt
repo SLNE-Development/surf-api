@@ -73,25 +73,42 @@ class RedisComponentProviderImpl : RedisComponentProvider {
         return RedisInstance.instance.tryExtractPluginNameFromClass(clazz)
     }
 
-    override fun <K : Any, V : Any> createSimpleCache(
+    override fun <K : Any, V : Any> createSimpleRedisCache(
         namespace: String,
         serializer: KSerializer<V>,
         ttl: Duration,
+        negativeTtl: Duration?,
         keyToString: (K) -> String,
         redisApi: RedisApi,
     ): SimpleRedisCache<K, V> {
-        return SimpleRedisCacheImpl(namespace, serializer, keyToString, ttl, redisApi)
+        return SimpleRedisCacheImpl(
+            namespace = namespace,
+            serializer = serializer,
+            keyToString = keyToString,
+            ttl = ttl,
+            negativeTtl = negativeTtl,
+            api = redisApi,
+        )
     }
 
     override fun <T : Any> createSimpleSetRedisCache(
         namespace: String,
         serializer: KSerializer<T>,
         ttl: Duration,
+        negativeTtl: Duration?,
         idOf: (T) -> String,
         indexes: RedisSetIndexes<T>,
         redisApi: RedisApi,
     ): SimpleSetRedisCache<T> {
-        return SimpleSetRedisCacheImpl(namespace, serializer, idOf, indexes, ttl, redisApi)
+        return SimpleSetRedisCacheImpl(
+            namespace = namespace,
+            serializer = serializer,
+            idOf = idOf,
+            indexes = indexes,
+            ttl = ttl,
+            negativeTtl = negativeTtl,
+            api = redisApi,
+        )
     }
 
     override fun <E : Any> createSyncList(

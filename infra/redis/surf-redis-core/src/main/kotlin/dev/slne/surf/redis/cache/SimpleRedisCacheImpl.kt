@@ -1,7 +1,6 @@
 package dev.slne.surf.redis.cache
 
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.sksamuel.aedile.core.expireAfterAccess
 import com.sksamuel.aedile.core.expireAfterWrite
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
@@ -25,10 +24,11 @@ import kotlin.time.toJavaDuration
 import org.redisson.client.codec.StringCodec.INSTANCE as StringCodec
 
 class SimpleRedisCacheImpl<K : Any, V : Any>(
-    n: String,
+    private val namespace: String,
     private val serializer: KSerializer<V>,
     private val keyToString: (K) -> String = { it.toString() },
     private val ttl: Duration,
+    private val negativeTtl: Duration?,
     private val api: RedisApi,
 ) : SimpleRedisCache<K, V>, DisposableAware(), ManagedRedisComponent {
     private companion object {
@@ -69,13 +69,15 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     }
 
     init {
-        require(n.isNotBlank()) { "Namespace must not be blank" }
+        require(namespace.isNotBlank()) { "Namespace must not be blank" }
 
-        requireNoNul(n, "Namespace")
-        require(!n.contains('{') && !n.contains('}')) { "Namespace must not contain '{' or '}'" }
+        requireNoNul(namespace, "Namespace")
+        require(!namespace.contains('{') && !namespace.contains('}')) {
+            "Namespace must not contain '{' or '}'"
+        }
+        require(negativeTtl == null || negativeTtl.isPositive()) { "Negative TTL must be positive" }
     }
 
-    private val namespace = n.replace(":", "_")
     private val slotTag = "{$namespace}"
     private val keyPrefix = "$namespace:$slotTag"
 
@@ -95,7 +97,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
 
     private val nearCache = Caffeine.newBuilder()
         .maximumSize(10_000)
-        .expireAfterAccess(ttl)
+        .expireAfter(CacheEntryExpiry<V>(ttl = ttl, negativeTtl = negativeTtl))
         .build<String, CacheEntry<V>>()
     private val refreshGate = Caffeine.newBuilder()
         .expireAfterWrite(5.seconds)
@@ -110,6 +112,9 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private val messageDelimiterStr: String = MESSAGE_DELIMITER.toString()
     private val maxStreamLengthStr: String = MAX_STREAM_LENGTH.toString()
     private val ttlMillisStr: String = ttl.inWholeMilliseconds.toString()
+    private val negativeTtlMillisStr: String? = negativeTtl?.inWholeMilliseconds
+        ?.coerceAtLeast(1)
+        ?.toString()
     private val scriptKeys: List<Any> = listOf(idsKey, streamKey, versionKey)
     private val touchScriptKeys: List<Any> = listOf(idsKey)
 
@@ -248,40 +253,48 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     }
 
     override suspend fun getCached(key: K): V? {
-        val localKey = localKey(key)
+        val entry = lookup(localKey(key))
 
+        return (entry as? CacheEntry.Value)?.value
+    }
+
+    /**
+     * Reads the near cache, then Redis.
+     *
+     * A value refreshes its TTL; a remembered `null` does not, so it ends [negativeTtl] after it
+     * was written.
+     *
+     * @return the entry, or `null` if neither holds one
+     */
+    private suspend fun lookup(localKey: String): CacheEntry<V>? {
         when (val entry = nearCache.getIfPresent(localKey)) {
             is CacheEntry.Value -> {
                 refreshTtl(localKey)
 
-                return entry.value
+                return entry
             }
 
-            CacheEntry.Null -> {
-                refreshTtl(localKey)
-
-                return null
-            }
-
-            null -> Unit // miss
+            CacheEntry.Null -> return entry
+            null -> Unit
         }
 
         val bucket = api.rawRedissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
         val raw = bucket.get().awaitSingleOrNull() ?: return null
 
+        if (raw == NULL_MARKER) {
+            nearCache.put(localKey, CacheEntry.Null)
+
+            return CacheEntry.Null
+        }
+
         if (!refreshTtl(localKey)) {
             bucket.expire(ttl.toJavaDuration()).awaitSingleOrNull()
         }
 
-        val entry = if (raw == NULL_MARKER) {
-            CacheEntry.Null
-        } else {
-            CacheEntry.Value(api.json.decodeFromString(serializer, raw))
-        }
-
+        val entry = CacheEntry.Value(api.json.decodeFromString(serializer, raw))
         nearCache.put(localKey, entry)
 
-        return (entry as? CacheEntry.Value)?.value
+        return entry
     }
 
     override suspend fun put(key: K, value: V) {
@@ -317,48 +330,26 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         return loaded
     }
 
-    override suspend fun cachedOrLoadNullable(
-        key: K,
-        cacheNull: Boolean,
-        loader: suspend () -> V?,
-    ): V? {
-        val localKey = localKey(key)
-
-        when (val entry = nearCache.getIfPresent(localKey)) {
+    override suspend fun cachedOrLoadNullable(key: K, loader: suspend () -> V?): V? {
+        when (val entry = lookup(localKey(key))) {
             is CacheEntry.Value -> return entry.value
             CacheEntry.Null -> return null
             null -> Unit
         }
 
-        val bucket = api.rawRedissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
-        val raw = bucket.get().awaitSingleOrNull()
-
-        if (raw != null) {
-            if (!refreshTtl(localKey)) {
-                bucket.expire(ttl.toJavaDuration()).awaitSingleOrNull()
-            }
-
-            return if (raw == NULL_MARKER) {
-                nearCache.put(localKey, CacheEntry.Null)
-                null
-            } else {
-                val value = api.json.decodeFromString(serializer, raw)
-                nearCache.put(localKey, CacheEntry.Value(value))
-                value
-            }
-        }
-
         val loaded = loader()
 
-        when {
-            loaded != null -> put(key, loaded)
-            cacheNull -> putNull(key)
+        if (loaded != null) {
+            put(key, loaded)
+        } else {
+            putNull(key)
         }
 
         return loaded
     }
 
     private suspend fun putNull(key: K) {
+        val negativeTtlMillis = negativeTtlMillisStr ?: return
         val localKey = localKey(key)
         requireNoNul(localKey, "key")
 
@@ -376,6 +367,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             OP_VAL,
             localKey,
             keyPrefix,
+            negativeTtlMillis,
         ).awaitSingle()
         nearCache.put(localKey, CacheEntry.Null)
     }
@@ -461,10 +453,5 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private fun clearNearCacheOnly() {
         nearCache.invalidateAll()
         refreshGate.invalidateAll()
-    }
-
-    private sealed class CacheEntry<out V> {
-        data class Value<V>(val value: V) : CacheEntry<V>()
-        object Null : CacheEntry<Nothing>()
     }
 }

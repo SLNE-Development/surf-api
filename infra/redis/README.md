@@ -341,14 +341,18 @@ Key-value cache with TTL.
 
 ```kotlin
 val cache =
-    redisApi.createSimpleCache<String, Player>(
+    redisApi.createSimpleRedisCache<String, Player>(
         namespace = "players",
-        ttl = 30.seconds
+        ttl = 30.seconds,
+        negativeTtl = 3.seconds,
     )
 
 cache.put("alice", player)
-val cached = cache.get("alice")
+val cached = cache.getCached("alice")
 ```
+
+`negativeTtl` is how long a `null` result of `cachedOrLoadNullable` is remembered, on every node.
+Pass `null` to remember none, so that the loader runs on every call for an absent key.
 
 ### SimpleSetRedisCache
 
@@ -359,9 +363,19 @@ val cache =
     redisApi.createSimpleSetRedisCache<Player>(
         namespace = "players",
         ttl = 30.seconds,
-        idOf = { it.id.toString() }
+        negativeTtl = 3.seconds,
+        idOf = { it.id.toString() },
     )
+
+cache.put(player)
 ```
+
+`negativeTtl` is how long a `null` result of `findCachedByIndexOrLoadNullable` is remembered for its
+index value on the node that ran the loader. Storing an element with that index value ends it
+early. A lookup by condition has no key to remember a `null` under and always runs its loader.
+
+Both factories use the namespace verbatim: `players:eu` and `players_eu` are different caches. An
+index name must not contain `:`.
 
 ---
 

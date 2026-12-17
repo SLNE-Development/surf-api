@@ -2,7 +2,6 @@ package dev.slne.surf.redis.cache
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
-import com.github.benmanes.caffeine.cache.Expiry
 import com.sksamuel.aedile.core.expireAfterWrite
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
@@ -33,11 +32,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.toJavaDuration
 
 class SimpleSetRedisCacheImpl<T : Any>(
-    n: String,
+    private val namespace: String,
     private val serializer: KSerializer<T>,
     private val idOf: (T) -> String,
     private val indexes: RedisSetIndexes<T> = RedisSetIndexes.empty(),
     private val ttl: Duration,
+    private val negativeTtl: Duration?,
     private val api: RedisApi,
     nearValueCacheSize: Long = 10_000,
     nearIndexCacheSize: Long = 50_000,
@@ -87,15 +87,15 @@ class SimpleSetRedisCacheImpl<T : Any>(
     }
 
     init {
-        require(n.isNotBlank()) { "namespace must not be blank" }
+        require(namespace.isNotBlank()) { "namespace must not be blank" }
 
-        requireNoNul(n, "namespace")
-        require(!n.contains('{') && !n.contains('}')) {
+        requireNoNul(namespace, "namespace")
+        require(!namespace.contains('{') && !namespace.contains('}')) {
             "namespace must not contain '{' or '}' (used for Redis Cluster hash tags)"
         }
+        require(negativeTtl == null || negativeTtl.isPositive()) { "negative TTL must be positive" }
     }
 
-    private val namespace = n.replace(":", "_")
     private val slotTag = "{$namespace}"
     private val keyPrefix = "$namespace:$slotTag"
 
@@ -119,6 +119,18 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private val nearValues = buildNearCache<T>(nearValueCacheSize)
     private val nearIds = buildNearCache<Set<String>>(1)
     private val nearIndexIds = buildNearCache<Set<String>>(nearIndexCacheSize)
+
+    private val nearIndexAbsent = Caffeine.newBuilder()
+        .maximumSize(nearIndexCacheSize)
+        .expireAfterWrite(negativeTtl ?: Duration.ZERO)
+        .build<String, Unit>()
+
+    /**
+     * Counts the invalidations of [nearIndexAbsent]. A lookup that ran its loader across an
+     * invalidation does not remember its `null` result, because the element may have been stored
+     * while the loader was running.
+     */
+    private val absenceInvalidations = AtomicLong(0L)
 
     private val refreshGate = Caffeine.newBuilder()
         .expireAfterWrite((ttl / 4).coerceIn(250.milliseconds, 1.hours))
@@ -146,38 +158,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private fun <V : Any> buildNearCache(maxSize: Long): Cache<String, CacheEntry<V>> {
         return Caffeine.newBuilder()
             .maximumSize(maxSize)
-            .expireAfter(
-                object : Expiry<String, CacheEntry<V>> {
-                    private fun nanos(d: Duration): Long = d.inWholeNanoseconds.coerceAtLeast(1)
-                    override fun expireAfterCreate(k: String, v: CacheEntry<V>, t: Long): Long {
-                        return when (v) {
-                            is CacheEntry.Value -> nanos(ttl)
-                            CacheEntry.Null -> nanos(ttl / 10)
-                        }
-                    }
-
-                    override fun expireAfterUpdate(
-                        k: String,
-                        v: CacheEntry<V>,
-                        t: Long,
-                        d: Long,
-                    ): Long {
-                        return expireAfterCreate(k, v, t)
-                    }
-
-                    override fun expireAfterRead(
-                        k: String,
-                        v: CacheEntry<V>,
-                        t: Long,
-                        d: Long,
-                    ): Long {
-                        return when (v) {
-                            is CacheEntry.Value -> nanos(ttl)
-                            CacheEntry.Null -> d // keep negative entry TTL on read
-                        }
-                    }
-                },
-            )
+            .expireAfter(CacheEntryExpiry<V>(ttl = ttl, negativeTtl = negativeTtl))
             .build<String, CacheEntry<V>>()
     }
 
@@ -318,7 +299,9 @@ class SimpleSetRedisCacheImpl<T : Any>(
                 if (sepIdx >= 0) {
                     val idxName = payload.substring(0, sepIdx)
                     val idxValue = payload.substring(sepIdx + 1)
-                    nearIndexIds.invalidate("$idxName$MESSAGE_DELIMITER$idxValue")
+                    val cacheKey = indexCacheKey(idxName, idxValue)
+                    nearIndexIds.invalidate(cacheKey)
+                    invalidateAbsence(cacheKey)
                     refreshGate.invalidate(
                         "$OP_IDX$MESSAGE_DELIMITER$idxName$MESSAGE_DELIMITER$idxValue",
                     )
@@ -485,16 +468,25 @@ class SimpleSetRedisCacheImpl<T : Any>(
         return obj
     }
 
-    override suspend fun <V : Any> findByIndexCached(index: RedisSetIndex<T, V>, value: V): Set<T> {
+    /**
+     * Checks that [index] belongs to this cache and returns the string form of [value].
+     */
+    private fun <V : Any> queryValueOf(index: RedisSetIndex<T, V>, value: V): String {
         require(indexes.containsSameInstance(index)) {
             "Index '${index.name}' is not registered in this cache instance. " +
-                "Use the index object from the same RedisSetIndexes registry that you passed into the cache."
+                "Use the index object from the same RedisSetIndexes registry that you passed " +
+                "into the cache."
         }
 
         val queryValue = index.valueString(value)
         requireNoNul(index.name, "indexName")
         requireNoNul(queryValue, "indexValue")
 
+        return queryValue
+    }
+
+    override suspend fun <V : Any> findByIndexCached(index: RedisSetIndex<T, V>, value: V): Set<T> {
+        val queryValue = queryValueOf(index, value)
         val cacheKey = indexCacheKey(index.name, queryValue)
 
         val loadedIds: Set<String> = when (val entry = nearIndexIds.getIfPresent(cacheKey)) {
@@ -559,7 +551,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         return result
     }
 
-    override suspend fun add(element: T): Boolean {
+    override suspend fun put(element: T): Boolean {
         val ttlMillis = ttl.inWholeMilliseconds
         require(ttlMillis > 0) { "ttl must be > 0ms" }
 
@@ -627,7 +619,9 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         for ((idxName, idxValue) in touchedIndices) {
-            nearIndexIds.invalidate(indexCacheKey(idxName, idxValue))
+            val cacheKey = indexCacheKey(idxName, idxValue)
+            nearIndexIds.invalidate(cacheKey)
+            invalidateAbsence(cacheKey)
         }
 
         return wasNew
@@ -660,7 +654,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     override suspend fun findCachedOrLoad(condition: (T) -> Boolean, loader: suspend () -> T): T {
         findCached(condition).firstOrNull()?.let { return it }
         val loaded = loader()
-        add(loaded)
+        put(loaded)
 
         return loaded
     }
@@ -674,7 +668,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         if (cached != null) return cached
 
         val loaded = loader()
-        add(loaded)
+        put(loaded)
 
         return loaded
     }
@@ -686,7 +680,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         findCached(condition).firstOrNull()?.let { return it }
         val loaded = loader() ?: return null
 
-        add(loaded)
+        put(loaded)
 
         return loaded
     }
@@ -696,12 +690,24 @@ class SimpleSetRedisCacheImpl<T : Any>(
         value: V,
         loader: suspend () -> T?,
     ): T? {
+        val absentKey = indexCacheKey(index.name, queryValueOf(index, value))
+        if (nearIndexAbsent.getIfPresent(absentKey) != null) return null
+
         val cached = findFirstByIndexCached(index, value)
         if (cached != null) return cached
 
-        val loaded = loader() ?: return null
+        val invalidationsBefore = absenceInvalidations.get()
+        val loaded = loader()
 
-        add(loaded)
+        if (loaded == null) {
+            if (absenceInvalidations.get() == invalidationsBefore) {
+                nearIndexAbsent.put(absentKey, Unit)
+            }
+
+            return null
+        }
+
+        put(loaded)
 
         return loaded
     }
@@ -774,15 +780,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     }
 
     override suspend fun <V : Any> removeByIndex(index: RedisSetIndex<T, V>, value: V): Boolean {
-        require(indexes.containsSameInstance(index)) {
-            "Index '${index.name}' is not registered in this cache instance. " +
-                "Use the index object from the same RedisSetIndexes registry that you passed into the cache."
-        }
-
-        val queryValue = index.valueString(value)
-        requireNoNul(index.name, "indexName")
-        requireNoNul(queryValue, "indexValue")
-
+        val queryValue = queryValueOf(index, value)
         val indices = indexes.all
         val argv = arrayOfNulls<Any>(10 + indices.size)
         argv[0] = instanceId
@@ -876,7 +874,14 @@ class SimpleSetRedisCacheImpl<T : Any>(
         nearValues.invalidateAll()
         nearIds.invalidateAll()
         nearIndexIds.invalidateAll()
+        absenceInvalidations.incrementAndGet()
+        nearIndexAbsent.invalidateAll()
         refreshGate.invalidateAll()
+    }
+
+    private fun invalidateAbsence(cacheKey: String) {
+        absenceInvalidations.incrementAndGet()
+        nearIndexAbsent.invalidate(cacheKey)
     }
 
     private fun parseLuaFlagAndTouched(
@@ -902,10 +907,5 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         return flag to touched
-    }
-
-    private sealed class CacheEntry<out V> {
-        data class Value<V>(val value: V) : CacheEntry<V>()
-        object Null : CacheEntry<Nothing>()
     }
 }

@@ -51,6 +51,12 @@ abstract class RedisSetIndexes<T : Any> {
         return indexByName[index.name] === index
     }
 
+    /**
+     * Declares an index that maps every element to any number of values.
+     *
+     * @param name Index name, or `null` to use the property name. It must not be blank or contain
+     * `:`, which separates the index name from the value in a Redis key.
+     */
     protected fun <V : Any> index(
         name: String? = null,
         valueToString: (V) -> String = { it.toString() },
@@ -58,6 +64,12 @@ abstract class RedisSetIndexes<T : Any> {
         valuesOf: (T) -> Iterable<V>,
     ): IndexDelegate<V> = IndexDelegate(name, valueToString, normalize, valuesOf)
 
+    /**
+     * Declares an index that maps every element to at most one value.
+     *
+     * @param name Index name, or `null` to use the property name. It must not be blank or contain
+     * `:`, which separates the index name from the value in a Redis key.
+     */
     protected fun <V : Any> indexOne(
         name: String? = null,
         valueToString: (V) -> String = { it.toString() },
@@ -83,6 +95,7 @@ abstract class RedisSetIndexes<T : Any> {
         ): ReadOnlyProperty<Any?, RedisSetIndex<T, V>> {
             val resolvedName = explicitName ?: prop.name
             require(resolvedName.isNotBlank()) { "Index name must not be blank" }
+            require(':' !in resolvedName) { "Index name '$resolvedName' must not contain ':'" }
             check(!_indices.containsKey(resolvedName)) {
                 "Duplicate index '$resolvedName' in ${this@RedisSetIndexes::class.simpleName}"
             }

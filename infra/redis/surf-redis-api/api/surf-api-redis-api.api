@@ -9,10 +9,10 @@ public final class dev/slne/surf/redis/OwnedRedisApi : dev/slne/surf/redis/Redis
 public abstract class dev/slne/surf/redis/RedisApi {
 	public static final field Companion Ldev/slne/surf/redis/RedisApi$Companion;
 	public synthetic fun <init> (Lorg/redisson/config/Config;Ldev/slne/surf/redis/internal/RedissonConnectionKey;Ljava/lang/String;Lkotlinx/serialization/json/Json;Ldev/slne/surf/redis/internal/SharedRedissonClientRegistry;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun createSimpleCache-exY8QGI (Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/jvm/functions/Function1;)Ldev/slne/surf/redis/cache/SimpleRedisCache;
-	public static synthetic fun createSimpleCache-exY8QGI$default (Ldev/slne/surf/redis/RedisApi;Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/redis/cache/SimpleRedisCache;
-	public final fun createSimpleSetRedisCache-1Y68eR8 (Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/jvm/functions/Function1;Ldev/slne/surf/redis/cache/RedisSetIndexes;)Ldev/slne/surf/redis/cache/SimpleSetRedisCache;
-	public static synthetic fun createSimpleSetRedisCache-1Y68eR8$default (Ldev/slne/surf/redis/RedisApi;Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/jvm/functions/Function1;Ldev/slne/surf/redis/cache/RedisSetIndexes;ILjava/lang/Object;)Ldev/slne/surf/redis/cache/SimpleSetRedisCache;
+	public final fun createSimpleRedisCache-sI0rep0 (Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/time/Duration;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/redis/cache/SimpleRedisCache;
+	public static synthetic fun createSimpleRedisCache-sI0rep0$default (Ldev/slne/surf/redis/RedisApi;Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/time/Duration;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/redis/cache/SimpleRedisCache;
+	public final fun createSimpleSetRedisCache-Mfieg1o (Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/time/Duration;Lkotlin/jvm/functions/Function1;Ldev/slne/surf/redis/cache/RedisSetIndexes;)Ldev/slne/surf/redis/cache/SimpleSetRedisCache;
+	public static synthetic fun createSimpleSetRedisCache-Mfieg1o$default (Ldev/slne/surf/redis/RedisApi;Ljava/lang/String;Lkotlinx/serialization/KSerializer;JLkotlin/time/Duration;Lkotlin/jvm/functions/Function1;Ldev/slne/surf/redis/cache/RedisSetIndexes;ILjava/lang/Object;)Ldev/slne/surf/redis/cache/SimpleSetRedisCache;
 	public final fun createSyncList-SxA4cEA (Ljava/lang/String;Ldev/slne/surf/redis/codec/RedisCodec;J)Ldev/slne/surf/redis/sync/list/SyncList;
 	public final fun createSyncList-SxA4cEA (Ljava/lang/String;Lkotlinx/serialization/KSerializer;J)Ldev/slne/surf/redis/sync/list/SyncList;
 	public static synthetic fun createSyncList-SxA4cEA$default (Ldev/slne/surf/redis/RedisApi;Ljava/lang/String;Ldev/slne/surf/redis/codec/RedisCodec;JILjava/lang/Object;)Ldev/slne/surf/redis/sync/list/SyncList;
@@ -75,8 +75,7 @@ protected final class dev/slne/surf/redis/cache/RedisSetIndexes$IndexDelegate {
 
 public abstract interface class dev/slne/surf/redis/cache/SimpleRedisCache {
 	public abstract fun cachedOrLoad (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun cachedOrLoadNullable (Ljava/lang/Object;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun cachedOrLoadNullable$default (Ldev/slne/surf/redis/cache/SimpleRedisCache;Ljava/lang/Object;ZLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun cachedOrLoadNullable (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getCached (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun invalidate (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun invalidateAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -84,7 +83,6 @@ public abstract interface class dev/slne/surf/redis/cache/SimpleRedisCache {
 }
 
 public abstract interface class dev/slne/surf/redis/cache/SimpleSetRedisCache {
-	public abstract fun add (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun clearNearCacheOnly ()V
 	public abstract fun findByIndexCached (Ldev/slne/surf/redis/cache/RedisSetIndex;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun findCached (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -95,6 +93,7 @@ public abstract interface class dev/slne/surf/redis/cache/SimpleSetRedisCache {
 	public fun findFirstByIndexCached (Ldev/slne/surf/redis/cache/RedisSetIndex;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getCachedById (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun invalidateAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun put (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun removeById (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun removeByIndex (Ldev/slne/surf/redis/cache/RedisSetIndex;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun removeIf (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -10,12 +10,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.getBean
-import org.testcontainers.containers.GenericContainer
-import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -58,7 +54,7 @@ class StandaloneRedisTest {
     }
 
     private suspend fun startApplication() {
-        writeRedisConfig()
+        SharedRedisContainer.writeConfig(dataDirectory)
 
         SurfApiStandaloneBootstrap.bootstrap(
             StandaloneApplication(
@@ -69,21 +65,5 @@ class StandaloneRedisTest {
             ),
         )
         SurfApiStandaloneBootstrap.enable(registerShutdownHook = false)
-    }
-
-    private fun writeRedisConfig() {
-        val folder = dataDirectory.resolve("redis").createDirectories()
-        folder.resolve("config.yml").writeText(
-            "host: ${redis.host}\nport: ${redis.getMappedPort(REDIS_PORT)}\n",
-        )
-    }
-
-    companion object {
-        private const val REDIS_PORT = 6379
-
-        @Container
-        @JvmStatic
-        val redis: GenericContainer<*> = GenericContainer("redis:7-alpine")
-            .withExposedPorts(REDIS_PORT)
     }
 }

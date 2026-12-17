@@ -6,9 +6,9 @@ import kotlinx.serialization.KSerializer
 /**
  * A simple Redis-backed cache for values of type [V] parameterized by key type [K].
  *
- * Values are stored as JSON under keys formatted as `<namespace>:<key>`. A configurable
- * TTL (time-to-live) is applied to each entry. `null` values can optionally be cached
- * using a sentinel marker.
+ * Values are stored as JSON under keys that start with the namespace, which is used verbatim. A
+ * configurable TTL (time-to-live) is applied to each entry. A `null` loader result is remembered
+ * for the negative TTL with a sentinel marker; without a negative TTL it is not remembered.
  *
  * This class uses the reactive Redis commands exposed by [RedisApi] and is intended
  * for coroutine-based usage (suspending methods).
@@ -18,6 +18,7 @@ import kotlinx.serialization.KSerializer
  * @param keyToString Function that converts a key of type `K` to its String representation.
  *                    Default is `toString()`.
  * @param ttl Time-to-live for cache entries.
+ * @param negativeTtl Time-to-live of a remembered `null` loader result, or `null` to remember none.
  * @param api Instance of [RedisApi] used to access Redis.
  */
 interface SimpleRedisCache<K : Any, V : Any> {
@@ -25,10 +26,11 @@ interface SimpleRedisCache<K : Any, V : Any> {
     /**
      * Retrieve a value from the cache.
      *
-     * Returns `null` if no entry exists or if a cached `null` marker is present.
+     * Returns `null` if no entry exists or if a remembered `null` marker is present, so a caller
+     * cannot tell the two apart. Use [cachedOrLoadNullable] to avoid a repeated load.
      *
      * @param key The cache key.
-     * @return The cached value of type [V], or `null` if absent or explicitly cached as `null`.
+     * @return The cached value of type [V], or `null` if absent or remembered as `null`.
      */
     suspend fun getCached(key: K): V?
 
@@ -58,19 +60,15 @@ interface SimpleRedisCache<K : Any, V : Any> {
     /**
      * Return the cached value or load it if absent (nullable variant).
      *
-     * If the loader returns `null`, the `cacheNull` flag controls whether a sentinel
-     * marker is stored so subsequent calls do not trigger the loader again.
+     * If the loader returns `null`, a sentinel marker is stored for the negative TTL of the cache
+     * so that calls on any node do not trigger the loader again until it expires. A cache without
+     * a negative TTL stores no marker. [put] and [invalidate] replace the marker.
      *
      * @param key The cache key.
-     * @param cacheNull If `true`, `null` results are cached using a sentinel marker.
      * @param loader Suspended lambda to load the nullable value if it is not present.
      * @return The existing or newly loaded value, or `null`.
      */
-    suspend fun cachedOrLoadNullable(
-        key: K,
-        cacheNull: Boolean = false,
-        loader: suspend () -> V?,
-    ): V?
+    suspend fun cachedOrLoadNullable(key: K, loader: suspend () -> V?): V?
 
     /**
      * Remove an entry from the cache.

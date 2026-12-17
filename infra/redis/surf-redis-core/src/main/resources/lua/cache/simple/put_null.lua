@@ -13,11 +13,12 @@ local fieldMsg  = ARGV[6]
 local eventType = ARGV[7]  -- "VAL"
 local id        = ARGV[8]
 local prefix    = ARGV[9]
+local nullTtl   = tonumber(ARGV[10])
 
 local valKey = prefix .. ":__val__:" .. id
 local NULL_MARKER = "__NULL__"
 
-redis.call('SET', valKey, NULL_MARKER, 'PX', ttl)
+redis.call('SET', valKey, NULL_MARKER, 'PX', nullTtl)
 redis.call('SADD', idsKey, id)
 redis.call('PEXPIRE', idsKey, ttl)
 

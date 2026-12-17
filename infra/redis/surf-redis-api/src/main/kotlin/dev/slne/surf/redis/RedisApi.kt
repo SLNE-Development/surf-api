@@ -709,16 +709,28 @@ sealed class RedisApi(
     /**
      * Creates a [SimpleRedisCache] for the given [namespace] using a serializer derived from `V`.
      *
-     * @param namespace Prefix placed before each Redis key.
+     * Must be called before the instance is frozen.
+     *
+     * @param namespace Prefix placed before each Redis key. It is used verbatim, so two namespaces
+     * that differ in any character address different keys. It must not be blank or contain `{`,
+     * `}` or NUL.
      * @param ttl Time-to-live for cache entries.
+     * @param negativeTtl How long a `null` loader result is remembered, or `null` to remember none.
      * @param keyToString Function that converts a key of type `K` to its string representation.
      */
-    inline fun <K : Any, reified V : Any> createSimpleCache(
+    inline fun <K : Any, reified V : Any> createSimpleRedisCache(
         namespace: String,
         ttl: Duration,
+        negativeTtl: Duration?,
         noinline keyToString: (K) -> String = { it.toString() },
     ): SimpleRedisCache<K, V> {
-        return createSimpleCache(namespace, json.serializersModule.serializer(), ttl, keyToString)
+        return createSimpleRedisCache(
+            namespace = namespace,
+            serializer = json.serializersModule.serializer(),
+            ttl = ttl,
+            negativeTtl = negativeTtl,
+            keyToString = keyToString,
+        )
     }
 
     /**
@@ -726,26 +738,31 @@ sealed class RedisApi(
      *
      * Must be called before the instance is frozen.
      *
-     * @param namespace Prefix placed before each Redis key.
+     * @param namespace Prefix placed before each Redis key. It is used verbatim, so two namespaces
+     * that differ in any character address different keys. It must not be blank or contain `{`,
+     * `}` or NUL.
      * @param serializer Serializer used for cache values.
      * @param ttl Time-to-live for cache entries.
+     * @param negativeTtl How long a `null` loader result is remembered, or `null` to remember none.
      * @param keyToString Function that converts a key of type `K` to its string representation.
      * @throws IllegalStateException if the API is already frozen
      */
-    fun <K : Any, V : Any> createSimpleCache(
+    fun <K : Any, V : Any> createSimpleRedisCache(
         namespace: String,
         serializer: KSerializer<V>,
         ttl: Duration,
+        negativeTtl: Duration?,
         keyToString: (K) -> String = { it.toString() },
     ): SimpleRedisCache<K, V> {
         check(!isFrozen()) { "Redis client must not be frozen to create simple caches" }
 
-        val cache = RedisComponentProvider.instance.createSimpleCache(
-            namespace,
-            serializer,
-            ttl,
-            keyToString,
-            this,
+        val cache = RedisComponentProvider.instance.createSimpleRedisCache(
+            namespace = namespace,
+            serializer = serializer,
+            ttl = ttl,
+            negativeTtl = negativeTtl,
+            keyToString = keyToString,
+            redisApi = this,
         )
 
         return register(cache)
@@ -757,23 +774,29 @@ sealed class RedisApi(
      *
      * Must be called before the instance is frozen.
      *
-     * @param namespace Prefix placed before each Redis key.
+     * @param namespace Prefix placed before each Redis key. It is used verbatim, so two namespaces
+     * that differ in any character address different keys. It must not be blank or contain `{`,
+     * `}` or NUL.
      * @param ttl Time-to-live for cache entries.
+     * @param negativeTtl How long a `null` result of an index lookup is remembered, or `null` to
+     * remember none.
      * @param idOf Function that extracts a stable identifier for elements.
      * @param indexes Optional index configuration for the set cache.
      */
     inline fun <reified T : Any> createSimpleSetRedisCache(
         namespace: String,
         ttl: Duration,
+        negativeTtl: Duration?,
         noinline idOf: (T) -> String,
         indexes: RedisSetIndexes<T> = RedisSetIndexes.empty(),
     ): SimpleSetRedisCache<T> {
         return createSimpleSetRedisCache(
-            namespace,
-            json.serializersModule.serializer(),
-            ttl,
-            idOf,
-            indexes,
+            namespace = namespace,
+            serializer = json.serializersModule.serializer(),
+            ttl = ttl,
+            negativeTtl = negativeTtl,
+            idOf = idOf,
+            indexes = indexes,
         )
     }
 
@@ -782,9 +805,13 @@ sealed class RedisApi(
      *
      * Must be called before the instance is frozen.
      *
-     * @param namespace Prefix placed before each Redis key.
+     * @param namespace Prefix placed before each Redis key. It is used verbatim, so two namespaces
+     * that differ in any character address different keys. It must not be blank or contain `{`,
+     * `}` or NUL.
      * @param serializer Serializer used for elements.
      * @param ttl Time-to-live for cache entries.
+     * @param negativeTtl How long a `null` result of an index lookup is remembered, or `null` to
+     * remember none.
      * @param idOf Function that extracts a stable identifier for elements.
      * @param indexes Optional index configuration for the set cache.
      * @throws IllegalStateException if the API is already frozen
@@ -793,18 +820,20 @@ sealed class RedisApi(
         namespace: String,
         serializer: KSerializer<T>,
         ttl: Duration,
+        negativeTtl: Duration?,
         idOf: (T) -> String,
         indexes: RedisSetIndexes<T> = RedisSetIndexes.empty(),
     ): SimpleSetRedisCache<T> {
         check(!isFrozen()) { "Redis client must not be frozen to create simple caches" }
 
         val cache = RedisComponentProvider.instance.createSimpleSetRedisCache(
-            namespace,
-            serializer,
-            ttl,
-            idOf,
-            indexes,
-            this,
+            namespace = namespace,
+            serializer = serializer,
+            ttl = ttl,
+            negativeTtl = negativeTtl,
+            idOf = idOf,
+            indexes = indexes,
+            redisApi = this,
         )
 
         return register(cache)

@@ -35,10 +35,11 @@ interface RedisComponentProvider {
 
     fun tryExtractPluginNameFromClass(clazz: Class<*>): String
 
-    fun <K : Any, V : Any> createSimpleCache(
+    fun <K : Any, V : Any> createSimpleRedisCache(
         namespace: String,
         serializer: KSerializer<V>,
         ttl: Duration,
+        negativeTtl: Duration?,
         keyToString: (K) -> String,
         redisApi: RedisApi,
     ): SimpleRedisCache<K, V>
@@ -47,6 +48,7 @@ interface RedisComponentProvider {
         namespace: String,
         serializer: KSerializer<T>,
         ttl: Duration,
+        negativeTtl: Duration?,
         idOf: (T) -> String,
         indexes: RedisSetIndexes<T>,
         redisApi: RedisApi,

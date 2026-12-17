@@ -11,6 +11,9 @@ package dev.slne.surf.redis.cache
  *   scans.
  * - Index queries are fast (use Redis sets), but still validate results to self-heal stale index
  *   entries.
+ * - A `null` loader result of an index lookup is remembered per index value for the negative TTL of
+ *   the cache, by the node that ran the loader only. Storing an element with that index value on
+ *   any node makes every node forget it. A cache without a negative TTL remembers none.
  */
 interface SimpleSetRedisCache<T : Any> {
 
@@ -21,7 +24,12 @@ interface SimpleSetRedisCache<T : Any> {
         return findByIndexCached(index, value).firstOrNull()
     }
 
-    suspend fun add(element: T): Boolean
+    /**
+     * Stores [element] under its id, replacing an element with the same id.
+     *
+     * @return `true` if the id was not present before
+     */
+    suspend fun put(element: T): Boolean
 
     suspend fun findCachedOrLoad(condition: (T) -> Boolean, loader: suspend () -> T): T
     suspend fun <V : Any> findCachedByIndexOrLoad(
@@ -30,7 +38,20 @@ interface SimpleSetRedisCache<T : Any> {
         loader: suspend () -> T,
     ): T
 
+    /**
+     * Returns the first cached element that matches [condition], or the stored result of [loader].
+     *
+     * A `null` result of [loader] is not remembered, because a condition has no key to remember
+     * it under; use [findCachedByIndexOrLoadNullable] to remember it.
+     */
     suspend fun findCachedOrLoadNullable(condition: (T) -> Boolean, loader: suspend () -> T?): T?
+
+    /**
+     * Returns the first cached element with the index [value], or the stored result of [loader].
+     *
+     * A `null` result of [loader] is remembered for this index value for the negative TTL, and
+     * [loader] does not run again until it expires or an element with this index value is stored.
+     */
     suspend fun <V : Any> findCachedByIndexOrLoadNullable(
         index: RedisSetIndex<T, V>,
         value: V,
