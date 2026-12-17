@@ -270,6 +270,10 @@ private class DiscoveryWrapping : PacketWrapping {
     override fun unwrap(wrapper: NmsPacket): Any {
         return raws.getValue(wrapper)
     }
+
+    override fun rawPacketDirection(packetClass: Class<*>): PacketDirection? {
+        return PacketDirection.SERVERBOUND.takeIf { packetClass == RawSignPacket::class.java }
+    }
 }
 
 @OptIn(NmsUseWithCaution::class)

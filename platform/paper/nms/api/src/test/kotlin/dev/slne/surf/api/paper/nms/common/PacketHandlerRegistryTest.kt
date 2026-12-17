@@ -11,6 +11,7 @@ import org.bukkit.entity.Player
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.*
@@ -296,6 +297,86 @@ class PacketHandlerRegistryTest {
         assertEquals(4 * 2_000, stableCalls.get())
     }
 
+    @Test
+    fun `a batch becomes visible as a whole`() {
+        var ranFirst = false
+        var ranSecond = false
+        val violations = AtomicInteger()
+        val isStopped = AtomicBoolean()
+        val dispatcher = thread {
+            while (!isStopped.get()) {
+                ranFirst = false
+                ranSecond = false
+                serverbound(RawSign())
+
+                if (ranFirst != ranSecond) {
+                    violations.incrementAndGet()
+                }
+            }
+        }
+
+        repeat(2_000) {
+            val subscription = registry.registerAll(owner) {
+                add(
+                    direction = PacketDirection.SERVERBOUND,
+                    packetType = SignWrapper::class.java,
+                    priority = SurfEventPriority.LOW,
+                    ignoreCancelled = true,
+                    handler = { ranFirst = true },
+                )
+                add(
+                    direction = PacketDirection.SERVERBOUND,
+                    packetType = SignWrapper::class.java,
+                    priority = SurfEventPriority.HIGH,
+                    ignoreCancelled = true,
+                    handler = { ranSecond = true },
+                )
+            }
+
+            subscription.close()
+        }
+
+        isStopped.set(true)
+        dispatcher.join()
+
+        assertEquals(0, violations.get())
+    }
+
+    @Test
+    fun `closing the subscription of a batch removes every handler of it`() {
+        val subscription = registry.registerAll(owner) {
+            add(
+                direction = PacketDirection.SERVERBOUND,
+                packetType = SignWrapper::class.java,
+                priority = SurfEventPriority.NORMAL,
+                ignoreCancelled = true,
+                handler = { calls += "wrapper" },
+            )
+            addRaw(
+                direction = PacketDirection.SERVERBOUND,
+                packetType = RawSign::class.java,
+                priority = SurfEventPriority.NORMAL,
+                ignoreCancelled = true,
+                handler = { calls += "raw" },
+            )
+        }
+        listen<SignWrapper> { calls += "other" }
+
+        serverbound(RawSign())
+        subscription.close()
+        subscription.close()
+        serverbound(RawSign())
+
+        assertEquals(listOf("wrapper", "raw", "other", "other"), calls)
+    }
+
+    @Test
+    fun `an empty batch registers nothing`() {
+        registry.registerAll(owner) { }.close()
+
+        assertTrue(registry.closeOwner(owner).isDone)
+    }
+
     private inline fun <reified P : NmsPacket> listen(
         direction: PacketDirection = PacketDirection.SERVERBOUND,
         priority: SurfEventPriority = SurfEventPriority.NORMAL,
@@ -411,5 +492,9 @@ private class FakeWrapping : PacketWrapping {
             is RenameWrapper -> wrapper.raw
             else -> error("Unknown wrapper $wrapper")
         }
+    }
+
+    override fun rawPacketDirection(packetClass: Class<*>): PacketDirection? {
+        return PacketDirection.SERVERBOUND
     }
 }

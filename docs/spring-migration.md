@@ -699,6 +699,18 @@ registers the commands on Paper and Velocity, which run CommandAPI; Minestom reg
 `CommandAPICommand` and `CommandTree` beans. On Paper, `PapiExpansionBeans` registers the
 `@PapiExpansion` beans with PlaceholderAPI in the same step and unregisters them on disable.
 
+Packet handlers on Paper belong to an owner that the runtime creates for each plugin context. The
+plugin context holds a `SurfPaperPacketListeners` bean bound to that owner, and the plugin's
+`@PacketHandler` beans register on it in the enable phase, next to the `@SurfEventHandler` beans.
+Raw handlers are rejected for plugins. On disable, and when the load or the enable fails, the
+runtime closes the owner before the disable hooks: the owner refuses further registrations, its
+handlers are removed, and the runtime waits at most ten seconds for the handlers that are running,
+which would otherwise outlive the beans they belong to. `closePlugins` takes the same path. The
+wait runs on the lifecycle thread, never on a Netty event loop. A repeated close waits again for
+the handlers that were still running. surf-api's own `@PacketHandler` beans register on a root
+owner that accepts raw handlers, in the root context's enable phase and before the channel
+injector starts, and close before the root's disable hooks.
+
 surf-api registers commands in the enable phase, before the `onEnable` hooks run. A command is
 either a bean that extends `CommandAPICommand` or `CommandTree`, or a `CommandRegistrar` bean that
 calls the existing DSL in `register()`. Suspending executors resolve their scope from the calling

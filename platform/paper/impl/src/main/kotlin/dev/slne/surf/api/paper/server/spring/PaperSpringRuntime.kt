@@ -3,11 +3,15 @@ package dev.slne.surf.api.paper.server.spring
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.core.server.spring.CommandApiCommandBeans
 import dev.slne.surf.api.core.server.spring.SurfEventHandlerBeans
+import dev.slne.surf.api.core.server.spring.beansDeclaringMethodsAnnotated
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.coroutine.PaperDispatchersElement
 import dev.slne.surf.api.paper.coroutine.PaperSchedulers
 import dev.slne.surf.api.paper.coroutine.PluginDispatchers
-import dev.slne.surf.api.paper.nms.common.NmsVersionResolver
+import dev.slne.surf.api.paper.nms.NmsUseWithCaution
+import dev.slne.surf.api.paper.nms.common.*
+import dev.slne.surf.api.paper.nms.listener.PacketHandler
+import dev.slne.surf.api.paper.nms.listener.SurfPaperPacketListeners
 import dev.slne.surf.api.paper.plugin.SurfPaperBootstrapper
 import dev.slne.surf.api.paper.plugin.SurfPaperPlugin
 import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
@@ -28,9 +32,11 @@ import org.bukkit.Bukkit
 import org.bukkit.plugin.Plugin
 import org.springframework.beans.factory.getBean
 import org.springframework.beans.factory.support.RootBeanDefinition
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * surf-api's Spring runtime on Paper: surf-api's two root contexts and the contexts of every surf
@@ -52,12 +58,21 @@ import java.util.concurrent.ConcurrentHashMap
  * Every plugin context and surf-api's root context hold a `CoroutineScope` and a
  * `PaperDispatchers` bean; the plugin's are primary, so its beans get its own.
  *
- * In the enable phase it registers the plugin's Bukkit listeners, commands, event bus listeners and
- * PlaceholderAPI expansions before the plugin's enable hooks run. A plugin whose load phase failed
- * is never enabled: [enable] throws, and Paper disables it. surf-api's own enable phase registers
- * the Bukkit listener beans of the root context in the same way, for surf-api's plugin.
+ * In the enable phase it registers the plugin's Bukkit listeners, commands, event bus listeners,
+ * packet handlers and PlaceholderAPI expansions before the plugin's enable hooks run. A plugin
+ * whose load phase failed is never enabled: [enable] throws, and Paper disables it. surf-api's own
+ * enable phase registers the Bukkit listener beans of the root context in the same way, for
+ * surf-api's plugin.
+ *
+ * Every plugin context holds a [SurfPaperPacketListeners] bean, and the `@PacketHandler` beans of
+ * the plugin register on the same owner. On disable, and when the enable fails, the owner closes
+ * before the disable hooks run: it removes the plugin's packet handlers and waits for the ones that
+ * are running. surf-api's own `@PacketHandler` beans, which may take raw packets, register in the
+ * root context's enable phase, before the channel injector starts, and close before the root's
+ * disable hooks.
  */
 @Suppress("UnstableApiUsage")
+@OptIn(NmsUseWithCaution::class)
 internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
     SurfPaperPluginRuntime {
 
@@ -84,6 +99,9 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
     @Volatile
     private var rootPlugin: Plugin? = null
+
+    @Volatile
+    private var rootPacketListeners: OwnedPacketListeners? = null
 
     private lateinit var rootDispatchers: PluginDispatchers
     private lateinit var rootScope: CoroutineScope
@@ -152,6 +170,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
         val root = root ?: return
         BukkitListenerBeans.register(root.context, attachedRootPlugin())
+        registerRootPacketHandlers(root)
         root.enable()
     }
 
@@ -181,6 +200,9 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         state.dispatchers = dispatchers
 
         try {
+            val packetListeners = createPluginPacketListeners(plugin)
+            state.packetListeners = packetListeners
+
             val scope = surfCoroutineScope(
                 plugin.name,
                 state.descriptor.classLoader,
@@ -198,6 +220,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
                     plugin.componentLogger,
                 )
                 registerDispatchers(pluginContext, dispatchers, primary = true)
+                registerPacketListeners(pluginContext, packetListeners)
                 registerTaskScheduler(
                     pluginContext,
                     PaperSchedulers.GLOBAL_REGION,
@@ -206,6 +229,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             }
             runBlocking { dispatchers.lifecycle { pluginContext.load() } }
         } catch (exception: Throwable) {
+            closePacketListeners(state)
             dispatchers.close()
             state.loadFailure = exception
             throw exception
@@ -224,6 +248,9 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         val dispatchers = checkNotNull(state.dispatchers) {
             "Plugin '${plugin.name}' has no dispatchers"
         }
+        val packetListeners = checkNotNull(state.packetListeners) {
+            "Plugin '${plugin.name}' has no packet listeners"
+        }
 
         for (context in pluginContext.beanContexts) {
             BukkitListenerBeans.register(context, plugin)
@@ -231,25 +258,37 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
         CommandApiCommandBeans.register(pluginContext.beanContexts)
         SurfEventHandlerBeans.register(pluginContext.beanContexts, state.surfEventListeners)
-        PapiExpansionBeans.register(
-            pluginContext.context,
-            plugin,
-            checkNotNull(papiHook()) { "surf-api's root context is not loaded" },
-            state.papiExpansions,
-        )
 
-        runBlocking {
-            dispatchers.lifecycle {
-                dispatchers.enable()
-                pluginContext.enable()
+        try {
+            registerPacketHandlerBeans(packetListeners, pluginContext.beanContexts)
+            PapiExpansionBeans.register(
+                pluginContext.context,
+                plugin,
+                checkNotNull(papiHook()) { "surf-api's root context is not loaded" },
+                state.papiExpansions,
+            )
+
+            runBlocking {
+                dispatchers.lifecycle {
+                    dispatchers.enable()
+                    pluginContext.enable()
+                }
             }
+        } catch (exception: Throwable) {
+            closePacketListeners(packetListeners, plugin.name)
+            throw exception
         }
     }
 
     override fun disable(plugin: SurfPaperPlugin) {
-        val dispatchers = plugins[plugin.name]?.dispatchers
+        val state = plugins[plugin.name]
+        val dispatchers = state?.dispatchers
 
         try {
+            if (state != null) {
+                closePacketListeners(state)
+            }
+
             contexts.find(plugin.name)
                 ?.let { pluginContext -> runBlocking { disable(pluginContext, dispatchers) } }
         } finally {
@@ -257,8 +296,6 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
             try {
                 // Bukkit listeners are unregistered by Paper itself when it disables the plugin.
-                val state = plugins[plugin.name]
-
                 if (state != null) {
                     unregisterBeans(state)
                 }
@@ -279,6 +316,8 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
     fun closePlugins() {
         try {
             for (state in plugins.values) {
+                closePacketListeners(state)
+
                 runCatching { state.dispatchers?.run { beginDisable(); close() } }
                     .onFailure {
                         log.atSevere()
@@ -303,9 +342,16 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
      */
     suspend fun shutdownRoot() {
         try {
+            val packetListeners = rootPacketListeners
+
+            if (packetListeners != null) {
+                closePacketListeners(packetListeners, ROOT_OWNER)
+            }
+
             root?.disable()
             rootBootstrap.disable()
         } finally {
+            rootPacketListeners = null
             rootDispatchers.close()
             root?.close()
             rootBootstrap.close()
@@ -357,6 +403,73 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             aliases = meta.providedPlugins,
             dataDirectory = context.dataDirectory,
         )
+    }
+
+    private fun createPluginPacketListeners(plugin: Plugin): OwnedPacketListeners {
+        val registry = loadedRootContext().getBean<PacketHandlerRegistry>()
+
+        return OwnedPacketListeners(
+            name = "plugin '${plugin.name}'",
+            registry = registry,
+            discovery = PacketHandlerDiscovery(registry, rawPacketDirection = null),
+        )
+    }
+
+    private fun registerRootPacketHandlers(root: SurfRootContext) {
+        val registry = root.context.getBean<PacketHandlerRegistry>()
+        val wrapping = root.context.getBean<PacketWrapping>()
+        val listeners = OwnedPacketListeners(
+            name = ROOT_OWNER,
+            registry = registry,
+            discovery = PacketHandlerDiscovery(
+                registry,
+                rawPacketDirection = wrapping::rawPacketDirection,
+            ),
+        )
+
+        rootPacketListeners = listeners
+        registerPacketHandlerBeans(listeners, listOf(root.context))
+    }
+
+    private fun registerPacketHandlerBeans(
+        listeners: OwnedPacketListeners,
+        contexts: List<ConfigurableApplicationContext>,
+    ) {
+        listeners.registerBeans(beansDeclaringMethodsAnnotated(contexts, PacketHandler::class.java))
+    }
+
+    private fun closePacketListeners(state: PaperPluginState) {
+        val listeners = state.packetListeners ?: return
+
+        closePacketListeners(listeners, state.descriptor.name)
+    }
+
+    private fun closePacketListeners(listeners: OwnedPacketListeners, name: String) {
+        try {
+            if (listeners.closeAndDrain(PACKET_DRAIN_TIMEOUT)) return
+
+            log.atWarning()
+                .log(
+                    "Packet handlers of %s were still running %s after they were closed",
+                    name,
+                    PACKET_DRAIN_TIMEOUT,
+                )
+        } catch (exception: InterruptedException) {
+            Thread.currentThread().interrupt()
+            logPacketCloseFailure(exception, name)
+        } catch (exception: Exception) {
+            logPacketCloseFailure(exception, name)
+        }
+    }
+
+    private fun logPacketCloseFailure(exception: Exception, name: String) {
+        log.atSevere()
+            .withCause(exception)
+            .log("Failed to close the packet handlers of %s", name)
+    }
+
+    private fun loadedRootContext(): AnnotationConfigApplicationContext {
+        return checkNotNull(root?.context) { "surf-api's root context is not loaded" }
     }
 
     private fun unregisterBeans(state: PaperPluginState) {
@@ -428,7 +541,9 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         const val SERVER_BEAN = "surfBukkitServer"
         const val ROOT_PLUGIN_BEAN = "surfApiPlugin"
         const val DISPATCHERS_BEAN = "surfPaperDispatchers"
+        const val PACKET_LISTENERS_BEAN = "surfPaperPacketListeners"
         const val ROOT_OWNER = "surf-api"
+        val PACKET_DRAIN_TIMEOUT = 10.seconds
 
         /**
          * Registers [dispatchers] as the context's [PaperDispatchers] bean; a [primary] one wins
@@ -445,6 +560,20 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             }
             context.registerBeanDefinition(DISPATCHERS_BEAN, definition)
         }
+
+        /**
+         * Registers [listeners] as the context's [SurfPaperPacketListeners] bean.
+         */
+        fun registerPacketListeners(
+            context: AnnotationConfigApplicationContext,
+            listeners: OwnedPacketListeners,
+        ) {
+            val definition = RootBeanDefinition(SurfPaperPacketListeners::class.java).apply {
+                setInstanceSupplier { listeners }
+                destroyMethodName = ""
+            }
+            context.registerBeanDefinition(PACKET_LISTENERS_BEAN, definition)
+        }
     }
 }
 
@@ -460,6 +589,9 @@ private class PaperPluginState(
 
     @Volatile
     var dispatchers: PluginDispatchers? = null
+
+    @Volatile
+    var packetListeners: OwnedPacketListeners? = null
 
     /**
      * The event bus listeners registered when the plugin was enabled; touched only on the main

@@ -67,20 +67,15 @@ class PacketHandlerRegistry(private val wrapping: PacketWrapping) {
         ignoreCancelled: Boolean,
         handler: (PacketEvent<P>) -> Unit,
     ): PacketSubscription {
-        return add(
-            owner = owner,
-            direction = direction,
-            packetType = packetType,
-            isRaw = false,
-            priority = priority,
-            ignoreCancelled = ignoreCancelled,
-            invoker = { event ->
-                if (event.resolveWrapper() != null) {
-                    @Suppress("UNCHECKED_CAST")
-                    handler(event as PacketEvent<P>)
-                }
-            },
-        )
+        return registerAll(owner) {
+            add(
+                direction = direction,
+                packetType = packetType,
+                priority = priority,
+                ignoreCancelled = ignoreCancelled,
+                handler = handler,
+            )
+        }
     }
 
     /**
@@ -94,20 +89,28 @@ class PacketHandlerRegistry(private val wrapping: PacketWrapping) {
         ignoreCancelled: Boolean,
         handler: (RawPacketEvent<P>) -> Unit,
     ): PacketSubscription {
-        return add(
-            owner = owner,
-            direction = direction,
-            packetType = packetType,
-            isRaw = true,
-            priority = priority,
-            ignoreCancelled = ignoreCancelled,
-            invoker = { event ->
-                event.commit()
+        return registerAll(owner) {
+            addRaw(
+                direction = direction,
+                packetType = packetType,
+                priority = priority,
+                ignoreCancelled = ignoreCancelled,
+                handler = handler,
+            )
+        }
+    }
 
-                @Suppress("UNCHECKED_CAST")
-                handler(event.rawEvent as RawPacketEvent<P>)
-            },
-        )
+    /**
+     * Registers every handler that [build] adds for [owner], in a single published state.
+     *
+     * A dispatch sees all of them or none. The returned subscription removes all of them; it is
+     * idempotent.
+     */
+    fun registerAll(owner: Any, build: Batch.() -> Unit): PacketSubscription {
+        val batch = Batch()
+        batch.build()
+
+        return add(owner, batch.handlers)
     }
 
     /**
@@ -244,38 +247,37 @@ class PacketHandlerRegistry(private val wrapping: PacketWrapping) {
             )
     }
 
-    private fun add(
-        owner: Any,
-        direction: PacketDirection,
-        packetType: Class<*>,
-        isRaw: Boolean,
-        priority: SurfEventPriority,
-        ignoreCancelled: Boolean,
-        invoker: (PacketDispatch) -> Unit,
-    ): PacketSubscription {
+    private fun add(owner: Any, handlers: List<Handler>): PacketSubscription {
+        if (handlers.isEmpty()) return Subscription(emptyList())
+
         lock.withLock {
-            val entry = Entry(
-                owner = owner,
-                direction = direction,
-                packetType = packetType,
-                isRaw = isRaw,
-                priority = priority,
-                ignoreCancelled = ignoreCancelled,
-                sequence = nextSequence++,
-                admission = owners.getOrPut(owner) { OwnerAdmission() },
-                invoker = invoker,
-            )
+            val admission = owners.getOrPut(owner) { OwnerAdmission() }
+            val added = handlers.map { handler ->
+                Entry(
+                    owner = owner,
+                    direction = handler.direction,
+                    packetType = handler.packetType,
+                    isRaw = handler.isRaw,
+                    priority = handler.priority,
+                    ignoreCancelled = handler.ignoreCancelled,
+                    sequence = nextSequence++,
+                    admission = admission,
+                    invoker = handler.invoker,
+                )
+            }
 
-            publish(state.entries + entry)
+            publish(state.entries + added)
 
-            return Subscription(entry)
+            return Subscription(added)
         }
     }
 
-    private fun remove(entry: Entry) {
+    private fun remove(removed: List<Entry>) {
         lock.withLock {
-            if (entry in state.entries) {
-                publish(state.entries - entry)
+            val remaining = state.entries.filterNot { it in removed }
+
+            if (remaining.size != state.entries.size) {
+                publish(remaining)
             }
         }
     }
@@ -366,9 +368,78 @@ class PacketHandlerRegistry(private val wrapping: PacketWrapping) {
         }
     }
 
-    private inner class Subscription(private val entry: Entry) : PacketSubscription {
+    private inner class Subscription(private val entries: List<Entry>) : PacketSubscription {
         override fun close() {
-            remove(entry)
+            remove(entries)
         }
     }
+
+    /**
+     * The handlers that one [registerAll] call adds.
+     */
+    @InternalSurfApi
+    class Batch internal constructor() {
+        internal val handlers = ArrayList<Handler>()
+
+        /**
+         * Adds [handler] for packets whose wrapper is a [packetType].
+         *
+         * Packets without a wrapper never reach it.
+         */
+        fun <P : NmsPacket> add(
+            direction: PacketDirection,
+            packetType: Class<P>,
+            priority: SurfEventPriority,
+            ignoreCancelled: Boolean,
+            handler: (PacketEvent<P>) -> Unit,
+        ) {
+            handlers += Handler(
+                direction = direction,
+                packetType = packetType,
+                isRaw = false,
+                priority = priority,
+                ignoreCancelled = ignoreCancelled,
+                invoker = { event ->
+                    if (event.resolveWrapper() != null) {
+                        @Suppress("UNCHECKED_CAST")
+                        handler(event as PacketEvent<P>)
+                    }
+                },
+            )
+        }
+
+        /**
+         * Adds [handler] for raw packets that are a [packetType].
+         */
+        fun <P : Any> addRaw(
+            direction: PacketDirection,
+            packetType: Class<P>,
+            priority: SurfEventPriority,
+            ignoreCancelled: Boolean,
+            handler: (RawPacketEvent<P>) -> Unit,
+        ) {
+            handlers += Handler(
+                direction = direction,
+                packetType = packetType,
+                isRaw = true,
+                priority = priority,
+                ignoreCancelled = ignoreCancelled,
+                invoker = { event ->
+                    event.commit()
+
+                    @Suppress("UNCHECKED_CAST")
+                    handler(event.rawEvent as RawPacketEvent<P>)
+                },
+            )
+        }
+    }
+
+    internal class Handler(
+        val direction: PacketDirection,
+        val packetType: Class<*>,
+        val isRaw: Boolean,
+        val priority: SurfEventPriority,
+        val ignoreCancelled: Boolean,
+        val invoker: (PacketDispatch) -> Unit,
+    )
 }

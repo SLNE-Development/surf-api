@@ -94,8 +94,8 @@ class V26_3PacketRegistryTest {
 
     @Test
     fun `the direction of a raw packet comes from the listener it is bound to`() {
-        val serverbound = rawPacketDirection(ServerboundKeepAlivePacket::class.java)
-        val clientbound = rawPacketDirection(ClientboundKeepAlivePacket::class.java)
+        val serverbound = rawPacketDirectionOf(ServerboundKeepAlivePacket::class.java)
+        val clientbound = rawPacketDirectionOf(ClientboundKeepAlivePacket::class.java)
 
         assertEquals(PacketDirection.SERVERBOUND, serverbound)
         assertEquals(PacketDirection.CLIENTBOUND, clientbound)
@@ -103,15 +103,15 @@ class V26_3PacketRegistryTest {
 
     @Test
     fun `the direction is resolved through a generic superclass`() {
-        val direction = rawPacketDirection(ClientboundBundlePacket::class.java)
+        val direction = rawPacketDirectionOf(ClientboundBundlePacket::class.java)
 
         assertEquals(PacketDirection.CLIENTBOUND, direction)
     }
 
     @Test
     fun `the direction of an unbound type is null`() {
-        assertNull(rawPacketDirection(Packet::class.java))
-        assertNull(rawPacketDirection(Any::class.java))
+        assertNull(rawPacketDirectionOf(Packet::class.java))
+        assertNull(rawPacketDirectionOf(Any::class.java))
     }
 
     private fun serverboundType(packetClass: Class<*>): Class<*>? {

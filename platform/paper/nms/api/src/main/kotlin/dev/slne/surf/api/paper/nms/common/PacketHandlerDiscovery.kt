@@ -22,8 +22,9 @@ import java.lang.reflect.*
  * [NmsClientboundPacket]. A [RawPacketEvent] handler takes its direction from [rawPacketDirection].
  * The class chain is searched up to [Any], as the event bus does.
  *
- * [register] validates every method and builds every invoker before it publishes the first
- * handler, so an invalid method leaves the registry unchanged.
+ * [register] validates every method and builds every invoker before it publishes any handler, so an
+ * invalid method leaves the registry unchanged. It publishes all handlers of the object in one
+ * state.
  *
  * @param rawPacketDirection returns the direction of a raw packet type, or `null` if the type is
  *   neither serverbound nor clientbound; pass `null` to reject [RawPacketEvent] handlers
@@ -52,35 +53,33 @@ class PacketHandlerDiscovery(
         }
 
         val invokers = handlers.map { PacketHandlerInvokerFactory.create(bean, it.method) }
-        val subscriptions = ArrayList<PacketSubscription>(handlers.size)
 
-        for ((index, handler) in handlers.withIndex()) {
-            subscriptions += registerHandler(owner, handler, invokers[index])
+        return registry.registerAll(owner) {
+            for ((index, handler) in handlers.withIndex()) {
+                addHandler(handler, invokers[index])
+            }
         }
-
-        return Subscriptions(subscriptions)
     }
 
-    private fun registerHandler(
-        owner: Any,
+    private fun PacketHandlerRegistry.Batch.addHandler(
         handler: Handler,
         invoker: PacketEventInvoker,
-    ): PacketSubscription {
+    ) {
         if (handler.isRaw) {
             @Suppress("UNCHECKED_CAST")
-            return registry.registerRaw(
-                owner = owner,
+            addRaw(
                 direction = handler.direction,
                 packetType = handler.packetType as Class<Any>,
                 priority = handler.annotation.priority,
                 ignoreCancelled = handler.annotation.ignoreCancelled,
                 handler = invoker::invoke,
             )
+
+            return
         }
 
         @Suppress("UNCHECKED_CAST")
-        return registry.register(
-            owner = owner,
+        add(
             direction = handler.direction,
             packetType = handler.packetType as Class<NmsPacket>,
             priority = handler.annotation.priority,
@@ -208,15 +207,4 @@ class PacketHandlerDiscovery(
         val direction: PacketDirection,
         val isRaw: Boolean,
     )
-
-    private class Subscriptions(
-        private val subscriptions: List<PacketSubscription>,
-    ) : PacketSubscription {
-
-        override fun close() {
-            for (subscription in subscriptions) {
-                subscription.close()
-            }
-        }
-    }
 }

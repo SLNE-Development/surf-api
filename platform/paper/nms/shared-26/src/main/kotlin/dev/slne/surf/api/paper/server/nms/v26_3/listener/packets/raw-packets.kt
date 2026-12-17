@@ -21,7 +21,7 @@ val RawPacketEvent<*>.nmsPlayer: ServerPlayer?
  * @return the direction, or `null` if the type argument is not a [ServerboundPacketListener] or
  *   [ClientboundPacketListener], or cannot be resolved for [packetClass]
  */
-fun rawPacketDirection(packetClass: Class<*>): PacketDirection? {
+fun rawPacketDirectionOf(packetClass: Class<*>): PacketDirection? {
     val listener = ResolvableType.forClass(packetClass)
         .`as`(Packet::class.java)
         .resolveGeneric(0)

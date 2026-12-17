@@ -30,4 +30,10 @@ interface PacketWrapping {
      * Returns the raw packet that carries the state of [wrapper].
      */
     fun unwrap(wrapper: NmsPacket): Any
+
+    /**
+     * Returns the direction of raw packets of [packetClass], or `null` if the class is neither
+     * serverbound nor clientbound.
+     */
+    fun rawPacketDirection(packetClass: Class<*>): PacketDirection?
 }

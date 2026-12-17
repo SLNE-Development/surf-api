@@ -82,6 +82,10 @@ class V26_1PacketRegistry : PacketWrapping {
         return V26_1NmsPacketImpl.getFromApi(wrapper).nmsPacket
     }
 
+    override fun rawPacketDirection(packetClass: Class<*>): PacketDirection? {
+        return rawPacketDirectionOf(packetClass)
+    }
+
     private fun registrations(direction: PacketDirection): Map<Class<*>, Registration> {
         return when (direction) {
             PacketDirection.SERVERBOUND -> serverboundPackets
