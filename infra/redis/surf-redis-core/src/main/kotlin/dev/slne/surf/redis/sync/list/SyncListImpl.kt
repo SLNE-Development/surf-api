@@ -102,9 +102,12 @@ class SyncListImpl<T : Any> internal constructor(
 
     override fun add(element: T) {
         val encoded = encodeValue(element)
-        lock.write { list.add(element) }
+        val index = lock.write {
+            list.add(element)
+            list.lastIndex
+        }
 
-        notifyListeners(SyncListChange.Appended(element))
+        notifyListeners(SyncListChange.Added(index, element))
         writeToRemote(APPEND_SCRIPT, EVENT_ADDED, encoded)
     }
 
@@ -204,7 +207,7 @@ class SyncListImpl<T : Any> internal constructor(
         }
         if (!had) return
 
-        notifyListeners(SyncListChange.Cleared())
+        notifyListeners(SyncListChange.Cleared)
         writeToRemote(CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
@@ -280,11 +283,12 @@ class SyncListImpl<T : Any> internal constructor(
     override suspend fun addAndAwait(element: T) {
         val encoded = encodeValue(element)
 
-        lock.write {
+        val index = lock.write {
             list.add(element)
+            list.lastIndex
         }
 
-        notifyListeners(SyncListChange.Appended(element))
+        notifyListeners(SyncListChange.Added(index, element))
 
         writeToRemoteAwait(
             APPEND_SCRIPT,
@@ -324,7 +328,7 @@ class SyncListImpl<T : Any> internal constructor(
             return
         }
 
-        notifyListeners(SyncListChange.Cleared())
+        notifyListeners(SyncListChange.Cleared)
 
         writeToRemoteAwait(
             CLEAR_SCRIPT,
@@ -536,7 +540,7 @@ class SyncListImpl<T : Any> internal constructor(
         }
 
         if (had) {
-            notifyListeners(SyncListChange.Cleared())
+            notifyListeners(SyncListChange.Cleared)
         }
     }
 

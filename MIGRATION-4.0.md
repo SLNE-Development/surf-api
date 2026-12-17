@@ -785,7 +785,8 @@ surf-nats replaces both. Removed are the packages `dev.slne.surf.redis.event` an
 `registerRequestHandler`, along with the Reactor helpers `Mono.asDeferred()` and the `Tuple2`
 destructuring operators from `dev.slne.surf.redis.util`. The surf-nats README maps each of them to
 its replacement under "Migrating from surf-redis and surf-rabbitmq". Apart from the lifecycle change
-below and the simple-cache changes after it, sync structures are unchanged.
+below, the simple-cache changes and the sync structure listener changes after it, sync structures
+keep their API and wire format.
 
 **The Redis codec helper objects are internal.** `RedisVarInt`, `RedisVarLong` and
 `RedisUtf8String` left the API; the `ByteBuf` extensions are the replacement. The wire format is
@@ -857,6 +858,37 @@ The ABI dump of `surf-api-redis-api` loses `createSimpleCache-exY8QGI` and the o
 `cachedOrLoadNullable` with its `$default`, and `SimpleSetRedisCache.add`.
 `createSimpleRedisCache-sI0rep0` and `createSimpleSetRedisCache-Mfieg1o` (each with `$default`),
 the two-parameter `cachedOrLoadNullable` and `SimpleSetRedisCache.put` replace them.
+
+**Sync structure listeners return a handle, the change types are generic and an append is one
+event.** A listener had no handle and no thread contract, `SyncSetChange` and `SyncValueChange`
+carried no element type, and a `SyncList` reported the same append as `Appended` on the node that
+made it and as `Added(index)` on every other node.
+
+| Removed or changed | Replacement |
+|--------------------|-------------|
+| `SyncStructure.addListener(listener)` returning `Unit` | It returns an `AutoCloseable`; closing it unregisters the listener. Every call registers independently, so a function registered twice runs twice. |
+| `SyncStructure.removeListener(listener)` | Nothing. Close the handle `addListener` returned. A lambda written again never matched the registered one, so the old call removed nothing. |
+| `SyncSetChange` and `SyncValueChange` without a type parameter, with `Any` as `element`, `new` and `old` | `SyncSetChange<out E : Any>` and `SyncValueChange<out E : Any>`. A `SyncSet<T>` delivers `SyncSetChange<T>` and a `SyncValue<T>` delivers `SyncValueChange<T>`, so a listener needs no cast. A declaration that names the type adds the argument, such as `(SyncSetChange<UUID>) -> Unit`. |
+| `SyncListChange<E>` and `SyncMapChange<K, V>` | `SyncListChange<out E>` and `SyncMapChange<out K, out V>`. |
+| `SyncListChange.Cleared` and `SyncMapChange.Cleared`, classes with a public constructor and identity equality | `data object Cleared`, typed `SyncListChange<Nothing>` and `SyncMapChange<Nothing, Nothing>`, like `SyncSetChange.Cleared`. Write `SyncListChange.Cleared`, not `SyncListChange.Cleared()`; `change == SyncListChange.Cleared` now matches. |
+| `SyncListChange.Appended(element)` | `SyncListChange.Added(index, element)`. `add` and `addAndAwait` emitted `Appended` on the node that appended; every other node and `addRemote` emitted `Added`. Every append now emits `Added`, with the index the element took on the node that reports it. |
+| `SyncMap.replaceIfEqualsAndAwait(key, expectedValue, newValue)` and `SyncMap.removeIfEqualsAndAwait(key, expectedValue)` | `replaceIfEqualsRemote` and `removeIfEqualsRemote`. They write to Redis first, like the other `*Remote` methods, and keep their result and events. |
+
+The threads that run a listener are now part of the contract, stated on `SyncStructure.addListener`:
+a mutation without the `Remote` suffix notifies synchronously on the calling thread, a `*Remote`
+mutation on the thread that resumes the calling coroutine, and a change of another node on a
+Redisson thread. A listener must not block and hands the event to the owning thread before it
+touches state that belongs to one. `SyncSet.add`, `remove`, `clear` and `removeIf`, and
+`SyncMap.remove`, `removeIf` and `clear`, notified after they issued the Redis write; every local
+mutation of every structure now notifies before it issues the write.
+
+The ABI dump of `surf-api-redis-api` loses `SyncStructure.removeListener`, the `Unit` form of
+`addListener`, `SyncListChange$Appended` with its constructor, `component1`, `copy`, `copy$default`
+and `getElement`, the public constructors of `SyncListChange$Cleared` and `SyncMapChange$Cleared`,
+and `SyncMap.replaceIfEqualsAndAwait` and `removeIfEqualsAndAwait`. `addListener` returning
+`AutoCloseable`, the `INSTANCE`, `equals`, `hashCode` and `toString` of both `Cleared` objects and
+`replaceIfEqualsRemote` and `removeIfEqualsRemote` replace them. Erasure keeps the descriptors of
+`SyncSetChange`, `SyncValueChange` and the other event classes as they were.
 
 **Plugin `SerializersModule` beans override surf-api's serializers.** The JSON of a `RedisApi`
 merges its serializers modules in a fixed precedence; a later module wins a contextual serializer

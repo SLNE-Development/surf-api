@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.minutes
  *
  * ## Listeners
  * Listeners registered via [SyncStructure.addListener] receive [SyncMapChange] events for changes.
- * The thread used for listener invocation is implementation-defined.
+ * [SyncStructure.addListener] lists the threads that invoke them.
  */
 interface SyncMap<K : Any, V : Any> : SyncStructure<SyncMapChange<K, V>> {
 
@@ -132,28 +132,6 @@ interface SyncMap<K : Any, V : Any> : SyncStructure<SyncMapChange<K, V>> {
     suspend fun clearAndAwait()
 
     /**
-     * Replaces [expectedValue] with [newValue] only if Redis still contains exactly [expectedValue]
-     * for [key].
-     *
-     * @return `true` if the Redis value matched and was replaced
-     */
-    suspend fun replaceIfEqualsAndAwait(
-        key: K,
-        expectedValue: V,
-        newValue: V,
-    ): Boolean
-
-    /**
-     * Removes [key] only if Redis still contains exactly [expectedValue].
-     *
-     * @return `true` if the Redis value matched and was removed
-     */
-    suspend fun removeIfEqualsAndAwait(
-        key: K,
-        expectedValue: V,
-    ): Boolean
-
-    /**
      * Reads [key] directly from Redis, bypassing the eventually consistent local view.
      *
      * Use this for correctness-critical reads where observing the latest committed Redis state
@@ -199,6 +177,21 @@ interface SyncMap<K : Any, V : Any> : SyncStructure<SyncMapChange<K, V>> {
      * @return the removed Redis value, or `null` if there was no mapping
      */
     suspend fun removeRemote(key: K): V?
+
+    /**
+     * Replaces [expectedValue] with [newValue] in Redis only if Redis still contains exactly
+     * [expectedValue] for [key].
+     *
+     * @return `true` if the Redis value matched and was replaced
+     */
+    suspend fun replaceIfEqualsRemote(key: K, expectedValue: V, newValue: V): Boolean
+
+    /**
+     * Removes [key] from Redis only if Redis still contains exactly [expectedValue].
+     *
+     * @return `true` if the Redis value matched and was removed
+     */
+    suspend fun removeIfEqualsRemote(key: K, expectedValue: V): Boolean
 
     /**
      * Clears the Redis map regardless of the local view and waits until the clear has been

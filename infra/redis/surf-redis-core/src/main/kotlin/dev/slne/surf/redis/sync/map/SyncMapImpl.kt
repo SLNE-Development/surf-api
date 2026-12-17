@@ -111,8 +111,8 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     override fun remove(key: K): V? {
         val old = lock.write { map.remove(key) } ?: return null
 
-        writeToRemote(REMOVE_SCRIPT, EVENT_REMOVE, encodeKey(key))
         notifyListeners(SyncMapChange.Removed(key, old))
+        writeToRemote(REMOVE_SCRIPT, EVENT_REMOVE, encodeKey(key))
 
         return old
     }
@@ -135,11 +135,11 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         }
         if (keysToRemove.isEmpty()) return false
 
-        removeManyRemote(keysToRemove)
-
         for ((k, v) in removedLocal) {
             notifyListeners(SyncMapChange.Removed(k, v))
         }
+
+        removeManyRemote(keysToRemove)
 
         return true
     }
@@ -152,8 +152,8 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         }
         if (!had) return
 
+        notifyListeners(SyncMapChange.Cleared)
         writeToRemote(CLEAR_SCRIPT, EVENT_CLEAR)
-        notifyListeners(SyncMapChange.Cleared())
     }
 
     override fun loadFromRemote0(): Mono<SimpleVersionedSnapshot<Map<String, String>>> {
@@ -278,7 +278,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
             return
         }
 
-        notifyListeners(SyncMapChange.Cleared())
+        notifyListeners(SyncMapChange.Cleared)
 
         writeToRemoteAwait(
             CLEAR_SCRIPT,
@@ -286,11 +286,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         ).awaitSingle()
     }
 
-    override suspend fun replaceIfEqualsAndAwait(
-        key: K,
-        expectedValue: V,
-        newValue: V,
-    ): Boolean {
+    override suspend fun replaceIfEqualsRemote(key: K, expectedValue: V, newValue: V): Boolean {
         return replaceIfEqualsRemoteEncoded(
             encodeKey(key),
             encodeValue(expectedValue),
@@ -298,10 +294,9 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         )
     }
 
-    override suspend fun removeIfEqualsAndAwait(
-        key: K,
-        expectedValue: V,
-    ): Boolean = removeIfEqualsRemoteEncoded(encodeKey(key), encodeValue(expectedValue))
+    override suspend fun removeIfEqualsRemote(key: K, expectedValue: V): Boolean {
+        return removeIfEqualsRemoteEncoded(encodeKey(key), encodeValue(expectedValue))
+    }
 
     override suspend fun containsKeyRemote(key: K): Boolean {
         return remoteMap.containsKey(encodeKey(key)).awaitSingle()
@@ -513,7 +508,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         }
 
         if (had) {
-            notifyListeners(SyncMapChange.Cleared())
+            notifyListeners(SyncMapChange.Cleared)
         }
     }
 

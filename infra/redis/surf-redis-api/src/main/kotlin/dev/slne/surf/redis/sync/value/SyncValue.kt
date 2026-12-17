@@ -26,9 +26,9 @@ import kotlin.time.Duration.Companion.minutes
  *
  * ## Listeners
  * Listeners registered via [SyncStructure.addListener] receive [SyncValueChange] events for
- * updates. The thread used for listener invocation is implementation-defined.
+ * updates. [SyncStructure.addListener] lists the threads that invoke them.
  */
-interface SyncValue<T : Any> : SyncStructure<SyncValueChange> {
+interface SyncValue<T : Any> : SyncStructure<SyncValueChange<T>> {
     companion object {
         /**
          * Default TTL configuration used by implementations when creating a [SyncValue].

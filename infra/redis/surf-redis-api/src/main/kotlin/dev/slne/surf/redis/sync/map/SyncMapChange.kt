@@ -3,7 +3,7 @@ package dev.slne.surf.redis.sync.map
 /**
  * Change event emitted by [SyncMap] instances.
  */
-sealed interface SyncMapChange<K : Any, V : Any> {
+sealed interface SyncMapChange<out K : Any, out V : Any> {
     /**
      * Emitted when a value is associated with [key].
      *
@@ -11,7 +11,11 @@ sealed interface SyncMapChange<K : Any, V : Any> {
      * @param new the new value
      * @param old the previous value, or `null` if there was no mapping
      */
-    data class Put<K : Any, V : Any>(val key: K, val new: V, val old: V?) : SyncMapChange<K, V>
+    data class Put<out K : Any, out V : Any>(
+        val key: K,
+        val new: V,
+        val old: V?,
+    ) : SyncMapChange<K, V>
 
     /**
      * Emitted when an entry is removed.
@@ -19,10 +23,10 @@ sealed interface SyncMapChange<K : Any, V : Any> {
      * @param key the affected key
      * @param removed the removed value
      */
-    data class Removed<K : Any, V : Any>(val key: K, val removed: V) : SyncMapChange<K, V>
+    data class Removed<out K : Any, out V : Any>(val key: K, val removed: V) : SyncMapChange<K, V>
 
     /**
      * Emitted when the map is cleared.
      */
-    class Cleared<K : Any, V : Any> : SyncMapChange<K, V>
+    data object Cleared : SyncMapChange<Nothing, Nothing>
 }

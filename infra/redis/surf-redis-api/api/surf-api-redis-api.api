@@ -256,10 +256,9 @@ public final class dev/slne/surf/redis/codec/default/VarLongBinaryCodec : dev/sl
 }
 
 public abstract interface class dev/slne/surf/redis/sync/SyncStructure {
-	public abstract fun addListener (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun addListener (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
 	public abstract fun getId ()Ljava/lang/String;
 	public abstract fun getTtl-UwyO8pc ()J
-	public abstract fun removeListener (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/slne/surf/redis/sync/list/SyncList : dev/slne/surf/redis/sync/SyncStructure {
@@ -313,19 +312,11 @@ public final class dev/slne/surf/redis/sync/list/SyncListChange$Added : dev/slne
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/slne/surf/redis/sync/list/SyncListChange$Appended : dev/slne/surf/redis/sync/list/SyncListChange {
-	public fun <init> (Ljava/lang/Object;)V
-	public final fun component1 ()Ljava/lang/Object;
-	public final fun copy (Ljava/lang/Object;)Ldev/slne/surf/redis/sync/list/SyncListChange$Appended;
-	public static synthetic fun copy$default (Ldev/slne/surf/redis/sync/list/SyncListChange$Appended;Ljava/lang/Object;ILjava/lang/Object;)Ldev/slne/surf/redis/sync/list/SyncListChange$Appended;
+public final class dev/slne/surf/redis/sync/list/SyncListChange$Cleared : dev/slne/surf/redis/sync/list/SyncListChange {
+	public static final field INSTANCE Ldev/slne/surf/redis/sync/list/SyncListChange$Cleared;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getElement ()Ljava/lang/Object;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/redis/sync/list/SyncListChange$Cleared : dev/slne/surf/redis/sync/list/SyncListChange {
-	public fun <init> ()V
 }
 
 public final class dev/slne/surf/redis/sync/list/SyncListChange$Removed : dev/slne/surf/redis/sync/list/SyncListChange {
@@ -387,9 +378,9 @@ public abstract interface class dev/slne/surf/redis/sync/map/SyncMap : dev/slne/
 	public abstract fun removeAndAwait (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun removeIf (Lkotlin/jvm/functions/Function2;)Z
 	public abstract fun removeIfAndAwait (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun removeIfEqualsAndAwait (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun removeIfEqualsRemote (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun removeRemote (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun replaceIfEqualsAndAwait (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun replaceIfEqualsRemote (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun set (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 	public abstract fun size ()I
 	public abstract fun sizeRemote (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -405,7 +396,10 @@ public abstract interface class dev/slne/surf/redis/sync/map/SyncMapChange {
 }
 
 public final class dev/slne/surf/redis/sync/map/SyncMapChange$Cleared : dev/slne/surf/redis/sync/map/SyncMapChange {
-	public fun <init> ()V
+	public static final field INSTANCE Ldev/slne/surf/redis/sync/map/SyncMapChange$Cleared;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/slne/surf/redis/sync/map/SyncMapChange$Put : dev/slne/surf/redis/sync/map/SyncMapChange {

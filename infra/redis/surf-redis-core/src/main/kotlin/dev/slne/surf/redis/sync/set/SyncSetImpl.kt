@@ -22,7 +22,7 @@ class SyncSetImpl<T : Any> internal constructor(
     id: String,
     ttl: Duration,
     private val elementCodec: SyncValueCodec<T>,
-) : AbstractStreamSyncStructure<SyncSetChange, SimpleVersionedSnapshot<Set<String>>>(
+) : AbstractStreamSyncStructure<SyncSetChange<T>, SimpleVersionedSnapshot<Set<String>>>(
     api,
     id,
     ttl,
@@ -88,8 +88,8 @@ class SyncSetImpl<T : Any> internal constructor(
         val added = lock.write { set.add(element) }
         if (!added) return false
 
-        writeToRemote(ADD_SCRIPT, EVENT_ADDED, encodeValue(element))
         notifyListeners(SyncSetChange.Added(element))
+        writeToRemote(ADD_SCRIPT, EVENT_ADDED, encodeValue(element))
 
         return true
     }
@@ -98,8 +98,8 @@ class SyncSetImpl<T : Any> internal constructor(
         val removed = lock.write { set.remove(element) }
         if (!removed) return false
 
-        writeToRemote(REMOVE_SCRIPT, EVENT_REMOVED, encodeValue(element))
         notifyListeners(SyncSetChange.Removed(element))
+        writeToRemote(REMOVE_SCRIPT, EVENT_REMOVED, encodeValue(element))
 
         return true
     }
@@ -112,8 +112,8 @@ class SyncSetImpl<T : Any> internal constructor(
         }
         if (!hadElements) return
 
-        writeToRemote(CLEAR_SCRIPT, EVENT_CLEARED)
         notifyListeners(SyncSetChange.Cleared)
+        writeToRemote(CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
     override fun removeIf(predicate: (T) -> Boolean): Boolean {
@@ -135,14 +135,14 @@ class SyncSetImpl<T : Any> internal constructor(
 
         if (removedElements.isEmpty()) return false
 
+        for (element in removedElements) {
+            notifyListeners(SyncSetChange.Removed(element))
+        }
+
         val iter = removedElements.iterator()
         val encoded = Array(removedElements.size) { encodeValue(iter.next()) }
 
         removeRemoteMany(encoded)
-
-        for (element in removedElements) {
-            notifyListeners(SyncSetChange.Removed(element))
-        }
 
         return true
     }

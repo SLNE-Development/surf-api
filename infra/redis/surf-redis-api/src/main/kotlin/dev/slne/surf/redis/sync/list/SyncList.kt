@@ -27,7 +27,8 @@ import kotlin.time.Duration.Companion.minutes
  *
  * ## Listeners
  * Listeners registered via [SyncStructure.addListener] receive [SyncListChange] events for changes.
- * The thread used for listener invocation is implementation-defined.
+ * [SyncStructure.addListener] lists the threads that invoke them. Every append, whichever method
+ * and node made it, is delivered as [SyncListChange.Added].
  */
 interface SyncList<T : Any> : SyncStructure<SyncListChange<T>> {
 

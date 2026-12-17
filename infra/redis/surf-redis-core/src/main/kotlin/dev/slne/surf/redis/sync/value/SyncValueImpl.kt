@@ -23,7 +23,7 @@ class SyncValueImpl<T : Any> internal constructor(
     private val valueCodec: SyncValueCodec<T>,
     private val defaultValue: T,
     ttl: Duration,
-) : AbstractStreamSyncStructure<SyncValueChange, SimpleVersionedSnapshot<String?>>(
+) : AbstractStreamSyncStructure<SyncValueChange<T>, SimpleVersionedSnapshot<String?>>(
     api,
     id,
     ttl,

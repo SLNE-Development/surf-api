@@ -317,19 +317,37 @@ retain, release, or store it.
 
 ## Listeners
 
-All sync structures support listeners:
+All sync structures support listeners. `addListener` returns an `AutoCloseable`; closing it
+unregisters the listener:
 
 ```kotlin
-playerScores.addListener { change ->
+val registration = playerScores.addListener { change ->
     when (change) {
         is SyncMapChange.Put -> println("Score updated: ${change.key}")
         is SyncMapChange.Removed -> println("Score removed: ${change.key}")
-        is SyncMapChange.Cleared -> println("Scores cleared")
+        SyncMapChange.Cleared -> println("Scores cleared")
     }
 }
+
+registration.close()
 ```
 
-Listener invocation thread depends on whether the change is local or remote.
+The change types are generic and covariant: a `SyncSet<UUID>` delivers `SyncSetChange<UUID>`, so
+`SyncSetChange.Added.element` is a `UUID`. `Cleared` is a `data object` of the list, map and set
+change types. Every append to a `SyncList` is a `SyncListChange.Added(index, element)`, on the node
+that appended and on every other node.
+
+The thread that invokes a listener depends on where the change was made:
+
+| Change | Listener runs |
+|--------|---------------|
+| A mutation on this node, such as `put` or `addAndAwait` | Synchronously on the calling thread, after the local view changed and before the write to Redis is issued |
+| A `*Remote` mutation on this node | On the thread that resumes the calling coroutine after Redis committed the write |
+| A change made by another node | On a Redisson thread |
+
+A listener must not block. Hand the event over to the owning thread or dispatcher before touching
+state that belongs to one, such as a Paper server's main thread. A listener that throws is logged
+and does not affect the caller or the other listeners.
 
 ---
 

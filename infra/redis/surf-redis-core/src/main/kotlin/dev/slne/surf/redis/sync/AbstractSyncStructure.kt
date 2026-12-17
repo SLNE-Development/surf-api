@@ -25,7 +25,7 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
 
     override val id = id.replace(":", "_")
 
-    private val listeners = CopyOnWriteArrayList<(L) -> Unit>()
+    private val listeners = CopyOnWriteArrayList<ListenerRegistration>()
     protected val lock = ReentrantReadWriteLock()
 
     private val listenerIds = ConcurrentHashMap.newKeySet<Int>()
@@ -72,18 +72,17 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
         unregisterListeners().block()
     }
 
-    override fun addListener(listener: (L) -> Unit) {
-        listeners += listener
-    }
+    override fun addListener(listener: (L) -> Unit): AutoCloseable {
+        val registration = ListenerRegistration(listener)
+        listeners += registration
 
-    override fun removeListener(listener: (L) -> Unit) {
-        listeners -= listener
+        return registration
     }
 
     protected fun notifyListeners(value: L) {
-        for (listener in listeners) {
+        for (registration in listeners) {
             try {
-                listener(value)
+                registration.listener(value)
             } catch (e: Throwable) {
                 log.atSevere()
                     .withCause(e)
@@ -114,6 +113,12 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
 
     protected abstract fun loadFromRemote0(): Mono<R>
     protected abstract fun overrideFromRemote(raw: R)
+
+    private inner class ListenerRegistration(val listener: (L) -> Unit) : AutoCloseable {
+        override fun close() {
+            listeners.remove(this)
+        }
+    }
 
     interface VersionedSnapshot {
         val version: Long
