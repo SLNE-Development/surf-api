@@ -131,7 +131,7 @@ abstract class RedisInstance {
         log.atWarning()
             .log(
                 "%d shared Redisson client(s) were still in use while disabling Redis networking; " +
-                    "their owners never called RedisApi.disconnect(): %s",
+                    "their owners never disconnected their RedisApi: %s",
                 leaked.size,
                 leaked,
             )

@@ -17,7 +17,7 @@ class LuaScriptExecutor private constructor(
 ) {
 
     private val scriptShas = ConcurrentHashMap<String, Mono<String>>()
-    private val script by lazy { api.redissonReactive.getScript(StringCodec.INSTANCE) }
+    private val script by lazy { api.rawRedissonReactive.getScript(StringCodec.INSTANCE) }
 
     private fun getSha(id: String): Mono<String> {
         return scriptShas.computeIfAbsent(id) {

@@ -60,10 +60,7 @@ class SyncSetImpl<T : Any> internal constructor(
     private val set = HashSet<T>()
 
     private val remoteSet by lazy {
-        api.redissonReactive.getSet<String>(
-            dataKey,
-            StringCodec.INSTANCE,
-        )
+        api.rawRedissonReactive.getSet<String>(dataKey, StringCodec.INSTANCE)
     }
 
     override fun init(): Mono<Void> {

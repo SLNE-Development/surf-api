@@ -31,7 +31,7 @@ class FR0029ReproTest {
         every { reactive.getScript(any<Codec>()) } returns script
 
         val api = mockk<RedisApi>()
-        every { api.redissonReactive } returns reactive
+        every { api.rawRedissonReactive } returns reactive
 
         val registry = mockk<LuaScriptRegistry>()
         every { registry.get("probe") } returns "return 1"

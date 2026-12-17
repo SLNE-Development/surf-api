@@ -2,6 +2,7 @@ package dev.slne.surf.api.redis
 
 import dev.slne.surf.api.spring.context.ContextContributor
 import dev.slne.surf.api.spring.context.PluginDescriptor
+import dev.slne.surf.redis.ManagedRedisApi
 import dev.slne.surf.redis.RedisApi
 import org.redisson.api.RedissonClient
 import org.redisson.api.RedissonReactiveClient
@@ -19,13 +20,15 @@ internal const val REDIS_CONNECTOR_BEAN = "surfRedisConnector"
 /**
  * Gives every plugin context its Redis beans.
  *
- * - `RedisApi`, created by `RedisApi.create(pluginName, serializersModule)` when a bean first asks
- *   for it, where `serializersModule` merges the context's `SerializersModule` beans; disconnected
- *   when the context closes. It is a lazy fallback bean, so a plugin's own `RedisApi` bean wins.
- * - `RedissonClient` and `RedissonReactiveClient`, lazy fallback proxies that forward to the
- *   plugin's `RedisApi` once it is connected and fail with [IllegalStateException] before and
- *   after. The `RedisApi` is resolved by type, so it is the plugin's own bean when it declares one;
- *   creating a proxy creates it.
+ * - `RedisApi`, a [ManagedRedisApi] created by `ManagedRedisApi.create(pluginName,
+ *   serializersModule)` when a bean first asks for it, where `serializersModule` merges the
+ *   context's `SerializersModule` beans; disconnected when the context closes. It is a lazy
+ *   fallback bean, so a plugin's own `RedisApi` bean wins. Its type is no `OwnedRedisApi`, so no
+ *   bean injects it as one.
+ * - `RedissonClient` and `RedissonReactiveClient`, lazy fallback beans that return the guarded
+ *   views of the plugin's `RedisApi`, which forward once it is connected and fail with
+ *   [IllegalStateException] before and after. The `RedisApi` is resolved by type, so it is the
+ *   plugin's own bean when it declares one; creating a view creates it.
  * - A connector that connects the `RedisApi`, if one was created, right after the context
  *   refreshed and before any `onLoad` hook, see [RedisPluginContext].
  *
@@ -56,17 +59,13 @@ internal class RedisContextContributor : ContextContributor {
         context.registerBeanDefinition(REDIS_API_BEAN, redisApiDefinition(redis))
         context.registerBeanDefinition(
             REDISSON_CLIENT_BEAN,
-            clientDefinition<RedissonClient>(
-                context,
-                plugin.name,
-            ) { redisApi -> redisApi.redisson },
+            clientDefinition<RedissonClient>(context) { redisApi -> redisApi.redisson },
         )
         context.registerBeanDefinition(
             REDISSON_REACTIVE_CLIENT_BEAN,
-            clientDefinition<RedissonReactiveClient>(
-                context,
-                plugin.name,
-            ) { redisApi -> redisApi.redissonReactive },
+            clientDefinition<RedissonReactiveClient>(context) { redisApi ->
+                redisApi.redissonReactive
+            },
         )
         context.registerBeanDefinition(REDIS_CONNECTOR_BEAN, connectorDefinition(redis))
     }
@@ -80,7 +79,7 @@ internal class RedisContextContributor : ContextContributor {
     }
 
     private fun redisApiDefinition(redis: RedisPluginContext): RootBeanDefinition {
-        return RootBeanDefinition(RedisApi::class.java).apply {
+        return RootBeanDefinition(ManagedRedisApi::class.java).apply {
             isLazyInit = true
             isFallback = true
             setInstanceSupplier { redis.createApi() }
@@ -90,21 +89,12 @@ internal class RedisContextContributor : ContextContributor {
 
     private inline fun <reified T : Any> clientDefinition(
         context: AnnotationConfigApplicationContext,
-        pluginName: String,
         crossinline client: (RedisApi) -> T,
     ): RootBeanDefinition {
         return RootBeanDefinition(T::class.java).apply {
             isLazyInit = true
             isFallback = true
-            setInstanceSupplier {
-                val api = context.getBean<RedisApi>()
-                RedisClientProxy.create(
-                    type = T::class.java,
-                    pluginName = pluginName,
-                    isConnected = api::isConnected,
-                    target = { client(api) },
-                )
-            }
+            setInstanceSupplier { client(context.getBean<RedisApi>()) }
         }
     }
 

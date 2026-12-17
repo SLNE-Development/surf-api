@@ -71,11 +71,18 @@ offending variable; the raw value of `SURF_REDIS_PASSWORD` is redacted from fail
 ### RedisApi
 
 `RedisApi` is the central entry point.  
-It manages the lifecycle of all Redis-backed components and holds a share of the underlying Redisson
-client.
+It creates the Redis-backed components and holds a share of the underlying Redisson client. It is
+the consumer view and has no lifecycle members: `OwnedRedisApi`, the type `RedisApi.create`
+returns, adds `freeze()`, `connect()`, `freezeAndConnect()`, `disconnect()` and `close()`. Calling
+them in the wrong order throws `IllegalStateException`.
 
 In a surf-api plugin, the plugin context provides the `RedisApi` and manages its lifecycle (see
-[Usage in a surf-api plugin](#usage-in-a-surf-api-plugin-recommended)).
+[Usage in a surf-api plugin](#usage-in-a-surf-api-plugin-recommended)). That instance is no
+`OwnedRedisApi`, so a bean cannot inject one.
+
+`RedisApi.redisson` and `RedisApi.redissonReactive` return guarded views of the shared client. A
+call fails with `IllegalStateException` while the instance is not connected, and `shutdown` is
+refused.
 
 ### Connection sharing
 
@@ -402,7 +409,7 @@ Not guaranteed:
 ### 1. Creating sync structures after `freeze()`
 
 All sync structures (`SyncValue`, `SyncList`, `SyncSet`, `SyncMap`) and caches **must be created
-before** `RedisApi.freeze()` is called. Creating one afterwards throws an exception.
+before** `OwnedRedisApi.freeze()` is called. Creating one afterwards throws an exception.
 
 In a surf-api plugin, surf-api freezes the plugin's `RedisApi` right after the context refreshed.
 Create structures in a constructor, a property initializer or a `@Bean` method of a singleton bean,
@@ -428,7 +435,7 @@ class RedisSetup {
 ```
 
 > [!TIP]
-> If a service creates sync structures, it must be initialized before `RedisApi.freeze()`.
+> If a service creates sync structures, it must be initialized before `OwnedRedisApi.freeze()`.
 
 ---
 

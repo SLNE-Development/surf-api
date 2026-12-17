@@ -20,6 +20,7 @@ dependencies {
     testImplementation(projects.surfApiSpringImpl)
     testImplementation(projects.surfApiStandaloneImpl)
     testImplementation(kotlin("test-junit5"))
+    testImplementation(libs.mockk)
     testImplementation(libs.testcontainers.junit)
 }
 

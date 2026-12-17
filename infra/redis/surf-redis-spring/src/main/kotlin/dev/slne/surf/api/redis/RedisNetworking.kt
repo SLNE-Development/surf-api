@@ -1,7 +1,7 @@
 package dev.slne.surf.api.redis
 
 import dev.slne.surf.api.spring.SurfLifecycle
-import dev.slne.surf.redis.RedisApi
+import dev.slne.surf.redis.ManagedRedisApi
 import dev.slne.surf.redis.RedisInstance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,7 +39,7 @@ internal class RedisNetworking(
     private suspend fun disconnectHostedRedisApi() {
         if (!beanFactory.containsSingleton(REDIS_API_BEAN)) return
 
-        val redisApi = beanFactory.getBean<RedisApi>(REDIS_API_BEAN)
+        val redisApi = beanFactory.getBean<ManagedRedisApi>(REDIS_API_BEAN)
         withContext(Dispatchers.IO) {
             redisApi.disconnect()
         }

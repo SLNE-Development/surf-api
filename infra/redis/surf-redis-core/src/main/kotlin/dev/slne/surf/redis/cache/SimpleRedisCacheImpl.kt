@@ -30,7 +30,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private val keyToString: (K) -> String = { it.toString() },
     private val ttl: Duration,
     private val api: RedisApi,
-) : SimpleRedisCache<K, V>, DisposableAware() {
+) : SimpleRedisCache<K, V>, DisposableAware(), ManagedRedisComponent {
     private companion object {
         private val log = logger()
 
@@ -87,10 +87,10 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
 
     private val scriptExecutor = LuaScriptExecutor.getInstance(api, LuaScripts)
     private val stream: RStreamReactive<String, String> by lazy {
-        api.redissonReactive.getStream<String, String>(streamKey, StringCodec)
+        api.rawRedissonReactive.getStream(streamKey, StringCodec)
     }
     private val versionCounter: RAtomicLongReactive by lazy {
-        api.redissonReactive.getAtomicLong(versionKey)
+        api.rawRedissonReactive.getAtomicLong(versionKey)
     }
 
     private val nearCache = Caffeine.newBuilder()
@@ -266,7 +266,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             null -> Unit // miss
         }
 
-        val bucket = api.redissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
+        val bucket = api.rawRedissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
         val raw = bucket.get().awaitSingleOrNull() ?: return null
 
         if (!refreshTtl(localKey)) {
@@ -330,7 +330,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             null -> Unit
         }
 
-        val bucket = api.redissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
+        val bucket = api.rawRedissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
         val raw = bucket.get().awaitSingleOrNull()
 
         if (raw != null) {

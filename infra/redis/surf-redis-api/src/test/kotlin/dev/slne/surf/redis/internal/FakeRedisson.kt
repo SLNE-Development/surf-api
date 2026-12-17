@@ -2,7 +2,6 @@ package dev.slne.surf.redis.internal
 
 import org.redisson.api.RedissonClient
 import org.redisson.api.RedissonReactiveClient
-import org.redisson.codec.BaseEventCodec
 import org.redisson.config.Config
 import java.lang.reflect.Proxy
 import java.util.concurrent.CopyOnWriteArrayList
@@ -53,9 +52,6 @@ internal class FakeRedissonConnector : RedissonConnector {
     @Volatile
     var nextConnectFailure: Throwable? = null
 
-    @Volatile
-    var nextProbeFailure: Throwable? = null
-
     override fun connect(config: Config): RedissonClient {
         nextConnectFailure?.let {
             nextConnectFailure = null
@@ -63,15 +59,6 @@ internal class FakeRedissonConnector : RedissonConnector {
         }
 
         return FakeRedisson().also(created::add).client
-    }
-
-    override fun detectOsType(redisson: RedissonClient): BaseEventCodec.OSType? {
-        nextProbeFailure?.let {
-            nextProbeFailure = null
-            throw it
-        }
-
-        return null
     }
 
     fun fakeOf(client: RedissonClient): FakeRedisson = created.first { it.client === client }

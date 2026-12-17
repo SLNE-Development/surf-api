@@ -42,7 +42,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val versions = StreamVersionTracker()
 
     protected val stream: RStreamReactive<String, String> by lazy {
-        api.redissonReactive.getStream(streamKey, StringCodec.INSTANCE)
+        api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
     }
 
     private val cursorId = AtomicReference(StreamMessageId(0, 0))
@@ -55,13 +55,11 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val codecKey: String = "${namespace}codec"
 
     private val codecBucket: RBucketReactive<String> by lazy {
-        api.redissonReactive.getBucket(codecKey, StringCodec.INSTANCE)
+        api.rawRedissonReactive.getBucket(codecKey, StringCodec.INSTANCE)
     }
 
     protected val versionCounter: RAtomicLongReactive by lazy {
-        api.redissonReactive.getAtomicLong(
-            versionKey,
-        )
+        api.rawRedissonReactive.getAtomicLong(versionKey)
     }
     protected val scriptExecutor = LuaScriptExecutor.getInstance(api, scriptRegistry)
 
@@ -185,7 +183,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 if (expected == null) {
                     Mono.just(true)
                 } else {
-                    api.redissonReactive.keys.countExists(dataKey)
+                    api.rawRedissonReactive.keys.countExists(dataKey)
                         .flatMap { existingDataKeys ->
                             if (existingDataKeys > 0L) {
                                 Mono.error(

@@ -1,4 +1,4 @@
-package dev.slne.surf.api.redis
+package dev.slne.surf.redis.internal
 
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -6,9 +6,9 @@ import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 
 /**
- * Builds the proxies behind the `RedissonClient` and `RedissonReactiveClient` beans of a plugin.
+ * Builds the guarded views of the shared Redisson clients that a `RedisApi` hands out.
  */
-internal object RedisClientProxy {
+internal object GuardedRedissonClient {
 
     private val NO_ARGUMENTS = emptyArray<Any?>()
 
@@ -18,8 +18,9 @@ internal object RedisClientProxy {
      * A call while [isConnected] is `false` fails with [IllegalStateException], which covers the
      * time before the connection opens and the time after it closed, when the underlying client
      * would otherwise be stale. [target] is read per call and only while connected. The proxy
-     * refuses `shutdown`, because the client is shared by every plugin and owned by surf-api.
-     * `equals`, `hashCode` and `toString` never reach the client.
+     * refuses `shutdown`, because the client is shared by every [dev.slne.surf.redis.RedisApi] with
+     * an equivalent connection and owned by surf-api. `equals`, `hashCode` and `toString` never
+     * reach the client.
      */
     fun <T : Any> create(
         type: Class<T>,
@@ -38,7 +39,8 @@ internal object RedisClientProxy {
                 )
 
                 method.name == "shutdown" -> throw UnsupportedOperationException(
-                    "The Redisson client is shared and owned by surf-api; plugin '$pluginName' must not shut it down",
+                    "The Redisson client is shared and owned by surf-api; " +
+                        "plugin '$pluginName' must not shut it down",
                 )
 
                 !isConnected() -> throw IllegalStateException(

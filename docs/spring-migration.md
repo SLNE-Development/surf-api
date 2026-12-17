@@ -783,8 +783,12 @@ and `spring.tooling`, which name a handler class that relocation leaves out of t
 Activation follows use:
 
 - Every plugin context holds a lazy `RedisApi` bean created with
-  `RedisApi.create(pluginName, serializersModule)`, where the module combines the plugin's
+  `ManagedRedisApi.create(pluginName, serializersModule)`, where the module combines the plugin's
   `SerializersModule` beans. It is instantiated only when a bean of the plugin injects it.
+  `ManagedRedisApi` is an `@InternalRedisAPI` sibling of `OwnedRedisApi`, the type of
+  `RedisApi.create`: a bean cannot inject the managed instance as `OwnedRedisApi`, and the injected
+  `RedisApi` has no lifecycle members. Spring finds a bean by its real class, so registering
+  an `OwnedRedisApi` as the `RedisApi` bean would let consumers inject it, lifecycle included.
 - The physical Redisson connection is shared between all `RedisApi` instances of the process and
   opens on first use.
 - surf-api calls `freeze()` and `connect()` for a plugin's `RedisApi` right after the plugin
@@ -802,9 +806,10 @@ class OnlineService(redis: RedisApi) {
 
 Creating a structure after `connect()` throws an exception instead of blocking.
 
-`RedissonClient` and `RedissonReactiveClient` are registered as surf proxies that forward to the
-connected client. A call before the plugin's context has connected, in a constructor or an
-initializer, or after the plugin was disabled, throws an exception that says Redis is not connected.
+`RedissonClient` and `RedissonReactiveClient` are registered as the guarded views that
+`RedisApi.redisson` and `RedisApi.redissonReactive` return. They forward to the connected client. A
+call before the plugin's context has connected, in a constructor or an initializer, or after the
+plugin was disabled, throws an exception that says Redis is not connected.
 
 The connection is made right after the context refreshes, before `onLoad`. A `RedisApi` requested
 after that point, through an `ObjectProvider` for instance, fails instead of never connecting.

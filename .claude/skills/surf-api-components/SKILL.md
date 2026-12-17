@@ -247,7 +247,7 @@ surf-api registers these beans in each plugin context before it refreshes:
 | `PluginPresence` (`@InternalSurfApi`; read by `@ConditionalOnPlugin`, not meant for plugin code) | `surfPluginPresence` | every plugin context, bootstrap and full; on Paper also the root bootstrap context |
 | `ConfigHandle<C>` per `@SurfConfig` class in the plugin's jar | `<class name>#configHandle` | every full plugin context; a plugin with `@SurfConfig` classes but no data folder fails to start |
 | The proxy of every `@ReflectionProxy` interface in the plugin's packages; lazy | `<interface name>#reflectionProxy` | every full plugin context; the instance `reflectionProxy<T>()` returns, failing on first injection when the target class is missing |
-| `RedisApi`, `RedissonClient`, `RedissonReactiveClient`; lazy, `@Fallback` | contributed by surf-redis-spring | full plugin contexts on Paper, Velocity, Minestom |
+| `RedisApi` without lifecycle members, `RedissonClient`, `RedissonReactiveClient`; lazy, `@Fallback` | contributed by surf-redis-spring | full plugin contexts on Paper, Velocity, Minestom |
 | `NatsClient` and a service proxy per generated service interface a bean asks for; lazy, `@Fallback` | contributed by surf-nats-spring | full plugin contexts on Paper, Velocity, Minestom |
 
 The root context holds the server: `org.bukkit.Server` on Paper, `SurfMinestomServer` on Minestom.

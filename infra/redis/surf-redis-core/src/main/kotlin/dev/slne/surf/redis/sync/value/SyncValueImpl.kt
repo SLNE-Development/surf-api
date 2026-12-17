@@ -54,10 +54,7 @@ class SyncValueImpl<T : Any> internal constructor(
     }
 
     private val bucket by lazy {
-        api.redissonReactive.getBucket<String>(
-            dataKey,
-            StringCodec.INSTANCE,
-        )
+        api.rawRedissonReactive.getBucket<String>(dataKey, StringCodec.INSTANCE)
     }
     private val value = AtomicReference(defaultValue)
     private val encodedDefault = encodeValue(defaultValue)

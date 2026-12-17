@@ -1,15 +1,18 @@
 package dev.slne.surf.api.redis
 
 import dev.slne.surf.api.spring.context.PluginDescriptor
+import dev.slne.surf.redis.ManagedRedisApi
+import dev.slne.surf.redis.OwnedRedisApi
 import dev.slne.surf.redis.RedisApi
+import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.redisson.api.RedissonClient
 import org.redisson.api.RedissonReactiveClient
 import org.springframework.beans.factory.BeanCreationException
+import org.springframework.beans.factory.NoSuchBeanDefinitionException
 import org.springframework.beans.factory.support.AbstractBeanDefinition
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
-import org.springframework.objenesis.SpringObjenesis
 import java.util.function.Supplier
 import kotlin.test.*
 
@@ -33,7 +36,7 @@ class RedisContextContributorTest {
     @Test
     fun `the Redis beans are lazy fallbacks of the expected types`() {
         val expectedTypes = mapOf(
-            REDIS_API_BEAN to RedisApi::class.java,
+            REDIS_API_BEAN to ManagedRedisApi::class.java,
             REDISSON_CLIENT_BEAN to RedissonClient::class.java,
             REDISSON_REACTIVE_CLIENT_BEAN to RedissonReactiveClient::class.java,
         )
@@ -54,9 +57,23 @@ class RedisContextContributorTest {
     }
 
     @Test
+    fun `no bean can be injected as OwnedRedisApi`() {
+        context.refresh()
+
+        assertTrue(context.getBeanNamesForType(OwnedRedisApi::class.java).isEmpty())
+        assertEquals(
+            listOf(REDIS_API_BEAN),
+            context.getBeanNamesForType(RedisApi::class.java).toList(),
+        )
+        assertFailsWith<NoSuchBeanDefinitionException> {
+            context.getBean(OwnedRedisApi::class.java)
+        }
+    }
+
+    @Test
     fun `a client proxy resolves the plugin's own RedisApi and creates no managed one`() {
-        val own = SpringObjenesis().newInstance(RedisApi::class.java)
-        context.registerBean("ownRedisApi", RedisApi::class.java, Supplier { own })
+        val own = mockk<OwnedRedisApi>(relaxed = true)
+        context.registerBean("ownRedisApi", OwnedRedisApi::class.java, Supplier { own })
         context.refresh()
 
         val proxy = context.getBean(RedissonClient::class.java)

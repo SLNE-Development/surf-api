@@ -41,7 +41,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private val api: RedisApi,
     nearValueCacheSize: Long = 10_000,
     nearIndexCacheSize: Long = 50_000,
-) : DisposableAware(), SimpleSetRedisCache<T> {
+) : DisposableAware(), SimpleSetRedisCache<T>, ManagedRedisComponent {
     private companion object {
         private val log = logger()
 
@@ -110,10 +110,10 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
     private val scriptExecutor = LuaScriptExecutor.getInstance(api, LuaScripts)
     private val stream: RStreamReactive<String, String> by lazy {
-        api.redissonReactive.getStream(streamKey, StringCodec.INSTANCE)
+        api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
     }
     private val versionCounter: RAtomicLongReactive by lazy {
-        api.redissonReactive.getAtomicLong(versionKey)
+        api.rawRedissonReactive.getAtomicLong(versionKey)
     }
 
     private val nearValues = buildNearCache<T>(nearValueCacheSize)
@@ -397,7 +397,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
     private fun refreshIdsTtl() {
         refreshTtl(refreshKeyIds()) {
-            api.redissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
+            api.rawRedissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
                 .expire(ttl.toJavaDuration())
                 .doOnError { e ->
                     log.atWarning()
@@ -411,7 +411,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private fun refreshIndexTtl(indexName: String, indexValue: String) {
         val key = indexRedisKey(indexName, indexValue)
         refreshTtl(refreshKeyIdx(indexName, indexValue)) {
-            api.redissonReactive.getSet<String>(key, StringCodec.INSTANCE)
+            api.rawRedissonReactive.getSet<String>(key, StringCodec.INSTANCE)
                 .expire(ttl.toJavaDuration())
                 .doOnError { e ->
                     log.atWarning()
@@ -458,7 +458,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             null -> Unit
         }
 
-        val bucket = api.redissonReactive.getBucket<String>(
+        val bucket = api.rawRedissonReactive.getBucket<String>(
             valueRedisKey(normId),
             StringCodec.INSTANCE,
         )
@@ -506,7 +506,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             CacheEntry.Null -> emptySet()
             else -> {
                 val redisKey = indexRedisKey(index.name, queryValue)
-                val set = api.redissonReactive.getSet<String>(redisKey, StringCodec.INSTANCE)
+                val set = api.rawRedissonReactive.getSet<String>(redisKey, StringCodec.INSTANCE)
                 val ids = set.readAll().awaitSingleOrNull().orEmpty()
                 set.expire(ttl.toJavaDuration()).awaitSingleOrNull()
 
@@ -522,7 +522,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
         // Verify each ID's object (self-heal stale entries)
         val redisIndexKey = indexRedisKey(index.name, queryValue)
-        val indexSet = api.redissonReactive.getSet<String>(redisIndexKey, StringCodec.INSTANCE)
+        val indexSet = api.rawRedissonReactive.getSet<String>(redisIndexKey, StringCodec.INSTANCE)
         val result = ConcurrentHashMap.newKeySet<T>(loadedIds.size)
         val filteredIds = ConcurrentHashMap.newKeySet<String>(loadedIds.size)
         val changed = AtomicBoolean(false)
@@ -637,7 +637,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         val ids = getAllIdsCached()
         if (ids.isEmpty()) return emptySet()
 
-        val idsRedis = api.redissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
+        val idsRedis = api.rawRedissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
         val result = ConcurrentHashMap.newKeySet<T>()
         val semaphore = Semaphore(MAX_CONCURRENT_REDIS_OPS)
 
@@ -859,7 +859,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             }
 
             null -> {
-                val set = api.redissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
+                val set = api.rawRedissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
                 val ids = set.readAll().awaitSingleOrNull().orEmpty()
                 set.expire(ttl.toJavaDuration()).awaitSingleOrNull()
                 nearIds.put(

@@ -1,15 +1,13 @@
 package dev.slne.surf.redis.sync
 
-import dev.slne.surf.redis.util.Initializable
-import reactor.core.Disposable
 import kotlin.time.Duration
 
 /**
  * Base contract for Redis-backed synchronization structures.
  *
  * A [SyncStructure] represents an object that maintains local state and keeps it in sync with
- * Redis. Implementations are expected to be created during application startup and then initialized
- * by the owning API.
+ * Redis. Implementations are created through the owning `RedisApi` during application startup,
+ * which also initializes and disposes them.
  *
  * ## Identity
  * [id] is a logical identifier used by implementations to derive Redis keys and/or channels.
@@ -18,14 +16,11 @@ import kotlin.time.Duration
  * [ttl] is used by implementations to refresh remote state periodically. A non-positive TTL may be
  * treated as "no TTL/heartbeat" depending on the implementation.
  *
- * ## Lifecycle
- * Implementations are initialized via [init] and must be disposed via [Disposable.dispose].
- *
  * ## Listeners
  * Structures expose a lightweight listener mechanism to deliver change events of type [L] to
  * consumers. Listener invocation and threading are implementation-defined.
  */
-interface SyncStructure<L> : Disposable, Initializable {
+interface SyncStructure<L> {
 
     /**
      * Logical structure identifier (used to derive Redis keys/channels).

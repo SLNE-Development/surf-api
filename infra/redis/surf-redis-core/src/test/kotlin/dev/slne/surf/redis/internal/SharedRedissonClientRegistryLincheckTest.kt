@@ -1,14 +1,9 @@
 package dev.slne.surf.redis.internal
 
-import org.jetbrains.lincheck.datastructures.ModelCheckingOptions
-import org.jetbrains.lincheck.datastructures.Operation
-import org.jetbrains.lincheck.datastructures.StressOptions
-import org.jetbrains.lincheck.datastructures.Validate
-import org.jetbrains.lincheck.datastructures.forClasses
+import org.jetbrains.lincheck.datastructures.*
 import org.junit.jupiter.api.Tag
 import org.redisson.api.RedissonClient
 import org.redisson.api.RedissonReactiveClient
-import org.redisson.codec.BaseEventCodec
 import org.redisson.config.Config
 import java.lang.reflect.Proxy
 import java.util.concurrent.atomic.AtomicInteger
@@ -207,8 +202,6 @@ class SharedRedissonClientRegistryLincheckTest {
 
             return pool[serial]
         }
-
-        override fun detectOsType(redisson: RedissonClient): BaseEventCodec.OSType? = null
     }
 
     private companion object {

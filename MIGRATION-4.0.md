@@ -783,8 +783,8 @@ surf-nats replaces both. Removed are the packages `dev.slne.surf.redis.event` an
 `publishEvent`, `subscribeToEvents`, `registerEventCodec`, `registerEventType`, `sendRequest` and
 `registerRequestHandler`, along with the Reactor helpers `Mono.asDeferred()` and the `Tuple2`
 destructuring operators from `dev.slne.surf.redis.util`. The surf-nats README maps each of them to
-its replacement under "Migrating from surf-redis and surf-rabbitmq". Sync structures and caches are
-unchanged.
+its replacement under "Migrating from surf-redis and surf-rabbitmq". Apart from the lifecycle change
+below, sync structures and caches are unchanged.
 
 **The Redis codec helper objects are internal.** `RedisVarInt`, `RedisVarLong` and
 `RedisUtf8String` left the API; the `ByteBuf` extensions are the replacement. The wire format is
@@ -801,6 +801,31 @@ unchanged.
 `RedisCodec`, `RedisCodecException`, `checkEncoding`, `checkDecoding` and every `ByteBuf` extension
 stay public. The ABI dump of `surf-api-redis-api` loses the three classes with their `INSTANCE`
 fields, constants and members.
+
+**`RedisApi` is a consumer view; the lifecycle moved to `OwnedRedisApi`.** `RedisApi` is a sealed
+class without lifecycle members. `OwnedRedisApi` extends it, implements `AutoCloseable` and adds
+`freeze`, `connect`, `freezeAndConnect`, `disconnect` and `close`; it is what `RedisApi.create`
+returns. The `RedisApi` that a plugin context or a hosted application injects is a separate
+`@InternalRedisAPI` subtype, so injecting `OwnedRedisApi` fails with
+`NoSuchBeanDefinitionException`, and the injected `RedisApi` has no `freeze`, `connect`,
+`freezeAndConnect` or `disconnect`. surf-api freezes, connects and disconnects it; delete any such
+call on the injected instance. A program that wants its own lifecycle creates an `OwnedRedisApi`
+with `RedisApi.create` and calls `close()` or `disconnect()` itself.
+
+| Removed or changed | Replacement |
+|--------------------|-------------|
+| `RedisApi.freeze()`, `connect()`, `freezeAndConnect()` and `disconnect()` | Members of `OwnedRedisApi`. The injected `RedisApi` has none; surf-api drives its lifecycle. `connect()` and `freezeAndConnect()` return `OwnedRedisApi`. |
+| `RedisApi.create(...)` returning `RedisApi` | The same overloads return `OwnedRedisApi`. |
+| `RedisApi.redisOsType` | Nothing. The value was never applied, so the property and its `INFO server` probe are gone. |
+| `RedisApi.redisson` and `redissonReactive` returning the shared client | They return guarded views. A call fails with `IllegalStateException` while the instance is not connected, also after `disconnect()`, and `shutdown` throws `UnsupportedOperationException`. A cast to `Redisson` fails. |
+| `IllegalArgumentException` from `freeze()` and `connect()` | `IllegalStateException`: freezing twice, connecting before freezing, connecting twice and connecting after a disconnect. |
+| `SyncStructure` (`SyncList`, `SyncSet`, `SyncMap`, `SyncValue`), `SimpleRedisCache` and `SimpleSetRedisCache` extending `reactor.core.Disposable` and the internal `Initializable` | Nothing. The owning `RedisApi` initializes and disposes them; a plugin can no longer call `dispose()` on a managed structure or cache. |
+
+The ABI dump of `surf-api-redis-api` shows `RedisApi` as an abstract class with a synthetic
+constructor, a new class `OwnedRedisApi`, and the deleted members `connect`, `disconnect`,
+`freeze`, `freezeAndConnect` and `getRedisOsType` of `RedisApi`. Its `create` and `create$default`
+overloads return `OwnedRedisApi`, and the three interfaces lose the supertypes
+`reactor/core/Disposable` and `dev/slne/surf/redis/util/Initializable`.
 
 **The static factories need surf-api's root context.** `RedisApi.create(...)` and
 `NatsClient.create(...)` no longer find their implementations through `ServiceLoader`; they read

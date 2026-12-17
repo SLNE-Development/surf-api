@@ -120,7 +120,6 @@ class SharedRedissonClientRegistry(
                 key = entry.key,
                 redisson = redisson,
                 redissonReactive = redisson.reactive(),
-                redisOsType = connector.detectOsType(redisson),
             )
         } catch (failure: Throwable) {
             closeLocked(entry)

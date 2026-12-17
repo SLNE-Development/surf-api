@@ -10,16 +10,14 @@ import dev.slne.surf.redis.cache.SimpleRedisCache
 import dev.slne.surf.redis.cache.SimpleSetRedisCache
 import dev.slne.surf.redis.codec.RedisCodec
 import dev.slne.surf.redis.credentials.RedisCredentialsProvider
-import dev.slne.surf.redis.internal.RedissonConfigDetails
-import dev.slne.surf.redis.internal.RedissonConnectionKey
-import dev.slne.surf.redis.internal.SharedRedissonClient
-import dev.slne.surf.redis.internal.SharedRedissonClientRegistry
+import dev.slne.surf.redis.internal.*
 import dev.slne.surf.redis.sync.SyncStructure
 import dev.slne.surf.redis.sync.list.SyncList
 import dev.slne.surf.redis.sync.map.SyncMap
 import dev.slne.surf.redis.sync.set.SyncSet
 import dev.slne.surf.redis.sync.value.SyncValue
-import dev.slne.surf.redis.util.Initializable
+import dev.slne.surf.redis.util.InternalRedisAPI
+import dev.slne.surf.redis.util.ManagedRedisComponent
 import kotlinx.coroutines.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -33,11 +31,9 @@ import org.jetbrains.annotations.Blocking
 import org.redisson.api.RedissonClient
 import org.redisson.api.RedissonReactiveClient
 import org.redisson.api.redisnode.RedisNodes
-import org.redisson.codec.BaseEventCodec
 import org.redisson.config.Config
 import org.redisson.config.ConfigSupport
 import org.redisson.misc.RedisURI
-import reactor.core.Disposable
 import reactor.core.publisher.Mono
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -52,7 +48,9 @@ import kotlin.time.Duration
  *
  * Messaging (events and request/response) is provided by surf-nats.
  *
- * Instances are created via [create] and manage their own lifecycle.
+ * This class is the consumer view and offers no lifecycle: it creates structures and caches and
+ * reads the connection state. The lifecycle belongs to the owner of an instance, which is either
+ * surf-api or the caller of [create]; see [OwnedRedisApi].
  *
  * ## Connection sharing
  * Every `RedisApi` in the process whose connection configuration is equivalent (same endpoint,
@@ -62,23 +60,11 @@ import kotlin.time.Duration
  * and coroutine scopes belong to the individual instance, and
  * connecting or disconnecting one instance never affects another.
  *
- * ## Lifecycle
- * This API follows a two-phase setup:
- * 1. Create an instance via [create]
- * 2. Create sync structures and caches
- * 3. Call [freeze] to lock configuration
- * 4. Call [connect] to acquire the Redis connection and start all registered features
- *
- * Use [freezeAndConnect] as a convenience for steps 3 and 4.
- *
- * Call [disconnect] to dispose the instance's resources and release its share of the connection.
- *
  * ## Usage in a surf-api plugin
  * Every plugin context holds a managed `RedisApi`. A bean injects it and creates its sync
  * structures and caches while the context refreshes: in a constructor, a property initializer or a
  * `@Bean` method. surf-api freezes and connects the instance right after the context has refreshed,
- * and disconnects it when the context closes, so a plugin never calls [freeze], [connect] or
- * [disconnect] on it.
+ * and disconnects it when the context closes.
  *
  * ```
  * @Service
@@ -93,14 +79,15 @@ import kotlin.time.Duration
  * surf-api provides Redis on Paper, Velocity and Minestom only; there is no standalone module.
  */
 @Suppress("unused")
-class RedisApi private constructor(
+sealed class RedisApi(
     private val config: Config,
     private val connectionKey: RedissonConnectionKey,
-    private val pluginName: String,
+    pluginName: String,
     /**
      * JSON instance used internally for (de-)serialization.
      */
     val json: Json,
+    private val registry: SharedRedissonClientRegistry,
 ) {
     private val parsedConfig = ConfigSupport.getConfig(config)
 
@@ -110,35 +97,46 @@ class RedisApi private constructor(
     private var lease: SharedRedissonClientRegistry.Lease? = null
 
     private val sharedClient: SharedRedissonClient
-        get() = lease?.client
-            ?: error("RedisApi '$ownerName' is not connected; call connect() first")
+        get() = lease?.client ?: error("RedisApi '$ownerName' is not connected")
 
     /**
-     * Underlying Redisson client, shared with every [RedisApi] using an equivalent connection.
+     * Guarded view of the Redisson client shared with every [RedisApi] using an equivalent
+     * connection.
      *
-     * Available once [connect] has acquired the connection; accessing it earlier fails. After
-     * [disconnect] it still returns the last client used, which may be shut down or owned by other
-     * instances, and must not be used anymore. Never shut it down directly.
+     * Every call fails with [IllegalStateException] unless this instance is
+     * [connected][isConnected], so the view never reaches a client that is not yet open or already
+     * released. `shutdown` is refused with [UnsupportedOperationException], because the client is
+     * owned by surf-api.
+     *
+     * The guard covers the calls on the client itself. Objects the client hands out, such as an
+     * `RBucket` or a client from `reactive()`, are the shared client's own and are not guarded.
      */
-    val redisson: RedissonClient
-        get() = sharedClient.redisson
+    val redisson: RedissonClient = GuardedRedissonClient.create(
+        type = RedissonClient::class.java,
+        pluginName = pluginName,
+        isConnected = ::isConnected,
+        target = { sharedClient.redisson },
+    )
 
     /**
-     * Reactive view of [redisson], shared the same way.
-     *
-     * Intended for reactive command usage in internal components.
+     * Reactive view of [redisson], guarded the same way.
      */
-    val redissonReactive: RedissonReactiveClient
+    val redissonReactive: RedissonReactiveClient = GuardedRedissonClient.create(
+        type = RedissonReactiveClient::class.java,
+        pluginName = pluginName,
+        isConnected = ::isConnected,
+        target = { sharedClient.redissonReactive },
+    )
+
+    /**
+     * The shared reactive client without the guard, for components that also run while this
+     * instance connects and disconnects.
+     *
+     * @throws IllegalStateException if this instance holds no connection
+     */
+    @InternalRedisAPI
+    val rawRedissonReactive: RedissonReactiveClient
         get() = sharedClient.redissonReactive
-
-    /**
-     * Redis OS type as reported by `INFO server` (used for Redisson codec behavior).
-     *
-     * Detected once per shared connection and available after [connect]. `null` before connecting
-     * or when no special handling is required.
-     */
-    val redisOsType: BaseEventCodec.OSType?
-        get() = lease?.client?.redisOsType
 
     /**
      * Identifier of the current client/node as provided by the component provider.
@@ -160,8 +158,7 @@ class RedisApi private constructor(
         },
     )
 
-    private val initializables = Caffeine.newBuilder().weakKeys().build<Initializable, Unit>()
-    private val disposables = Caffeine.newBuilder().weakKeys().build<Disposable, Unit>()
+    private val components = Caffeine.newBuilder().weakKeys().build<ManagedRedisComponent, Unit>()
 
     @Volatile
     private var frozen = false
@@ -182,7 +179,7 @@ class RedisApi private constructor(
         private val log = logger()
 
         /**
-         * Creates a [RedisApi] instance using the given [redisURI].
+         * Creates an [OwnedRedisApi] using the given [redisURI].
          *
          * This is the most explicit factory method. The [pluginName] is used for
          * identification and logging purposes and is typically derived automatically
@@ -197,25 +194,14 @@ class RedisApi private constructor(
             redisURI: RedisURI,
             pluginName: String,
             serializerModule: SerializersModule,
-        ): RedisApi {
-            val details = RedissonConfigDetails(
-                redisURI = redisURI,
-                serializerModule = serializerModule,
-                pluginName = pluginName,
-            )
-
-            val components = RedisComponentProvider.instance
-
-            return RedisApi(
-                config = components.createRedissonConfig(details),
-                connectionKey = components.createRedissonConnectionKey(details),
-                pluginName = pluginName,
-                json = createJson(serializerModule),
-            )
+        ): OwnedRedisApi {
+            return instantiate(redisURI, pluginName, serializerModule) { config, key, json ->
+                OwnedRedisApi(config, key, pluginName, json)
+            }
         }
 
         /**
-         * Creates a [RedisApi] instance using the given [redisURI].
+         * Creates an [OwnedRedisApi] using the given [redisURI].
          *
          * The plugin name is resolved automatically from the calling class.
          *
@@ -226,10 +212,10 @@ class RedisApi private constructor(
         fun create(
             redisURI: RedisURI,
             serializerModule: SerializersModule = EmptySerializersModule(),
-        ): RedisApi = create(redisURI, getCallingPluginName(), serializerModule)
+        ): OwnedRedisApi = create(redisURI, getCallingPluginName(), serializerModule)
 
         /**
-         * Creates a [RedisApi] instance using credentials provided by
+         * Creates an [OwnedRedisApi] using credentials provided by
          * [RedisCredentialsProvider].
          *
          * The plugin name is resolved automatically from the calling class.
@@ -239,7 +225,7 @@ class RedisApi private constructor(
          */
         fun create(
             serializerModule: SerializersModule = EmptySerializersModule(),
-        ): RedisApi {
+        ): OwnedRedisApi {
             return create(
                 RedisCredentialsProvider.instance.redisURI(),
                 getCallingPluginName(),
@@ -248,11 +234,11 @@ class RedisApi private constructor(
         }
 
         /**
-         * Creates a [RedisApi] instance using the default Redis credentials.
+         * Creates an [OwnedRedisApi] using the default Redis credentials.
          *
          * @param pluginName Logical name of the calling plugin or component.
          */
-        fun create(pluginName: String): RedisApi {
+        fun create(pluginName: String): OwnedRedisApi {
             return create(
                 RedisCredentialsProvider.instance.redisURI(),
                 pluginName,
@@ -261,17 +247,38 @@ class RedisApi private constructor(
         }
 
         /**
-         * Creates a [RedisApi] instance using the default Redis credentials.
+         * Creates an [OwnedRedisApi] using the default Redis credentials.
          *
          * @param pluginName Logical name of the calling plugin or component.
          * @param serializerModule Additional serializers to be included in the internal [Json]
          * instance.
          */
-        fun create(pluginName: String, serializerModule: SerializersModule): RedisApi {
+        fun create(pluginName: String, serializerModule: SerializersModule): OwnedRedisApi {
             return create(
                 RedisCredentialsProvider.instance.redisURI(),
                 pluginName,
                 serializerModule,
+            )
+        }
+
+        internal fun <T : RedisApi> instantiate(
+            redisURI: RedisURI,
+            pluginName: String,
+            serializerModule: SerializersModule,
+            constructor: (Config, RedissonConnectionKey, Json) -> T,
+        ): T {
+            val details = RedissonConfigDetails(
+                redisURI = redisURI,
+                serializerModule = serializerModule,
+                pluginName = pluginName,
+            )
+
+            val components = RedisComponentProvider.instance
+
+            return constructor(
+                components.createRedissonConfig(details),
+                components.createRedissonConnectionKey(details),
+                createJson(serializerModule),
             )
         }
 
@@ -302,137 +309,87 @@ class RedisApi private constructor(
         }
     }
 
-    /**
-     * Acquires the Redis connection and starts all registered features.
-     *
-     * This method is blocking and must only be called once. A disconnected instance cannot be
-     * reconnected because its managed structures and coroutine scopes have been disposed; create a
-     * new [RedisApi] for a later connection lifecycle.
-     * The API must be [freeze]d before connecting to ensure registrations are complete.
-     *
-     * During connection:
-     * - a lease on the shared Redisson client for this connection configuration is acquired; the
-     *   client is created if no other [RedisApi] currently uses it
-     * - [redisson], [redissonReactive] and [redisOsType] become available
-     * - all previously created sync structures are initialized
-     *
-     * If the connection cannot be acquired, nothing is retained and the instance may retry. If a
-     * component fails to initialize afterwards, the instance disposes its resources, releases the
-     * connection and becomes terminally disconnected. Other instances sharing the connection are
-     * not affected in either case.
-     *
-     * @throws IllegalArgumentException if the API is not frozen
-     * @throws IllegalArgumentException if already connected or already disconnected
-     */
     @Blocking
-    fun connect(): RedisApi {
-        return apply {
-            lifecycleLock.withLock {
-                require(isFrozen()) { "Redis client must be frozen before connecting" }
-                require(connectionState != ConnectionState.CONNECTED) {
-                    "Redis client already initialized"
-                }
-                require(connectionState == ConnectionState.NEW) {
-                    "RedisApi cannot reconnect after disconnect; create and configure a new RedisApi instance"
-                }
+    internal fun connectInstance() {
+        lifecycleLock.withLock {
+            check(isFrozen()) { "RedisApi '$ownerName' must be frozen before it connects" }
+            check(connectionState != ConnectionState.CONNECTED) {
+                "RedisApi '$ownerName' is already connected"
+            }
+            check(connectionState == ConnectionState.NEW) {
+                "RedisApi '$ownerName' cannot reconnect after a disconnect"
+            }
 
-                log.atInfo()
-                    .log("Connecting %s to Redis...", ownerName)
+            log.atInfo()
+                .log("Connecting %s to Redis...", ownerName)
 
-                val lease = SharedRedissonClientRegistry.instance.acquire(
-                    connectionKey,
-                    ownerName,
-                    config,
-                )
-                this.lease = lease
-                connectionState = ConnectionState.CONNECTED
+            val lease = registry.acquire(connectionKey, ownerName, config)
+            this.lease = lease
+            connectionState = ConnectionState.CONNECTED
+
+            try {
+                initializeComponents()
+            } catch (failure: Throwable) {
+                connectionState = ConnectionState.DISCONNECTING
 
                 try {
-                    initializeComponents()
-                } catch (failure: Throwable) {
-                    connectionState = ConnectionState.DISCONNECTING
-
-                    try {
-                        disposeManagedResources()
-                    } catch (cleanupFailure: Throwable) {
-                        failure.addSuppressed(cleanupFailure)
-                    }
-
-                    connectionState = ConnectionState.DISCONNECTED
-
-                    try {
-                        lease.release()
-                    } catch (releaseFailure: Throwable) {
-                        failure.addSuppressed(releaseFailure)
-                    }
-
-                    throw failure
+                    disposeManagedResources()
+                } catch (cleanupFailure: Throwable) {
+                    failure.addSuppressed(cleanupFailure)
                 }
+
+                connectionState = ConnectionState.DISCONNECTED
+                this.lease = null
+
+                try {
+                    lease.release()
+                } catch (releaseFailure: Throwable) {
+                    failure.addSuppressed(releaseFailure)
+                }
+
+                throw failure
             }
         }
     }
 
     @Blocking
     private fun initializeComponents() {
-        val initializables = this.initializables.asMap().keys
+        val components = this.components.asMap().keys
 
-        if (initializables.isEmpty()) {
+        if (components.isEmpty()) {
             log.atInfo()
-                .log("No initializable Redis components registered; skipping initialization step.")
+                .log("No Redis components registered; skipping initialization step.")
 
             return
         }
 
         Mono.`when`(
-            initializables.map { initializable ->
-                initialize(initializable)
+            components.map { component ->
+                initialize(component)
             },
         ).doOnError { throwable ->
             log.atSevere()
                 .withCause(throwable)
                 .log(
-                    "RedisApi.connect() failed because one or more components could not be initialized.",
+                    "RedisApi failed to connect because a component could not be initialized.",
                 )
         }.block()
     }
 
-    private fun initialize(initializable: Initializable): Mono<Void> {
-        return initializable.init()
+    private fun initialize(component: ManagedRedisComponent): Mono<Void> {
+        return component.init()
             .doOnError { throwable ->
                 log.atSevere()
                     .withCause(throwable)
                     .log(
                         "Failed to initialize Redis component: %s",
-                        initializable::class.qualifiedName ?: initializable.toString(),
+                        component::class.qualifiedName ?: component.toString(),
                     )
             }
     }
 
-    /**
-     * Convenience method that calls [freeze] and then [connect].
-     *
-     * This method is blocking.
-     */
-    @Blocking
-    fun freezeAndConnect(): RedisApi {
-        return apply {
-            freeze()
-            connect()
-        }
-    }
-
-    /**
-     * Freezes this API instance and prevents further registrations.
-     *
-     * After freezing:
-     * - creating sync structures via `createSync*` and caches via `createSimple*` is no longer
-     *   allowed
-     * - [connect] may be called
-     *
-     * @throws IllegalArgumentException if already frozen
-     */
-    fun freeze() {
-        require(!isFrozen()) { "Redis client already frozen" }
+    internal fun freezeInstance() {
+        check(!isFrozen()) { "RedisApi '$ownerName' is already frozen" }
 
         frozen = true
     }
@@ -442,22 +399,8 @@ class RedisApi private constructor(
      */
     fun isFrozen(): Boolean = frozen
 
-    /**
-     * Disposes all resources created by this API and releases its share of the Redis connection.
-     *
-     * This method is safe to call multiple times; if not connected it has no effect. Disconnect is
-     * terminal for this instance. A disconnect that overlaps a running [connect] waits for it to
-     * finish first.
-     *
-     * On disconnect:
-     * - all sync structures are disposed
-     * - the internal sync structure coroutine scope is cancelled
-     * - reactive disposables are disposed
-     * - the shared Redisson client is released; it is shut down only if no other [RedisApi] still
-     *   uses it
-     */
     @Blocking
-    fun disconnect() {
+    internal fun disconnectInstance() {
         lifecycleLock.withLock {
             if (connectionState != ConnectionState.CONNECTED) return
 
@@ -473,8 +416,11 @@ class RedisApi private constructor(
 
             connectionState = ConnectionState.DISCONNECTED
 
+            val heldLease = lease
+            lease = null
+
             try {
-                lease?.release()
+                heldLease?.release()
             } catch (releaseFailure: Throwable) {
                 if (failure == null) failure = releaseFailure else failure.addSuppressed(
                     releaseFailure,
@@ -496,13 +442,13 @@ class RedisApi private constructor(
             }
         }
 
-        val disposables = this.disposables.asMap().keys
+        val components = this.components.asMap().keys
 
-        for (disposable in disposables) {
-            cleanup(disposable::dispose)
+        for (component in components) {
+            cleanup(component::dispose)
         }
 
-        disposables.clear()
+        components.clear()
 
         cleanup { syncStructureScope.cancel("RedisApi disconnected") }
 
@@ -527,7 +473,7 @@ class RedisApi private constructor(
     suspend fun isAlive(): Boolean {
         return try {
             withContext(Dispatchers.IO) {
-                redisson.getRedisNodes(RedisNodes.SINGLE).pingAll()
+                sharedClient.redisson.getRedisNodes(RedisNodes.SINGLE).pingAll()
             }
         } catch (_: Exception) {
             currentCoroutineContext().ensureActive()
@@ -538,7 +484,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncList] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param id Logical identifier used by the structure (typically part of the Redis key
      * namespace).
@@ -552,7 +498,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncList] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param id Logical identifier used by the structure (typically part of the Redis key
      * namespace).
@@ -573,7 +519,7 @@ class RedisApi private constructor(
      * Creates a [SyncList] whose elements are encoded directly with [codec].
      *
      * Every client using the same [id] must use a codec with the same stable ID and version.
-     * Incompatible configurations are rejected during [connect].
+     * Incompatible configurations are rejected when the instance connects.
      */
     fun <E : Any> createSyncList(
         id: String,
@@ -588,7 +534,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncSet] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      */
     inline fun <reified E : Any> createSyncSet(
         id: String,
@@ -598,7 +544,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncSet] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      */
     fun <E : Any> createSyncSet(
         id: String,
@@ -612,7 +558,7 @@ class RedisApi private constructor(
 
     /**
      * Creates a [SyncSet] whose elements are encoded directly with [codec].
-     * Incompatible codec identities for the same [id] fail during [connect].
+     * Incompatible codec identities for the same [id] fail when the instance connects.
      */
     fun <E : Any> createSyncSet(
         id: String,
@@ -627,7 +573,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncValue] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param defaultValue Initial/default value used by the implementation.
      */
@@ -640,7 +586,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncValue] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param serializer Serializer used for the value.
      * @param defaultValue Initial/default value used by the implementation.
@@ -674,7 +620,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncMap] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      */
     inline fun <reified K : Any, reified V : Any> createSyncMap(
         id: String,
@@ -691,7 +637,7 @@ class RedisApi private constructor(
     /**
      * Creates a new [SyncMap] instance identified by [id].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param keySerializer Serializer used for keys.
      * @param valueSerializer Serializer used for values.
@@ -745,11 +691,17 @@ class RedisApi private constructor(
     private inline fun <S : SyncStructure<*>> createSyncStructure(creator: () -> S): S {
         check(!isFrozen()) { "Redis client must not be frozen to create sync structures" }
 
-        val structure = creator()
-        initializables.put(structure, Unit)
-        disposables.put(structure, Unit)
+        return register(creator())
+    }
 
-        return structure
+    private fun <C : Any> register(component: C): C {
+        check(component is ManagedRedisComponent) {
+            "${component::class.qualifiedName} is no managed Redis component"
+        }
+
+        components.put(component, Unit)
+
+        return component
     }
 
     /**
@@ -770,7 +722,7 @@ class RedisApi private constructor(
     /**
      * Creates a [SimpleRedisCache] for the given [namespace] using the provided [serializer].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param namespace Prefix placed before each Redis key.
      * @param serializer Serializer used for cache values.
@@ -794,17 +746,14 @@ class RedisApi private constructor(
             this,
         )
 
-        initializables.put(cache, Unit)
-        disposables.put(cache, Unit)
-
-        return cache
+        return register(cache)
     }
 
     /**
      * Creates a [SimpleSetRedisCache] for the given [namespace] using a serializer derived from
      * `T`.
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param namespace Prefix placed before each Redis key.
      * @param ttl Time-to-live for cache entries.
@@ -829,7 +778,7 @@ class RedisApi private constructor(
     /**
      * Creates a [SimpleSetRedisCache] for the given [namespace] using the provided [serializer].
      *
-     * Must be called before [freeze].
+     * Must be called before the instance is frozen.
      *
      * @param namespace Prefix placed before each Redis key.
      * @param serializer Serializer used for elements.
@@ -856,9 +805,6 @@ class RedisApi private constructor(
             this,
         )
 
-        initializables.put(cache, Unit)
-        disposables.put(cache, Unit)
-
-        return cache
+        return register(cache)
     }
 }

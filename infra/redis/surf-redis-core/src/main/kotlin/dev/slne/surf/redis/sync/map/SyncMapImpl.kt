@@ -71,10 +71,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
 
     private val map = HashMap<K, V>()
     private val remoteMap by lazy {
-        api.redissonReactive.getMap<String, String>(
-            dataKey,
-            StringCodec.INSTANCE,
-        )
+        api.rawRedissonReactive.getMap<String, String>(dataKey, StringCodec.INSTANCE)
     }
 
     override fun init(): Mono<Void> {

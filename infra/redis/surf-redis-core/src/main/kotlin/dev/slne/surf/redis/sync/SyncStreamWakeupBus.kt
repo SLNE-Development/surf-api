@@ -33,7 +33,7 @@ internal class SyncStreamWakeupBus private constructor(
     }
 
     private val topic by lazy {
-        api.redissonReactive.getTopic(CHANNEL, StringCodec.INSTANCE)
+        api.rawRedissonReactive.getTopic(CHANNEL, StringCodec.INSTANCE)
     }
 
     private val subscribers = ConcurrentHashMap<String, CopyOnWriteArrayList<Sinks.Many<Unit>>>()

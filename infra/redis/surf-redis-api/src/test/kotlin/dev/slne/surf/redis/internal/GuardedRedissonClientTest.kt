@@ -1,4 +1,4 @@
-package dev.slne.surf.api.redis
+package dev.slne.surf.redis.internal
 
 import org.junit.jupiter.api.Test
 import org.redisson.api.RedissonClient
@@ -10,11 +10,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-class RedisClientProxyTest {
+class GuardedRedissonClientTest {
 
     private val target = RecordingClient()
     private var connected = false
-    private val client = RedisClientProxy.create(
+    private val client = GuardedRedissonClient.create(
         RedissonClient::class.java,
         "demo",
         isConnected = { connected },
@@ -72,11 +72,11 @@ class RedisClientProxyTest {
 
     @Test
     fun `equals, hashCode and toString work while disconnected and never reach the target`() {
-        val other = RedisClientProxy.create(
-            RedissonClient::class.java,
-            "demo",
-            { false },
-            { target.client },
+        val other = GuardedRedissonClient.create(
+            type = RedissonClient::class.java,
+            pluginName = "demo",
+            isConnected = { false },
+            target = { target.client },
         )
 
         assertEquals(client, client)

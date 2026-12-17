@@ -75,10 +75,7 @@ class SyncListImpl<T : Any> internal constructor(
     // Counter for unique removal tombstones.
     private val tombstoneSeq = AtomicLong(0L)
     private val remoteList by lazy {
-        api.redissonReactive.getList<String>(
-            dataKey,
-            StringCodec.INSTANCE,
-        )
+        api.rawRedissonReactive.getList<String>(dataKey, StringCodec.INSTANCE)
     }
 
     override fun init(): Mono<Void> {

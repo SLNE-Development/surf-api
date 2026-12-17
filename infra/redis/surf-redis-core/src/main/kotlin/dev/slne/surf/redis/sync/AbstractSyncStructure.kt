@@ -3,6 +3,7 @@ package dev.slne.surf.redis.sync
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.util.DisposableAware
+import dev.slne.surf.redis.util.ManagedRedisComponent
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -16,7 +17,7 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
     protected val api: RedisApi,
     id: String,
     override val ttl: Duration,
-) : DisposableAware(), SyncStructure<L> {
+) : DisposableAware(), SyncStructure<L>, ManagedRedisComponent {
     companion object {
         const val NAMESPACE = "surf-redis:sync:"
         private val log = logger()
