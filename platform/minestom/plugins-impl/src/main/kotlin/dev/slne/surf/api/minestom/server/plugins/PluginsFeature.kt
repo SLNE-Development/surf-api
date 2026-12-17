@@ -8,6 +8,7 @@ import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
 import dev.slne.surf.api.minestom.server.impl.PluginsDirectory
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginDiscovery
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginManagerImpl
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.SurfContexts
 import org.springframework.context.ConfigurableApplicationContext
 import java.io.File
@@ -68,6 +69,7 @@ class PluginsFeatureBuilder internal constructor() {
  * `surfMinestomServerApi { pluginDependencies { } }`, together with their dependencies, there, and
  * the feature loads them from there.
  */
+@InternalSurfApi
 class PluginsFeature internal constructor(
     private val settings: PluginsFeatureBuilder,
 ) : SurfMinestomFeature {
@@ -154,6 +156,7 @@ class PluginsFeature internal constructor(
             .mapTo(mutableSetOf()) { Path(it).toAbsolutePath().normalize() }
     }
 
+    @InternalSurfApi
     companion object {
         const val ID = "plugins"
 

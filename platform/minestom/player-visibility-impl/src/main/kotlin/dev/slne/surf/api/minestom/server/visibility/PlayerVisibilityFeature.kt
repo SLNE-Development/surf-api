@@ -5,6 +5,7 @@ import dev.slne.surf.api.minestom.server.SurfMinestomFeature
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.entity.Entity
 import net.minestom.server.entity.Player
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
@@ -69,6 +70,7 @@ class PlayerVisibilityFeatureBuilder internal constructor() {
  * [dev.slne.surf.api.minestom.visibility.PlayerVisibility.updateViewerRule]; calling
  * `Player#updateViewerRule` directly removes the limit for that player.
  */
+@InternalSurfApi
 class PlayerVisibilityFeature internal constructor(
     private val settings: PlayerVisibilityFeatureBuilder,
 ) : SurfMinestomFeature {
@@ -187,6 +189,7 @@ class PlayerVisibilityFeature internal constructor(
 
     internal fun isManaged(player: Player): Boolean = isRunning && handler(player) != null
 
+    @InternalSurfApi
     companion object {
         const val ID = "player-visibility"
     }

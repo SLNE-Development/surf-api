@@ -2,6 +2,7 @@ package dev.slne.surf.api.minestom.server.impl.player
 
 import dev.slne.surf.api.minestom.extension.ConnectionManager
 import dev.slne.surf.api.minestom.server.SurfMinestomPlayerFactory
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.entity.Player
 import net.minestom.server.network.PlayerProvider
 import net.minestom.server.network.player.GameProfile
@@ -19,6 +20,7 @@ import net.minestom.server.property.ServerProperties
  * provider of its own for every test. Without Mixin nothing is enforced and [install] replaces any
  * provider.
  */
+@InternalSurfApi
 object SurfPlayerProviders {
 
     private var owned = false

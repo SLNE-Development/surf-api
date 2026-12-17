@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server.impl.mixin;
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
@@ -10,6 +11,7 @@ import org.spongepowered.asm.service.IPropertyKey;
 /**
  * Holds Mixin's global properties, which a launcher would otherwise provide.
  */
+@InternalSurfApi
 @NullMarked
 public final class InstrumentationGlobalPropertyService implements IGlobalPropertyService {
 

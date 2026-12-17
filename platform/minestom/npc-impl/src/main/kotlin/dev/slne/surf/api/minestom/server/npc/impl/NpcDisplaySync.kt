@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server.npc.impl
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.Entity
@@ -11,6 +12,7 @@ import net.minestom.server.entity.Entity
  * Used by [dev.slne.surf.api.minestom.server.npc.mixin.TextDisplayControllerMixin] and
  * [dev.slne.surf.api.minestom.server.npc.mixin.InteractionControllerMixin].
  */
+@InternalSurfApi
 object NpcDisplaySync {
 
     /**

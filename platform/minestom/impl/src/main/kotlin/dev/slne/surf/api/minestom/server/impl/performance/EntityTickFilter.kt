@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server.impl.performance
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.entity.Entity
 import net.minestom.server.entity.EntityType
 
@@ -9,6 +10,7 @@ import net.minestom.server.entity.EntityType
  * [configure] replaces the disabled types atomically; [shouldTick] is lock-free and safe to call
  * from any tick thread.
  */
+@InternalSurfApi
 object EntityTickFilter {
 
     @Volatile

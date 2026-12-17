@@ -6,6 +6,7 @@ import dev.slne.surf.api.minestom.server.SurfMinestomFeature
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.npc.impl.StomMannequinNpcFactory
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventFilter
 import net.minestom.server.event.EventNode
@@ -18,6 +19,7 @@ import net.minestom.server.event.EventNode
  * the running server on [load] and detaches it on [disable], so that a server started again in the
  * same process still receives NPC events.
  */
+@InternalSurfApi
 class NpcFeature internal constructor() : SurfMinestomFeature {
 
     override val id: String = ID
@@ -30,6 +32,7 @@ class NpcFeature internal constructor() : SurfMinestomFeature {
         detach(api.eventNode)
     }
 
+    @InternalSurfApi
     companion object {
         const val ID = "npc"
 

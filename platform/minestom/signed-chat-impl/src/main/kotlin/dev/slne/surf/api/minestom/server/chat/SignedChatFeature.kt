@@ -15,6 +15,7 @@ import dev.slne.surf.api.minestom.server.chat.impl.SurfChatTypes
 import dev.slne.surf.api.minestom.server.chat.impl.signature.PlayerChatMessage
 import dev.slne.surf.api.minestom.server.chat.impl.signature.RemoteChatSession
 import dev.slne.surf.api.minestom.server.impl.command.SignedCommandArguments
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.crypto.ChatSession
 import net.minestom.server.entity.GameMode
 import net.minestom.server.entity.Player
@@ -68,6 +69,7 @@ class SignedChatFeatureBuilder internal constructor() {
  * player. The secure chat state of a player is available through
  * [dev.slne.surf.api.minestom.chat.SignedChat.holder].
  */
+@InternalSurfApi
 class SignedChatFeature internal constructor(
     private val settings: SignedChatFeatureBuilder,
 ) : SurfMinestomFeature {
@@ -201,6 +203,7 @@ class SignedChatFeature internal constructor(
         )
     }
 
+    @InternalSurfApi
     companion object {
         const val ID = "signed-chat"
     }

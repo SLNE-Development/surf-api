@@ -1,5 +1,6 @@
 plugins {
     id("surf.module-impl")
+    `api-validation`
 }
 
 dependencies {

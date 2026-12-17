@@ -5,6 +5,7 @@ import dev.slne.surf.api.minestom.server.configuration.ConfigurationContext
 import dev.slne.surf.api.minestom.server.configuration.ConfigurationTask
 import dev.slne.surf.api.minestom.server.configuration.ConfigurationTaskId
 import dev.slne.surf.api.minestom.server.impl.mixin.duck.ConnectionManagerDuck
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import net.minestom.server.entity.Player
 import net.minestom.server.event.Event
@@ -117,6 +118,7 @@ private inline fun net.minestom.server.network.ConnectionManager.duck(): Connect
 /**
  * Entry point of `ConnectionManagerMixin`.
  */
+@InternalSurfApi
 object ConfigurationPhaseHook {
 
     /**

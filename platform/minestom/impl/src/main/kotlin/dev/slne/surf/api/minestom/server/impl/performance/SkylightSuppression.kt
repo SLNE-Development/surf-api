@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server.impl.performance
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.coordinate.Point
 import net.minestom.server.instance.Section
 import net.minestom.server.instance.light.Light
@@ -9,6 +10,7 @@ import net.minestom.server.instance.palette.Palette
 /**
  * Sky light selection used by [dev.slne.surf.api.minestom.server.mixin.LightingChunkSkylightMixin].
  */
+@InternalSurfApi
 object SkylightSuppression {
 
     /**
@@ -23,6 +25,7 @@ object SkylightSuppression {
      * Sky light that never relights or sends and reports unset content, so no sky light mask bit is
      * set.
      */
+    @InternalSurfApi
     @Suppress("UnstableApiUsage")
     object DisabledSkyLight : Light {
 

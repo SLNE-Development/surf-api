@@ -2,6 +2,7 @@ package dev.slne.surf.api.minestom.server.impl.mixin;
 
 import static java.util.Objects.requireNonNull;
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.instrument.ClassFileTransformer;
@@ -49,6 +50,7 @@ import org.spongepowered.asm.service.MixinServiceAbstract;
  * logged, recorded in {@link #failures()} and rethrown; the JVM ignores the exception and loads
  * the class untransformed.</p>
  */
+@InternalSurfApi
 @NullMarked
 public final class InstrumentationMixinService extends MixinServiceAbstract implements IClassProvider, IClassBytecodeProvider {
 

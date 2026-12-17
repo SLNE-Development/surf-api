@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server.impl.command
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.translation.GlobalTranslator
 import net.kyori.adventure.translation.TranslationStore
@@ -13,6 +14,7 @@ import java.util.*
  * are rendered on the server, such as the console. The translation source is added to
  * [GlobalTranslator] once and never removed.
  */
+@InternalSurfApi
 object CommandAPITranslations {
     private val STORE_KEY = Key.key("surf", "commandapi")
 

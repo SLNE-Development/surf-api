@@ -8,6 +8,7 @@ import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
 import dev.slne.surf.api.minestom.server.impl.PluginsDirectory
 import dev.slne.surf.api.minestom.server.luckperms.config.LuckPermsConfigAdapter
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.SurfContexts
 import me.lucko.luckperms.minestom.CommandRegistry
 import me.lucko.luckperms.minestom.LuckPermsMinestom
@@ -67,6 +68,7 @@ class LuckPermsFeatureBuilder internal constructor() {
  * the `dev.slne.surf.api.gradle.minestom-server` Gradle plugin need neither: the plugin lists the
  * LuckPerms agent in `Surf-Delegate-Agent-Classes`, and the bootstrap agent calls it.
  */
+@InternalSurfApi
 class LuckPermsFeature internal constructor(
     private val settings: LuckPermsFeatureBuilder,
 ) : SurfMinestomFeature {
@@ -148,6 +150,7 @@ class LuckPermsFeature internal constructor(
      */
     fun loadedUser(uuid: UUID): User? = instance?.userManager?.getUser(uuid)
 
+    @InternalSurfApi
     companion object {
         const val ID = "luckperms"
 

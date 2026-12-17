@@ -7,6 +7,7 @@ import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
 import dev.slne.surf.api.minestom.server.impl.PluginsDirectory
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import me.lucko.spark.minestom.MinestomSparkPlugin
 import java.nio.file.Path
 
@@ -34,6 +35,7 @@ class SparkFeatureBuilder internal constructor() {
  * `/spark` checks permissions through the surf api. Without a permission provider such as
  * `withLuckPerms()`, only the console can use it.
  */
+@InternalSurfApi
 class SparkFeature internal constructor(
     private val settings: SparkFeatureBuilder,
 ) : SurfMinestomFeature {
@@ -62,6 +64,7 @@ class SparkFeature internal constructor(
         plugin = null
     }
 
+    @InternalSurfApi
     companion object {
         const val ID = "spark"
 

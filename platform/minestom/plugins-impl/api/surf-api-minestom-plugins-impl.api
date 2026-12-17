@@ -1,0 +1,12 @@
+public final class dev/slne/surf/api/minestom/server/plugins/PluginsFeatureBuilder {
+	public final fun getLoadClassPathPlugins ()Z
+	public final fun getRequireAll ()Z
+	public final fun setLoadClassPathPlugins (Z)V
+	public final fun setRequireAll (Z)V
+}
+
+public final class dev/slne/surf/api/minestom/server/plugins/PluginsFeatureKt {
+	public static final fun withPlugins (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun withPlugins$default (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+

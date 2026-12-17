@@ -1,0 +1,14 @@
+public final class dev/slne/surf/api/minestom/server/chat/SignedChatFeatureBuilder {
+	public final fun getChatSpamThresholdSeconds ()I
+	public final fun getCommandSpamThresholdSeconds ()I
+	public final fun getEnforceSecureProfile ()Z
+	public final fun setChatSpamThresholdSeconds (I)V
+	public final fun setCommandSpamThresholdSeconds (I)V
+	public final fun setEnforceSecureProfile (Z)V
+}
+
+public final class dev/slne/surf/api/minestom/server/chat/SignedChatFeatureKt {
+	public static final fun withSignedChat (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun withSignedChat$default (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+

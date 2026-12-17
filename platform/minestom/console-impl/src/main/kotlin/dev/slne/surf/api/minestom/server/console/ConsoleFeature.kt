@@ -2,6 +2,7 @@ package dev.slne.surf.api.minestom.server.console
 
 import dev.slne.surf.api.minestom.extension.SchedulerManager
 import dev.slne.surf.api.minestom.server.*
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minecrell.terminalconsole.SimpleTerminalConsole
 import net.minestom.server.MinecraftServer
 
@@ -45,6 +46,7 @@ class ConsoleFeatureBuilder internal constructor() {
  * </Appenders>
  * ```
  */
+@InternalSurfApi
 class ConsoleFeature internal constructor(
     private val settings: ConsoleFeatureBuilder,
 ) : SurfMinestomFeature {
@@ -80,6 +82,7 @@ class ConsoleFeature internal constructor(
         override fun shutdown(): Unit = interruptHandler()
     }
 
+    @InternalSurfApi
     companion object {
         const val ID = "console"
     }

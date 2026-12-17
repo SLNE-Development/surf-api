@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server.impl.performance
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.coordinate.ChunkRange
 import net.minestom.server.coordinate.Point
 import net.minestom.server.entity.Entity
@@ -8,6 +9,7 @@ import java.util.function.Consumer
 /**
  * Entity lookup helpers used by [dev.slne.surf.api.minestom.server.mixin.EntityTrackerMixin].
  */
+@InternalSurfApi
 object EntityViewerLookup {
 
     /**
@@ -20,6 +22,7 @@ object EntityViewerLookup {
     /**
      * Resolves the tracker-recorded position of an entity, or `null` if it is not tracked.
      */
+    @InternalSurfApi
     fun interface EntityPositionResolver {
         fun resolve(entity: Entity): Point?
     }

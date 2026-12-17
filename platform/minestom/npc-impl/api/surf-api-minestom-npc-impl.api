@@ -1,0 +1,4 @@
+public final class dev/slne/surf/api/minestom/server/npc/NpcFeatureKt {
+	public static final fun withNpc (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;)V
+}
+

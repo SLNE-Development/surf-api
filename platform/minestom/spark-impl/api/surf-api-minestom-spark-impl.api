@@ -1,0 +1,12 @@
+public final class dev/slne/surf/api/minestom/server/spark/SparkFeatureBuilder {
+	public final fun getDataDirectory ()Ljava/nio/file/Path;
+	public final fun getProfileOnStartup ()Z
+	public final fun setDataDirectory (Ljava/nio/file/Path;)V
+	public final fun setProfileOnStartup (Z)V
+}
+
+public final class dev/slne/surf/api/minestom/server/spark/SparkFeatureKt {
+	public static final fun withSpark (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun withSpark$default (Ldev/slne/surf/api/minestom/server/SurfMinestomServerBuilder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+

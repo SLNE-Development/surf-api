@@ -1,5 +1,6 @@
 plugins {
     id("surf.module-impl")
+    `api-validation`
     `vendor-bundle-convention`
 }
 

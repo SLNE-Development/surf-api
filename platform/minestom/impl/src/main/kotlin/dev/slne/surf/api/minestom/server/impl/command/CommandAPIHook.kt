@@ -5,6 +5,7 @@ import dev.slne.surf.api.minestom.command.CommandAPI
 import dev.slne.surf.api.minestom.command.executor.GENERIC_COMMAND_FAILURE
 import dev.slne.surf.api.minestom.server.impl.command.brigadier.reportSyntaxFailure
 import dev.slne.surf.api.minestom.server.impl.command.brigadier.reportUnknownCommand
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.minestom.server.MinecraftServer
 import net.minestom.server.command.CommandSender
 import net.minestom.server.command.builder.CommandResult
@@ -18,6 +19,7 @@ import net.minestom.server.network.packet.server.play.DeclareCommandsPacket
  * Every function resolves the active platform on each call and falls back to Minestom's own
  * behavior while none is active.
  */
+@InternalSurfApi
 object CommandAPIHook {
 
     /**

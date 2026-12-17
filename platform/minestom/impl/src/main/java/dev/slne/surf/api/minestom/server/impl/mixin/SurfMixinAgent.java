@@ -1,6 +1,7 @@
 package dev.slne.surf.api.minestom.server.impl.mixin;
 
 import com.llamalad7.mixinextras.MixinExtrasBootstrap;
+import dev.slne.surf.api.shared.api.util.InternalSurfApi;
 import java.io.IOException;
 import java.lang.instrument.Instrumentation;
 import java.net.URISyntaxException;
@@ -45,6 +46,7 @@ import org.spongepowered.asm.mixin.Mixins;
  * transformation that fails later makes the JVM load the class untransformed; such classes are
  * reported by {@link #failedTransformations()}.</p>
  */
+@InternalSurfApi
 @NullMarked
 public final class SurfMixinAgent {
 

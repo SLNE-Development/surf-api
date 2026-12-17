@@ -125,7 +125,8 @@ It is **not** part of `surf.module-api`. Three mechanisms produce a tracked dump
 - `` `api-validation` `` in the `plugins` block, next to the role: `foundation/annotations`,
   `foundation/spring/api`, the eleven `common/*/api` modules, `platform/{paper,minestom,velocity}/api`,
   and the implementation modules `platform/minestom/impl` and `platform/standalone/impl`, whose
-  surface an aggregate re-exports
+  surface an aggregate re-exports, and the seven `platform/minestom/<feature>-impl` modules, whose
+  dumps list only the `withXxx` functions and their builders
 - `` `api-validation` `` next to the surf Gradle plugin in the infra modules with a JVM dump:
   `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-testing`,
   `surf-nats-types-common`, `surf-nats-types-paper`, `database-r2dbc` and the five
