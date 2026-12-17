@@ -2,6 +2,7 @@
 
 package dev.slne.surf.api.serialization.java.uri
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -21,6 +22,8 @@ object URISerializer : KSerializer<URI> {
     }
 
     override fun deserialize(decoder: Decoder): URI {
-        return URI.create(decoder.decodeString())
+        val value = decoder.decodeString()
+
+        return decodeOrThrow("a URI") { URI.create(value) }
     }
 }

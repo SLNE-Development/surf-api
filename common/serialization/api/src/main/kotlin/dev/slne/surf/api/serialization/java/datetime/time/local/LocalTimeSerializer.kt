@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.java.datetime.time.local
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -24,6 +25,8 @@ object LocalTimeSerializer : KSerializer<LocalTime> {
     }
 
     override fun deserialize(decoder: Decoder): LocalTime {
-        return LocalTime.ofNanoOfDay(decoder.decodeLong())
+        val nanoOfDay = decoder.decodeLong()
+
+        return decodeOrThrow("a nano of day") { LocalTime.ofNanoOfDay(nanoOfDay) }
     }
 }

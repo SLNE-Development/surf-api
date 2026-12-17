@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.adventure.key
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -21,6 +22,8 @@ object AdventureKeySerializer : KSerializer<Key> {
     }
 
     override fun deserialize(decoder: Decoder): Key {
-        return Key.key(decoder.decodeString())
+        val key = decoder.decodeString()
+
+        return decodeOrThrow("a key") { Key.key(key) }
     }
 }

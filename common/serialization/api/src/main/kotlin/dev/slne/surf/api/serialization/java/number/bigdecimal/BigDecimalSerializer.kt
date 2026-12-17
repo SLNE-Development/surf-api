@@ -1,6 +1,9 @@
 package dev.slne.surf.api.serialization.java.number.bigdecimal
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import dev.slne.surf.api.serialization.java.number.bigint.BigIntegerSerializer
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -61,16 +64,18 @@ object BigDecimalSerializer : KSerializer<BigDecimal> {
                     1 -> scale = decodeIntElement(descriptor, 1)
                     2 -> precision = decodeIntElement(descriptor, 2)
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 
-            requireNotNull(unscaledValue) { "Missing value for unscaledValue" }
+            val unscaled = unscaledValue ?: descriptor.missingField("unscaledValue")
 
-            if (precision == null) {
-                BigDecimal(unscaledValue, scale ?: 0)
-            } else {
-                BigDecimal(unscaledValue, scale ?: 0, MathContext(precision))
+            decodeOrThrow("a decimal with a scale and a precision") {
+                if (precision == null) {
+                    BigDecimal(unscaled, scale ?: 0)
+                } else {
+                    BigDecimal(unscaled, scale ?: 0, MathContext(precision))
+                }
             }
         }
     }

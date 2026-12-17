@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.java.datetime.zone.id
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -23,5 +24,9 @@ object ZonedIdSerializer : KSerializer<ZoneId> {
         encoder.encodeString(value.id)
     }
 
-    override fun deserialize(decoder: Decoder): ZoneId = ZoneId.of(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): ZoneId {
+        val id = decoder.decodeString()
+
+        return decodeOrThrow("a zone id") { ZoneId.of(id) }
+    }
 }

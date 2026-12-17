@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.spongepowered.math.vector.v4f
 
+import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.FloatArraySerializer
@@ -29,7 +30,7 @@ object SpongeVector4fSerializer : KSerializer<Vector4f> {
 
     override fun deserialize(decoder: Decoder): Vector4f {
         val array = decoder.decodeSerializableValue(arraySerializer)
-        require(array.size == 4) { "Expected array of size 4, got ${array.size}" }
+        requireArraySize(array.size, 4)
 
         return Vector4f.from(array[0], array[1], array[2], array[3])
     }

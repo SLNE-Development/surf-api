@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.spongepowered.math.vector.v3i
 
+import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.IntArraySerializer
@@ -28,8 +29,9 @@ object SpongeVector3iSerializer : KSerializer<Vector3i> {
     }
 
     override fun deserialize(decoder: Decoder): Vector3i {
-        val (x, y, z) = decoder.decodeSerializableValue(arraySerializer)
+        val array = decoder.decodeSerializableValue(arraySerializer)
+        requireArraySize(array.size, 3)
 
-        return Vector3i(x, y, z)
+        return Vector3i(array[0], array[1], array[2])
     }
 }

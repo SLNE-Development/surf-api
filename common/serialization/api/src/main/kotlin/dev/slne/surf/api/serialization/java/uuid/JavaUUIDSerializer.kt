@@ -2,6 +2,7 @@ package dev.slne.surf.api.serialization.java.uuid
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -31,7 +32,10 @@ object JavaUUIDSerializer : KSerializer<UUID> {
 
     override fun deserialize(decoder: Decoder): UUID {
         val bytes = decoder.decodeSerializableValue(byteArraySerializer)
-        require(bytes.size == 16) { "UUID must be 16 bytes, but was ${bytes.size}" }
+
+        if (bytes.size != 16) {
+            throw SerializationException("A UUID must be 16 bytes, was ${bytes.size}")
+        }
 
         val mostSigBits = longBigEndian.get(bytes, 0) as Long
         val leastSigBits = longBigEndian.get(bytes, 8) as Long

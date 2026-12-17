@@ -3,6 +3,9 @@
 package dev.slne.surf.api.serialization.adventure.title
 
 import dev.slne.surf.api.serialization.adventure.component.AdventureComponentSerializer
+import dev.slne.surf.api.serialization.decodeOrThrow
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -104,13 +107,13 @@ object AdventureTitleSerializer : KSerializer<Title> {
                     )
 
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 
             Title.title(
-                title ?: error("Title cannot be null"),
-                subtitle ?: error("Subtitle cannot be null"),
+                title ?: descriptor.missingField("title"),
+                subtitle ?: descriptor.missingField("subtitle"),
                 times,
             )
         }
@@ -158,26 +161,16 @@ object AdventureTitleSerializer : KSerializer<Title> {
                 var fadeOut: Duration = Duration.ZERO
 
                 if (decodeSequentially()) {
-                    fadeIn = decodeSerializableElement(descriptor, 0, Duration.serializer())
-                    stay = decodeSerializableElement(descriptor, 1, Duration.serializer())
-                    fadeOut = decodeSerializableElement(descriptor, 2, Duration.serializer())
+                    fadeIn = decodeDuration(0)
+                    stay = decodeDuration(1)
+                    fadeOut = decodeDuration(2)
                 } else while (true) {
                     when (val index = decodeElementIndex(descriptor)) {
-                        0 -> fadeIn = decodeSerializableElement(
-                            descriptor,
-                            0,
-                            Duration.serializer(),
-                        )
-
-                        1 -> stay = decodeSerializableElement(descriptor, 1, Duration.serializer())
-                        2 -> fadeOut = decodeSerializableElement(
-                            descriptor,
-                            2,
-                            Duration.serializer(),
-                        )
-
+                        0 -> fadeIn = decodeDuration(0)
+                        1 -> stay = decodeDuration(1)
+                        2 -> fadeOut = decodeDuration(2)
                         CompositeDecoder.DECODE_DONE -> break
-                        else -> error("Unexpected index: $index")
+                        else -> descriptor.unexpectedIndex(index)
                     }
                 }
 
@@ -186,6 +179,12 @@ object AdventureTitleSerializer : KSerializer<Title> {
                     stay.toJavaDuration(),
                     fadeOut.toJavaDuration(),
                 )
+            }
+        }
+
+        private fun CompositeDecoder.decodeDuration(index: Int): Duration {
+            return decodeOrThrow("an ISO-8601 duration") {
+                decodeSerializableElement(descriptor, index, Duration.serializer())
             }
         }
     }

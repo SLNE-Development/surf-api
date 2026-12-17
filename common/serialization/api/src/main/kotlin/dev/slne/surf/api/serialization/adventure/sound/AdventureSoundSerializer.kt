@@ -3,6 +3,8 @@
 package dev.slne.surf.api.serialization.adventure.sound
 
 import dev.slne.surf.api.serialization.adventure.key.AdventureKeySerializer
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.*
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
@@ -70,15 +72,15 @@ object AdventureSoundSerializer : KSerializer<Sound> {
                     3 -> pitch = decodeFloatElement(descriptor, 3)
                     4 -> seed = decodeNullableSerializableElement(descriptor, 4, Long.serializer())
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 
             Sound.sound()
-                .type(name ?: error("Missing name"))
-                .source(source ?: error("Missing source"))
-                .volume(volume ?: error("Missing volume"))
-                .pitch(pitch ?: error("Missing pitch"))
+                .type(name ?: descriptor.missingField("name"))
+                .source(source ?: descriptor.missingField("source"))
+                .volume(volume ?: descriptor.missingField("volume"))
+                .pitch(pitch ?: descriptor.missingField("pitch"))
                 .apply { seed?.let { seed(it) } }
                 .build()
         }

@@ -3,6 +3,7 @@
 package dev.slne.surf.api.serialization.adventure.sound.stop
 
 import dev.slne.surf.api.serialization.adventure.key.AdventureKeySerializer
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.*
@@ -70,7 +71,7 @@ object AdventureSoundStopSerializer : KSerializer<SoundStop> {
                     1 -> sound = decodeNullableSerializableElement(descriptor, 1, keySerializer)
 
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 

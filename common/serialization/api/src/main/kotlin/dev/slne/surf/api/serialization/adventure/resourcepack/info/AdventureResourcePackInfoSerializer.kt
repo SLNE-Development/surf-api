@@ -4,6 +4,8 @@ package dev.slne.surf.api.serialization.adventure.resourcepack.info
 
 import dev.slne.surf.api.serialization.java.uri.URISerializer
 import dev.slne.surf.api.serialization.java.uuid.JavaUUIDSerializer
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -58,15 +60,15 @@ object AdventureResourcePackInfoSerializer : KSerializer<ResourcePackInfo> {
                         1 -> uri = decodeSerializableElement(descriptor, 1, uriSerializer)
                         2 -> hash = decodeStringElement(descriptor, 2)
                         CompositeDecoder.DECODE_DONE -> break
-                        else -> error("Unexpected index: $index")
+                        else -> descriptor.unexpectedIndex(index)
                     }
                 }
             }
 
             ResourcePackInfo.resourcePackInfo(
-                id ?: error("Missing id"),
-                uri ?: error("Missing uri"),
-                hash ?: error("Missing hash"),
+                id ?: descriptor.missingField("id"),
+                uri ?: descriptor.missingField("uri"),
+                hash ?: descriptor.missingField("hash"),
             )
         }
     }

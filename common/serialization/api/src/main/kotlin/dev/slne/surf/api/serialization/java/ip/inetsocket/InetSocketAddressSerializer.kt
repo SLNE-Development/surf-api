@@ -3,6 +3,8 @@
 package dev.slne.surf.api.serialization.java.ip.inetsocket
 
 import dev.slne.surf.api.serialization.java.ip.parseIpLiteralOrNull
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
@@ -56,14 +58,14 @@ object InetSocketAddressSerializer : KSerializer<InetSocketAddress> {
                     0 -> hostname = decodeStringElement(descriptor, 0)
                     1 -> port = decodeIntElement(descriptor, 1)
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 
-            if (hostname == null) throw MissingFieldException("hostname", descriptor.serialName)
-            if (port == null) throw MissingFieldException("port", descriptor.serialName)
-
-            socketAddressOf(hostname, port)
+            socketAddressOf(
+                hostname ?: descriptor.missingField("hostname"),
+                port ?: descriptor.missingField("port"),
+            )
         }
     }
 

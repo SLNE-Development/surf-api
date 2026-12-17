@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.spongepowered.math.vector.v2d
 
+import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.DoubleArraySerializer
@@ -25,8 +26,9 @@ object SpongeVector2dSerializer : KSerializer<Vector2d> {
     }
 
     override fun deserialize(decoder: Decoder): Vector2d {
-        val (x, y) = decoder.decodeSerializableValue(doubleArraySerializer)
+        val array = decoder.decodeSerializableValue(doubleArraySerializer)
+        requireArraySize(array.size, 2)
 
-        return Vector2d(x, y)
+        return Vector2d(array[0], array[1])
     }
 }

@@ -1,3 +1,10 @@
+public final class dev/slne/surf/api/serialization/DecoderSupportKt {
+	public static final fun decodeOrThrow (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun missingField (Lkotlinx/serialization/descriptors/SerialDescriptor;Ljava/lang/String;)Ljava/lang/Void;
+	public static final fun requireArraySize (II)V
+	public static final fun unexpectedIndex (Lkotlinx/serialization/descriptors/SerialDescriptor;I)Ljava/lang/Void;
+}
+
 public final class dev/slne/surf/api/serialization/SurfSerializerModule {
 	public static final field INSTANCE Ldev/slne/surf/api/serialization/SurfSerializerModule;
 	public final fun getAdventure ()Lkotlinx/serialization/modules/SerializersModule;
@@ -152,15 +159,6 @@ public final class dev/slne/surf/api/serialization/java/datetime/date/local/Loca
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/time/LocalDate;)V
 }
 
-public abstract class dev/slne/surf/api/serialization/java/datetime/datetime/UtcInstantDateTimeSerializer : kotlinx/serialization/KSerializer {
-	public fun <init> (Ljava/lang/String;)V
-	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	protected abstract fun fromInstant (Ljava/time/Instant;)Ljava/lang/Object;
-	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	protected abstract fun toInstant (Ljava/lang/Object;)Ljava/time/Instant;
-}
-
 public final class dev/slne/surf/api/serialization/java/datetime/datetime/instant/InstantSerializer : kotlinx/serialization/KSerializer {
 	public static final field INSTANCE Ldev/slne/surf/api/serialization/java/datetime/datetime/instant/InstantSerializer;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
@@ -179,16 +177,22 @@ public final class dev/slne/surf/api/serialization/java/datetime/datetime/ldt/Lo
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/time/LocalDateTime;)V
 }
 
-public final class dev/slne/surf/api/serialization/java/datetime/datetime/offset/OffsetDateTimeSerializer : dev/slne/surf/api/serialization/java/datetime/datetime/UtcInstantDateTimeSerializer {
+public final class dev/slne/surf/api/serialization/java/datetime/datetime/offset/OffsetDateTimeSerializer : kotlinx/serialization/KSerializer {
 	public static final field INSTANCE Ldev/slne/surf/api/serialization/java/datetime/datetime/offset/OffsetDateTimeSerializer;
-	public synthetic fun fromInstant (Ljava/time/Instant;)Ljava/lang/Object;
-	public synthetic fun toInstant (Ljava/lang/Object;)Ljava/time/Instant;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/time/OffsetDateTime;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/time/OffsetDateTime;)V
 }
 
-public final class dev/slne/surf/api/serialization/java/datetime/datetime/zdt/ZonedDateTimeSerializer : dev/slne/surf/api/serialization/java/datetime/datetime/UtcInstantDateTimeSerializer {
+public final class dev/slne/surf/api/serialization/java/datetime/datetime/zdt/ZonedDateTimeSerializer : kotlinx/serialization/KSerializer {
 	public static final field INSTANCE Ldev/slne/surf/api/serialization/java/datetime/datetime/zdt/ZonedDateTimeSerializer;
-	public synthetic fun fromInstant (Ljava/time/Instant;)Ljava/lang/Object;
-	public synthetic fun toInstant (Ljava/lang/Object;)Ljava/time/Instant;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/time/ZonedDateTime;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/time/ZonedDateTime;)V
 }
 
 public final class dev/slne/surf/api/serialization/java/datetime/time/local/LocalTimeSerializer : kotlinx/serialization/KSerializer {
@@ -330,8 +334,6 @@ public final class dev/slne/surf/api/serialization/java/uuid/JavaUUIDStringSeria
 	public static final field INSTANCE Ldev/slne/surf/api/serialization/java/uuid/JavaUUIDStringSerializer;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/util/UUID;
-	public final fun fromString (Ljava/lang/String;)Ljava/util/UUID;
-	public final fun fromUUID (Ljava/util/UUID;)Ljava/lang/String;
 	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/util/UUID;)V

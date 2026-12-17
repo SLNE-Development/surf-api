@@ -3,10 +3,7 @@
 package dev.slne.surf.api.serialization.java.ip.ipv6
 
 import dev.slne.surf.api.serialization.java.ip.inet.InetAddressSerializer
-import kotlinx.serialization.ContextualSerializer
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -46,7 +43,8 @@ object Inet6AddressSerializer : KSerializer<Inet6Address> {
 
     override fun deserialize(decoder: Decoder): Inet6Address {
         val address = decoder.decodeSerializableValue(inetAddressSerializer)
-        require(address is Inet6Address) { "Not an IPv6 address: $address" }
+
+        if (address !is Inet6Address) throw SerializationException("Not an IPv6 address: $address")
 
         return address
     }

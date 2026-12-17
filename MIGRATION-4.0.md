@@ -2464,6 +2464,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | Paper NMS: `Toast { … }` (`Toast.Companion.invoke`), and the builder `Toast.Companion.Builder` | `toast { … }` (`dev.slne.surf.api.paper.nms.bridges.packets.player.toast.toast`), whose receiver is `Toast.Builder`. `Toast` has no companion any more, so a call `Toast { … }` no longer compiles. The ABI dump of `surf-api-paper-api` loses `Toast.Companion` (the field, `Toast$Companion.invoke` and `Toast$Companion$Builder`) and gains `Toast$Builder`; `ToastKt.toast` keeps its signature. |
 | Paper: the opt-in marker `dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi`, which marked `SurfPaperVisualizerApi`, `getByUid<T>`, `SurfVisualizer`, `SurfVisualizerSingleLocation`, `SurfVisualizerMultipleLocations`, `SurfVisualizerArea` and `UpdateStrategy` | Nothing. The visualizer API is no longer experimental and needs no opt-in; delete `@OptIn(ExperimentalVisualizerApi::class)`, `@file:OptIn(ExperimentalVisualizerApi::class)` and `optIn.add("dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi")` from your code and build files. The import no longer resolves, so remove it too. The ABI dump of `surf-api-paper-api` loses the `ExperimentalVisualizerApi` annotation class. |
 | Paper: `withSuspendPlayerRequirement(scope, allowIfNonPlayer, requirement)` (`dev.slne.surf.api.paper.command.requirement`), its `@InternalSurfApi` service `SuspendRequirementService` with the bean `SuspendRequirementServiceImpl`, and the command-tree blocker behind them: `CommandSendPacketBlockerListener` in `surf-api-paper-nms-api`, which held a player's command tree back until the suspending requirements had been evaluated | The synchronous `withRequirement { sender -> … }` of CommandAPI, which runs on every command-tree send and every execution, so it must stay cheap and must not suspend. Load slow data ahead of time (on join, or when it changes), read the cached value in the requirement and call `Player.updateCommands()` after it changed. `withSuspendPlayerRequirement` also checked only the cached result at execution time, so the replacement loses no execution-time check. The ABI dump of `surf-api-paper-api` loses `SuspendCommandRequirementsKt`, with `withSuspendPlayerRequirement` and its `$default` synthetic, and gains nothing. |
+| `UtcInstantDateTimeSerializer`, the open base class of `OffsetDateTimeSerializer` and `ZonedDateTimeSerializer`, and `JavaUUIDStringSerializer.fromUUID(uuid)` and `fromString(input)` | Nothing for the base class: both time serializers implement `KSerializer` directly and write ISO-8601 text (see "Further serializer changes" in section 20). For the helpers, `uuid.toString().replace("-", "")` replaces `fromUUID`. `fromString` read the dashed and the undashed form, and `UUID.fromString(input)` reads only the dashed one, so replace it with `Json.decodeFromString(JavaUUIDStringSerializer, "\"$input\"")`, which reads both, or keep `UUID.fromString(input)` where the text is always dashed. The ABI dump of `surf-api-serialization-api` loses `UtcInstantDateTimeSerializer` with its constructor, `deserialize`, `serialize`, `getDescriptor` and the abstract `toInstant` and `fromInstant`, the `toInstant` and `fromInstant` bridges of the two time serializers, and `fromUUID` and `fromString` of `JavaUUIDStringSerializer`. |
 | Minestom: `dev.slne.surf.api.minestom.command.exception.CommandSyntaxException`, which shared its simple name with Brigadier's, so a `catch` of the wrong type compiled and never fired, and `WrapperCommandSyntaxException` | `CommandFailureException(component, input, cursor, cause)` in the same package, with the constructor of the old exception. Throw it directly; there is no wrapper. `CommandAPI.failWithString` and `failWithMessage` throw it, and a `CustomArgument` parser, a suspending executor and a `SuggestionsBranch` report or reject with it. Change the import and every `catch`, `assertThrows` and `is` check of the surf type; Brigadier's `CommandSyntaxException` is unaffected. The ABI dump of `surf-api-minestom-api` loses `CommandSyntaxException` and `WrapperCommandSyntaxException` with their companions and gains `CommandFailureException` with its companion. |
 | Paper: `CommandArguments.awaitAsyncPlayerProfileOptional(nodeName)` (`dev.slne.surf.api.paper.command.util`), which threw `NoSuchElementException` for an empty profile list | `awaitAsyncPlayerProfileOrNull(nodeName)`, named like `awaitingOrNull`. It returns `null` for an absent argument and for an empty profile list. `awaitAsyncPlayerProfile` throws `IllegalStateException` in both cases. A caller that caught `NoSuchElementException` checks for `null` instead. The ABI dump of `surf-api-paper-api` loses `awaitAsyncPlayerProfileOptional`; `awaitAsyncPlayerProfileOrNull` replaces it. |
 
@@ -2498,7 +2499,8 @@ nested in `PlayerSerializer`, `OfflinePlayerSerializer`, `LocationSerializer` or
 
 Values written by 3.x cannot be read back. A decoder that accepts both shapes would add work to
 every read of a value 4.0 wrote, so `JavaUUIDStringSerializer` reads only the string and a left-over
-3.x value fails to decode with a `SerializationException`.
+3.x value fails to decode with a `SerializationException`. The same holds for an `OffsetDateTime`
+or `ZonedDateTime`: 3.x wrote the epoch second, 4.0 writes ISO-8601 text and reads nothing else.
 
 **Required step: delete the affected keys before the first 4.0 start.** Stop every 3.x node first,
 so that none writes a byte-array value again. Then delete:
@@ -2506,8 +2508,9 @@ so that none writes a byte-array value again. Then delete:
 - every key under `surf-redis:sync:`, the keys of all `SyncValue`, `SyncList`, `SyncSet` and
   `SyncMap` structures, including their snapshots and streams;
 - every key of each `SimpleRedisCache` and `SimpleSetRedisCache` namespace whose values contain a
-  `Location`, `OfflinePlayer`, `Player` or `AdventureResourcePackInfo`. The keys have the form
-  `<namespace>:{<namespace>}:*`, with each `:` of the namespace written as `_`.
+  `Location`, `OfflinePlayer`, `Player`, `AdventureResourcePackInfo`, `OffsetDateTime` or
+  `ZonedDateTime`. The keys have the form `<namespace>:{<namespace>}:*`, with each `:` of the
+  namespace written as `_`.
 
 ```bash
 redis-cli --scan --pattern 'surf-redis:sync:*' |
@@ -2549,6 +2552,28 @@ Further serializer changes:
   or a `String` and resolve it where you connect.
 - New: `BigDecimalStringSerializer` (`BigDecimal.toString()`) and `InetAddressBytesSerializer` (the
   raw 4 or 16 address bytes).
+- `OffsetDateTimeSerializer` and `ZonedDateTimeSerializer` write lossless ISO-8601 text, for
+  example `"2026-11-21T13:37:42.123456789+01:00[Europe/Berlin]"`. Offset, zone and nanoseconds
+  survive a round trip. 3.x wrote the epoch second as a `Long`, which dropped the sub-second part
+  and decoded in the system zone. **3.x time values are not read, in JSON or in any other
+  format:** an integer where 4.0 expects the text throws a `SerializationException`. Rewrite every
+  persisted `OffsetDateTime` and `ZonedDateTime` value that these serializers wrote before the
+  first 4.0 start, or let the owning code write it again. The serial names are unchanged.
+- Every decoder of `surf-api-serialization-api` throws a `SerializationException` for malformed
+  input. JSON already wraps what a custom serializer throws into a `JsonDecodingException`, so
+  only a binary format such as CBOR lets the original exception through:
+  `DateTimeException`, `NumberFormatException`, `IllegalArgumentException`,
+  `IllegalStateException`, `ArrayIndexOutOfBoundsException`, `InvalidKeySpecException`,
+  `NoSuchAlgorithmException`, `MalformedURLException`, Adventure's `InvalidKeyException` and Gson's
+  `JsonParseException`. A missing field of a class-shaped value is a `MissingFieldException`, any
+  other malformed value a `SerializationException`. The original exception is the `cause`. Catch
+  `SerializationException` instead of the types above. The `Vector2*` and `Vector3*` serializers
+  rejected a short array with `ArrayIndexOutOfBoundsException` and ignored extra elements; they
+  throw for any size but two or three now, as the `Vector4*`, matrix and quaternion serializers
+  already did.
+- `JavaUUIDStringSerializer` exposes only the members of `KSerializer`. It decodes the dashed
+  string and the 32 hexadecimal digits without dashes. Other text goes to `UUID.fromString`, which
+  also accepts some short dashed forms; text it rejects throws a `SerializationException`.
 - The `surf-api-nats-types` serializers for single-field messages (`UuidSerializer`,
   `ComponentSerializer`, `KeySerializer`, `TextColorSerializer`, `ShadowColorSerializer`,
   `IpAddressSerializer`, `BigIntegerSerializer`, `BigDecimalSerializer` and the Paper

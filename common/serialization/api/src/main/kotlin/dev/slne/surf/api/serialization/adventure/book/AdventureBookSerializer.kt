@@ -3,6 +3,8 @@
 package dev.slne.surf.api.serialization.adventure.book
 
 import dev.slne.surf.api.serialization.adventure.component.AdventureComponentSerializer
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -58,15 +60,15 @@ object AdventureBookSerializer : KSerializer<Book> {
                         1 -> author = decodeSerializableElement(descriptor, 1, componentSerializer)
                         2 -> pages = decodeSerializableElement(descriptor, 2, pagesSerializer)
                         CompositeDecoder.DECODE_DONE -> break
-                        else -> error("Unexpected index: $index")
+                        else -> descriptor.unexpectedIndex(index)
                     }
                 }
             }
 
             Book.book(
-                title ?: error("Missing title"),
-                author ?: error("Missing author"),
-                pages ?: error("Missing pages"),
+                title ?: descriptor.missingField("title"),
+                author ?: descriptor.missingField("author"),
+                pages ?: descriptor.missingField("pages"),
             )
         }
     }

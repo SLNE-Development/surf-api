@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.java.datetime.date.local
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -21,6 +22,8 @@ object LocalDateSerializer : KSerializer<LocalDate> {
     }
 
     override fun deserialize(decoder: Decoder): LocalDate {
-        return LocalDate.ofEpochDay(decoder.decodeLong())
+        val epochDay = decoder.decodeLong()
+
+        return decodeOrThrow("an epoch day") { LocalDate.ofEpochDay(epochDay) }
     }
 }

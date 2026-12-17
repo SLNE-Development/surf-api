@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.java.url
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import dev.slne.surf.api.serialization.java.uri.URISerializer
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.KSerializer
@@ -19,6 +20,9 @@ typealias SerializableURL = @Serializable(with = URLSerializer::class) URL
  * [descriptor] always describes the fallback encoding. A format that registers its own
  * [URI] serializer may write a different shape, which descriptor-driven checks such as
  * Json's map-key validation do not see.
+ *
+ * Decoding throws [kotlinx.serialization.SerializationException] for a URI that is relative or has
+ * a protocol the JVM does not know.
  */
 object URLSerializer : KSerializer<URL> {
     private val uriSerializer = ContextualSerializer(URI::class, URISerializer, emptyArray())
@@ -33,6 +37,8 @@ object URLSerializer : KSerializer<URL> {
     }
 
     override fun deserialize(decoder: Decoder): URL {
-        return decoder.decodeSerializableValue(uriSerializer).toURL()
+        val uri = decoder.decodeSerializableValue(uriSerializer)
+
+        return decodeOrThrow("an absolute URL") { uri.toURL() }
     }
 }

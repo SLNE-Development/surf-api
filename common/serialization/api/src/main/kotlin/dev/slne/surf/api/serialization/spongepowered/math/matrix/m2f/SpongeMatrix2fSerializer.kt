@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.spongepowered.math.matrix.m2f
 
+import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.FloatArraySerializer
@@ -26,7 +27,7 @@ object SpongeMatrix2fSerializer : KSerializer<Matrix2f> {
 
     override fun deserialize(decoder: Decoder): Matrix2f {
         val array = decoder.decodeSerializableValue(arraySerializer)
-        require(array.size == 4) { "Expected array of size 4, got ${array.size}" }
+        requireArraySize(array.size, 4)
 
         return Matrix2f(
             array[0], array[1],

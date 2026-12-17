@@ -3,10 +3,7 @@
 package dev.slne.surf.api.serialization.java.ip.ipv4
 
 import dev.slne.surf.api.serialization.java.ip.inet.InetAddressSerializer
-import kotlinx.serialization.ContextualSerializer
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -46,7 +43,8 @@ object Inet4AddressSerializer : KSerializer<Inet4Address> {
 
     override fun deserialize(decoder: Decoder): Inet4Address {
         val address = decoder.decodeSerializableValue(inetAddressSerializer)
-        require(address is Inet4Address) { "Not an IPv4 address: $address" }
+
+        if (address !is Inet4Address) throw SerializationException("Not an IPv4 address: $address")
 
         return address
     }

@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.spongepowered.math.matrix.mnf
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.FloatArraySerializer
@@ -27,6 +28,6 @@ object SpongeMatrixNfSerializer : KSerializer<MatrixNf> {
     override fun deserialize(decoder: Decoder): MatrixNf {
         val decodeSerializableValue = decoder.decodeSerializableValue(arraySerializer)
 
-        return MatrixNf(*decodeSerializableValue)
+        return decodeOrThrow("a square matrix") { MatrixNf(*decodeSerializableValue) }
     }
 }

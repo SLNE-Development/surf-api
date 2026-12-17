@@ -4,6 +4,8 @@ package dev.slne.surf.api.serialization.java.datetime.datetime.ldt
 
 import dev.slne.surf.api.serialization.java.datetime.date.local.LocalDateSerializer
 import dev.slne.surf.api.serialization.java.datetime.time.local.LocalTimeSerializer
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -62,14 +64,14 @@ object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
                     0 -> date = decodeSerializableElement(descriptor, 0, dateSerializer)
                     1 -> time = decodeSerializableElement(descriptor, 1, timeSerializer)
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 
-            require(date != null) { "Missing value for date" }
-            require(time != null) { "Missing value for time" }
-
-            LocalDateTime.of(date, time)
+            LocalDateTime.of(
+                date ?: descriptor.missingField("date"),
+                time ?: descriptor.missingField("time"),
+            )
         }
     }
 }

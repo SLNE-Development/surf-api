@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.adventure.component
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -27,6 +28,10 @@ object AdventureComponentSerializer : KSerializer<Component> {
     }
 
     override fun deserialize(decoder: Decoder): Component {
-        return GsonComponentSerializer.gson().deserialize(decoder.decodeString())
+        val json = decoder.decodeString()
+
+        return decodeOrThrow("a Gson-serialized component") {
+            GsonComponentSerializer.gson().deserialize(json)
+        }
     }
 }

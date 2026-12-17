@@ -3,6 +3,9 @@
 package dev.slne.surf.api.serialization.adventure.bossbar
 
 import dev.slne.surf.api.serialization.adventure.component.AdventureComponentSerializer
+import dev.slne.surf.api.serialization.decodeOrThrow
+import dev.slne.surf.api.serialization.missingField
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.*
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
@@ -77,18 +80,20 @@ object AdventureBossBarSerializer : KSerializer<BossBar> {
 
                         4 -> flags = decodeSerializableElement(descriptor, 4, flagsSerializer)
                         CompositeDecoder.DECODE_DONE -> break
-                        else -> error("Unexpected index: $index")
+                        else -> descriptor.unexpectedIndex(index)
                     }
                 }
             }
 
-            BossBar.bossBar(
-                name ?: error("Missing name"),
-                progress ?: error("Missing progress"),
-                color ?: error("Missing color"),
-                overlay ?: error("Missing overlay"),
-                flags ?: emptySet(),
-            )
+            decodeOrThrow("a boss bar") {
+                BossBar.bossBar(
+                    name ?: descriptor.missingField("name"),
+                    progress ?: descriptor.missingField("progress"),
+                    color ?: descriptor.missingField("color"),
+                    overlay ?: descriptor.missingField("overlay"),
+                    flags ?: emptySet(),
+                )
+            }
         }
     }
 }
