@@ -13,7 +13,7 @@ typealias SerializableBigInteger = @Serializable(with = BigIntegerSerializer::cl
 
 object BigIntegerSerializer : KSerializer<BigInteger> {
     override val descriptor = PrimitiveSerialDescriptor(
-        "surfapi.java.number.BigInteger",
+        "surf.api.java.number.BigInteger",
         PrimitiveKind.STRING,
     )
 

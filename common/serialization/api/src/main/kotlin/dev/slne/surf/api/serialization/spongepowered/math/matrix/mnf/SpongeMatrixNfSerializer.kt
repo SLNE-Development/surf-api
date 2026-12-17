@@ -14,7 +14,7 @@ typealias SerializableMatrixNf = @Serializable(with = SpongeMatrixNfSerializer::
 object SpongeMatrixNfSerializer : KSerializer<MatrixNf> {
     private val arraySerializer = FloatArraySerializer()
     override val descriptor = SerialDescriptor(
-        "surfapi.sponge.MatrixNf",
+        "surf.api.sponge.MatrixNf",
         arraySerializer.descriptor,
     )
 

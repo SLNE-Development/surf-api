@@ -17,7 +17,7 @@ typealias SerializableQuaterniond = @Serializable(
 object SpongeQuaterniondSerializer : KSerializer<Quaterniond> {
     private val arraySerializer = DoubleArraySerializer()
     override val descriptor = SerialDescriptor(
-        "surfapi.sponge.Quaterniond",
+        "surf.api.sponge.Quaterniond",
         arraySerializer.descriptor,
     )
 

@@ -204,8 +204,8 @@ public final class dev/slne/surf/api/serialization/java/datetime/time/local/Loca
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/time/LocalTime;)V
 }
 
-public final class dev/slne/surf/api/serialization/java/datetime/zone/id/ZonedIdSerializer : kotlinx/serialization/KSerializer {
-	public static final field INSTANCE Ldev/slne/surf/api/serialization/java/datetime/zone/id/ZonedIdSerializer;
+public final class dev/slne/surf/api/serialization/java/datetime/zone/id/ZoneIdSerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Ldev/slne/surf/api/serialization/java/datetime/zone/id/ZoneIdSerializer;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
 	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/time/ZoneId;
 	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;

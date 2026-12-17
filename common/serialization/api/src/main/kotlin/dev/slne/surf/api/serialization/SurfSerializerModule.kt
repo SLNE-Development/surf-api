@@ -20,7 +20,7 @@ import dev.slne.surf.api.serialization.java.datetime.datetime.ldt.LocalDateTimeS
 import dev.slne.surf.api.serialization.java.datetime.datetime.offset.OffsetDateTimeSerializer
 import dev.slne.surf.api.serialization.java.datetime.datetime.zdt.ZonedDateTimeSerializer
 import dev.slne.surf.api.serialization.java.datetime.time.local.LocalTimeSerializer
-import dev.slne.surf.api.serialization.java.datetime.zone.id.ZonedIdSerializer
+import dev.slne.surf.api.serialization.java.datetime.zone.id.ZoneIdSerializer
 import dev.slne.surf.api.serialization.java.datetime.zone.offset.ZoneOffsetSerializer
 import dev.slne.surf.api.serialization.java.ip.inet.InetAddressSerializer
 import dev.slne.surf.api.serialization.java.ip.inetsocket.InetSocketAddressSerializer
@@ -127,7 +127,7 @@ object SurfSerializerModule {
         contextual(OffsetDateTimeSerializer)
         contextual(ZonedDateTimeSerializer)
         contextual(LocalTimeSerializer)
-        contextual(ZonedIdSerializer)
+        contextual(ZoneIdSerializer)
         contextual(ZoneOffsetSerializer)
     }
 

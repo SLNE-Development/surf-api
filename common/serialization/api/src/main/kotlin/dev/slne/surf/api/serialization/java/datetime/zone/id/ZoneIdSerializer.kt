@@ -9,9 +9,9 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.time.ZoneId
 
-typealias SerializableZoneId = @Serializable(with = ZonedIdSerializer::class) ZoneId
+typealias SerializableZoneId = @Serializable(with = ZoneIdSerializer::class) ZoneId
 
-object ZonedIdSerializer : KSerializer<ZoneId> {
+object ZoneIdSerializer : KSerializer<ZoneId> {
     override val descriptor = PrimitiveSerialDescriptor(
         "surf.api.java.datetime.zone.ZoneId",
         PrimitiveKind.STRING,

@@ -20,7 +20,10 @@ object JavaUUIDSerializer : KSerializer<UUID> {
         ByteOrder.BIG_ENDIAN,
     )
 
-    override val descriptor = SerialDescriptor("surf.api.UUID", byteArraySerializer.descriptor)
+    override val descriptor = SerialDescriptor(
+        "surf.api.java.uuid.UUID",
+        byteArraySerializer.descriptor,
+    )
 
     override fun serialize(encoder: Encoder, value: UUID) {
         val bytes = ByteArray(16)

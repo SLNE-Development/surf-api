@@ -23,7 +23,10 @@ typealias SerializableTextColor = @Serializable(
 object AdventureTextColorSerializer : KSerializer<TextColor> {
     private const val MAX_RGB = 0xFFFFFF
 
-    override val descriptor = PrimitiveSerialDescriptor("surf.api.TextColor", PrimitiveKind.INT)
+    override val descriptor = PrimitiveSerialDescriptor(
+        "surf.api.adventure.TextColor",
+        PrimitiveKind.INT,
+    )
 
     override fun serialize(
         encoder: Encoder,

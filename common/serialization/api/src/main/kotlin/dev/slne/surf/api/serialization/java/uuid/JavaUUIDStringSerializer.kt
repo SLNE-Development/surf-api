@@ -22,7 +22,10 @@ object JavaUUIDStringSerializer : KSerializer<UUID> {
     private const val UNDASHED_LENGTH = 32
     private const val DASHED_LENGTH = 36
 
-    override val descriptor = PrimitiveSerialDescriptor("surf.api.StringUuid", PrimitiveKind.STRING)
+    override val descriptor = PrimitiveSerialDescriptor(
+        "surf.api.java.uuid.StringUuid",
+        PrimitiveKind.STRING,
+    )
 
     override fun serialize(encoder: Encoder, value: UUID) {
         encoder.encodeString(value.toString())

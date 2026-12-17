@@ -15,7 +15,7 @@ import dev.slne.surf.api.serialization.java.datetime.datetime.ldt.LocalDateTimeS
 import dev.slne.surf.api.serialization.java.datetime.datetime.offset.OffsetDateTimeSerializer
 import dev.slne.surf.api.serialization.java.datetime.datetime.zdt.ZonedDateTimeSerializer
 import dev.slne.surf.api.serialization.java.datetime.time.local.LocalTimeSerializer
-import dev.slne.surf.api.serialization.java.datetime.zone.id.ZonedIdSerializer
+import dev.slne.surf.api.serialization.java.datetime.zone.id.ZoneIdSerializer
 import dev.slne.surf.api.serialization.java.datetime.zone.offset.ZoneOffsetSerializer
 import dev.slne.surf.api.serialization.java.ip.ipv4.Inet4AddressSerializer
 import dev.slne.surf.api.serialization.java.ip.ipv6.Inet6AddressSerializer
@@ -114,7 +114,7 @@ class DecoderErrorsTest {
             ZonedDateTimeSerializer to cbor("2026-11-21T13:37:42"),
             LocalDateSerializer to cbor(Long.MAX_VALUE),
             LocalTimeSerializer to cbor(-1L),
-            ZonedIdSerializer to cbor("Nowhere/Land"),
+            ZoneIdSerializer to cbor("Nowhere/Land"),
             ZoneOffsetSerializer to cbor("not an offset"),
             LocalDateTimeSerializer to cbor(DateOnly(1)),
             LocalDateTimeSerializer to cbor(TimeOnly(1)),

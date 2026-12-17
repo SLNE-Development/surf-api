@@ -12,7 +12,7 @@ import java.util.*
 typealias SerializableLongUUID = @Serializable(with = JavaUUIDLongSerializer::class) UUID
 
 object JavaUUIDLongSerializer : KSerializer<UUID> {
-    override val descriptor = buildClassSerialDescriptor("surf.api.LongUuid") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.java.uuid.LongUuid") {
         element<Long>("most")
         element<Long>("least")
     }

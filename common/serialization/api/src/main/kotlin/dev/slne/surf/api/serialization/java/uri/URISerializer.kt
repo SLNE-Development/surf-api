@@ -15,7 +15,10 @@ import java.net.URI
 typealias SerializableURI = @Serializable(with = URISerializer::class) URI
 
 object URISerializer : KSerializer<URI> {
-    override val descriptor = PrimitiveSerialDescriptor("surf.api.JavaURI", PrimitiveKind.STRING)
+    override val descriptor = PrimitiveSerialDescriptor(
+        "surf.api.java.uri.URI",
+        PrimitiveKind.STRING,
+    )
 
     override fun serialize(encoder: Encoder, value: URI) {
         encoder.encodeString(value.toString())

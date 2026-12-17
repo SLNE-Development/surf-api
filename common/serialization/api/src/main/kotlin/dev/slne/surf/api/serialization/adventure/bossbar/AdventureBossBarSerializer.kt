@@ -25,7 +25,7 @@ object AdventureBossBarSerializer : KSerializer<BossBar> {
 
     private val flagsSerializer = SetSerializer(serializer<BossBar.Flag>())
 
-    override val descriptor = buildClassSerialDescriptor("surf.api.AdventureBossBar") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.adventure.BossBar") {
         element("name", componentSerializer.descriptor)
         element<Float>("progress")
         element<BossBar.Color>("color")

@@ -2392,7 +2392,8 @@ surf-api declares it itself. The DFU-based API is removed without replacement:
   `positiveDouble`, `positiveFloat`, `positiveShort`, `positiveByte`, the `component1` and
   `component2` operators of DFU's `Pair`, and `toDataFixerPair`
 - the codec holders `LocalTimeCodec`, `ZoneIdCodec` and `ZoneOffsetCodec`. The kotlinx
-  serializers `LocalTimeSerializer`, `ZonedIdSerializer` and `ZoneOffsetSerializer` stay.
+  serializers `LocalTimeSerializer`, `ZoneIdSerializer` (formerly `ZonedIdSerializer`, see
+  section 20) and `ZoneOffsetSerializer` stay.
 
 **Reactor Netty and Netty.** `surf-api-core-api` does not export `reactor-netty-core`,
 `reactor-netty-http` or `io.netty`. A plugin that used them through surf-api declares them; on Paper
@@ -2730,6 +2731,47 @@ Further serializer changes:
 - `JavaUUIDStringSerializer` exposes only the members of `KSerializer`. It decodes the dashed
   string and the 32 hexadecimal digits without dashes. Other text goes to `UUID.fromString`, which
   also accepts some short dashed forms; text it rejects throws a `SerializationException`.
+- **Serial names changed.** Every serializer of `surf-api-serialization-api` and of
+  `SurfPaperSerializerModule` now has a serial name of the form `surf.api.<area>.<Type>`. A format
+  writes a serial name only where it needs one, for example as the class discriminator of
+  polymorphic JSON; a value stored under an old name fails to decode, so rewrite such data. The
+  names change in two ways:
+  - The prefix `surfapi.` became `surf.api.` for `BigDecimalSerializer`,
+    `BigDecimalStringSerializer`, `BigIntegerSerializer`, the Sponge types `MatrixNf`,
+    `Quaterniond`, `Quaternionf`, `Vector2l`, `Vector4f`, `VectorNf` and `VectorNi`, and the six
+    Paper serializers for `BlockData`, `BlockState`, `ItemStack`, `Location`, `OfflinePlayer` and
+    `Player`. The Paper names are `surf.api.bukkit.<Type>`.
+  - A name without an area gained one:
+
+    | Serializer | Old serial name | New serial name |
+    |---|---|---|
+    | `AdventureBookSerializer` | `surf.api.AdventureBook` | `surf.api.adventure.Book` |
+    | `AdventureBossBarSerializer` | `surf.api.AdventureBossBar` | `surf.api.adventure.BossBar` |
+    | `AdventureComponentSerializer` | `surf.api.AdventureComponent` | `surf.api.adventure.Component` |
+    | `AdventureTextDecorationSerializer` | `net.kyori.adventure.text.format.TextDecoration` | `surf.api.adventure.TextDecoration` |
+    | `AdventureShadowColorSerializer` | `surf.api.ShadowColor` | `surf.api.adventure.ShadowColor` |
+    | `AdventureTextColorSerializer` | `surf.api.TextColor` | `surf.api.adventure.TextColor` |
+    | `AdventureKeySerializer` | `surf.api.Key` | `surf.api.adventure.Key` |
+    | `AdventureResourcePackInfoSerializer` | `surf.api.AdventureResourcePackInfo` | `surf.api.adventure.ResourcePackInfo` |
+    | `AdventureSoundSerializer` | `surf.api.Sound` | `surf.api.adventure.Sound` |
+    | `AdventureSoundStopSerializer` | `surf.api.SoundStop` | `surf.api.adventure.SoundStop` |
+    | `AdventureTitleSerializer` | `surf.api.Title` | `surf.api.adventure.Title` |
+    | `AdventureTitleSerializer.AdventureTitleTimes` | `surf.api.Title.Times` | `surf.api.adventure.Title.Times` |
+    | `BitSetSerializer` | `surf.api.BitSet` | `surf.api.java.bitset.BitSet` |
+    | `URISerializer` | `surf.api.JavaURI` | `surf.api.java.uri.URI` |
+    | `URLSerializer` | `surf.api.JavaURL` | `surf.api.java.url.URL` |
+    | `JavaUUIDSerializer` | `surf.api.UUID` | `surf.api.java.uuid.UUID` |
+    | `JavaUUIDLongSerializer` | `surf.api.LongUuid` | `surf.api.java.uuid.LongUuid` |
+    | `JavaUUIDStringSerializer` | `surf.api.StringUuid` | `surf.api.java.uuid.StringUuid` |
+
+  The encoded values do not change; `AdventureTextDecorationSerializer` still writes the constant
+  name of the decoration.
+- `ZonedIdSerializer` is now `ZoneIdSerializer`, and `SerializableZoneId` uses it. Its serial name,
+  `surf.api.java.datetime.zone.ZoneId`, is unchanged.
+- `BlockDataSerializer`, `BlockStateSerializer` and `ItemStackSerializer` throw a
+  `SerializationException` for a value Bukkit rejects, where they threw Bukkit's exception
+  (`IllegalArgumentException` for block data). `LocationSerializer` throws a
+  `SerializationException` instead of an `IllegalStateException` for an unexpected element index.
 - The `surf-api-nats-types` serializers for single-field messages (`UuidSerializer`,
   `ComponentSerializer`, `KeySerializer`, `TextColorSerializer`, `ShadowColorSerializer`,
   `IpAddressSerializer`, `BigIntegerSerializer`, `BigDecimalSerializer` and the Paper

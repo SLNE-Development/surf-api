@@ -25,7 +25,7 @@ object PlayerSerializer : KSerializer<Player> {
     private val uuidSerializer = ContextualSerializer(UUID::class, JavaUUIDSerializer, emptyArray())
 
     override val descriptor: SerialDescriptor = SerialDescriptor(
-        "surfapi.bukkit.Player",
+        "surf.api.bukkit.Player",
         JavaUUIDSerializer.descriptor,
     )
 

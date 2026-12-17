@@ -13,7 +13,10 @@ typealias SerializableShadowColor = @Serializable(
 ) ShadowColor
 
 object AdventureShadowColorSerializer : KSerializer<ShadowColor> {
-    override val descriptor = PrimitiveSerialDescriptor("surf.api.ShadowColor", PrimitiveKind.INT)
+    override val descriptor = PrimitiveSerialDescriptor(
+        "surf.api.adventure.ShadowColor",
+        PrimitiveKind.INT,
+    )
 
     override fun serialize(
         encoder: Encoder,

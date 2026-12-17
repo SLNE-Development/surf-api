@@ -1,5 +1,6 @@
 package dev.slne.surf.api.paper.serializer.bukkit.blockdata
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -10,7 +11,7 @@ import org.bukkit.block.data.BlockData
 
 object BlockDataSerializer : KSerializer<BlockData> {
     override val descriptor = PrimitiveSerialDescriptor(
-        "surfapi.bukkit.BlockData",
+        "surf.api.bukkit.BlockData",
         PrimitiveKind.STRING,
     )
 
@@ -22,6 +23,8 @@ object BlockDataSerializer : KSerializer<BlockData> {
     }
 
     override fun deserialize(decoder: Decoder): BlockData {
-        return Bukkit.createBlockData(decoder.decodeString())
+        val blockData = decoder.decodeString()
+
+        return decodeOrThrow("block data") { Bukkit.createBlockData(blockData) }
     }
 }

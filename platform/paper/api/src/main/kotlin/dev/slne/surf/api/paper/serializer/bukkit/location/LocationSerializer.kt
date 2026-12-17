@@ -3,6 +3,7 @@
 package dev.slne.surf.api.paper.serializer.bukkit.location
 
 import dev.slne.surf.api.serialization.java.uuid.JavaUUIDSerializer
+import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -19,7 +20,7 @@ typealias SerializableLocation = @Serializable(with = LocationSerializer::class)
 object LocationSerializer : KSerializer<Location> {
     private val uuidSerializer = ContextualSerializer(UUID::class, JavaUUIDSerializer, emptyArray())
 
-    override val descriptor = buildClassSerialDescriptor("surfapi.bukkit.Location") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.bukkit.Location") {
         element("worldUuid", uuidSerializer.descriptor, isOptional = true)
         element<Double>("x")
         element<Double>("y")
@@ -72,7 +73,7 @@ object LocationSerializer : KSerializer<Location> {
                     4 -> yaw = decodeFloatElement(descriptor, 4)
                     5 -> pitch = decodeFloatElement(descriptor, 5)
                     CompositeDecoder.DECODE_DONE -> break
-                    else -> error("Unexpected index: $index")
+                    else -> descriptor.unexpectedIndex(index)
                 }
             }
 

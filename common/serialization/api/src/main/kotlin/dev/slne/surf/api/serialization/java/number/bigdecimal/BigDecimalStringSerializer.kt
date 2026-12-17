@@ -22,7 +22,7 @@ typealias SerializableStringBigDecimal = @Serializable(
  */
 object BigDecimalStringSerializer : KSerializer<BigDecimal> {
     override val descriptor = PrimitiveSerialDescriptor(
-        "surfapi.java.number.BigDecimalString",
+        "surf.api.java.number.BigDecimalString",
         PrimitiveKind.STRING,
     )
 

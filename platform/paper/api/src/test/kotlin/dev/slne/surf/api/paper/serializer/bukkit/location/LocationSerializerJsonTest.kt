@@ -14,7 +14,8 @@ import kotlin.test.assertEquals
 class LocationSerializerJsonTest {
 
     private val worldUid = UUID.fromString("00112233-4455-6677-8899-aabbccddeeff")
-    private val location = Location(world(worldUid), 1.0, 2.0, 3.0, 4f, 5f)
+    private val world = world(worldUid)
+    private val location = Location(world, 1.0, 2.0, 3.0, 4f, 5f)
 
     @Test
     fun `world uuid falls back to bytes without a contextual serializer`() {

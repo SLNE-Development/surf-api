@@ -13,7 +13,7 @@ typealias SerializableVectorNi = @Serializable(with = SpongeVectorNiSerializer::
 object SpongeVectorNiSerializer : KSerializer<VectorNi> {
     private val arraySerializer = IntArraySerializer()
     override val descriptor = SerialDescriptor(
-        "surfapi.sponge.VectorNi",
+        "surf.api.sponge.VectorNi",
         arraySerializer.descriptor,
     )
 

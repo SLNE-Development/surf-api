@@ -14,7 +14,7 @@ typealias SerializableVector4f = @Serializable(with = SpongeVector4fSerializer::
 object SpongeVector4fSerializer : KSerializer<Vector4f> {
     private val arraySerializer = FloatArraySerializer()
     override val descriptor = SerialDescriptor(
-        "surfapi.sponge.Vector4f",
+        "surf.api.sponge.Vector4f",
         arraySerializer.descriptor,
     )
 

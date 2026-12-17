@@ -12,7 +12,10 @@ import net.kyori.adventure.key.Key
 typealias SerializableKey = @Serializable(with = AdventureKeySerializer::class) Key
 
 object AdventureKeySerializer : KSerializer<Key> {
-    override val descriptor = PrimitiveSerialDescriptor("surf.api.Key", PrimitiveKind.STRING)
+    override val descriptor = PrimitiveSerialDescriptor(
+        "surf.api.adventure.Key",
+        PrimitiveKind.STRING,
+    )
 
     override fun serialize(
         encoder: Encoder,

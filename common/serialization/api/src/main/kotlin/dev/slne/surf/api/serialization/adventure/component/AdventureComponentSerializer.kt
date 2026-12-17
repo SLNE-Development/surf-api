@@ -16,7 +16,7 @@ typealias SerializableComponent = @Serializable(
 
 object AdventureComponentSerializer : KSerializer<Component> {
     override val descriptor = PrimitiveSerialDescriptor(
-        "surf.api.AdventureComponent",
+        "surf.api.adventure.Component",
         PrimitiveKind.STRING,
     )
 

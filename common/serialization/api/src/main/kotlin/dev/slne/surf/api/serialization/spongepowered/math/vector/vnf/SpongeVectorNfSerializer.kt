@@ -13,7 +13,7 @@ typealias SerializableVectorNf = @Serializable(with = SpongeVectorNfSerializer::
 object SpongeVectorNfSerializer : KSerializer<VectorNf> {
     private val arraySerializer = FloatArraySerializer()
     override val descriptor = SerialDescriptor(
-        "surfapi.sponge.VectorNf",
+        "surf.api.sponge.VectorNf",
         arraySerializer.descriptor,
     )
 

@@ -26,7 +26,7 @@ object AdventureResourcePackInfoSerializer : KSerializer<ResourcePackInfo> {
 
     private val uriSerializer = ContextualSerializer(URI::class, URISerializer, emptyArray())
 
-    override val descriptor = buildClassSerialDescriptor("surf.api.AdventureResourcePackInfo") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.adventure.ResourcePackInfo") {
         element("id", uuidSerializer.descriptor)
         element("uri", uriSerializer.descriptor)
         element<String>("hash")

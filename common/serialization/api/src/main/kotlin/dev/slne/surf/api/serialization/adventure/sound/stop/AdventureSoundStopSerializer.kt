@@ -22,7 +22,7 @@ object AdventureSoundStopSerializer : KSerializer<SoundStop> {
         emptyArray(),
     )
 
-    override val descriptor = buildClassSerialDescriptor("surf.api.SoundStop") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.adventure.SoundStop") {
         element("source", serializer<Sound.Source>().descriptor, isOptional = true)
         element("sound", keySerializer.descriptor, isOptional = true)
     }

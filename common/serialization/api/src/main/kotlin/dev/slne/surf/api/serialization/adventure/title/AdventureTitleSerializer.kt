@@ -32,7 +32,7 @@ object AdventureTitleSerializer : KSerializer<Title> {
         emptyArray(),
     )
 
-    override val descriptor = buildClassSerialDescriptor("surf.api.Title") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.adventure.Title") {
         element("title", componentSerializer.descriptor)
         element("subtitle", componentSerializer.descriptor)
         element("times", AdventureTitleTimes.descriptor, isOptional = true)
@@ -120,7 +120,7 @@ object AdventureTitleSerializer : KSerializer<Title> {
     }
 
     object AdventureTitleTimes : KSerializer<Title.Times> {
-        override val descriptor = buildClassSerialDescriptor("surf.api.Title.Times") {
+        override val descriptor = buildClassSerialDescriptor("surf.api.adventure.Title.Times") {
             element<Duration>("fade_in")
             element<Duration>("stay")
             element<Duration>("fade_out")

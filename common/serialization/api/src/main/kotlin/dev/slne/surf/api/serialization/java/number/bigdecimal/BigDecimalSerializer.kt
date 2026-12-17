@@ -25,7 +25,7 @@ object BigDecimalSerializer : KSerializer<BigDecimal> {
         emptyArray(),
     )
 
-    override val descriptor = buildClassSerialDescriptor("surfapi.java.number.BigDecimal") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.java.number.BigDecimal") {
         element("unscaledValue", bigIntegerSerializer.descriptor)
         element<Int>("scale", isOptional = true)
         element<Int>("precision", isOptional = true)

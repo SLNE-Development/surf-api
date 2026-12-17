@@ -1,5 +1,6 @@
 package dev.slne.surf.api.paper.serializer.bukkit.itemstack
 
+import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -10,7 +11,7 @@ import org.bukkit.inventory.ItemStack
 object ItemStackSerializer : KSerializer<ItemStack> {
     private val arraySerializer = ByteArraySerializer()
     override val descriptor = SerialDescriptor(
-        "surfapi.bukkit.ItemStack",
+        "surf.api.bukkit.ItemStack",
         arraySerializer.descriptor,
     )
 
@@ -22,6 +23,8 @@ object ItemStackSerializer : KSerializer<ItemStack> {
     }
 
     override fun deserialize(decoder: Decoder): ItemStack {
-        return ItemStack.deserializeBytes(decoder.decodeSerializableValue(arraySerializer))
+        val bytes = decoder.decodeSerializableValue(arraySerializer)
+
+        return decodeOrThrow("an item stack") { ItemStack.deserializeBytes(bytes) }
     }
 }

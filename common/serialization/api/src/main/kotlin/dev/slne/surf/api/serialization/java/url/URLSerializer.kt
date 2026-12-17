@@ -28,7 +28,7 @@ object URLSerializer : KSerializer<URL> {
     private val uriSerializer = ContextualSerializer(URI::class, URISerializer, emptyArray())
 
     override val descriptor: SerialDescriptor = SerialDescriptor(
-        "surf.api.JavaURL",
+        "surf.api.java.url.URL",
         URISerializer.descriptor,
     )
 

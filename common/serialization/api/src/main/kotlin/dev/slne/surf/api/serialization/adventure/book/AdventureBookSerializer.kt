@@ -26,7 +26,7 @@ object AdventureBookSerializer : KSerializer<Book> {
 
     private val pagesSerializer = ListSerializer(componentSerializer)
 
-    override val descriptor = buildClassSerialDescriptor("surf.api.AdventureBook") {
+    override val descriptor = buildClassSerialDescriptor("surf.api.adventure.Book") {
         element("title", componentSerializer.descriptor)
         element("author", componentSerializer.descriptor)
         element("pages", pagesSerializer.descriptor)
