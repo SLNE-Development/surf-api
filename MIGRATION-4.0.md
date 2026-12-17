@@ -398,10 +398,11 @@ exception: it sees only surf-api's bootstrap components (section 15).
 | `ActionBarService.instance` | Removed. Call the `Audience.sendActionBar(…)` extension, or inject `ActionBarService`. |
 | `InternalPaginationBridge.INSTANCE` | Internal to surf-api; no replacement. |
 | `InternalNbtBridge.INSTANCE` | Removed. `CompoundBinaryTag.fast()` no longer needs a bean. |
-| Paper: `SurfGlowingApi`, `SurfPaperPacketApi`, `SurfPaperPacketListenerApi`, `SurfPaperVisualizerApi`, `TickThreadGuard` | Inject the interface. |
+| Paper: `SurfGlowingApi`, `SurfPaperPacketApi`, `SurfPaperVisualizerApi`, `TickThreadGuard` | Inject the interface. |
+| Paper: `SurfPaperPacketListenerApi` and `SurfPaperNmsBridge`, with their `instance` accessors | Removed with the packet listeners. Annotate a method of a bean with `@PacketHandler`, or inject `SurfPaperPacketListeners` (section 20). |
 | Paper: `SurfPaperPAPIHook.instance` | Inject `SurfPaperPapiHook`, the new name of the interface (section 17). |
 | Paper: `BlockPdcProvider.INSTANCE` | Call the `Block.pdc()` extension, or inject `BlockPdcProvider`. |
-| Paper NMS: `SurfPaperNmsBridge`, `SurfPaperNmsCommonBridge`, `SurfPaperNmsCommandArgumentTypesBridge`, `SurfPaperNmsEntityBridge`, `SurfPaperNmsGlowingBridge`, `SurfPaperNmsItemBridge`, `SurfPaperNmsLootTableBridge`, `SurfPaperNmsNbtBridge`, `SurfPaperNmsPlayerBridge`, `SurfPaperNmsPortalBridge`, `SurfPaperNmsStatsBridge`, `SurfPaperNmsPacketBridges`, `SurfPaperNmsBlockPackets`, `SurfPaperNmsSpawnPackets`, `SurfPaperNmsPlayerChatPackets`, `SurfPaperNmsPlayerPackets`, `SurfPaperNmsPlayerToastPackets` | Inject the interface. |
+| Paper NMS: `SurfPaperNmsCommonBridge`, `SurfPaperNmsCommandArgumentTypesBridge`, `SurfPaperNmsEntityBridge`, `SurfPaperNmsGlowingBridge`, `SurfPaperNmsItemBridge`, `SurfPaperNmsLootTableBridge`, `SurfPaperNmsNbtBridge`, `SurfPaperNmsPlayerBridge`, `SurfPaperNmsPortalBridge`, `SurfPaperNmsStatsBridge`, `SurfPaperNmsPacketBridges`, `SurfPaperNmsBlockPackets`, `SurfPaperNmsSpawnPackets`, `SurfPaperNmsPlayerChatPackets`, `SurfPaperNmsPlayerPackets`, `SurfPaperNmsPlayerToastPackets` | Inject the interface. |
 | Paper: `SurfSidebarFactory.INSTANCE` | Call `sidebar(plugin) { }`, `autoUpdatingSidebar(plugin) { }` or `globalSidebar(plugin) { }`. |
 | Paper: `SurfScoreboardApi.INSTANCE` | Removed with the scoreboard API; see section 18. |
 | Paper and Minestom: `ViewFrameAccessor.INSTANCE`, the top-level `viewFrame` | Inject `ViewFrame` (`me.devnatan.inventoryframework.ViewFrame`) or `ViewFrameAccessor`. The extension functions of the inventory framework, such as `register()`, keep working. |
@@ -2711,6 +2712,99 @@ the template-class `InvokerFactory`, `SuspendInvokerSupport` and the `@InternalI
 opt-in are removed. There is no public replacement: a library that defined its own invoker
 templates generates its own hidden classes or binds its handles with `LambdaMetafactory`.
 
+### Packet handlers replace the packet listeners
+
+The Paper packet listeners follow the model of the event bus now. A handler is a method of a bean
+annotated with `@PacketHandler`, or a lambda that a plugin registers through its own
+`SurfPaperPacketListeners` bean. Everything lives in `dev.slne.surf.api.paper.nms.listener` and
+stays under `@NmsUseWithCaution`. The packet lore API (`SurfPaperPacketApi`) is unchanged.
+
+```kotlin
+@Component
+@OptIn(NmsUseWithCaution::class)
+class RenameGuard(listeners: SurfPaperPacketListeners) {
+
+    private val suggestions = listeners.onServerbound<CommandSuggestionPacket> { event ->
+        // runs for every command suggestion request
+    }
+
+    @PacketHandler(priority = SurfEventPriority.HIGH)
+    fun onRename(event: PacketEvent<RenameItemPacket>) {
+        if (event.packet.newName.length > 50) {
+            event.isCancelled = true
+        }
+    }
+}
+```
+
+- **One parameter, one event.** A handler takes a single `PacketEvent<P>` and returns `Unit`. It
+  must not be `suspend` or `@JvmStatic`. `event.packet` is the wrapper, and changes to it reach the
+  packet that is passed on. `event.player` is the Bukkit `Player`, or `null` while the connection
+  has no player yet. `event.isCancelled` drops the packet after the last handler, and a later
+  handler may set it back to `false`.
+- **The type argument names the packet and its direction.** `PacketEvent<*>` and
+  `PacketEvent<NmsPacket>` fail the plugin's enable with a message that names the method. The
+  lambda functions `onServerbound<P>` and `onClientbound<P>` bound `P` to the direction, so
+  `onServerbound<SystemChatPacket>` no longer compiles. The 3.x listener
+  `NmsServerboundPacketListener<SystemChatPacket>` compiled and never fired.
+- **A handler for a type receives its subtypes.** A handler for `NmsServerboundPacket` sees every
+  serverbound packet that has a wrapper, and no packet the wrappers leave out.
+- **Priorities and cancellation are those of the event bus.** `@PacketHandler(priority,
+  ignoreCancelled)` takes a `SurfEventPriority`. Handlers run from `LOWEST` to `MONITOR`, and those
+  of equal priority in registration order. Cancelling does not stop the dispatch: later handlers
+  with `ignoreCancelled = false`, which is not the default, and every `MONITOR` handler still run.
+  `MONITOR` handlers see the final state and must not change the packet; a cancellation they make
+  is ignored. The old listeners stopped at the first cancel, and the wrapper listeners ran every
+  handler regardless.
+- **The player is `null` before the join.** Every handler receives the packets of a connection from
+  the moment surf-api attached to it. Until the connection has a player, `event.player` is
+  `null`; a handler that needs the player returns early. Packets before that moment, such as the
+  handshake, reach no handler.
+- **A serverbound handler that throws drops the packet and ends the dispatch.** The failure is
+  logged at SEVERE once per handler and packet type. A handler that must not drop a packet catches
+  its own exceptions. A throwing clientbound handler is logged and the dispatch continues with the
+  packet as that handler left it. An internal failure while a serverbound packet is wrapped or
+  unwrapped drops it the same way.
+- **Handlers run on the Netty event loop of the connection.** The handlers of one connection run
+  one after another and those of different connections in parallel, so their state must be
+  thread-safe. A handler must not block, suspend or touch world state. Work for the main or a
+  region thread goes through the plugin's `PaperDispatchers`.
+- **A handler lives as long as its plugin.** Every plugin context holds a `SurfPaperPacketListeners`
+  bean, `surfPaperPacketListeners`, next to `PaperDispatchers`. The `@PacketHandler` beans register
+  at the plugin's enable. A lambda registers when `onServerbound` or `onClientbound` is called;
+  from a bean constructor, as in `RenameGuard`, that happens while the plugin context loads, before
+  the enable hooks run. At its disable, and when its enable fails, surf-api removes the handlers and
+  waits for the dispatches that are running before the disable hooks start. A `PacketSubscription`
+  removes one lambda earlier through `close()`. An invalid handler fails the plugin's enable.
+- **Plugins register no raw `net.minecraft` handlers.** `RawPacketEvent` is `@InternalSurfApi`, and
+  a plugin bean with such a handler fails the plugin's enable. A plugin that needs a feature on the
+  packet level asks for a function in surf-api, which handles the raw packets and changes with each
+  Minecraft version. Wrapper handlers stay available for logic that is too internal for such a
+  function.
+
+| Removed | Replacement |
+|---|---|
+| `NmsPacketListener`, `NmsServerboundPacketListener` and `NmsClientboundPacketListener` (`dev.slne.surf.api.paper.api.nms.listener`), `SurfPaperNmsBridge.register…PacketListener` and `unregister…PacketListener` | A `@PacketHandler` method taking `PacketEvent<P>`, or `onServerbound<P> { }` and `onClientbound<P> { }` on the injected `SurfPaperPacketListeners`. The wrapper packets keep their package. |
+| `SurfPaperPacketListenerApi`, `PacketListener`, `@ServerboundListener` and `@ClientboundListener` (under `dev.slne.surf.api.paper.packet.listener`) | Raw `net.minecraft` listeners are internal to surf-api. A plugin uses a wrapper handler, or asks for a bridge function. |
+| `PacketListenerResult` | `event.isCancelled = true`. A handler that returned `CONTINUE` returns nothing. |
+
+The ABI dump of `surf-api-paper-api` loses these declarations, all but `PacketListenerResult` under
+`@NmsUseWithCaution`:
+
+- `NmsClientboundPacketListener` (`handleClientboundPacket`, `handleEarlyClientboundPacket`),
+  `NmsPacketListener` and `NmsServerboundPacketListener` (`handleServerboundPacket`,
+  `handleEarlyServerboundPacket`)
+- `SurfPaperNmsBridge` (`registerClientboundPacketListener`, `registerServerboundPacketListener`,
+  `unregisterClientboundPacketListener`, `unregisterServerboundPacketListener`)
+- `SurfPaperPacketListenerApi` (`registerListeners`, `unregisterListeners`, `Companion`) with
+  `SurfPaperPacketListenerApi$Companion`
+- `PacketListener`
+- `PacketListenerResult` (`CANCEL`, `CONTINUE`, `combine`, `getEntries`, `valueOf`, `values`)
+- `ClientboundListener` and `ServerboundListener`
+
+It gains `PacketEvent`, `PacketHandler`, `PacketSubscription` and `SurfPaperPacketListeners` with
+`onClientbound` and `onServerbound`.
+
 ### Java consumers are no longer supported
 
 surf-api 4.0 targets Kotlin consumers built with Gradle. Java plugins and Java sources in a plugin
@@ -2733,21 +2827,6 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
   generates is no longer `@JvmStatic`. Kotlin calls `Enum.forNumber(n)` as before.
 - **Java API sources became Kotlin.** `UUIDCodec.INSTANCE` lives in the companion of `UUIDCodec`;
   Kotlin calls compile unchanged.
-- **The NMS packet listeners are Kotlin interfaces.** `NmsPacketListener`,
-  `NmsClientboundPacketListener` and `NmsServerboundPacketListener` keep their package, type
-  parameter and handler methods, but a lambda no longer converts to them:
-  `NmsClientboundPacketListener<P> { packet, player -> ... }` fails to compile. Such a lambda never
-  received packets, because the packet type is resolved from the type argument of the implementing
-  class. Implement the interface in a class or `object` instead. The internal `getPacketClass()`
-  member is gone.
-- **A serverbound packet listener that throws cancels the packet.** This holds for
-  `@ServerboundListener` methods and for `NmsServerboundPacketListener`. Both used to log the
-  exception and let the packet through, so a crashing listener turned into a bypass. Now the
-  packet is dropped, the listeners registered after the failing one do not run, and the failure is
-  logged at SEVERE once per listener and packet type instead of once per packet. A listener that
-  must not drop a packet catches its own exceptions. Clientbound listeners are unchanged: a
-  throwing one still lets the packet through. An internal failure while the channel injector wraps
-  or unwraps a serverbound packet drops that packet in the same way.
 - **`@SurfConfig.versionKey` defaults to empty.** Empty leaves the key to a `ConfigMigrations<C>`
   bean, or to `_config_version`. A version key declared both in `@SurfConfig` and in the bean's
   builder now fails the plugin's start instead of letting the bean win.
@@ -3004,3 +3083,6 @@ Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSen
 27. On Minestom, search for `MannequinNpc`, `mannequinNpc` and the `…extension.displayName` import:
     use `npc.entity`, `hologram`, `hologramOffset`, `MannequinInteraction` and `nameComponent`
     (section 20).
+28. On Paper, replace every packet listener with a `@PacketHandler` method or a lambda on the
+    injected `SurfPaperPacketListeners`, and guard the `null` player of a packet that arrives
+    before the join (section 20).

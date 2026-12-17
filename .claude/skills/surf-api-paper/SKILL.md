@@ -113,8 +113,8 @@ The phases, in order:
 | --- | --- |
 | bootstrap (`SurfPaperBootstrapper.bootstrap`) | builds the **bootstrap context**: only the components that implement `SurfBootstrapLifecycle` or carry `@BootstrapComponent`, then runs `onBootstrap` |
 | load (`SurfPaperPlugin.onLoad`) | builds the **plugin context** with every other component, below the import context that holds its dependencies' exports and below the bootstrap context, then runs `onLoad` |
-| enable (`SurfPaperPlugin.onEnable`) | registers the context's Bukkit `Listener` beans (`@BukkitListener` or any `Listener` bean, except those marked `@ManualListenerRegistration`; see the surf-api-events skill), its commands (`CommandAPICommand` and `CommandTree` beans, `CommandRegistrar` beans), its `@SurfEventHandler` beans and its `@PapiExpansion` beans, then runs `onEnable` |
-| disable (`SurfPaperPlugin.onDisable`) | runs `onDisable` in reverse order, unregisters the `@SurfEventHandler` and `@PapiExpansion` beans and closes the contexts; Paper itself unregisters the Bukkit listeners |
+| enable (`SurfPaperPlugin.onEnable`) | registers the context's Bukkit `Listener` beans (`@BukkitListener` or any `Listener` bean, except those marked `@ManualListenerRegistration`; see the surf-api-events skill), its commands (`CommandAPICommand` and `CommandTree` beans, `CommandRegistrar` beans), its `@SurfEventHandler` beans, its `@PacketHandler` beans and its `@PapiExpansion` beans, then runs `onEnable` |
+| disable (`SurfPaperPlugin.onDisable`) | removes the plugin's packet handlers and waits for the dispatches that are running, then runs `onDisable` in reverse order, unregisters the `@SurfEventHandler` and `@PapiExpansion` beans and closes the contexts; Paper itself unregisters the Bukkit listeners |
 
 Rules that follow from it:
 
@@ -145,8 +145,9 @@ Rules that follow from it:
   like any other singleton: `@Autowired` members, `@PostConstruct`, every `BeanPostProcessor`, and
   `@PreDestroy` and `DisposableBean.destroy` when the context closes.
 - **Every plugin context holds a `CoroutineScope`** (a `SupervisorJob` on `Dispatchers.Default`,
-  cancelled after the disable hooks) and a `PaperDispatchers` bean with `main`, `region(...)`,
-  `entity(entity)` and `async`. Inject them; they are the plugin's own.
+  cancelled after the disable hooks), a `PaperDispatchers` bean with `main`, `region(...)`,
+  `entity(entity)` and `async`, and a `SurfPaperPacketListeners` bean named
+  `surfPaperPacketListeners`. Inject them; they are the plugin's own.
 - **`@Scheduled` works without `@EnableScheduling`.** Tasks start after the enable hooks and stop
   before the disable hooks. `scheduler = PaperSchedulers.GLOBAL_REGION` runs a method on
   `PaperDispatchers.main`; see Folia in `references/project-setup.md` and `surf-api-components`.
@@ -163,8 +164,8 @@ The api's own lifecycle, for reference: `PaperBoostrapper.bootstrap` installs NA
 surf-api's root bootstrap context through `PaperSpringRuntime` and runs `PaperInstance.bootstrap()`.
 `PaperMain.onLoad` starts bStats, builds the root context (`loadRoot`, which also installs it for
 surf-api's static entry points) and runs `PaperInstance.onLoad()`. `onEnable` registers the root
-context's listener beans, runs the root's enable hooks, then `PaperInstance.onEnable()` (packet api,
-the BungeeCord plugin channel).
+context's listener beans and its `@PacketHandler` beans, which may take raw handlers, runs the
+root's enable hooks, then `PaperInstance.onEnable()` (packet api, the BungeeCord plugin channel).
 `onDisable` closes the plugin contexts that are still open, tears surf-api down and closes the root
 last. `PaperInstance` extends `CoreInstance` (`common/core/impl/.../core/server/CoreInstance.kt`),
 whose `bootstrap`/`onLoad`/`onEnable`/`onDisable` are `@MustBeInvokedByOverriders`.
@@ -198,7 +199,7 @@ Details and examples: **`references/paper-features.md`**.
 | --- | --- |
 | `sidebar/` | packet-based sidebars built with a Kotlin DSL - `sidebar(plugin) { }`, `autoUpdatingSidebar(plugin) { }`, `globalSidebar(plugin) { }`. Titles and lines render asynchronously per viewer, only changes are sent, and the sidebar closes itself when the plugin is disabled. |
 | `pdc/` | persistent data containers on *blocks*, which Bukkit has no api for. `Block.pdc()` returns a `CustomBlockPersistentDataContainer`. |
-| `packet/` | two things: `SurfPaperPacketListenerApi` registers raw clientbound/serverbound packet listeners (`@NmsUseWithCaution`), and `SurfPaperPacketApi` registers lore handlers that rewrite an item's lore on the way to the client without touching the real item. |
+| `nms/listener/`, `packet/` | two things: `@PacketHandler` methods and the injected `SurfPaperPacketListeners` register handlers for wrapped packets (`@NmsUseWithCaution`, see `references/paper-features.md`), and `SurfPaperPacketApi` registers lore handlers that rewrite an item's lore on the way to the client without touching the real item. |
 | `visualizer/` | block-display outlines for single locations, many locations or a whole area, shown to chosen viewers. |
 | `glow/` | `SurfGlowingApi` makes an entity, a block or a location glow for one viewer only, in a chosen `NamedTextColor`. |
 | `inventory/insertion/` | item insertion: `Inventory.planInsertion` and `Player.planInsertion`, for one item and an amount or for several items (varargs, collection, map to amount), return an insertion plan that tells in advance whether everything fits together and the leftover per item; `commit(policy)` inserts under the insertion policy `REJECT`, `PARTIAL` or `DROP`. Bound to the thread that owns the inventory; `planInsertionAsync` and `commitAsync` switch there from any coroutine of the plugin. |

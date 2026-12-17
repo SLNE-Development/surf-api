@@ -12,7 +12,6 @@ The "Shape" column names the static accessor each bridge interface has, if any:
 
 | File | Shape | Notes |
 | --- | --- | --- |
-| `nms/SurfPaperNmsBridge.kt` | interface, public `@InternalSurfApi` `instance` | packet-listener registration; the only bridge at the `nms` package root |
 | `nms/nms-opt-in.kt` | `@RequiresOptIn` annotation | `NmsUseWithCaution`, `Level.WARNING`, `AnnotationRetention.BINARY` |
 | `nms/bridges/SurfPaperNmsCommonBridge.kt` | interface, public `@InternalSurfApi` `instance` | entity ids, block state ids, container counter, compostables, Velocity secret, online mode, `clearDialogs`, server IP |
 | `nms/bridges/SurfPaperNmsCommandArgumentTypesBridge.kt` | interface, `internal` `instance` | compound-tag and signed-message argument types, read by `AdventureCompoundBinaryTagArgument` and `AsyncSignedMessageArgument` |
@@ -23,6 +22,7 @@ The "Shape" column names the static accessor each bridge interface has, if any:
 | `nms/bridges/packets/player/SurfPaperNmsPlayerToastPackets.kt` | interface, `internal` `instance` | toast packets, read by `Toast.createOperation()` |
 | `nms/bridges/packets/block/SurfPaperNmsBlockPackets.kt`, `player/SurfPaperNmsPlayerPackets.kt`, `player/SurfPaperNmsPlayerChatPackets.kt` | interface, no companion | packet construction per area; injected only |
 | `nms/bridges/data/chat/*.kt` | plain data classes | mirrors of NMS chat types, see below |
+| `nms/listener/*.kt` | annotation and interfaces | `@PacketHandler`, `PacketEvent`, `PacketSubscription`, `SurfPaperPacketListeners` and the `@InternalSurfApi` `RawPacketEvent`; injected or discovered on beans, no `instance` |
 | `nms/listener/packets/**` | interfaces | `NmsPacket`, `NmsServerboundPacket`, `NmsClientboundPacket` and the concrete wrappers (`SignUpdatePacket`, `RenameItemPacket`, `CommandSuggestionPacket`, `ServerboundCustomPayloadPacket`, `DisconnectPacket`, `SystemChatPacket`) |
 
 ### The `instance` pattern, in full
@@ -82,10 +82,12 @@ Adventure types in the parameter list, with
 | `ConditionalOnMinecraftVersion.kt` | the condition on each version module's configuration, and `OnMinecraftVersionCondition`, which compares it with the `surfNmsVersion` bean |
 | `NmsComponent.kt` | the marker the version configurations scan for; no Spring stereotype, so the root scan skips it |
 | `NmsVersionResolver.kt` | `resolve(minecraftVersion)` through `NmsVersion.select`, and `BEAN_NAME` of the selected-version bean |
-| `NmsPacketListeners.kt` | the version module's packet listeners that `PacketApiLoader` registers |
-| `InternalNmsBridge.kt` | `interface InternalNmsBridge : SurfPaperNmsBridge` — adds `handleServerboundPacket`/`handleClientboundPacket`; the channel injector receives the bridge bean under this type |
-| `InternalPacketListenerApiBridge.kt` | same shape over `SurfPaperPacketListenerApi` |
-| `NmsPacketBridgeHandler.kt` | `wrapServerboundPacket(Any)`, `wrapClientboundPacket(Any)`, `unwrapPacket(NmsPacket)` — raw NMS crosses as `Any` |
+| `PacketHandlerRegistry.kt` | every packet handler, raw and wrapper, ordered by priority then registration; `dispatch` runs them on one packet, `registerAll` publishes the handlers of one registration in a single state, `closeOwner` removes an owner's handlers and returns the drain future |
+| `PacketHandlerDiscovery.kt` | reads the `@PacketHandler` methods of a bean, validates them and builds their invokers before anything is published; a discovery without a raw packet direction rejects `RawPacketEvent` handlers |
+| `PacketHandlerInvokerFactory.kt` | the hidden-class invoker of one handler method |
+| `OwnedPacketListeners.kt` | the `SurfPaperPacketListeners` of one owner, a plugin or surf-api: lambdas and `registerBeans`, `closeAndDrain` at the end of the owner's life |
+| `PacketWrapping.kt` | `wrapperType`, `wrap`, `unwrap` and `rawPacketDirection`; implemented by the version's packet registry, raw NMS crosses as `Any` |
+| `PacketDirection.kt`, `PacketDispatch.kt` | the direction of a packet and the state of one packet during a dispatch |
 | `AbstractChannelInjector.kt` | abstract Netty injector + nested `AbstractPacketHandler : ChannelDuplexHandler` |
 | `PacketLoreRegistry.kt` | `register`/`unregister` for `SurfPaperPacketLoreHandler` |
 | `GlowingLifecycleHandler.kt` | `removeAllGlowingOnQuit`, `getBlockGlowSpawnOperationForChunk` |
@@ -103,18 +105,15 @@ Adventure types in the parameter list, with
 `@ConditionalOnMinecraftVersion(NmsVersion.V<prefix>)` and
 `@ComponentScan(useDefaultFilters = false, includeFilters = [Filter(NmsComponent::class)])`.
 
-Scanned `@NmsComponent` classes: `V<prefix>SurfPaperNmsBridgeImpl` (`InternalNmsBridge`), the
-common, entity, portal, player, item, NBT, stats, loot table and command argument type bridges,
-the packet bridges and the block, spawn, player, player chat and player toast packets,
-`V<prefix>PacketListenerApiImpl` (`InternalPacketListenerApiBridge`), `V<prefix>TickThreadGuard`,
+Scanned `@NmsComponent` classes: the common, entity, portal, player, item, NBT, stats, loot table
+and command argument type bridges, the packet bridges and the block, spawn, player, player chat and
+player toast packets, `V<prefix>PacketRegistry` (`PacketWrapping`), `V<prefix>TickThreadGuard`,
 `V<prefix>PacketLoreRegistry`, `V<prefix>GlowingLifecycleHandler`,
-`V<prefix>NmsPacketBridgeHandler`, `V<prefix>SurfPaperNmsGlowingBridgeImpl`,
-`V<prefix>SurfGlowingApiImpl` (which injects surf-api's own `Plugin`, a fallback bean of the root
-context), `V<prefix>ChannelInjector`, `V<prefix>PacketLoreListener` and
-`V<prefix>GlowingPacketListener`.
+`V<prefix>SurfPaperNmsGlowingBridgeImpl`, `V<prefix>SurfGlowingApiImpl` (which injects surf-api's
+own `Plugin`, a fallback bean of the root context), `V<prefix>ChannelInjector`,
+`V<prefix>PacketLoreListener` and `V<prefix>GlowingPacketListener`.
 
-`@Bean` methods: `nmsPacketListeners` (the injected lore and glowing listener) and
-`nmsPlayerScoreboardFactory`.
+`@Bean` methods: `packetHandlerRegistry`, `nmsPlayerScoreboardFactory` and `playerDataEditGuard`.
 
 Every bridge interface has exactly one bean, so consumers inject it by type. A bean missing from
 the selected module fails the root context's refresh with `NoSuchBeanDefinitionException`.
@@ -128,27 +127,24 @@ handler in a Netty `AttributeKey` with `compareAndSet`, then adds it to the pipe
 `addBefore(getNmsChannelHandlerName(), "surf_api_packet_listener", handler)`, hopping onto the
 channel's event loop when not already on it.
 
-`AbstractPacketHandler` takes the `NmsPacketBridgeHandler`, the `InternalNmsBridge` and the
-`InternalPacketListenerApiBridge`, which the version's channel injector receives by constructor
-injection and hands to every handler it creates. It overrides `write`
+`AbstractPacketHandler` takes the `PacketHandlerRegistry`, which the version's channel injector
+receives by constructor injection and hands to every handler it creates. It overrides `write`
 (server → client) and `channelRead` (client → server),
 both funnelling into a private inline `handlePacket` that:
 
-1. returns early via `passthrough` when `isPacket(msg)` is false,
-2. returns early when `getPlayerFromConnection()` is the `NO_CONNECTION_SENTINEL`,
-3. runs the NMS-level handler (`packetListenerApi::handleClientboundPacket` /
-   `handleServerboundPacket`), a `null` meaning cancelled,
-4. runs the bridge-level handler, which wraps the raw packet with
-   `packetBridgeHandler.wrap…Packet`, passes the API wrapper through
-   `InternalNmsBridge.handle…Packet`, and unwraps the result; an unwrappable packet is passed through
-   unchanged, a `null` result cancels,
-5. rethrows `OutOfMemoryError` and logs any other `Throwable`, for example one thrown by a packet
-   wrapper. A serverbound packet is then cancelled and a clientbound packet passes through.
+1. returns early via `passthrough` when the handler is disabled or `isPacket(msg)` is false,
+2. returns early when `getPlayerFromConnection()` is the `NO_CONNECTION_SENTINEL`, a connection
+   without an attached listener,
+3. runs `packetHandlers.dispatch(...)`, a `null` result meaning cancelled; the registry wraps the
+   packet lazily, runs the matching raw and wrapper handlers in order and unwraps the result,
+4. drops a cancelled packet through `drop`, which releases it and, for a write, completes its
+   promise with `trySuccess()`,
+5. rethrows `OutOfMemoryError` and logs any other `Throwable` of the dispatch itself. A serverbound
+   packet is then dropped and a clientbound packet passes through.
 
-Both handlers of steps 3 and 4 fail closed for serverbound packets: a listener that throws cancels
-the packet and skips the listeners after it. `V<prefix>PacketListenerFailureLog` logs the failure
-at SEVERE once per listener and packet type. Clientbound listeners that throw still let the packet
-through.
+The registry fails closed for serverbound packets: a handler that throws drops the packet and ends
+the dispatch, and the registry logs the failure at SEVERE once per handler and packet class.
+Clientbound handlers that throw are logged and the dispatch continues.
 
 The abstract hooks a version module must implement are `registerChannelInitializeListener`,
 `unregisterChannelInitializeListener`, `createPacketHandler`, `getNmsChannelHandlerName`, and on the

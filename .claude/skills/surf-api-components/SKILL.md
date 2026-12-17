@@ -239,6 +239,7 @@ surf-api registers these beans in each plugin context before it refreshes:
 | the plugin's main class, under every supertype | `surfPluginInstance`, primary | Paper, Velocity, Minestom |
 | `ComponentLogger` (also an slf4j `Logger`) named after the plugin | `surfPluginLogger`, `@Fallback` | full plugin contexts on Paper, Velocity, Minestom; a `Logger` bean the plugin declares wins |
 | `PaperDispatchers` (`main`, `async`, `region(...)`, `entity(...)`) | `surfPaperDispatchers`, primary | Paper |
+| `SurfPaperPacketListeners`, bound to the plugin: its lambda handlers and its `@PacketHandler` beans end with the plugin | `surfPaperPacketListeners` | Paper, full plugin contexts |
 | Spring `TaskScheduler` on the scope's dispatcher, used by `@Scheduled` without `scheduler` | `surfTaskScheduler` | every full plugin context |
 | Spring `TaskScheduler` on `Dispatchers.Default` and `Dispatchers.IO`; `@Fallback` | `SurfSchedulers.DEFAULT`, `SurfSchedulers.IO` | every full plugin context |
 | Spring `TaskScheduler` on `PaperDispatchers.main`; `@Fallback` | `PaperSchedulers.GLOBAL_REGION` | Paper |
@@ -276,10 +277,9 @@ IntelliJ cannot see how surf-api wires beans and reports false positives.
   Register the annotations as entry points: **Settings > Editor > Inspections > Unused declaration >
   Entry points > Annotations**, then add `dev.slne.surf.api.event.SurfEventHandler`,
   `dev.slne.surf.nats.event.NatsListener` and `dev.slne.surf.nats.NatsService`. Paper plugins add
-  `dev.slne.surf.api.paper.packet.listener.listener.annotation.ClientboundListener` and
-  `...ServerboundListener` as well. The list is stored in `.idea/misc.xml` (`EntryPointsManager`);
-  an entry for a package that no longer exists, such as the pre-4.0
-  `dev.slne.surf.api.core.event.SurfEventHandler`, matches nothing.
+  `dev.slne.surf.api.paper.nms.listener.PacketHandler` as well. The list is stored in
+  `.idea/misc.xml` (`EntryPointsManager`); an entry for a package that no longer exists, such as the
+  pre-4.0 `dev.slne.surf.api.core.event.SurfEventHandler`, matches nothing.
 - **"Could not autowire. No beans of 'NatsClient' type found."** `NatsClient`, the NATS service
   proxies, `RedisApi` and `ConfigHandle` are registered at runtime by `ContextContributor`s, which
   call `registerBeanDefinition` on every plugin context. On the platforms the contributors are

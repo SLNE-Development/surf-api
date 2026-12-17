@@ -10,7 +10,7 @@ Three layers, and the whole design rests on keeping them apart.
 | Layer | Where | What it holds |
 | --- | --- | --- |
 | Bridge contracts | `platform/paper/api/src/main/kotlin/dev/slne/surf/api/paper/nms/` | `SurfPaperNmsCommonBridge`, `SurfPaperNmsItemBridge`, the packet bridges, the `NmsPacket` wrappers. Bukkit + Adventure types only. |
-| Version-independent plumbing | `platform/paper/nms/api/` | `ConditionalOnMinecraftVersion`, `NmsComponent`, `NmsVersionResolver`, `AbstractChannelInjector`, `NmsPacketBridgeHandler`, `NmsPacketListeners`, `PacketLoreRegistry`, `GlowingLifecycleHandler`, `PlayerNmsScoreboardFactory`, `PlayerDataEditGuard` |
+| Version-independent plumbing | `platform/paper/nms/api/` | `ConditionalOnMinecraftVersion`, `NmsComponent`, `NmsVersionResolver`, `AbstractChannelInjector`, `PacketHandlerRegistry`, `PacketHandlerDiscovery`, `OwnedPacketListeners`, `PacketWrapping`, `PacketLoreRegistry`, `GlowingLifecycleHandler`, `PlayerNmsScoreboardFactory`, `PlayerDataEditGuard` |
 | Version implementations | `platform/paper/nms/v26-1`, `v26-2`, `v26-3`, with the shared 26.x sources in `shared-26` | one `V26_3…Impl` per bridge, plus extensions, packet registry, glowing, reflection |
 
 `platform/paper/nms/api/build.gradle.kts` depends on `projects.surfApiPaperApi`,
@@ -89,14 +89,17 @@ and record the change in `MIGRATION-4.0.md`. Everything not under the marker kee
    [Filter(NmsComponent::class)])` registers the module's `@NmsComponent` classes: the bridge
    implementations, `TickThreadGuard`, `PacketLoreRegistry` and `GlowingLifecycleHandler`.
    `@NmsComponent` is no Spring stereotype, so the root scan skips these classes, also the packet
-   bridge handler, the glowing bridge and API, the channel injector and the lore and glowing packet
-   listeners, which get their collaborators through constructor injection. Only
-   `NmsPacketListeners`, `PlayerNmsScoreboardFactory` and `PlayerDataEditGuard` come from `@Bean`
+   registry (`PacketWrapping`), the glowing bridge and API, the channel injector and the lore and
+   glowing packet listeners, which get their collaborators through constructor injection. Only
+   `PacketHandlerRegistry`, `PlayerNmsScoreboardFactory` and `PlayerDataEditGuard` come from `@Bean`
    methods of the configuration.
 4. Consumers inject the bridge interface; surf-api's static code reads `X.instance` (`surfBean`).
-   `PacketApiLoader.onEnable()` registers `NmsPacketListeners.instance.listeners` and calls
-   `AbstractChannelInjector.instance.register(plugin)`. The item bridge implements `SurfLifecycle`
-   and builds the creative-tab order in `onEnable`.
+   The lore and glowing listeners are `@PacketHandler` beans with raw handlers
+   (`RawPacketEvent<ClientboundX>`); the root context registers them before its enable hooks, so
+   they are in the `PacketHandlerRegistry` when `PacketApiLoader.onEnable()` calls
+   `AbstractChannelInjector.instance.register(plugin)`. A plugin's packet handlers do not come from
+   here: its own context registers them (see the surf-api-paper skill). The item bridge implements
+   `SurfLifecycle` and builds the creative-tab order in `onEnable`.
 
 Adding a bridge means an `@NmsComponent` implementation in `shared-26` (or in a 26.x module that
 differs); nothing else registers it.
@@ -198,6 +201,31 @@ module is selected.
 - **Mixins are not part of this layer.** `sponge-mixin` and `mixinextras` appear only in the
   Minestom modules (`platform/minestom/impl` and `platform/minestom/npc-impl`); the Paper NMS layer
   uses the channel injector and reflection proxies instead.
+
+## Packet handlers in this layer
+
+`PacketHandlerRegistry` (`platform/paper/nms/api`) holds every packet handler, ordered by priority
+and registration across raw and wrapper handlers, and `AbstractChannelInjector` dispatches each
+packet through it. `PacketWrapping`, implemented by the version's `V<prefix>PacketRegistry`, says
+which raw packets have a wrapper and of which type. The public side (`PacketHandler`,
+`PacketEvent`, `SurfPaperPacketListeners`) is described in the surf-api-paper skill.
+
+- **Raw handlers are surf-api's own.** A method taking `RawPacketEvent<ClientboundX>` is
+  `@InternalSurfApi`, belongs to a root bean such as the lore and glowing listeners, and may
+  replace `event.packet` with a packet of the same class. A plugin's discovery has no raw packet
+  direction and rejects such a method.
+- **A plugin bridge is a function in this layer.** A plugin that needs a packet-level feature gets
+  a bridge function that uses the raw packets here and changes with each Minecraft version.
+  Wrapper handlers stay for logic that is too internal for a bridge.
+- **A handler guards the pre-join `null`.** `serverPlayer` of a raw event and `player` of a wrapper
+  event are `null` until the connection has a player; a handler that needs the player returns
+  early, as the glowing handlers do.
+- **A new wrapper** is an API interface under `nms/listener/packets/`, a `V<prefix>…PacketImpl` and
+  an entry in each `V<prefix>PacketRegistry`; the packet class and the direction follow from the
+  registration.
+- **Ownership.** The root context and every plugin context hold an `OwnedPacketListeners`, which
+  registers its beans through `PacketHandlerDiscovery` and, on close, removes them and waits for
+  the running dispatches. It never runs on a Netty thread.
 
 ## Declaring a reflected field or method
 

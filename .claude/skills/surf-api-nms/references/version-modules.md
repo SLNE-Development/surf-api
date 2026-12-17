@@ -19,17 +19,15 @@ are looking at a version module.
 
 | Path | Contents |
 | --- | --- |
-| `V26_3NmsConfiguration.kt` | the `@ConditionalOnMinecraftVersion(NmsVersion.V26_3)` configuration: scans the `@NmsComponent` classes and publishes `NmsPacketListeners` and the scoreboard factory through `@Bean` methods |
-| `V26_3NmsPacketBridgeHandler.kt` | `@NmsComponent` implementing `NmsPacketBridgeHandler`; casts `Any` to `net.minecraft.network.protocol.Packet<*>` and delegates to the packet registry |
-| `bridges/V26_3SurfPaperNms*BridgeImpl.kt` | one per contract: `Bridge`, `CommonBridge`, `EntityBridge`, `PortalBridge`, `PlayerBridge`, `ItemBridge`, `NbtBridge`, `GlowingBridge`, `StatsBridge`, `LootTableBridge`, `CommandArgumentTypesBridge` |
-| `bridges/V26_3PacketListenerApiImpl.kt` | the packet listener API, the one non-`Bridge`-suffixed implementation |
+| `V26_3NmsConfiguration.kt` | the `@ConditionalOnMinecraftVersion(NmsVersion.V26_3)` configuration: scans the `@NmsComponent` classes and publishes the `PacketHandlerRegistry`, the scoreboard factory and the player data edit guard through `@Bean` methods |
+| `bridges/V26_3SurfPaperNms*BridgeImpl.kt` | one per contract: `CommonBridge`, `EntityBridge`, `PortalBridge`, `PlayerBridge`, `ItemBridge`, `NbtBridge`, `GlowingBridge`, `StatsBridge`, `LootTableBridge`, `CommandArgumentTypesBridge` |
 | `bridges/packets/` | `V26_3PacketOperationImpl`, `V26_3SurfPaperNmsPacketBridgesImpl`, then `block/`, `entity/`, `player/` (`PlayerPackets`, `PlayerChatPackets`, `PlayerToastPackets`) |
 | `extensions/nms-extensions.kt` | the `toNms()` / `toBukkit()` conversion layer — `CraftPlayer`, `CraftWorld`, `CraftItemStack`, `CraftBlockData`, `CraftMagicNumbers`, `PaperAdventure` |
 | `extensions/AdventureNBT.kt` | Adventure ↔ NMS NBT conversion |
 | `glow/` | `V26_3SurfGlowingApiImpl`, `V26_3GlowingLifecycleHandler`, `V26_3TeamData`, `block/BlockGlowingData`, `block/BlockPlayerData`, `entity/V26_3EntityGlowingData`, `entity/EntityPlayerData` |
 | `listener/packets/` | `V26_3NmsPacketImpl`, `V26_3PacketRegistry`, then `clientbound/` and `serverbound/` wrapper impls |
-| `packet/listener/` | `V26_3ChannelInjector`, `V26_3GlowingPacketListener` |
-| `packet/lore/` | `V26_3PacketLoreListener`, `V26_3PacketLoreRegistry` |
+| `packet/listener/` | `V26_3ChannelInjector`, `V26_3GlowingPacketListener`, a `@PacketHandler` bean with raw handlers |
+| `packet/lore/` | `V26_3PacketLoreListener`, a `@PacketHandler` bean with raw handlers, and `V26_3PacketLoreRegistry` |
 | `reflection/` | `V26_3NmsReflections`: one `@ReflectionProxy` interface per target class and the facade `object` that delegates to them |
 | `region/V26_3TickThreadGuard.kt` | Folia tick-thread checks |
 | `scoreboard/V26_3PlayerNmsScoreboardImpl.kt` | the per-player packet scoreboard behind the `sidebar/` api |
@@ -53,16 +51,18 @@ configuration; see the runtime selection in `SKILL.md`.
 class V26_3NmsConfiguration {
 
     @Bean
-    fun nmsPacketListeners(
-        loreListener: V26_3PacketLoreListener,
-        glowingListener: V26_3GlowingPacketListener,
-    ): NmsPacketListeners {
-        return NmsPacketListeners(listOf(loreListener, glowingListener))
+    fun packetHandlerRegistry(packetRegistry: V26_3PacketRegistry): PacketHandlerRegistry {
+        return PacketHandlerRegistry(packetRegistry)
     }
 
     @Bean
     fun nmsPlayerScoreboardFactory(): PlayerNmsScoreboardFactory {
         return PlayerNmsScoreboardFactory(::V26_3PlayerNmsScoreboardImpl)
+    }
+
+    @Bean
+    fun playerDataEditGuard(server: Server, dispatchers: PaperDispatchers): PlayerDataEditGuard {
+        return PlayerDataEditGuard(server, dispatchers)
     }
 }
 ```
@@ -159,11 +159,14 @@ registerServerboundPacket(
 registerClientboundPacket(ClientboundDisconnectPacket::class) { V26_3ClientboundDisconnectPacketImpl(it) }
 ```
 
-Two maps keyed by `Class<out Packet<*>>`, filled in an `init` block. The optional `accepts` predicate
-wraps the factory so a non-matching packet yields `null` and passes through untouched.
-`V26_3NmsPacketBridgeHandler` is the thin `NmsPacketBridgeHandler` adapter over it, and
-`V26_3NmsPacketImpl.getFromApi(apiPacket).nmsPacket` is the unwrap side.
+The class is an `@NmsComponent` bean that implements `PacketWrapping`, and the
+`packetHandlerRegistry` bean takes it. It keeps two maps keyed by `Class<out Packet<*>>`, filled in
+an `init` block; each entry stores the wrapper type, so the registry finds the handlers of a packet
+class without creating a wrapper. The optional `accepts` predicate wraps the factory so a
+non-matching packet yields `null` and passes through untouched.
+`V26_3NmsPacketImpl.getFromApi(apiPacket).nmsPacket` is the unwrap side, and `rawPacketDirection`
+tells the root's raw handlers which direction a `net.minecraft` packet has.
 
-To expose a new packet to listeners: add the API interface under
+To expose a new packet to handlers: add the API interface under
 `platform/paper/api/.../nms/listener/packets/`, add a `V<prefix>…PacketImpl` per version module, and
 register it in each `V<prefix>PacketRegistry`.

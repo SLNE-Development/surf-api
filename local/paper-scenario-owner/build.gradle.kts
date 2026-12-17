@@ -17,5 +17,5 @@ surfPaperPluginApi {
 
 paper {
     name = "SurfScenarioOwner"
-    description = "Owns temporary inventory sessions in surf-api's scenario tests"
+    description = "Owns inventory sessions and a packet handler in surf-api's scenario tests"
 }

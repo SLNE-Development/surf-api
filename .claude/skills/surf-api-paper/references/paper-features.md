@@ -5,9 +5,9 @@ implementations to `platform/paper/impl/src/main/kotlin/dev/slne/surf/api/paper/
 Working examples live in `local/paper-plugin-test/src/main/kotlin/.../command/subcommands/`.
 
 Every service here is an interface whose implementation is a bean of surf-api's root Spring
-context. A plugin bean gets it by constructor injection, as `TestPluginLifecycle` in the test plugin
-does with `SurfPaperPacketListenerApi`. The extension functions (`Block.pdc()`, the sidebar DSL)
-read the same beans. Either way they only work inside a running server with the `surf-paper-api`
+context, except `SurfPaperPacketListeners`: each plugin context holds its own. A plugin bean gets
+the service by constructor injection. The extension functions (`Block.pdc()`, the sidebar DSL) read
+the same beans. Either way they only work inside a running server with the `surf-paper-api`
 plugin enabled.
 
 ## `sidebar/` - packet sidebars
@@ -108,43 +108,61 @@ unloaded chunk is loaded synchronously, so load it first. `local/paper-plugin-te
 BlockPdcContainerTest.kt` goes through `world.doInChunkAsync(location.chunkX, location.chunkZ) { }`
 from `dev.slne.surf.api.paper.util`, which is the pattern to copy on Folia.
 
-## `packet/` - packet listeners and packet lore
+## `nms/listener/` and `packet/` - packet handlers and packet lore
 
-Two independent things in one package.
+Two independent things.
 
-**Raw packet listeners** (`packet/listener/`) are `@NmsUseWithCaution`: the handler signatures name
-NMS packet and `ServerPlayer` types directly. A `PacketListener` is a marker interface; the methods
-are found by the `@ClientboundListener` / `@ServerboundListener` annotations and return a
-`PacketListenerResult`. From `local/paper-plugin-test/.../listener/ChatListener.kt`:
-
-```kotlin
-class ChatListener : PacketListener {
-    @ServerboundListener
-    fun onChat(packet: ServerboundChatPacket, player: ServerPlayer): PacketListenerResult {
-        return PacketListenerResult.CANCEL
-    }
-}
-```
-
-Register it in a `SurfLifecycle.onLoad` hook through the injected `SurfPaperPacketListenerApi`, as
-`TestPluginLifecycle` does; `unregisterListeners(listener)` takes it back:
+**Packet handlers** (`nms/listener/`) are `@NmsUseWithCaution`. A handler is a method of a bean
+annotated with `@PacketHandler` that takes one `PacketEvent<P>` and returns `Unit`; `P` is a wrapper
+packet from `nms/listener/packets/`, and its sealed root (`NmsServerboundPacket` or
+`NmsClientboundPacket`) fixes the direction. Modeled on
+`local/paper-plugin-test/.../listener/ChatListener.kt`:
 
 ```kotlin
-@Service
+@Component
 @OptIn(NmsUseWithCaution::class)
-class ChatBlocker(private val packetListeners: SurfPaperPacketListenerApi) : SurfLifecycle {
+class ChatListener {
 
-    override suspend fun onLoad() {
-        packetListeners.registerListeners(ChatListener())
+    @PacketHandler
+    fun onSystemChat(event: PacketEvent<SystemChatPacket>) {
+        log.info("Player {} receives {}", event.player?.name, event.packet.content)
     }
 }
 ```
 
-A serverbound listener that throws cancels the packet, whichever API it uses (`@ServerboundListener`
-methods and `NmsServerboundPacketListener`). The listeners registered after it do not run, and the
-failure is logged at SEVERE once per listener and packet type, not once per packet. A clientbound
-listener that throws still lets the packet through. A listener that must not cancel a packet
-catches its own exceptions.
+The plugin registers such beans at its enable and surf-api removes them when it disables. The
+injected `SurfPaperPacketListeners` (bean `surfPaperPacketListeners`, one per plugin context)
+registers a lambda instead and returns a `PacketSubscription` whose `close()` removes it earlier:
+
+```kotlin
+listeners.onServerbound<CommandSuggestionPacket>(priority = SurfEventPriority.HIGH) { event ->
+    if (event.packet.command == "/secret") {
+        event.isCancelled = true
+    }
+}
+```
+
+The rules, from the KDoc of `PacketHandler`, `PacketEvent` and `SurfPaperPacketListeners`:
+
+- `PacketEvent<*>` and `PacketEvent<NmsPacket>` fail the plugin's enable, as does a handler that is
+  `suspend`, static or takes another parameter. `onServerbound<SystemChatPacket>` does not compile.
+- A handler for a type receives its subtypes, but only the packets that have a wrapper.
+- `@PacketHandler(priority, ignoreCancelled)` orders like the event bus: `LOWEST` first, `MONITOR`
+  last and read-only, equal priorities in registration order. Cancelling does not stop the
+  dispatch; `ignoreCancelled` defaults to `true`, and a later handler may reset `isCancelled`.
+  The packet is dropped after the last handler.
+- `event.player` is `null` until the connection has a player. Handlers see packets from the moment
+  surf-api attached to the connection, so one that needs the player returns early.
+- Handlers run on the Netty event loop of the connection: they must not block, suspend or touch
+  world state, and shared state must be thread-safe. Hand world work to `PaperDispatchers`.
+- A serverbound handler that throws drops the packet and ends the dispatch; the failure is logged
+  at SEVERE once per handler and packet type. A clientbound handler that throws is logged and the
+  dispatch continues.
+- A plugin cannot register raw `net.minecraft` handlers (`RawPacketEvent` is `@InternalSurfApi`).
+  A packet-level feature that wrappers cannot express becomes a bridge function in surf-api.
+- On disable, and when the enable fails, the plugin's handlers are removed and the running
+  dispatches finish before the `onDisable` hooks start. A handler that runs longer than ten seconds
+  is logged and no longer waited for.
 
 See the `surf-api-nms` skill before touching anything here.
 

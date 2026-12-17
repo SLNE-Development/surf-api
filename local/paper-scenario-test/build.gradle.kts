@@ -28,6 +28,7 @@ dependencies {
     paperTestImplementation(libs.adventure.serializer.plain)
 
     paperTestCompileOnly(projects.surfApiPaperScenarioProbe)
+    paperTestCompileOnly(projects.surfApiPaperScenarioOwner)
 
     serverPlugins(
         project(path = ":surf-api-paper-scenario-probe", configuration = "shadowRuntimeElements"),
