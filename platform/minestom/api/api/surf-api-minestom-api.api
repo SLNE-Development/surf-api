@@ -150,17 +150,17 @@ public final class dev/slne/surf/api/minestom/command/RegisteredCommand {
 }
 
 public class dev/slne/surf/api/minestom/command/args/MiniMessageArgument : dev/slne/surf/api/minestom/command/argument/CustomArgument {
-	public fun <init> (Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZLnet/kyori/adventure/text/minimessage/MiniMessage;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLnet/kyori/adventure/text/minimessage/MiniMessage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public final class dev/slne/surf/api/minestom/command/args/MiniMessageArgumentKt {
-	public static final fun miniMessageArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static final fun miniMessageArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static final fun miniMessageArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
-	public static synthetic fun miniMessageArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
-	public static synthetic fun miniMessageArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
-	public static synthetic fun miniMessageArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static final fun miniMessageArgument (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static final fun miniMessageArgument (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static final fun miniMessageArgument (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/argument/Argument;
+	public static synthetic fun miniMessageArgument$default (Ldev/slne/surf/api/minestom/command/CommandAPICommand;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
+	public static synthetic fun miniMessageArgument$default (Ldev/slne/surf/api/minestom/command/CommandTree;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/CommandTree;
+	public static synthetic fun miniMessageArgument$default (Ldev/slne/surf/api/minestom/command/argument/Argument;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/argument/Argument;
 }
 
 public final class dev/slne/surf/api/minestom/command/args/SuspendCustomArgument : dev/slne/surf/api/minestom/command/argument/CustomArgument {

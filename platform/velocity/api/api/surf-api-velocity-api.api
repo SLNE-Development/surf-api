@@ -85,8 +85,8 @@ public class dev/slne/surf/api/velocity/api/metrics/Metrics$SingleLineChart : de
 }
 
 public class dev/slne/surf/api/velocity/command/args/MiniMessageArgument : dev/jorel/commandapi/arguments/Argument {
-	public fun <init> (Ljava/lang/String;Z)V
-	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZLnet/kyori/adventure/text/minimessage/MiniMessage;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLnet/kyori/adventure/text/minimessage/MiniMessage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getArgumentType ()Ldev/jorel/commandapi/arguments/CommandAPIArgumentType;
 	public fun getPrimitiveType ()Ljava/lang/Class;
 	public synthetic fun parseArgument (Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;Ldev/jorel/commandapi/executors/CommandArguments;)Ljava/lang/Object;
@@ -94,10 +94,10 @@ public class dev/slne/surf/api/velocity/command/args/MiniMessageArgument : dev/j
 }
 
 public final class dev/slne/surf/api/velocity/command/args/MiniMessageArgumentKt {
-	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandAPICommand;
-	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandTree;
-	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandAPICommand;
-	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandTree;Ljava/lang/String;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandTree;
+	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandAPICommand;
+	public static final fun miniMessageArgument (Ldev/jorel/commandapi/CommandTree;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;)Ldev/jorel/commandapi/CommandTree;
+	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandAPICommand;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandAPICommand;
+	public static synthetic fun miniMessageArgument$default (Ldev/jorel/commandapi/CommandTree;Ljava/lang/String;ZZLnet/kyori/adventure/text/minimessage/MiniMessage;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jorel/commandapi/CommandTree;
 }
 
 public abstract class dev/slne/surf/api/velocity/command/args/SuspendCustomArgument : dev/jorel/commandapi/arguments/Argument {

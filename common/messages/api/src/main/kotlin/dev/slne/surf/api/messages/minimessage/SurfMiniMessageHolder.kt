@@ -8,6 +8,8 @@ import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.tag.Modifying
 import net.kyori.adventure.text.minimessage.tag.Tag
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags
 
 /**
  * Holds a preconfigured [MiniMessage] instance with custom color tags and prefix support for the
@@ -20,6 +22,8 @@ import net.kyori.adventure.text.minimessage.tag.Tag
  * The tags below are *added* to MiniMessage's standard set, so everything vanilla MiniMessage
  * understands still works. Use this instance rather than `MiniMessage.miniMessage()` everywhere:
  * the vanilla one has none of these tags, so they are rendered as literal text.
+ *
+ * [stylingOnlyMiniMessage] is the restricted counterpart for text that players write.
  *
  * ## Available Custom Tags
  *
@@ -53,43 +57,57 @@ import net.kyori.adventure.text.minimessage.tag.Tag
  * @see Colors
  */
 object SurfMiniMessageHolder {
-    private val minimessage = MiniMessage.builder()
-        .editTags { tagBuilder ->
-            val tags = mapOf(
-                "primary" to Colors.PRIMARY,
-                "secondary" to Colors.SECONDARY,
-                "info" to Colors.INFO,
-                "note" to Colors.NOTE,
-                "success" to Colors.SUCCESS,
-                "warning" to Colors.WARNING,
-                "error" to Colors.ERROR,
-                "variable_key" to Colors.VARIABLE_KEY,
-                "variable_value" to Colors.VARIABLE_VALUE,
-                "spacer" to Colors.SPACER,
-                "dark_spacer" to Colors.DARK_SPACER,
-                "prefix_color" to Colors.PREFIX_COLOR,
-            )
+    private val colorTags = TagResolver.resolver(
+        mapOf(
+            "primary" to Colors.PRIMARY,
+            "secondary" to Colors.SECONDARY,
+            "info" to Colors.INFO,
+            "note" to Colors.NOTE,
+            "success" to Colors.SUCCESS,
+            "warning" to Colors.WARNING,
+            "error" to Colors.ERROR,
+            "variable_key" to Colors.VARIABLE_KEY,
+            "variable_value" to Colors.VARIABLE_VALUE,
+            "spacer" to Colors.SPACER,
+            "dark_spacer" to Colors.DARK_SPACER,
+            "prefix_color" to Colors.PREFIX_COLOR,
+        ).map { (name, color) -> TagResolver.resolver(name, colorTag(color)) },
+    )
 
-            for ((tag, color) in tags) {
-                tagBuilder.tag(tag) { _, _ -> colorTag(color) }
-            }
+    private val smallTag = TagResolver.resolver("small") { _, _ -> SmallCapsTag() }
 
-            tagBuilder
-                .tag("prefix") { queue, context ->
-                    val prefix = when (val type = queue.peek()?.lowerValue()) {
-                        null -> Colors.PREFIX
-                        "info" -> Colors.INFO_PREFIX
-                        "success" -> Colors.SUCCESS_PREFIX
-                        "warning" -> Colors.WARNING_PREFIX
-                        "error" -> Colors.ERROR_PREFIX
-                        else -> throw context.newException("Unknown prefix type: $type", queue)
-                    }
-
-                    Tag.selfClosingInserting(prefix)
-                }
-
-            tagBuilder.tag("small") { _, _ -> SmallCapsTag() }
+    private val prefixTag = TagResolver.resolver("prefix") { queue, context ->
+        val prefix = when (val type = queue.peek()?.lowerValue()) {
+            null -> Colors.PREFIX
+            "info" -> Colors.INFO_PREFIX
+            "success" -> Colors.SUCCESS_PREFIX
+            "warning" -> Colors.WARNING_PREFIX
+            "error" -> Colors.ERROR_PREFIX
+            else -> throw context.newException("Unknown prefix type: $type", queue)
         }
+
+        Tag.selfClosingInserting(prefix)
+    }
+
+    private val minimessage = MiniMessage.builder()
+        .editTags { tagBuilder -> tagBuilder.resolvers(colorTags, prefixTag, smallTag) }
+        .build()
+
+    private val stylingOnlyMinimessage = MiniMessage.builder()
+        .tags(
+            TagResolver.resolver(
+                StandardTags.color(),
+                StandardTags.decorations(),
+                StandardTags.gradient(),
+                StandardTags.rainbow(),
+                StandardTags.transition(),
+                StandardTags.reset(),
+                StandardTags.shadowColor(),
+                StandardTags.pride(),
+                colorTags,
+                smallTag,
+            ),
+        )
         .build()
 
     /**
@@ -106,6 +124,18 @@ object SurfMiniMessageHolder {
      * @return The MiniMessage parser with custom Surf API tags
      */
     fun miniMessage(): MiniMessage = minimessage
+
+    /**
+     * Returns the [MiniMessage] instance that resolves styling tags only.
+     *
+     * It resolves the standard color, decoration, shadow color, gradient, rainbow, transition,
+     * pride and reset tags plus the Surf color tags and `<small>`. Every other tag, `<click>`,
+     * `<hover>`, `<insert>`, `<font>`, `<prefix>` and `<newline>` included, stays literal text.
+     * Use it for input that a player writes.
+     *
+     * @return The MiniMessage parser that resolves styling tags only
+     */
+    fun stylingOnlyMiniMessage(): MiniMessage = stylingOnlyMinimessage
 
     private class SmallCapsTag : Modifying {
         override fun apply(current: Component, depth: Int): Component {
@@ -125,3 +155,10 @@ object SurfMiniMessageHolder {
  * @see SurfMiniMessageHolder
  */
 val miniMessage get() = SurfMiniMessageHolder.miniMessage()
+
+/**
+ * Convenience property for accessing the [MiniMessage] instance that resolves styling tags only.
+ *
+ * @see SurfMiniMessageHolder.stylingOnlyMiniMessage
+ */
+val stylingOnlyMiniMessage: MiniMessage get() = SurfMiniMessageHolder.stylingOnlyMiniMessage()

@@ -12,6 +12,7 @@ import dev.jorel.commandapi.executors.CommandArguments
 import dev.slne.surf.api.command.builder.CommandExceptionBuilder
 import dev.slne.surf.api.messages.minimessage.miniMessage
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.minimessage.ParsingException
 
 /**
@@ -24,10 +25,13 @@ import net.kyori.adventure.text.minimessage.ParsingException
  *
  * @param greedy whether the argument consumes the rest of the command line instead of one quoted or
  * unquoted text token
+ * @param parser the MiniMessage instance that parses the input; the default resolves every tag, so
+ * pass [dev.slne.surf.api.messages.minimessage.stylingOnlyMiniMessage] for input from players
  */
 open class MiniMessageArgument(
     nodeName: String,
     private val greedy: Boolean = false,
+    private val parser: MiniMessage = miniMessage,
 ) : Argument<Component>(
     nodeName,
     { if (greedy) StringArgumentType.greedyString() else StringArgumentType.string() },
@@ -52,7 +56,7 @@ open class MiniMessageArgument(
         val raw = StringArgumentType.getString(cmdCtx, key)
 
         try {
-            return miniMessage.deserialize(raw)
+            return parser.deserialize(raw)
         } catch (e: ParsingException) {
             throw SimpleCommandExceptionType(
                 VelocityBrigadierMessage.tooltip(
@@ -71,16 +75,20 @@ inline fun CommandAPICommand.miniMessageArgument(
     nodeName: String,
     optional: Boolean = false,
     greedy: Boolean = false,
+    parser: MiniMessage = miniMessage,
     block: Argument<*>.() -> Unit = {},
 ): CommandAPICommand {
-    return withArguments(MiniMessageArgument(nodeName, greedy).setOptional(optional).apply(block))
+    return withArguments(
+        MiniMessageArgument(nodeName, greedy, parser).setOptional(optional).apply(block),
+    )
 }
 
 inline fun CommandTree.miniMessageArgument(
     nodeName: String,
     optional: Boolean = false,
     greedy: Boolean = false,
+    parser: MiniMessage = miniMessage,
     block: Argument<*>.() -> Unit = {},
 ): CommandTree {
-    return then(MiniMessageArgument(nodeName, greedy).setOptional(optional).apply(block))
+    return then(MiniMessageArgument(nodeName, greedy, parser).setOptional(optional).apply(block))
 }

@@ -647,10 +647,12 @@ public final class dev/slne/surf/api/messages/bundle/SurfMessageBundle {
 public final class dev/slne/surf/api/messages/minimessage/SurfMiniMessageHolder {
 	public static final field INSTANCE Ldev/slne/surf/api/messages/minimessage/SurfMiniMessageHolder;
 	public final fun miniMessage ()Lnet/kyori/adventure/text/minimessage/MiniMessage;
+	public final fun stylingOnlyMiniMessage ()Lnet/kyori/adventure/text/minimessage/MiniMessage;
 }
 
 public final class dev/slne/surf/api/messages/minimessage/SurfMiniMessageHolderKt {
 	public static final fun getMiniMessage ()Lnet/kyori/adventure/text/minimessage/MiniMessage;
+	public static final fun getStylingOnlyMiniMessage ()Lnet/kyori/adventure/text/minimessage/MiniMessage;
 }
 
 public final class dev/slne/surf/api/messages/pagination/PageButton {

@@ -44,9 +44,11 @@ small caps like all text that passes `toSmallCaps()`. `SmallTagTest` pins this.
 
 ### Adding a tag
 
-Everything lives in the `editTags { }` block of `SurfMiniMessageHolder`. A colour tag is one map
-entry; anything else is a `tagBuilder.tag(name) { argumentQueue, context -> … }` returning a `Tag`
-(`Tag.styling`, `Tag.selfClosingInserting`, `Tag.inserting`, or a `Modifying` implementation).
+Everything lives in `SurfMiniMessageHolder`, as `TagResolver`s that the two instances combine. A
+colour tag is one map entry of `colorTags`; anything else is a
+`TagResolver.resolver(name) { argumentQueue, context -> … }` returning a `Tag` (`Tag.styling`,
+`Tag.selfClosingInserting`, `Tag.inserting`, or a `Modifying` implementation). Add the resolver to
+`miniMessage`, and to `stylingOnlyMiniMessage` only when the tag changes styling and nothing else.
 Read arguments with `queue.peek()?.lowerValue()` or `queue.popOr("message")`, and reject bad input
 with `throw context.newException(message, queue)` so MiniMessage reports the position. There is no
 per-call resolver plumbing in this repository - a new tag is global to the instance.
@@ -58,11 +60,11 @@ per-call resolver plumbing in this repository - a new tag is global to the insta
 
 - the `Component` config serializer - operator-authored, trusted.
 - `platform/paper/api/.../command/args/MiniMessageArgument.kt` and its Minestom and Velocity
-  counterparts - parse
-  the raw argument and turn a `ParsingException` into a command error with
-  `e.detailMessage()`, `e.originalText()` and `e.endIndex()`. **These parse player input.** Only
-  register a `miniMessageArgument` behind a permission - see the `surf-api-commands` skill for how
-  to declare one.
+  counterparts - parse the raw argument with their `parser` and turn a `ParsingException` into a
+  command error with `e.detailMessage()`, `e.originalText()` and `e.endIndex()`. **These parse
+  player input.** The default `parser` is the full `miniMessage`, so register such an argument
+  behind a permission, or pass `parser = stylingOnlyMiniMessage` (below) - see the
+  `surf-api-commands` skill for how to declare one.
 - `platform/paper/api/.../util/bukkit-util.kt` builds a player's display name by deserializing their
   LuckPerms prefix concatenated with their name - operator-configured prefix, but the name is
   concatenated into the same string.
@@ -73,6 +75,20 @@ Safe patterns, in order of preference:
 2. Keep the template in MiniMessage and inject the untrusted part as a component:
    `miniMessage.deserialize(template, Placeholder.component("name", Component.text(raw)))`.
 3. If a string placeholder is unavoidable, use `Placeholder.unparsed`, never `Placeholder.parsed`.
+
+## The styling-only instance
+
+`stylingOnlyMiniMessage` is a top-level `val` delegating to
+`SurfMiniMessageHolder.stylingOnlyMiniMessage()`. It is built with `MiniMessage.builder().tags(…)`,
+which replaces the standard set instead of extending it, from `StandardTags.color()`,
+`decorations()`, `shadowColor()`, `gradient()`, `rainbow()`, `transition()`, `pride()` and
+`reset()`, the Surf colour tags and `<small>`. `<font>`, `<newline>`, `<sprite>` and `<prefix>` are
+left out: they change the font, the line layout or insert content, which is no styling.
+
+An unregistered tag is not an error in a non-strict parser: `<click:run_command:/op me>x</click>`
+deserializes to the literal text of the whole input, so a player sees what they typed and gets no
+click event. The instance is not strict on purpose; strict mode would also reject an unclosed tag.
+`StylingOnlyMiniMessageTest` pins the resolved and the literal tags.
 
 ## The other instance
 

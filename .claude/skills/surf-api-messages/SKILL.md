@@ -121,14 +121,18 @@ serializers: `references/component-builder.md`.
 | `<prefix>` | self-closing, inserts `Colors.PREFIX`. Takes a type: `<prefix:info>`, `<prefix:success>`, `<prefix:warning>`, `<prefix:error>`. Any other value throws a parsing exception |
 | `<small>` | modifying tag running `toSmallCaps()` over all text it wraps, nested tags included |
 
-There are no `TagResolver`s registered beyond those, and no restricted-tag variant anywhere in the
-repository.
+`stylingOnlyMiniMessage` (`SurfMiniMessageHolder.stylingOnlyMiniMessage()`) is the one restricted
+variant. It resolves the standard colour, decoration, shadow colour, `<gradient>`, `<rainbow>`,
+`<transition>`, `<pride>` and `<reset>` tags plus the Surf colour tags and `<small>`; every other
+tag - `<click>`, `<hover>`, `<insert>`, `<font>`, `<prefix>`, `<newline>` - stays literal text
+instead of failing.
 
-**The rule for user-supplied input: never deserialize it.** Everything the standard tag set can do -
-`<click:run_command>`, `<hover>`, `<insert>` - is available to whatever string you pass to
-`deserialize`. Config files are trusted (an operator wrote them); `miniMessageArgument` in the
-command layer parses player input and is therefore only safe behind a permission. To put untrusted
-text *into* a template, pass it as a component placeholder
+**The rule for user-supplied input: never deserialize it with the full instance.** Everything the
+standard tag set can do - `<click:run_command>`, `<hover>`, `<insert>` - is available to whatever
+string you pass to `miniMessage.deserialize`. Config files are trusted (an operator wrote them).
+`miniMessageArgument` in the command layer parses player input with the full instance by default;
+pass `parser = stylingOnlyMiniMessage` for text players type, or keep the default only behind a
+permission. To put untrusted text *into* a template, pass it as a component placeholder
 (`miniMessage.deserialize(template, Placeholder.component("name", Component.text(raw)))`) or build the
 whole thing with `buildText` and skip MiniMessage entirely.
 
@@ -248,7 +252,7 @@ carries no weight and does not implement `Weighted` - it is unused in the reposi
 | --- | --- |
 | `error("...")` inside a builder block | resolves to the ERROR-coloured text helper, **not** `kotlin.error`. It appends text and returns normally. Use `throw IllegalStateException(...)` to fail inside a builder |
 | building text off the main thread | safe - Adventure components are immutable and the builder is local. **Reading game state** while building is not. `SuspendPagination` renders on `Dispatchers.Default`, sidebar renderers run on a background dispatcher: switch with `withContext(dispatchers.entity(viewer))`, using the plugin's injected `PaperDispatchers`, before touching the world |
-| `miniMessage.deserialize(playerInput)` | gives that player `<click:run_command>` and `<hover>`. Permission-gate it or pass the text as a `Placeholder.component` |
+| `miniMessage.deserialize(playerInput)` | gives that player `<click:run_command>` and `<hover>`. Parse it with `stylingOnlyMiniMessage`, permission-gate it, or pass the text as a `Placeholder.component` |
 | the wrong MiniMessage instance | `MiniMessage.miniMessage()` has no `<primary>`, `<prefix>` or `<small>`; `dev.slne.surf.api.messages.minimessage.miniMessage` has them |
 | platform-specific serialization | `GsonComponentSerializer.gson()` (used by the kotlinx `AdventureComponentSerializer`) is portable. `Component.toNms()` is `PaperAdventure.asVanilla` and only exists inside a Paper NMS version module - see `surf-api-nms`. `PlainTextComponentSerializer` via `Component.plain()` loses all styling, so never round-trip through it |
 | `joinToComponentNewLine` / `Map.joinToComponent` | prepend a newline **and** the line prefix before the *first* entry too, so the result starts on its own line |

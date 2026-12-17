@@ -2016,6 +2016,23 @@ Paper uses CommandAPI's own class. Minestom and Velocity differed.
   constructor and the `miniMessageArgument` function without `greedy` are replaced by the forms
   with it; source that omits `greedy` compiles unchanged. CommandAPI does not treat a greedy
   `MiniMessageArgument` as greedy, so it does not check that the argument is last.
+- **`MiniMessageArgument` takes a `parser` (Paper, Velocity, Minestom).**
+  `MiniMessageArgument(nodeName, greedy, parser)` and
+  `miniMessageArgument(nodeName, optional, greedy, parser) { }` parse with the `MiniMessage` you
+  pass. The default is surf-api's full `miniMessage`, so a call that omits `parser` behaves as
+  before, and it still resolves `<click>` and `<hover>` in what a player types. For text players
+  write, pass `parser = stylingOnlyMiniMessage` (`dev.slne.surf.api.messages.minimessage`): it
+  resolves colour, decoration, shadow colour, `<gradient>`, `<rainbow>`, `<transition>`, `<pride>`
+  and `<reset>` tags, the Surf colour tags and `<small>`, and leaves every other tag, `<click>`
+  and `<hover>` included, as literal text rather than a parse error. `parser` sits before
+  the trailing `block`, so a call that passes `block` as a positional argument no longer compiles;
+  a trailing lambda is unchanged. The ABI dumps of `surf-api-paper-api`, `surf-api-velocity-api`
+  and `surf-api-minestom-api` lose the `(String, boolean)` constructor of `MiniMessageArgument`
+  with its `DefaultConstructorMarker` synthetic, and the `miniMessageArgument` functions that take
+  no `MiniMessage` (two on Paper and Velocity, three on Minestom) with their `$default` synthetics;
+  the versions with `MiniMessage` replace them.
+  `surf-api-messages-api` gains `SurfMiniMessageHolder.stylingOnlyMiniMessage()` and the
+  `stylingOnlyMiniMessage` property.
 
 ### Minestom command DSL
 
@@ -2448,6 +2465,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | Paper: the opt-in marker `dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi`, which marked `SurfPaperVisualizerApi`, `getByUid<T>`, `SurfVisualizer`, `SurfVisualizerSingleLocation`, `SurfVisualizerMultipleLocations`, `SurfVisualizerArea` and `UpdateStrategy` | Nothing. The visualizer API is no longer experimental and needs no opt-in; delete `@OptIn(ExperimentalVisualizerApi::class)`, `@file:OptIn(ExperimentalVisualizerApi::class)` and `optIn.add("dev.slne.surf.api.paper.visualizer.visualizer.ExperimentalVisualizerApi")` from your code and build files. The import no longer resolves, so remove it too. The ABI dump of `surf-api-paper-api` loses the `ExperimentalVisualizerApi` annotation class. |
 | Paper: `withSuspendPlayerRequirement(scope, allowIfNonPlayer, requirement)` (`dev.slne.surf.api.paper.command.requirement`), its `@InternalSurfApi` service `SuspendRequirementService` with the bean `SuspendRequirementServiceImpl`, and the command-tree blocker behind them: `CommandSendPacketBlockerListener` in `surf-api-paper-nms-api`, which held a player's command tree back until the suspending requirements had been evaluated | The synchronous `withRequirement { sender -> … }` of CommandAPI, which runs on every command-tree send and every execution, so it must stay cheap and must not suspend. Load slow data ahead of time (on join, or when it changes), read the cached value in the requirement and call `Player.updateCommands()` after it changed. `withSuspendPlayerRequirement` also checked only the cached result at execution time, so the replacement loses no execution-time check. The ABI dump of `surf-api-paper-api` loses `SuspendCommandRequirementsKt`, with `withSuspendPlayerRequirement` and its `$default` synthetic, and gains nothing. |
 | Minestom: `dev.slne.surf.api.minestom.command.exception.CommandSyntaxException`, which shared its simple name with Brigadier's, so a `catch` of the wrong type compiled and never fired, and `WrapperCommandSyntaxException` | `CommandFailureException(component, input, cursor, cause)` in the same package, with the constructor of the old exception. Throw it directly; there is no wrapper. `CommandAPI.failWithString` and `failWithMessage` throw it, and a `CustomArgument` parser, a suspending executor and a `SuggestionsBranch` report or reject with it. Change the import and every `catch`, `assertThrows` and `is` check of the surf type; Brigadier's `CommandSyntaxException` is unaffected. The ABI dump of `surf-api-minestom-api` loses `CommandSyntaxException` and `WrapperCommandSyntaxException` with their companions and gains `CommandFailureException` with its companion. |
+| Paper: `CommandArguments.awaitAsyncPlayerProfileOptional(nodeName)` (`dev.slne.surf.api.paper.command.util`), which threw `NoSuchElementException` for an empty profile list | `awaitAsyncPlayerProfileOrNull(nodeName)`, named like `awaitingOrNull`. It returns `null` for an absent argument and for an empty profile list. `awaitAsyncPlayerProfile` throws `IllegalStateException` in both cases. A caller that caught `NoSuchElementException` checks for `null` instead. The ABI dump of `surf-api-paper-api` loses `awaitAsyncPlayerProfileOptional`; `awaitAsyncPlayerProfileOrNull` replaces it. |
 
 ### `@NmsUseWithCaution` declarations carry no binary guarantee
 

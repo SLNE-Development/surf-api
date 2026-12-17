@@ -46,7 +46,7 @@ export it. **On Minestom and standalone the `upstream` types do not compile; `Co
 
 | Class | Shape |
 | --- | --- |
-| `MiniMessageArgument(nodeName, greedy = false)` | `CustomArgument<Component, String>` over a `GreedyStringArgument` or `TextArgument`; a `ParsingException` becomes a `CustomArgumentException.fromAdventureComponent(CommandExceptionBuilder(…).build())`. DSL: `CommandAPICommand.miniMessageArgument(nodeName, optional, greedy) { }` and the `CommandTree` form |
+| `MiniMessageArgument(nodeName, greedy = false, parser = miniMessage)` | `CustomArgument<Component, String>` over a `GreedyStringArgument` or `TextArgument`, parsed with `parser`; a `ParsingException` becomes a `CustomArgumentException.fromAdventureComponent(CommandExceptionBuilder(…).build())`. Pass `parser = stylingOnlyMiniMessage` for text players type: it leaves `<click>`, `<hover>` and every other non-styling tag as literal text. DSL: `CommandAPICommand.miniMessageArgument(nodeName, optional, greedy, parser) { }` and the `CommandTree` form |
 | `AdventureCompoundBinaryTagArgument(nodeName)` | `SafeOverrideableArgument<CompoundBinaryTag, CompoundBinaryTag>`, `CommandAPIArgumentType.NBT_COMPOUND`, parsed through `SurfPaperNmsCommandArgumentTypesBridge` (`@NmsUseWithCaution`). DSL on `CommandAPICommand`, `CommandTree` and `Argument<*>` |
 | `AsyncSignedMessageArgument(nodeName)` | `Argument<Deferred<SignedMessage>>`, `CommandAPIArgumentType.CHAT`, NMS-backed. Read it as `args.awaiting<SignedMessage>(nodeName)` inside a suspending executor — that is the whole point of the `Deferred` |
 | `SuspendCustomArgument<T, B>(base, scope: CoroutineScope? = null)` | abstract `CustomArgument<Deferred<T>, B>`. Override `suspend fun CoroutineScope.parse(info: CustomArgumentInfo<B>): T`; `parseArgument` returns a `CoroutineStart.LAZY` `async` that runs on the first `await`, so tab completion, which parses the command line too, starts no work. It runs with the context of `scope` under a job of its own, so cancelling the plugin scope does not cancel a parse. A `CustomArgumentException` becomes a Brigadier exception. `null` means the declaring plugin's scope on the server thread, as for the suspending executors |
@@ -107,11 +107,13 @@ the requirement, and call `Player.updateCommands()` after the value changed.
 
 ### Other helpers (`util/`)
 
-`awaitAsyncPlayerProfileOptional(nodeName)` / `awaitAsyncPlayerProfile(nodeName)` await a
+`awaitAsyncPlayerProfileOrNull(nodeName)` / `awaitAsyncPlayerProfile(nodeName)` await a
 `CompletableFuture<List<PlayerProfile>>` argument and return its first profile, unwrapping a
-`RuntimeException` to its cause. `PlayerProfile.idOrFail()` and `PlayerProfile.idOrThrow()` for
-the UUID live in `dev.slne.surf.api.paper.util` (`player-profile-util.kt`), not in `command/util`.
-Inside a command, use `idOrFail()`: a profile without an id fails the command through
+`RuntimeException` to its cause. The `OrNull` form returns `null` for an absent argument and for an
+empty profile list; the other throws `IllegalStateException` in both cases.
+`PlayerProfile.idOrFail()` and `PlayerProfile.idOrThrow()` for the UUID live in
+`dev.slne.surf.api.paper.util` (`player-profile-util.kt`), not in `command/util`. Inside a command,
+use `idOrFail()`: a profile without an id fails the command through
 `SurfCommandUtil.failWithMessage` with an error message naming the profile. `idOrThrow()` throws
 `IllegalStateException` and belongs in non-command code.
 
@@ -119,10 +121,10 @@ Inside a command, use `idOrFail()`: a profile without an id fails the command th
 
 `platform/velocity/api/src/main/kotlin/dev/slne/surf/api/velocity/command/` — two files.
 
-- `args/MiniMessageArgument(nodeName, greedy = false)`: a plain `Argument<Component>` over
-  `StringArgumentType.string()`, or `greedyString()` with `greedy`, with
-  `CommandAPIArgumentType.PRIMITIVE_TEXT` or `PRIMITIVE_GREEDY_STRING`, parsing with the
-  configured `miniMessage` instance and reporting a `ParsingException` through
+- `args/MiniMessageArgument(nodeName, greedy = false, parser = miniMessage)`: a plain
+  `Argument<Component>` over `StringArgumentType.string()`, or `greedyString()` with `greedy`, with
+  `CommandAPIArgumentType.PRIMITIVE_TEXT` or `PRIMITIVE_GREEDY_STRING`, parsing with `parser`
+  (the configured `miniMessage` instance by default) and reporting a `ParsingException` through
   `VelocityBrigadierMessage.tooltip(CommandExceptionBuilder(…).build())`. DSL functions on
   `CommandAPICommand` and `CommandTree`. CommandAPI does not treat a greedy
   `MiniMessageArgument` as greedy, so it does not check that the argument is last.
