@@ -438,10 +438,12 @@ sessions.remove(player.uniqueId)?.end()
   its sessions ended, and `endAsync()` there only returns `false`.
 - When the owning plugin is disabled while the server keeps running, each session ends with the
   cause `OWNER_DISABLED` on the player's thread, scheduled through surf-api's own plugin. On Paper
-  this runs after the owner's disable phase, so the owner receives no event, and state it changed
-  outside the inventory, such as flight, stays unless its disable phase reverts it. On Folia and
-  SurfCanvas the end may run while that phase still runs. From its `PluginDisableEvent` until it
-  is enabled again, the plugin cannot begin sessions.
+  this runs after the owner's disable phase began, so its `@SurfEventHandler` beans, unregistered
+  at the start of that phase, no longer receive the event. On Folia and SurfCanvas the end may run
+  between its `PluginDisableEvent` and that unregistration, and the beans then still receive it.
+  Listeners the owner registered by hand are never unregistered and receive it either way. State
+  the owner changed outside the inventory, such as flight, stays unless its disable phase reverts
+  it. From its `PluginDisableEvent` until it is enabled again, the plugin cannot begin sessions.
 - The owning plugin keeps everything outside the inventory to itself: ender chest, experience,
   health, effects, game mode, flight and world border. It also keeps the temporary items where
   they belong while the session runs: surf-api does not stop drops, container access, pickups,

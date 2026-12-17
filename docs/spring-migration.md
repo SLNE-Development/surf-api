@@ -699,6 +699,13 @@ registers the commands on Paper and Velocity, which run CommandAPI; Minestom reg
 `CommandAPICommand` and `CommandTree` beans. On Paper, `PapiExpansionBeans` registers the
 `@PapiExpansion` beans with PlaceholderAPI in the same step and unregisters them on disable.
 
+On Paper, `PaperSpringRuntime` unregisters a plugin's `@SurfEventHandler` beans before the plugin's
+disable hooks run, so that no event fired from then on reaches a handler while the hooks tear down
+the beans it depends on. It does the same when the enable fails and in `closePlugins`, in the step
+that closes the packet handler owner below. A dispatch that began before the unregistration can
+still call the handler. Velocity, Minestom and the standalone runtime keep unregistering after the
+hooks.
+
 Packet handlers on Paper belong to an owner that the runtime creates for each plugin context. The
 plugin context holds a `SurfPaperPacketListeners` bean bound to that owner, and the plugin's
 `@PacketHandler` beans register on it in the enable phase, next to the `@SurfEventHandler` beans.

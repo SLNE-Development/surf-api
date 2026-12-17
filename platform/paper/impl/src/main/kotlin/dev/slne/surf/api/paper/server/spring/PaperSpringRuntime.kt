@@ -65,11 +65,12 @@ import kotlin.time.Duration.Companion.seconds
  * surf-api's plugin.
  *
  * Every plugin context holds a [SurfPaperPacketListeners] bean, and the `@PacketHandler` beans of
- * the plugin register on the same owner. On disable, and when the enable fails, the owner closes
- * before the disable hooks run: it removes the plugin's packet handlers and waits for the ones that
- * are running. surf-api's own `@PacketHandler` beans, which may take raw packets, register in the
- * root context's enable phase, before the channel injector starts, and close before the root's
- * disable hooks.
+ * the plugin register on the same owner. On disable, and when the enable fails, the runtime closes
+ * the plugin's listeners before the disable hooks run: it unregisters the plugin's
+ * `@SurfEventHandler` beans, so no event fired from then on reaches them, and closes the owner,
+ * which removes the plugin's packet handlers and waits for the ones that are running. surf-api's
+ * own `@PacketHandler` beans, which may take raw packets, register in the root context's enable
+ * phase, before the channel injector starts, and close before the root's disable hooks.
  */
 @Suppress("UnstableApiUsage")
 @OptIn(NmsUseWithCaution::class)
@@ -257,9 +258,9 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         }
 
         CommandApiCommandBeans.register(pluginContext.beanContexts)
-        SurfEventHandlerBeans.register(pluginContext.beanContexts, state.surfEventListeners)
 
         try {
+            SurfEventHandlerBeans.register(pluginContext.beanContexts, state.surfEventListeners)
             registerPacketHandlerBeans(packetListeners, pluginContext.beanContexts)
             PapiExpansionBeans.register(
                 pluginContext.context,
@@ -275,7 +276,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
                 }
             }
         } catch (exception: Throwable) {
-            closePacketListeners(packetListeners, plugin.name)
+            closeListeners(state)
             throw exception
         }
     }
@@ -286,7 +287,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
         try {
             if (state != null) {
-                closePacketListeners(state)
+                closeListeners(state)
             }
 
             contexts.find(plugin.name)
@@ -297,7 +298,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             try {
                 // Bukkit listeners are unregistered by Paper itself when it disables the plugin.
                 if (state != null) {
-                    unregisterBeans(state)
+                    unregisterPapiExpansions(state)
                 }
             } finally {
                 contexts.close(plugin.name)
@@ -316,7 +317,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
     fun closePlugins() {
         try {
             for (state in plugins.values) {
-                closePacketListeners(state)
+                closeListeners(state)
 
                 runCatching { state.dispatchers?.run { beginDisable(); close() } }
                     .onFailure {
@@ -438,6 +439,27 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         listeners.registerBeans(beansDeclaringMethodsAnnotated(contexts, PacketHandler::class.java))
     }
 
+    /**
+     * Stops the plugin's event bus listeners and packet handlers from receiving anything, without
+     * throwing, so that the plugin's disable hooks and the other plugins' phases still run.
+     */
+    private fun closeListeners(state: PaperPluginState) {
+        unregisterEventHandlers(state)
+        closePacketListeners(state)
+    }
+
+    private fun unregisterEventHandlers(state: PaperPluginState) {
+        try {
+            SurfEventHandlerBeans.unregister(state.surfEventListeners)
+        } catch (exception: Exception) {
+            log.atSevere()
+                .withCause(exception)
+                .log("Failed to unregister the event handlers of %s", state.descriptor.name)
+        } finally {
+            state.surfEventListeners.clear()
+        }
+    }
+
     private fun closePacketListeners(state: PaperPluginState) {
         val listeners = state.packetListeners ?: return
 
@@ -470,14 +492,6 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
     private fun loadedRootContext(): AnnotationConfigApplicationContext {
         return checkNotNull(root?.context) { "surf-api's root context is not loaded" }
-    }
-
-    private fun unregisterBeans(state: PaperPluginState) {
-        try {
-            SurfEventHandlerBeans.unregister(state.surfEventListeners)
-        } finally {
-            unregisterPapiExpansions(state)
-        }
     }
 
     private fun unregisterPapiExpansions(state: PaperPluginState) {
@@ -594,10 +608,10 @@ private class PaperPluginState(
     var packetListeners: OwnedPacketListeners? = null
 
     /**
-     * The event bus listeners registered when the plugin was enabled; touched only on the main
-     * thread.
+     * The event bus listeners registered when the plugin was enabled and not yet unregistered;
+     * touched only on the thread that runs the plugin's lifecycle phase.
      */
-    val surfEventListeners = mutableListOf<Any>()
+    val surfEventListeners = ArrayList<Any>()
 
     /**
      * The PlaceholderAPI expansions registered when the plugin was enabled; touched only on the

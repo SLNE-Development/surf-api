@@ -62,9 +62,10 @@ enum class TemporaryInventoryEndCause {
     SHUTDOWN,
 
     /**
-     * The owning plugin was disabled while the server kept running. On Paper the owning plugin no
-     * longer receives the event; on Folia and SurfCanvas it may still receive it while its disable
-     * phase runs.
+     * The owning plugin was disabled while the server kept running. On Paper the owning plugin's
+     * `@SurfEventHandler` beans no longer receive the event; on Folia and SurfCanvas they may
+     * still receive it between the plugin's `PluginDisableEvent` and the start of its disable
+     * phase. Listeners the plugin registered by hand always receive it.
      */
     OWNER_DISABLED,
 
