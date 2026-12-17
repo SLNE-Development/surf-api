@@ -113,7 +113,7 @@ no lifecycle methods:
 
 | Member | What it is |
 | --- | --- |
-| `meta: PluginMeta` | what the plugin's `minestom-plugin.json` says |
+| `meta: PluginMeta` | what the plugin's `minestom-plugin.json` says; read-only, built by the server |
 | `eventNode: EventNode<Event>` | the plugin's own node; removed with all listeners and child nodes on disable |
 | `dataDirectory: Path` | `plugins/<id>`, created before the plugin is constructed |
 | `logger: ComponentLogger` | the plugin's logger, named after the plugin |

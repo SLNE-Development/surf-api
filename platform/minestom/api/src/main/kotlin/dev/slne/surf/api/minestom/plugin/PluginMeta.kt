@@ -1,6 +1,6 @@
 package dev.slne.surf.api.minestom.plugin
 
-import kotlinx.serialization.Serializable
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 
 /**
  * Describes a plugin, as read from its `minestom-plugin.json`.
@@ -19,8 +19,7 @@ import kotlinx.serialization.Serializable
  * }
  * ```
  */
-@Serializable
-data class PluginMeta(
+class PluginMeta @InternalSurfApi constructor(
     /**
      * Identifies the plugin; lowercase letters, digits, `-` and `_`.
      */
@@ -47,10 +46,12 @@ data class PluginMeta(
         require(main.isNotBlank()) { "The plugin '$id' declares no main class" }
     }
 
+    @InternalSurfApi
     companion object {
         /**
          * The file a plugin jar carries its [PluginMeta] in.
          */
+        @InternalSurfApi
         const val FILE_NAME = "minestom-plugin.json"
 
         /**
@@ -58,14 +59,17 @@ data class PluginMeta(
          *
          * A service file, so that it survives when several plugins are shaded into one server jar.
          */
+        @InternalSurfApi
         const val CLASSPATH_INDEX =
             "META-INF/services/dev.slne.surf.api.minestom.plugin.SurfMinestomPlugin"
 
         /**
          * Where a plugin on the system class path keeps its [PluginMeta], as `<main class>.json`.
          */
+        @InternalSurfApi
         const val CLASSPATH_DIRECTORY = "META-INF/surf-minestom-plugins/"
 
+        @InternalSurfApi
         val ID_REGEX = Regex("[a-z][a-z0-9-_]{0,63}")
     }
 }
@@ -73,8 +77,7 @@ data class PluginMeta(
 /**
  * A plugin another plugin depends on.
  */
-@Serializable
-data class PluginDependency(
+class PluginDependency @InternalSurfApi constructor(
     val id: String,
 
     /**

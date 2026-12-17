@@ -2369,6 +2369,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 |---|---|
 | `requiredService<T>()` | Constructor injection (section 8) |
 | `SurfMinestomPlugin.onLoad`, `onEnable`, `onDisable` | `SurfLifecycle` beans (section 15) |
+| Minestom `PluginMeta` and `PluginDependency` as `@Serializable` data classes: the public constructors, `copy`, `componentN()`, `equals`, `hashCode`, `toString` and `serializer()`; `PluginMeta.FILE_NAME`, `CLASSPATH_INDEX`, `CLASSPATH_DIRECTORY` and `ID_REGEX` | Read `plugin.meta.id`, `name`, `version`, `dependencies` and the other properties as before; they are plain read-only properties now. The constructors and the loader constants are `@InternalSurfApi`, and a private class in `surf-api-minestom-plugins-impl` reads `minestom-plugin.json`, so the file layout is no longer part of the API. |
 | `extractCallingPluginScopeOrThrow` | Nothing; see section 16. |
 | The `object` `PlayerLookupService` and its nested `LookupResult` | `PlayerLookupService` is an interface now; inject it. `getUuid`, `getUsername` and `getCacheStats` keep their signatures. |
 | `SurfTypeParameterMatcher` | Spring's `GenericTypeResolver.resolveTypeArgument(type, Generic::class.java)`, or `ResolvableType` for several type parameters; then `isInstance` on the resolved class |

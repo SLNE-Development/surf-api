@@ -1,6 +1,8 @@
 package dev.slne.surf.api.minestom.server.plugins.impl
 
+import dev.slne.surf.api.minestom.plugin.PluginDependency
 import dev.slne.surf.api.minestom.plugin.PluginMeta
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import java.nio.file.Path
@@ -118,10 +120,49 @@ internal object PluginDiscovery {
         }
     }
 
-    fun parse(content: String): PluginMeta = json.decodeFromString(PluginMeta.serializer(), content)
+    fun parse(content: String): PluginMeta {
+        return json.decodeFromString(PluginMetaFile.serializer(), content).toMeta()
+    }
 
     private fun describe(failure: Throwable): String {
         return failure.message?.let { "${failure.javaClass.simpleName}: $it" }
             ?: failure.javaClass.simpleName
     }
+}
+
+/**
+ * The layout of `minestom-plugin.json`, kept apart from [PluginMeta] so that the file format can
+ * change without changing the plugin API.
+ */
+@Serializable
+private class PluginMetaFile(
+    val id: String,
+    val main: String,
+    val name: String = id,
+    val version: String = "unknown",
+    val description: String = "",
+    val url: String? = null,
+    val authors: List<String> = emptyList(),
+    val dependencies: List<PluginDependencyFile> = emptyList(),
+) {
+    fun toMeta(): PluginMeta {
+        return PluginMeta(
+            id = id,
+            main = main,
+            name = name,
+            version = version,
+            description = description,
+            url = url,
+            authors = authors,
+            dependencies = dependencies.map { dependency -> dependency.toDependency() },
+        )
+    }
+}
+
+@Serializable
+private class PluginDependencyFile(
+    val id: String,
+    val optional: Boolean = false,
+) {
+    fun toDependency(): PluginDependency = PluginDependency(id = id, optional = optional)
 }
