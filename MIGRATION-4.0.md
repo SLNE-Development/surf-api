@@ -828,6 +828,20 @@ constructor, a new class `OwnedRedisApi`, and the deleted members `connect`, `di
 overloads return `OwnedRedisApi`, and the three interfaces lose the supertypes
 `reactor/core/Disposable` and `dev/slne/surf/redis/util/Initializable`.
 
+**Plugin `SerializersModule` beans override surf-api's serializers.** The JSON of a `RedisApi`
+merges its serializers modules in a fixed precedence; a later module wins a contextual serializer
+of the same type:
+
+1. `SurfSerializerModule.all`, the surf-api defaults.
+2. The `SerializersModule` beans of the plugin context, in `@Order`: a bean with a higher order
+   value overrides one with a lower value.
+3. `JavaUUIDStringSerializer` for `UUID`, which no module replaces.
+
+A bean that returns `SurfPaperSerializerModule.all`, or any module that overrides a surf-api
+serializer, no longer fails the plugin start with `SerializerAlreadyRegisteredException`. The same
+precedence applies to the `serializerModule` argument of `RedisApi.create`. A plugin module cannot
+change how a `UUID` is written, because Redis values keep the string form.
+
 **The static factories need surf-api's root context.** `RedisApi.create(...)` and
 `NatsClient.create(...)` no longer find their implementations through `ServiceLoader`; they read
 beans of surf-api's root context. A call before that context exists, such as in a Paper plugin's

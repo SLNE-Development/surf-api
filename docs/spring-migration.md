@@ -807,8 +807,11 @@ and `spring.tooling`, which name a handler class that relocation leaves out of t
 Activation follows use:
 
 - Every plugin context holds a lazy `RedisApi` bean created with
-  `ManagedRedisApi.create(pluginName, serializersModule)`, where the module combines the plugin's
-  `SerializersModule` beans. It is instantiated only when a bean of the plugin injects it.
+  `ManagedRedisApi.create(pluginName, serializersModule)`, where the module merges the plugin's
+  `SerializersModule` beans with `overwriteWith` in `@Order`. The merged module overrides the
+  surf-api defaults and loses only to the UUID-as-string serializer, so a bean that returns
+  `SurfPaperSerializerModule.all` does not fail the start. It is instantiated only when a bean of
+  the plugin injects it.
   `ManagedRedisApi` is an `@InternalRedisAPI` sibling of `OwnedRedisApi`, the type of
   `RedisApi.create`: a bean cannot inject the managed instance as `OwnedRedisApi`, and the injected
   `RedisApi` has no lifecycle members. Spring finds a bean by its real class, so registering

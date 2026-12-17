@@ -6,7 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.modules.plus
+import kotlinx.serialization.modules.overwriteWith
 import org.springframework.beans.factory.getBean
 import org.springframework.beans.factory.getBeanProvider
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
@@ -67,9 +67,15 @@ internal class RedisPluginContext(
         }
     }
 
-    private fun serializersModule(): SerializersModule {
+    /**
+     * Merges the context's [SerializersModule] beans in @Order.
+     *
+     * A module later in the order overrides the contextual serializers of an earlier one, so two
+     * beans that register a serializer for the same type do not conflict.
+     */
+    fun serializersModule(): SerializersModule {
         return context.getBeanProvider<SerializersModule>()
             .orderedStream()
-            .reduce(EmptySerializersModule()) { combined, module -> combined + module }
+            .reduce(EmptySerializersModule()) { combined, module -> combined.overwriteWith(module) }
     }
 }

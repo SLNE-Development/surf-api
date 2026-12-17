@@ -188,7 +188,7 @@ sealed class RedisApi(
          * @param redisURI Redis connection URI.
          * @param pluginName Logical name of the calling plugin or component.
          * @param serializerModule Additional serializers to be included in the internal [Json]
-         * instance.
+         * instance. They override surf-api's defaults, except the UUID-as-string serializer.
          */
         fun create(
             redisURI: RedisURI,
@@ -207,7 +207,7 @@ sealed class RedisApi(
          *
          * @param redisURI Redis connection URI.
          * @param serializerModule Additional serializers to be included in the internal [Json]
-         * instance.
+         * instance. They override surf-api's defaults, except the UUID-as-string serializer.
          */
         fun create(
             redisURI: RedisURI,
@@ -221,7 +221,7 @@ sealed class RedisApi(
          * The plugin name is resolved automatically from the calling class.
          *
          * @param serializerModule Additional serializers to be included in the internal [Json]
-         * instance.
+         * instance. They override surf-api's defaults, except the UUID-as-string serializer.
          */
         fun create(
             serializerModule: SerializersModule = EmptySerializersModule(),
@@ -251,7 +251,7 @@ sealed class RedisApi(
          *
          * @param pluginName Logical name of the calling plugin or component.
          * @param serializerModule Additional serializers to be included in the internal [Json]
-         * instance.
+         * instance. They override surf-api's defaults, except the UUID-as-string serializer.
          */
         fun create(pluginName: String, serializerModule: SerializersModule): OwnedRedisApi {
             return create(
@@ -282,23 +282,25 @@ sealed class RedisApi(
             )
         }
 
+        /**
+         * Creates the [Json] of an instance.
+         *
+         * The contextual serializers of [serializerModule] override those of
+         * [SurfSerializerModule.all]; only the UUID-as-string serializer overrides both.
+         */
         internal fun createJson(serializerModule: SerializersModule): Json {
             return Json {
                 ignoreUnknownKeys = true
                 namingStrategy = JsonNamingStrategy.SnakeCase
                 encodeDefaults = true
-                serializersModule = SerializersModule {
-                    include(
-                        SurfSerializerModule.all.overwriteWith(
-                            SerializersModule {
-                                // UUID as string rather than byte array
-                                contextual(JavaUUIDStringSerializer)
-                            },
-                        ),
+                serializersModule = SurfSerializerModule.all
+                    .overwriteWith(serializerModule)
+                    .overwriteWith(
+                        SerializersModule {
+                            // UUID as string rather than byte array
+                            contextual(JavaUUIDStringSerializer)
+                        },
                     )
-
-                    include(serializerModule)
-                }
             }
         }
 
