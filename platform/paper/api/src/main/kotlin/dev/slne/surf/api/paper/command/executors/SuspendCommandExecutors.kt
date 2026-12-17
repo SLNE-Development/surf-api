@@ -28,7 +28,7 @@ typealias CoroutineScopeProvider = () -> CoroutineScope
  * consistently and reported back to the sender if applicable.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.anyExecutorSuspend(
@@ -46,7 +46,7 @@ inline fun BukkitExecutable<*>.anyExecutorSuspend(
  * Registers an executor that can only be run by a [Player] and executes it inside a coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.playerExecutorSuspend(
@@ -64,7 +64,7 @@ inline fun BukkitExecutable<*>.playerExecutorSuspend(
  * Registers an executor that can only be run by an [Entity] and executes it inside a coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.entityExecutorSuspend(
@@ -82,7 +82,7 @@ inline fun BukkitExecutable<*>.entityExecutorSuspend(
  * Registers an executor that can only be run by the console and executes it inside a coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.consoleExecutorSuspend(
@@ -100,7 +100,7 @@ inline fun BukkitExecutable<*>.consoleExecutorSuspend(
  * Registers an executor that can only be run by a command block and executes it inside a coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.commandBlockExecutorSuspend(
@@ -119,7 +119,7 @@ inline fun BukkitExecutable<*>.commandBlockExecutorSuspend(
  * coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.proxyExecutorSuspend(
@@ -138,7 +138,7 @@ inline fun BukkitExecutable<*>.proxyExecutorSuspend(
  * a coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.nativeExecutorSuspend(
@@ -160,7 +160,7 @@ inline fun BukkitExecutable<*>.nativeExecutorSuspend(
  * coroutine.
  *
  * @param scope The [CoroutineScope] used to launch the executor. Defaults to the calling plugin's
- * scope, on the server thread.
+ * scope, which runs the executor on the dispatcher of its sender.
  * @param executor The suspending executor logic.
  */
 inline fun BukkitExecutable<*>.remoteConsoleExecutorSuspend(
@@ -180,6 +180,9 @@ inline fun BukkitExecutable<*>.remoteConsoleExecutorSuspend(
 /**
  * Launches a command executor in this [CoroutineScope] and applies unified exception handling.
  *
+ * The executor runs on the dispatcher of [sender] when this scope is the calling plugin's default
+ * scope, see [commandExecutorContext].
+ *
  * [CancellationException] is rethrown to respect coroutine cancellation semantics.
  * All other exceptions are forwarded to [handleCommandFailure].
  *
@@ -192,7 +195,7 @@ internal inline fun <S : CommandSender> CoroutineScope.launchCommandExecutor(
     sender: S,
     crossinline block: suspend CoroutineScope.() -> Unit,
 ) {
-    launch {
+    launch(commandExecutorContext(sender)) {
         try {
             block()
         } catch (t: Throwable) {

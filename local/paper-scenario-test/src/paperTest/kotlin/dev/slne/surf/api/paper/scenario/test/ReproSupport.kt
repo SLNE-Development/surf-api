@@ -1,5 +1,6 @@
 package dev.slne.surf.api.paper.scenario.test
 
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatCommandPacket
 import java.time.Duration
 
 /**
@@ -34,6 +35,13 @@ internal fun Probe.awaitReply(
     }
 
     return reply
+}
+
+/**
+ * Runs the command [command], written without the slash, as the bot's player.
+ */
+internal fun Bot.runCommand(command: String) {
+    send(ServerboundChatCommandPacket(command))
 }
 
 internal val REPRO_TIMEOUT: Duration = Duration.ofSeconds(10)

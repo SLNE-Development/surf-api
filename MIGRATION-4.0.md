@@ -1525,11 +1525,26 @@ throws a `CancellationException`. `Int.ticks` converts ticks to a `Duration`, 50
 Paper and Minestom alike. It is wall-clock time; `delayTicks(n)` waits for ticks that pass (section
 20).
 
-On Paper, the default scope of the suspending command executors, requirements and arguments is the
-declaring plugin's scope with its main dispatcher, so they keep starting on the server thread. The
-public `extractCallingPluginScopeOrThrow` is removed; the executors find the scope themselves. On
-Velocity and Minestom, the suspending executors, and Velocity's `SuspendCustomArgument`, default to
-a shared surf-api scope that belongs to no plugin. To run them in the plugin's scope, pass the
+On Paper, the default scope of the suspending command executors and arguments is the declaring
+plugin's scope with its main dispatcher. An executor whose sender is an `Entity`, a `Player`
+included, now runs on `PaperDispatchers.entity(sender)`; before, every executor ran on the main
+dispatcher. On Paper both are the server thread. On Folia and SurfCanvas the main dispatcher is the
+global region, which owns no player, so the body of an executor could not touch the sender's
+inventory, location or world; it now runs on the thread that owns the sender, and resumes there
+after every suspension point. The executors of other senders, such as the console, and
+`SuspendCustomArgument` still run on the main dispatcher, and a `scope` passed to an executor is
+used as it is.
+
+An executor on an entity dispatcher is cancelled at the next resumption once the entity is removed,
+for example when the player quits; before, it ran to completion on the main dispatcher. Code after a
+suspension point, such as the log line after a repository call, no longer runs for a player who
+disconnected meanwhile. Work that has to finish after the player left runs in
+`withContext(NonCancellable)` or on a dispatcher that is not bound to the entity, or the executor
+takes an explicit `scope`.
+
+The public `extractCallingPluginScopeOrThrow` is removed; the executors find the scope themselves.
+On Velocity and Minestom, the suspending executors, and Velocity's `SuspendCustomArgument`, default
+to a shared surf-api scope that belongs to no plugin. To run them in the plugin's scope, pass the
 injected `CoroutineScope` as their `scope` argument.
 
 Velocity's `SuspendCustomArgument` cancels the pending suggestion coroutine of a source when the

@@ -186,6 +186,7 @@ public abstract class dev/slne/surf/api/paper/command/args/SuspendCustomArgument
 
 public final class dev/slne/surf/api/paper/command/executors/CallingPluginScopeKt {
 	public static final fun callingPluginCommandScope ()Lkotlin/jvm/functions/Function0;
+	public static final fun commandExecutorContext (Lkotlinx/coroutines/CoroutineScope;Lorg/bukkit/command/CommandSender;)Lkotlin/coroutines/CoroutineContext;
 }
 
 public final class dev/slne/surf/api/paper/command/executors/SuspendCommandExecutorsKt {

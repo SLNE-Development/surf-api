@@ -74,12 +74,19 @@ commandBlockExecutorSuspend  proxyExecutorSuspend  nativeExecutorSuspend  remote
 Each takes `scope: CoroutineScopeProvider = callingPluginCommandScope()` and a
 `suspend CoroutineScope.(S, CommandArguments) -> Unit`. `callingPluginCommandScope()` is
 `@InternalSurfApi`; you only meet it as the default. The default scope is the **declaring
-plugin's** coroutine scope with its main dispatcher, so an executor starts on the server thread (on
-Folia the global region) and is cancelled with the plugin. The declaring plugin is the one that provides the first class on the stack outside
+plugin's** coroutine scope with its main dispatcher, and the plugin cancels it. An executor runs on
+the dispatcher of its sender: for an `Entity` sender, a `Player` included, that is
+`dispatchers.entity(sender)`, because on Folia and SurfCanvas the global region that runs `main`
+owns no player. An executor of any other sender, such as the console or a command block, runs on
+`main`, and so does a `SuspendCustomArgument`. The executor resumes on that dispatcher after every
+suspension point, so it needs no `withEntity` to get back. Once the entity is removed, for example
+when the player quits, the next resumption cancels the executor; work that has to finish after the
+player left runs in `withContext(NonCancellable)` or on a dispatcher that is not bound to the
+entity. The declaring plugin is the one that provides the first class on the stack outside
 `dev.slne.surf.api.paper.command.` and outside CommandAPI, determined when the command is declared;
-the scope itself is resolved on first execution. No plugin class on the stack fails the
-declaration with *"No plugin declares this command: no plugin class is on the stack"*. To run
-elsewhere, pass a scope, for example an injected `CoroutineScope`, which starts on
+the scope itself is resolved on first execution. No plugin class on the stack fails the declaration
+with *"No plugin declares this command: no plugin class is on the stack"*. To run elsewhere,
+whatever the sender, pass a scope, for example an injected `CoroutineScope`, which starts on
 `Dispatchers.Default`:
 
 ```kotlin

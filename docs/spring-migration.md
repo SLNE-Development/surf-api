@@ -417,9 +417,13 @@ that cannot be built cancels the scope it was given. Paper's bootstrap contexts 
 The default dispatcher is `Dispatchers.Default`, not the server thread. Paper refuses to run a
 plugin's tasks before it is enabled and after it is disabled, so a scope that defaults to the
 server thread would stall or cancel every coroutine that resumes during load or disable. Code that
-has to run on the server thread asks for it explicitly. Suspending command executors, requirements
-and arguments start on the server thread: their default scope is the declaring plugin's scope with
-its main dispatcher.
+has to run on the server thread asks for it explicitly. Suspending command executors and arguments
+default to the declaring plugin's scope with its main dispatcher. An executor whose sender is an
+entity, a player included, runs on `PaperDispatchers.entity(sender)` instead, because on Folia and
+SurfCanvas the global region that runs `main` owns no player. It resumes there after every
+suspension point and is cancelled at the next resumption once the entity is removed. The executors
+of other senders, such as the console, and the arguments run on `main`. A scope passed to an
+executor is used as it is.
 
 ### Paper dispatchers
 
