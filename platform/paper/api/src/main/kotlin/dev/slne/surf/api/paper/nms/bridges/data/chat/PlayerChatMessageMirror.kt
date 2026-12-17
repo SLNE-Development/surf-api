@@ -18,13 +18,13 @@ data class PlayerChatMessageMirror(
 ) {
 
     @Serializable
-    data class FilterMask(val mask: @Contextual BitSet, val type: TYPE = TYPE.PARTIALLY_FILTERED) {
+    data class FilterMask(val mask: @Contextual BitSet, val type: Type = Type.PARTIALLY_FILTERED) {
         companion object {
-            val FULLY_FILTERED = FilterMask(BitSet(0), TYPE.FULLY_FILTERED)
-            val PASS_THROUGH = FilterMask(BitSet(0), TYPE.PASS_THROUGH)
+            val FULLY_FILTERED = FilterMask(BitSet(0), Type.FULLY_FILTERED)
+            val PASS_THROUGH = FilterMask(BitSet(0), Type.PASS_THROUGH)
         }
 
-        enum class TYPE {
+        enum class Type {
             PASS_THROUGH,
             FULLY_FILTERED,
             PARTIALLY_FILTERED

@@ -1776,15 +1776,15 @@ public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessa
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Companion;
-	public fun <init> (Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;)V
-	public synthetic fun <init> (Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;)V
+	public synthetic fun <init> (Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/BitSet;
-	public final fun component2 ()Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
-	public final fun copy (Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;
-	public static synthetic fun copy$default (Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;ILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;
+	public final fun component2 ()Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
+	public final fun copy (Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;
+	public static synthetic fun copy$default (Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;Ljava/util/BitSet;Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;ILjava/lang/Object;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMask ()Ljava/util/BitSet;
-	public final fun getType ()Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
+	public final fun getType ()Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1805,13 +1805,13 @@ public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessa
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE : java/lang/Enum {
-	public static final field FULLY_FILTERED Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
-	public static final field PARTIALLY_FILTERED Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
-	public static final field PASS_THROUGH Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
+public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type : java/lang/Enum {
+	public static final field FULLY_FILTERED Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
+	public static final field PARTIALLY_FILTERED Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
+	public static final field PASS_THROUGH Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
-	public static fun values ()[Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$TYPE;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
+	public static fun values ()[Ldev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$FilterMask$Type;
 }
 
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/PlayerChatMessageMirror$SignedMessageBody {
