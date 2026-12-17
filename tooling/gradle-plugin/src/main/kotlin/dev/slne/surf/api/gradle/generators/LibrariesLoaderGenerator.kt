@@ -4,6 +4,7 @@ import com.palantir.javapoet.*
 import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.*
@@ -11,6 +12,7 @@ import org.gradle.kotlin.dsl.register
 import java.io.IOException
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
+import javax.inject.Inject
 import javax.lang.model.element.Modifier.*
 import kotlin.reflect.jvm.javaType
 import kotlin.reflect.typeOf
@@ -25,9 +27,12 @@ internal abstract class GenerateLibrariesLoaderTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
 
+    @get:Inject
+    protected abstract val fileSystemOperations: FileSystemOperations
+
     @TaskAction
     fun generate() {
-        project.delete(outputDirectory)
+        fileSystemOperations.delete { delete(outputDirectory) }
         val loader = LibrariesLoaderGenerator.generate(packageName.get())
         loader.writeTo(outputDirectory.get().asFile)
     }

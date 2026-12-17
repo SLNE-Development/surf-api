@@ -569,6 +569,31 @@ class PluginClassBuildTest {
     }
 
     @Test
+    fun `the libraries loader task works with the configuration cache`(info: TestInfo) {
+        val build = project(info, PAPER_PLUGIN, "surfPaperPluginApi", "generateLibraryLoader true")
+        build.baseSources()
+        val tasks = arrayOf("generateLibrariesLoader", "--configuration-cache")
+        val generated = build.dir.resolve("build/generated/surf-api/loader")
+        val loader = generated.resolve("com/example/plugin/PaperLibraryLoader.java")
+        val staleFile = generated.resolve("Stale.java")
+
+        val stored = build.run(*tasks)
+
+        assertContains(stored.output, "Configuration cache entry stored")
+        assertEquals(TaskOutcome.SUCCESS, stored.task(":generateLibrariesLoader")?.outcome)
+        assertTrue(loader.isFile)
+
+        staleFile.writeText("class Stale {}")
+        loader.delete()
+        val reused = build.run(*tasks)
+
+        assertContains(reused.output, "Configuration cache entry reused")
+        assertEquals(TaskOutcome.SUCCESS, reused.task(":generateLibrariesLoader")?.outcome)
+        assertFalse(staleFile.exists())
+        assertTrue(loader.isFile)
+    }
+
+    @Test
     fun `the Spring check works with the configuration cache`(info: TestInfo) {
         val build = springProject(info, extension = "")
         val tasks = arrayOf("checkNoBundledSpring", "--configuration-cache")
