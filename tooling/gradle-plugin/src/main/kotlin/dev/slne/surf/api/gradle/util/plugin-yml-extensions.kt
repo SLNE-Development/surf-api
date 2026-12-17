@@ -12,7 +12,7 @@ import org.gradle.kotlin.dsl.NamedDomainObjectContainerScope
  * @param joinClassPath Whether the dependency should be joined to the classpath.
  * @param loadOrder The load order of the dependency.
  */
-fun NamedDomainObjectContainerScope<DependencyDefinition>.registerSoft(
+public fun NamedDomainObjectContainerScope<DependencyDefinition>.registerSoft(
     name: String,
     joinClassPath: Boolean = true,
     loadOrder: RelativeLoadOrder = RelativeLoadOrder.BEFORE,
@@ -31,7 +31,7 @@ fun NamedDomainObjectContainerScope<DependencyDefinition>.registerSoft(
  * @param joinClassPath Whether the dependency should be joined to the classpath.
  * @param loadOrder The load order of the dependency.
  */
-fun NamedDomainObjectContainerScope<DependencyDefinition>.registerRequired(
+public fun NamedDomainObjectContainerScope<DependencyDefinition>.registerRequired(
     name: String,
     joinClassPath: Boolean = true,
     loadOrder: RelativeLoadOrder = RelativeLoadOrder.BEFORE,

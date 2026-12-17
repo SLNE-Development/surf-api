@@ -20,9 +20,9 @@ class PlainKotlinJvmProjectTest {
     fun `applies to a Kotlin JVM project without a surf-api platform plugin`() {
         val project = ProjectBuilder.builder().withProjectDir(projectDir).build()
         project.pluginManager.apply("org.jetbrains.kotlin.jvm")
-        project.pluginManager.apply(SurfNatsPlugin::class.java)
+        project.pluginManager.apply("dev.slne.surf.api.gradle.nats")
 
         assertTrue(project.pluginManager.hasPlugin("org.jetbrains.kotlin.plugin.serialization"))
-        assertNotNull(project.tasks.findByName(SurfNatsPlugin.GENERATE_TASK))
+        assertNotNull(project.tasks.findByName("generateSurfNatsKotlin"))
     }
 }

@@ -8,7 +8,7 @@ import java.io.InputStream
  * Sources may import them without declaring a dependency, and must not contain files with the same
  * paths. wire-schema bundles the Google well-known types itself.
  */
-object BundledProtos {
+internal object BundledProtos {
     /**
      * The relative proto-path root under which the schema loader serves the bundled protos. It is
      * the base of their locations in errors.

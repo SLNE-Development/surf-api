@@ -241,6 +241,10 @@ coordinate fails to resolve it. Record the rename in `MIGRATION-4.0.md`. Checkli
   `dev.slne.surf.api:<module>` request with the project, and with its `SHADOWED` variant when the
   module publishes a `shadow` publication. Inside a module, request a shaded infra jar with
   `shadowed(projects....)`.
+- **The Gradle plugin has no ABI dump.** `tooling/gradle-plugin` compiles with `explicitApi()`
+  instead: a declaration needs an explicit `public` or `internal`. Only the `surf<Platform>Api`
+  extensions with their DSL types, the testing extension and the repository and plugin-yml helpers
+  are public.
 - **`.gitattributes` pins LF** for every text file in the working tree on every platform. `*.bat`
   and `*.cmd` are CRLF and `*.patch` is left untouched - never normalise a patch.
 

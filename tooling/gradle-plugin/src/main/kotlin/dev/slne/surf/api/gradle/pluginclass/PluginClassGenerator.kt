@@ -20,7 +20,7 @@ import javax.lang.model.element.Modifier
  * @property superclass fully qualified name of the surf base class the generated class extends
  * @property namedIn where the build script names its own class instead of the generated one
  */
-enum class GeneratedPluginClass(
+internal enum class GeneratedPluginClass(
     val simpleName: String,
     val superclass: String,
     val namedIn: String,
@@ -90,7 +90,7 @@ internal object PluginClassGenerator {
  * Generates the classes in [classes] into [outputDirectory], below [basePackage].
  */
 @CacheableTask
-abstract class GeneratePluginClassesTask : DefaultTask() {
+internal abstract class GeneratePluginClassesTask : DefaultTask() {
 
     @get:Input
     abstract val basePackage: Property<String>

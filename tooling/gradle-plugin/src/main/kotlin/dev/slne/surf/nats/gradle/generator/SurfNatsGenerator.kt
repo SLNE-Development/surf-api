@@ -25,7 +25,7 @@ import java.io.File
  * any file is written, so a failed run leaves the output directory unchanged. Instances hold no
  * state and can be reused.
  */
-class SurfNatsGenerator {
+internal class SurfNatsGenerator {
 
     /**
      * Generates the contracts of [input] into [outputDir].

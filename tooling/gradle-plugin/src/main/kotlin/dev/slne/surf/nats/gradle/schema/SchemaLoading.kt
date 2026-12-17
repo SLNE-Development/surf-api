@@ -11,7 +11,7 @@ import java.io.File
  * [sourceFiles] contains only files from the source roots, sorted by
  * relative path and then by root.
  */
-class LoadedSchema(
+internal class LoadedSchema(
     val schema: Schema,
     val sourceFiles: List<ProtoFile>,
 )
@@ -25,7 +25,7 @@ class LoadedSchema(
  *
  * @throws SurfNatsGeneratorException if validation or schema loading fails.
  */
-fun loadSchema(sourceDirs: List<File>, protoPathDirs: List<File>): LoadedSchema {
+internal fun loadSchema(sourceDirs: List<File>, protoPathDirs: List<File>): LoadedSchema {
     val sourceRoots = existingDirectories(sourceDirs)
     val protoPathRoots = existingDirectories(protoPathDirs)
 

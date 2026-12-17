@@ -1,10 +1,11 @@
 package dev.slne.surf.api.gradle.platform.minestom.server
 
-import dev.slne.surf.api.gradle.generators.pluginfiles.MinestomPluginFile
+import dev.slne.surf.api.gradle.generators.pluginfiles.MinestomPluginFile.Dependency
 import dev.slne.surf.api.gradle.platform.core.CoreSurfExtension
 import org.gradle.api.Action
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.model.ObjectFactory
+import org.gradle.api.provider.Property
 import org.gradle.kotlin.dsl.domainObjectContainer
 import org.gradle.kotlin.dsl.property
 import org.gradle.kotlin.dsl.setProperty
@@ -16,8 +17,8 @@ import javax.inject.Inject
  * @property agentClass the delegate agent the bootstrap calls for the feature on startup, if any
  * @property mixinConfig the mixin configuration the feature's module ships, if any
  */
-enum class MinestomServerFeature(
-    val module: String,
+public enum class MinestomServerFeature(
+    public val module: String,
     internal val agentClass: String? = null,
     internal val mixinConfig: String? = null,
 ) {
@@ -31,6 +32,31 @@ enum class MinestomServerFeature(
     PLAYER_VISIBILITY("surf-api-minestom-player-visibility-impl"),
     CONSOLE("surf-api-minestom-console-impl"),
     PLUGINS("surf-api-minestom-plugins-impl"),
+}
+
+/**
+ * Which modules of a surf Minestom server are downloaded when it starts instead of being shaded
+ * into the server jar.
+ *
+ * The project's own modules, the bootstrap and the `shaded` dependencies stay in the server jar
+ * in every mode.
+ */
+public enum class MinestomLibraryMode {
+    /**
+     * Shades every module into the server jar. Nothing is downloaded.
+     */
+    SHADE_ALL,
+
+    /**
+     * Shades the surf modules (`dev.slne.surf*`, such as surf-api and the bundled plugins) and
+     * downloads every other library.
+     */
+    DOWNLOAD_THIRD_PARTY,
+
+    /**
+     * Downloads the surf modules and every other library, which keeps the server jar small.
+     */
+    DOWNLOAD_ALL,
 }
 
 /**
@@ -56,8 +82,8 @@ enum class MinestomServerFeature(
  *
  * By default, the server jar only contains the project's own code, the surf modules and the
  * dependencies declared in the `shaded` configuration. Minestom and every other third-party
- * library are downloaded into `libraries/` when the server starts, see [downloadLibraries]. With
- * [downloadSurfModules], the surf modules are downloaded as well.
+ * library are downloaded into `libraries/` when the server starts, see [libraryMode]. With
+ * [MinestomLibraryMode.DOWNLOAD_ALL], the surf modules are downloaded as well.
  *
  * Dependencies from repositories that need credentials cannot be downloaded at runtime. Declare
  * them in the `shaded` configuration to embed them in the server jar:
@@ -70,7 +96,7 @@ enum class MinestomServerFeature(
  * may include public modules it depends on. `isTransitive = false` limits a declaration to the
  * module itself.
  */
-open class MinestomServerSurfExtension @Inject constructor(objects: ObjectFactory) :
+public open class MinestomServerSurfExtension @Inject constructor(objects: ObjectFactory) :
     CoreSurfExtension(objects) {
 
     internal val mainClass = objects.property<String>()
@@ -78,23 +104,15 @@ open class MinestomServerSurfExtension @Inject constructor(objects: ObjectFactor
     internal val mixinConfigs = objects.setProperty<String>()
 
     /**
-     * Whether third-party libraries are downloaded with gremlin when the server starts instead of
-     * being shaded into the server jar. They are fetched from the project's HTTP(S) Maven
-     * repositories, so libraries that only exist in `mavenLocal()` or need credentials have to be
-     * declared in the `shaded` configuration. Surf modules (`dev.slne.surf*`) are shaded unless
-     * [downloadSurfModules] is set.
-     */
-    val downloadLibraries = objects.property<Boolean>().convention(true)
-
-    /**
-     * Whether surf modules (`dev.slne.surf*`, such as surf-api and the bundled plugins) are
-     * downloaded on the first start like third-party libraries instead of being shaded.
+     * Which libraries are downloaded with gremlin when the server starts instead of being shaded
+     * into the server jar. Defaults to [MinestomLibraryMode.DOWNLOAD_THIRD_PARTY].
      *
-     * Only the project's own modules, the bootstrap and the `shaded` dependencies stay in the
-     * server jar, which keeps it small. Requires [downloadLibraries]; without it the setting has no
-     * effect and every module is shaded.
+     * Libraries are fetched from the project's HTTP(S) Maven repositories, so libraries that only
+     * exist in `mavenLocal()` or need credentials have to be declared in the `shaded`
+     * configuration.
      */
-    val downloadSurfModules = objects.property<Boolean>().convention(false)
+    public val libraryMode: Property<MinestomLibraryMode> = objects.property<MinestomLibraryMode>()
+        .convention(MinestomLibraryMode.DOWNLOAD_THIRD_PARTY)
 
     /**
      * The plugins from the `plugins` directory the server's own code uses, by ID.
@@ -104,19 +122,17 @@ open class MinestomServerSurfExtension @Inject constructor(objects: ObjectFactor
      * then use their classes; add them as `compileOnly` dependencies to compile against them. The
      * server does not start when a plugin that is not `optional` is missing.
      */
-    val pluginDependencies: NamedDomainObjectContainer<MinestomPluginFile.Dependency> = objects
-        .domainObjectContainer(MinestomPluginFile.Dependency::class)
+    public val pluginDependencies: NamedDomainObjectContainer<Dependency> = objects
+        .domainObjectContainer(Dependency::class)
 
-    fun pluginDependencies(
-        action: Action<NamedDomainObjectContainer<MinestomPluginFile.Dependency>>,
-    ) {
+    public fun pluginDependencies(action: Action<NamedDomainObjectContainer<Dependency>>) {
         action.execute(pluginDependencies)
     }
 
     /**
      * The class holding the server's `main` function, e.g. `dev.slne.example.server.MainKt`.
      */
-    fun mainClass(value: String) {
+    public fun mainClass(value: String) {
         mainClass.set(value)
     }
 
@@ -127,31 +143,31 @@ open class MinestomServerSurfExtension @Inject constructor(objects: ObjectFactor
      * Every mixin configuration needs a mixin package of its own. Mixin is installed by the
      * bootstrap of the server jar, so the server must not bootstrap Mixin itself.
      */
-    fun mixinConfig(name: String) {
+    public fun mixinConfig(name: String) {
         mixinConfigs.add(name)
     }
 
-    fun feature(feature: MinestomServerFeature) {
+    public fun feature(feature: MinestomServerFeature) {
         features.add(feature)
     }
 
-    fun withSignedChat(): Unit = feature(MinestomServerFeature.SIGNED_CHAT)
+    public fun withSignedChat(): Unit = feature(MinestomServerFeature.SIGNED_CHAT)
 
     /**
      * Also registers the LuckPerms agent as a delegate agent, which LuckPerms needs to load its
      * libraries.
      */
-    fun withLuckPerms(): Unit = feature(MinestomServerFeature.LUCKPERMS)
-    fun withSpark(): Unit = feature(MinestomServerFeature.SPARK)
-    fun withNpc(): Unit = feature(MinestomServerFeature.NPC)
-    fun withPlayerVisibility(): Unit = feature(MinestomServerFeature.PLAYER_VISIBILITY)
-    fun withConsole(): Unit = feature(MinestomServerFeature.CONSOLE)
-    fun withPlugins(): Unit = feature(MinestomServerFeature.PLUGINS)
+    public fun withLuckPerms(): Unit = feature(MinestomServerFeature.LUCKPERMS)
+    public fun withSpark(): Unit = feature(MinestomServerFeature.SPARK)
+    public fun withNpc(): Unit = feature(MinestomServerFeature.NPC)
+    public fun withPlayerVisibility(): Unit = feature(MinestomServerFeature.PLAYER_VISIBILITY)
+    public fun withConsole(): Unit = feature(MinestomServerFeature.CONSOLE)
+    public fun withPlugins(): Unit = feature(MinestomServerFeature.PLUGINS)
 
     /**
      * Puts the module of every feature on the class path.
      */
-    fun withAllFeatures() {
+    public fun withAllFeatures() {
         MinestomServerFeature.entries.forEach(::feature)
     }
 }

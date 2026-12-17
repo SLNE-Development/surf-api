@@ -3,7 +3,7 @@ package dev.slne.surf.api.gradle.pluginclass
 import com.github.jengelman.gradle.plugins.shadow.ShadowJavaPlugin
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import dev.slne.surf.api.gradle.platform.SurfApiPlatform
-import dev.slne.surf.api.gradle.platform.core.CoreSurfExtension
+import dev.slne.surf.api.gradle.platform.core.SurfPluginClassSettings
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.artifacts.Configuration
@@ -31,7 +31,8 @@ private const val TASK_GROUP = "surf-api"
  */
 internal class SurfPluginClassTasks(
     private val project: Project,
-    private val extension: CoreSurfExtension,
+    private val settings: SurfPluginClassSettings,
+    private val surfApiScope: Provider<String>,
     private val platform: SurfApiPlatform,
 ) {
     private val classesToGenerate = project.objects.listProperty<GeneratedPluginClass>()
@@ -45,7 +46,7 @@ internal class SurfPluginClassTasks(
         description =
             "Resolves the package of the generated plugin classes and checks the package the plugin scans."
         sourceFiles.from(ownSourceFiles())
-        explicitBasePackage.set(extension.basePackage)
+        explicitBasePackage.set(settings.basePackage)
         generatesCode.set(
             classesToGenerate.map { it.isNotEmpty() }
                 .zip(librariesLoaderEnabled) { classes, loader -> classes || loader },
@@ -81,7 +82,7 @@ internal class SurfPluginClassTasks(
         val generated = basePackage.map(kind::qualifiedName)
         val none = project.objects.property<String>()
 
-        return extension.generatePluginClass.flatMap { enabled -> if (enabled) generated else none }
+        return settings.generatePluginClass.flatMap { enabled -> if (enabled) generated else none }
     }
 
     /**
@@ -107,7 +108,7 @@ internal class SurfPluginClassTasks(
      */
     fun generateClasses(directory: String, classes: Provider<List<GeneratedPluginClass>>) {
         classesToGenerate.set(
-            extension.generatePluginClass.zip(classes) { enabled, kinds ->
+            settings.generatePluginClass.zip(classes) { enabled, kinds ->
                 if (enabled) kinds else emptyList()
             },
         )
@@ -132,7 +133,7 @@ internal class SurfPluginClassTasks(
      * class.
      */
     fun verifySuperclasses(expectedBases: Provider<Map<String, String>>) {
-        val verifyPluginClasses = extension.verifyPluginClasses
+        val verifyPluginClasses = settings.verifyPluginClasses
         val check = project.tasks.register<CheckSurfPluginClassesTask>("checkSurfPluginClasses") {
             group = "verification"
             description =
@@ -161,8 +162,8 @@ internal class SurfPluginClassTasks(
      */
     fun forbidBundledSpring() {
         project.plugins.withType<ShadowJavaPlugin> {
-            val allowBundledSpring = extension.allowBundledSpring
-            val surfApiIsProvided = extension.surfApiScope.orElse(platform.scope)
+            val allowBundledSpring = settings.allowBundledSpring
+            val surfApiIsProvided = surfApiScope.orElse(platform.scope)
                 .map { it == COMPILE_ONLY || it == "compileOnlyApi" }
             val shadowJar = project.tasks.named("shadowJar", ShadowJar::class.java)
 

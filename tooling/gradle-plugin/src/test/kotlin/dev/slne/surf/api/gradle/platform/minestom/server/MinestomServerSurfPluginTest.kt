@@ -6,10 +6,7 @@ import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTra
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.named
 import org.gradle.testfixtures.ProjectBuilder
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class MinestomServerSurfPluginTest {
 
@@ -34,11 +31,10 @@ class MinestomServerSurfPluginTest {
     }
 
     @Test
-    fun `downloadSurfModules is disabled by default and downloadLibraries enabled`() {
+    fun `third-party libraries are downloaded and surf modules shaded by default`() {
         val extension = project.extensions.getByType<MinestomServerSurfExtension>()
 
-        assertFalse(extension.downloadSurfModules.get())
-        assertTrue(extension.downloadLibraries.get())
+        assertEquals(MinestomLibraryMode.DOWNLOAD_THIRD_PARTY, extension.libraryMode.get())
     }
 
     @Test

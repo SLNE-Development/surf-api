@@ -32,10 +32,10 @@ import org.gradle.api.provider.Property
  *
  * ```properties
  * surf.microservice.database.enabled=false
- * surf.database.version=4.0.0
+ * surf.microservice.database.version=4.0.0
  * ```
  */
-abstract class MicroserviceDatabaseExtension {
+public abstract class MicroserviceDatabaseExtension {
     /**
      * Whether the database integration is added to the project.
      *
@@ -43,14 +43,14 @@ abstract class MicroserviceDatabaseExtension {
      * any other value fails the build), otherwise `true`. With the integration off, the reliability
      * integration is off by default too.
      */
-    abstract val enabled: Property<Boolean>
+    public abstract val enabled: Property<Boolean>
 
     /**
      * Version of `dev.slne.surf.api:surf-api-database-r2dbc`, a Gradle version notation such as
      * `4.0.0` or `4.+`.
      *
-     * The default is the Gradle property `surf.database.version`, otherwise the major version of
-     * the plugin, for example `4.+`.
+     * The default is the Gradle property `surf.microservice.database.version`, otherwise the major
+     * version of the plugin, for example `4.+`.
      */
-    abstract val version: Property<String>
+    public abstract val version: Property<String>
 }

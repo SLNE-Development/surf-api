@@ -24,12 +24,13 @@ minestomPluginFile {
 }
 ```
 
-`surfMinestomApi { }` is a `MinestomSurfExtension`, which adds nothing of its own to
-`CoreSurfExtension` - the shared settings (`withCoreMinestom()`, `withSurfRedis()`,
-`withApiValidation(...)`, `allowInternalApi(...)`, `testing { }`, `addSurfApiToClasspath(...)`, `surfApiScope(...)`,
-`basePackage`, `generatePluginClass`, `verifyPluginClasses`, `allowBundledSpring`) are documented in
-the `surf-api-paper` skill's `references/project-setup.md`, which describes the same
-`CommonSurfPlugin` base and the same plugin-class tasks.
+`surfMinestomApi { }` is a `MinestomSurfExtension`. It adds the plugin-class settings
+(`SurfPluginClassSettings`: `basePackage`, `generatePluginClass`, `verifyPluginClasses`,
+`allowBundledSpring`) to `CoreSurfExtension`. These and the shared settings (`withCoreMinestom()`,
+`withSurfRedis()`, `withApiValidation(...)`, `allowInternalApi(...)`, `testing { }`,
+`addSurfApiToClasspath(...)`, `surfApiScope(...)`) are documented in the `surf-api-paper` skill's
+`references/project-setup.md`, which describes the same `CommonSurfPlugin` base and the same
+plugin-class tasks.
 
 Minestom specifics on top of the common setup:
 

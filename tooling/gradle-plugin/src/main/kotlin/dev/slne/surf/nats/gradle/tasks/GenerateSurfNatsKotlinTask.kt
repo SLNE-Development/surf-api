@@ -35,7 +35,7 @@ import org.gradle.api.tasks.*
  * Types mapped with `surfNats { mapType(...) }` are not generated.
  */
 @CacheableTask
-abstract class GenerateSurfNatsKotlinTask : ProtoInputsTask() {
+internal abstract class GenerateSurfNatsKotlinTask : ProtoInputsTask() {
 
     /**
      * The `.proto` files of [sourceDirectories]. The task is skipped when there are none.

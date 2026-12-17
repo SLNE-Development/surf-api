@@ -13,26 +13,25 @@ import javax.inject.Inject
  * plugin at build time. The surf-api dependencies mirrored onto the test classpath use the
  * version of the plugin; surf-core dependencies keep their dynamic `+` version.
  */
-open class SurfTestingExtension @Inject constructor(objects: ObjectFactory) {
-    val enabled: Property<Boolean> = objects.property<Boolean>().convention(true)
+public open class SurfTestingExtension @Inject constructor(objects: ObjectFactory) {
+    public val enabled: Property<Boolean> = objects.property<Boolean>().convention(true)
 
-    val useJUnitPlatform: Property<Boolean> = objects.property<Boolean>().convention(true)
+    public val useJUnitPlatform: Property<Boolean> = objects.property<Boolean>().convention(true)
 
-    val mockk: Property<Boolean> = objects.property<Boolean>().convention(true)
-    val lincheck: Property<Boolean> = objects.property<Boolean>().convention(true)
-    val minestomTesting: Property<Boolean> = objects.property<Boolean>().convention(true)
+    public val mockk: Property<Boolean> = objects.property<Boolean>().convention(true)
+    public val lincheck: Property<Boolean> = objects.property<Boolean>().convention(true)
+    public val minestomTesting: Property<Boolean> = objects.property<Boolean>().convention(true)
 
-    val junitVersion: Property<String> = objects.property<String>()
+    public val junitVersion: Property<String> = objects.property<String>()
         .convention(Constants.TEST_JUNIT_VERSION)
-    val junitPlatformLauncherVersion: Property<String> = objects.property<String>().convention(
-        Constants.TEST_JUNIT_PLATFORM_LAUNCHER_VERSION,
-    )
-    val mockkVersion: Property<String> = objects.property<String>()
+    public val junitPlatformLauncherVersion: Property<String> = objects.property<String>()
+        .convention(Constants.TEST_JUNIT_PLATFORM_LAUNCHER_VERSION)
+    public val mockkVersion: Property<String> = objects.property<String>()
         .convention(Constants.TEST_MOCKK_VERSION)
-    val lincheckVersion: Property<String> = objects.property<String>()
+    public val lincheckVersion: Property<String> = objects.property<String>()
         .convention(Constants.TEST_LINCHECK_VERSION)
-    val minestomTestingVersion: Property<String> = objects.property<String>()
+    public val minestomTestingVersion: Property<String> = objects.property<String>()
         .convention(Constants.TEST_MINESTOM_TESTING_VERSION)
-    val coroutinesTestVersion: Property<String> = objects.property<String>()
+    public val coroutinesTestVersion: Property<String> = objects.property<String>()
         .convention(Constants.TEST_COROUTINES_VERSION)
 }

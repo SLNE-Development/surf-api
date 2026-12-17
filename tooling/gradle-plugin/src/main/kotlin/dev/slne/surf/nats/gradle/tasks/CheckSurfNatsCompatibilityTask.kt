@@ -35,7 +35,7 @@ import java.io.File
  * ```
  */
 @CacheableTask
-abstract class CheckSurfNatsCompatibilityTask : ProtoInputsTask() {
+internal abstract class CheckSurfNatsCompatibilityTask : ProtoInputsTask() {
 
     /**
      * The `.proto` files of [sourceDirectories], declared as task input.

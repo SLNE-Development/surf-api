@@ -90,7 +90,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  * - `standalone` applies `dev.slne.surf.api.gradle.microservice` and adds `surf-api-nats-spring` to
  *   `implementation`. A microservice uses NATS through its Spring context.
  */
-class SurfNatsPlugin : Plugin<Project> {
+internal class SurfNatsPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
         with(project) {

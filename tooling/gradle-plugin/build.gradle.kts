@@ -33,6 +33,7 @@ version = buildString {
 
 kotlin {
     jvmToolchain(javaVersion.toInt())
+    explicitApi()
 }
 
 repositories {

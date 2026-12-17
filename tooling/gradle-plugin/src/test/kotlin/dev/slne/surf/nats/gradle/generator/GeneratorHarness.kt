@@ -7,7 +7,7 @@ import kotlin.test.fail
 /**
  * Writes `.proto` sources into [root] and runs [SurfNatsGenerator] on them.
  */
-class GeneratorHarness(private val root: File) {
+internal class GeneratorHarness(private val root: File) {
     val sourceDir: File = root.resolve("src")
     val outputDir: File = root.resolve("out")
 

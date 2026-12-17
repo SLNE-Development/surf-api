@@ -15,10 +15,10 @@ import javax.lang.model.element.Modifier.*
 import kotlin.reflect.jvm.javaType
 import kotlin.reflect.typeOf
 
-const val PaperLibraryLoaderClassName = "PaperLibraryLoader"
+internal const val PaperLibraryLoaderClassName = "PaperLibraryLoader"
 
 @CacheableTask
-abstract class GenerateLibrariesLoaderTask : DefaultTask() {
+internal abstract class GenerateLibrariesLoaderTask : DefaultTask() {
     @get:Input
     abstract val packageName: Property<String>
 
@@ -33,7 +33,7 @@ abstract class GenerateLibrariesLoaderTask : DefaultTask() {
     }
 }
 
-object LibrariesLoaderGenerator {
+internal object LibrariesLoaderGenerator {
     val PluginLoader = "io.papermc.paper.plugin.loader.PluginLoader".className()
     val MavenLibraryResolver =
         "io.papermc.paper.plugin.loader.library.impl.MavenLibraryResolver".className()

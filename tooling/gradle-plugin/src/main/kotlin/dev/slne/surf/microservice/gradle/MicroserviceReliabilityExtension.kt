@@ -26,7 +26,7 @@ import org.gradle.api.provider.Property
  * surf.microservice.reliability.enabled=false
  * ```
  */
-abstract class MicroserviceReliabilityExtension {
+public abstract class MicroserviceReliabilityExtension {
     /**
      * Whether `surf-api-microservice-reliability` is added to `implementation` and its test
      * fixtures to `testImplementation`, in the version of the other microservice modules.
@@ -43,5 +43,5 @@ abstract class MicroserviceReliabilityExtension {
      * Enabling it explicitly, with the value or the property, while the database integration is
      * disabled or surf-nats is missing fails the build when the dependencies are resolved.
      */
-    abstract val enabled: Property<Boolean>
+    public abstract val enabled: Property<Boolean>
 }

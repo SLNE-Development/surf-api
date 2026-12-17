@@ -4,7 +4,7 @@ import dev.slne.surf.api.gradle.generators.pluginfiles.MinestomPluginFile
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class MinestomPluginFileDto(
+internal data class MinestomPluginFileDto(
     val id: String? = null,
     val main: String? = null,
     val name: String? = null,

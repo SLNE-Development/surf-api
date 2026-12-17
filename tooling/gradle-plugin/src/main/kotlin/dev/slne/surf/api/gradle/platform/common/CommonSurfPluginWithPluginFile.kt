@@ -4,6 +4,7 @@ import dev.slne.surf.api.gradle.generators.GeneratePluginFile
 import dev.slne.surf.api.gradle.generators.pluginfiles.CommonPluginFile
 import dev.slne.surf.api.gradle.platform.SurfApiPlatform
 import dev.slne.surf.api.gradle.platform.core.CoreSurfExtension
+import dev.slne.surf.api.gradle.platform.core.SurfPluginClassSettings
 import dev.slne.surf.api.gradle.pluginclass.GeneratedPluginClass
 import dev.slne.surf.api.gradle.pluginclass.SurfPluginClassTasks
 import kotlinx.serialization.SerializationStrategy
@@ -20,13 +21,14 @@ import org.gradle.kotlin.dsl.withType
  * Base of the platform plugins that describe the plugin in a file of their own and generate the
  * main class [generatedClass] unless the build script names one in that file.
  */
-abstract class CommonSurfPluginWithPluginFile<E : CoreSurfExtension, F : CommonPluginFile, D>(
+internal abstract class CommonSurfPluginWithPluginFile<E, F : CommonPluginFile, D>(
     platformName: String,
     private val platform: SurfApiPlatform,
     private val pluginFileName: String,
     private val generatedClass: GeneratedPluginClass,
     private val generatedClassDirectory: String,
-) : CommonSurfPlugin<E>(platformName, platform) {
+) : CommonSurfPlugin<E>(platformName, platform)
+    where E : CoreSurfExtension, E : SurfPluginClassSettings {
 
     protected abstract val dtoSerializer: SerializationStrategy<D>
 
@@ -41,9 +43,11 @@ abstract class CommonSurfPluginWithPluginFile<E : CoreSurfExtension, F : CommonP
                 "generated/surf-api/$platformName",
             )
 
+            val extension = extensions.getByType(extensionClass)
             val pluginClasses = SurfPluginClassTasks(
                 this,
-                extensions.getByType(extensionClass),
+                extension,
+                extension.surfApiScope,
                 platform,
             )
             val createdPluginFile = createPluginFile(this)

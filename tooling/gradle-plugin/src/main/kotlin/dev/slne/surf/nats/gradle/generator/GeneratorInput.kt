@@ -17,7 +17,7 @@ import java.io.Serializable
  * @property kotlinClass The fully qualified name of the existing Kotlin class.
  * @property serializerClass The fully qualified name of its `KSerializer` class or object.
  */
-data class TypeMapping(
+internal data class TypeMapping(
     val protoType: ProtoType,
     val kotlinClass: String,
     val serializerClass: String,
@@ -61,7 +61,7 @@ data class TypeMapping(
  * Members of generated declarations are emitted `public`, which an `internal` declaration limits to
  * the module.
  */
-enum class GeneratedVisibility {
+public enum class GeneratedVisibility {
     /**
      * Generates `public` declarations.
      */
@@ -70,7 +70,7 @@ enum class GeneratedVisibility {
     /**
      * Generates `internal` declarations.
      */
-    INTERNAL
+    INTERNAL,
 }
 
 /**
@@ -85,7 +85,7 @@ enum class GeneratedVisibility {
  * @property visibility The visibility of generated classes, interfaces and enums.
  * @property defaultTypeMappings The mappings the plugin provides for the target platform.
  */
-data class GeneratorInput(
+internal data class GeneratorInput(
     val sourceDirs: List<File>,
     val protoPathDirs: List<File>,
     val typeMappings: List<TypeMapping>,
@@ -99,7 +99,7 @@ data class GeneratorInput(
  * @property files The generated Kotlin files, sorted by path. Empty when there were no `.proto`
  * sources.
  */
-class GenerationResult(val files: List<File>)
+internal class GenerationResult(val files: List<File>)
 
 /**
  * Signals that code generation or the compatibility check found problems in the Protobuf sources.
@@ -110,7 +110,7 @@ class GenerationResult(val files: List<File>)
  *
  * @property errors The individual problems in report order.
  */
-class SurfNatsGeneratorException(val errors: List<String>) : RuntimeException(
+internal class SurfNatsGeneratorException(val errors: List<String>) : RuntimeException(
     "surf-nats code generation failed:\n" + errors.joinToString("\n"),
 ) {
     companion object {

@@ -5,7 +5,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.property
 
-sealed class CommonPluginFile(objects: ObjectFactory) {
+public sealed class CommonPluginFile(objects: ObjectFactory) {
 
     /**
      * The generated main class, used when the build script names none. Absent when the build

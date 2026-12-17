@@ -14,7 +14,7 @@ import java.io.File
  * [sourceDirectories] with [protoFiles].
  */
 @DisableCachingByDefault(because = "Base class; the concrete surf-nats tasks are cacheable")
-abstract class ProtoInputsTask : DefaultTask() {
+internal abstract class ProtoInputsTask : DefaultTask() {
 
     /**
      * The directories whose `.proto` files the task processes, from `surfNats.protoSourceDirs`.

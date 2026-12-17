@@ -33,7 +33,7 @@ import org.gradle.api.tasks.Nested
  * takes precedence over the Gradle property of the same setting, which in turn replaces the
  * built-in default. The Gradle properties are listed in [MicroservicePlugin].
  */
-abstract class MicroserviceExtension {
+public abstract class MicroserviceExtension {
     /**
      * Binary name of the main class that starts the microservice, for example `com.example.MainKt`.
      *
@@ -51,44 +51,44 @@ abstract class MicroserviceExtension {
      * }
      * ```
      */
-    abstract val mainClass: Property<String>
+    public abstract val mainClass: Property<String>
 
     /**
      * Settings of the database integration.
      */
     @get:Nested
-    abstract val database: MicroserviceDatabaseExtension
+    public abstract val database: MicroserviceDatabaseExtension
 
     /**
      * Settings of the reliability integration.
      */
     @get:Nested
-    abstract val reliability: MicroserviceReliabilityExtension
+    public abstract val reliability: MicroserviceReliabilityExtension
 
     /**
      * Settings of the generated Dockerfile.
      */
     @get:Nested
-    abstract val docker: MicroserviceDockerExtension
+    public abstract val docker: MicroserviceDockerExtension
 
     /**
      * Configures [database] with [action], the function behind the `database { ... }` block.
      */
-    fun database(action: Action<in MicroserviceDatabaseExtension>) {
+    public fun database(action: Action<in MicroserviceDatabaseExtension>) {
         action.execute(database)
     }
 
     /**
      * Configures [reliability] with [action], the function behind the `reliability { ... }` block.
      */
-    fun reliability(action: Action<in MicroserviceReliabilityExtension>) {
+    public fun reliability(action: Action<in MicroserviceReliabilityExtension>) {
         action.execute(reliability)
     }
 
     /**
      * Configures [docker] with [action], the function behind the `docker { ... }` block.
      */
-    fun docker(action: Action<in MicroserviceDockerExtension>) {
+    public fun docker(action: Action<in MicroserviceDockerExtension>) {
         action.execute(docker)
     }
 }

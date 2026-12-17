@@ -7,7 +7,7 @@ import javax.inject.Inject
 /**
  * The extension of the platform-independent core plugin, `surfCoreApi`.
  */
-open class CoreModuleSurfExtension @Inject constructor(objects: ObjectFactory) :
+public open class CoreModuleSurfExtension @Inject constructor(objects: ObjectFactory) :
     CoreSurfExtension(objects) {
     internal val withSurfCommandUpstream = objects.property<Boolean>().convention(false)
 
@@ -18,7 +18,7 @@ open class CoreModuleSurfExtension @Inject constructor(objects: ObjectFactory) :
      * `awaiting` helpers or CommandAPI directly. The code runs only where the platform ships
      * CommandAPI, so a Minestom or standalone runtime must never load it.
      */
-    fun withSurfCommandUpstream() {
+    public fun withSurfCommandUpstream() {
         withSurfCommandUpstream.set(true)
         withSurfCommandUpstream.finalizeValue()
     }

@@ -4,7 +4,7 @@ import dev.slne.surf.api.gradle.generators.pluginfiles.VelocityPluginFile
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class VelocityPluginFileDto(
+internal data class VelocityPluginFileDto(
     val id: String? = null,
     val main: String? = null,
     val name: String? = null,

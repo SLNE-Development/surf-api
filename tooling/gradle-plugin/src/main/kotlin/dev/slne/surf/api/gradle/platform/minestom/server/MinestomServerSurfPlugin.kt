@@ -27,11 +27,10 @@ import xyz.jpenilla.gremlin.gradle.WriteDependencySet
  * requested features and the project's own code.
  *
  * The server jar contains the project's own modules, the bootstrap, the surf modules and the
- * modules declared in the `shaded` configuration. With
- * [MinestomServerSurfExtension.downloadSurfModules] the surf modules are downloaded instead. Every
- * other library is listed in the gremlin dependency set `dependencies.txt`. The bootstrap agent
- * downloads these libraries into `libraries/`, relocates them like the server jar and appends
- * them to the system class path before `main` runs.
+ * modules declared in the `shaded` configuration. With [MinestomLibraryMode.DOWNLOAD_ALL] the surf
+ * modules are downloaded instead. Every other library is listed in the gremlin dependency set
+ * `dependencies.txt`. The bootstrap agent downloads these libraries into `libraries/`, relocates
+ * them like the server jar and appends them to the system class path before `main` runs.
  *
  * The `shaded` configuration is extended by `runtimeOnly` and embeds modules that cannot be
  * downloaded, such as those of repositories that need credentials. The whole resolved closure of
@@ -159,17 +158,15 @@ internal class MinestomServerSurfPlugin :
             }
         }
 
-        if (extension.downloadLibraries.get()) {
-            configureLibraryDownload(extension)
-        } else {
-            if (extension.downloadSurfModules.get()) {
-                logger.warn(
-                    "downloadSurfModules has no effect on ${project.path} while downloadLibraries is disabled",
-                )
-            }
+        val libraryMode = extension.libraryMode.get()
 
+        if (libraryMode == MinestomLibraryMode.SHADE_ALL) {
             tasks.named<ProcessResources>("processResources") { exclude(DEPENDENCIES_FILE) }
             configureShadedAsmVersion()
+        } else {
+            configureLibraryDownload(
+                downloadSurfModules = libraryMode == MinestomLibraryMode.DOWNLOAD_ALL,
+            )
         }
 
         registerDefaultLoggingConfiguration(console = MinestomServerFeature.CONSOLE in features)
@@ -239,7 +236,7 @@ internal class MinestomServerSurfPlugin :
      * `dependencies.txt`, the file the bootstrap downloads from. The [ShadingRules] decide which
      * modules stay in the server jar.
      */
-    private fun Project.configureLibraryDownload(extension: MinestomServerSurfExtension) {
+    private fun Project.configureLibraryDownload(downloadSurfModules: Boolean) {
         val runtimeClasspath = configurations.getByName("runtimeClasspath")
         val shaded = configurations.named(SHADED) {
             // Selects the same versions as the runtime graph and resolves the same variants
@@ -255,7 +252,7 @@ internal class MinestomServerSurfPlugin :
             }
         }
         val rules = ShadingRules(
-            downloadSurfModules = extension.downloadSurfModules.get(),
+            downloadSurfModules = downloadSurfModules,
             embedded = shaded.map { configuration ->
                 configuration.incoming.resolutionResult.allComponents
                     .mapNotNull { component ->
@@ -385,7 +382,7 @@ internal class MinestomServerSurfPlugin :
 
         /**
          * What the bootstrap needs before anything is downloaded, independent of
-         * [MinestomServerSurfExtension.downloadSurfModules].
+         * [MinestomServerSurfExtension.libraryMode].
          */
         val BOOTSTRAP_MODULES = setOf(
             "dev.slne.surf.api" to BOOTSTRAP_MODULE,

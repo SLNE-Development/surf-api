@@ -107,7 +107,7 @@ class MicroservicePluginTest {
     @Test
     fun `Gradle properties override the database version`(info: TestInfo) {
         val dependencies = standaloneBuild(info)
-            .run(SHOW_DEPENDENCIES, "-Psurf.database.version=2.4.1")
+            .run(SHOW_DEPENDENCIES, "-Psurf.microservice.database.version=2.4.1")
             .dependencies()
 
         assertContains(

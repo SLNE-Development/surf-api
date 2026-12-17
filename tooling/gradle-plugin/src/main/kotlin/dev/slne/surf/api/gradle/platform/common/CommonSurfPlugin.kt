@@ -9,7 +9,6 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.plugins.JavaPluginExtension
-import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.compile.JavaCompile
@@ -19,7 +18,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.utils.COMPILE_ONLY
 
-abstract class CommonSurfPlugin<E : CommonSurfExtension>(
+internal abstract class CommonSurfPlugin<E : CommonSurfExtension>(
     protected val platformName: String,
     private val platform: SurfApiPlatform,
 ) : Plugin<Project> {
@@ -54,7 +53,6 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
             applyPlugins()
             configure()
             registerInternalApiCheck(extension)
-            setupPublication()
 
             afterEvaluate {
                 try {
@@ -273,13 +271,6 @@ abstract class CommonSurfPlugin<E : CommonSurfExtension>(
         }
 
         afterEvaluated0(extension)
-    }
-
-    private fun Project.setupPublication() {
-        configure<PublishingExtension> {
-            publications {
-            }
-        }
     }
 
     protected open fun Project.afterEvaluated0(extension: E) {

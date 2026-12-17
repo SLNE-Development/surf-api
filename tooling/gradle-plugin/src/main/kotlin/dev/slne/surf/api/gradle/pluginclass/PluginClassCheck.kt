@@ -115,7 +115,7 @@ internal class ClassPathLookup(directories: Collection<File>, classpath: Collect
  * chain may leave the plugin through a library class or the class directory of another project.
  */
 @CacheableTask
-abstract class CheckSurfPluginClassesTask : VerificationTask() {
+internal abstract class CheckSurfPluginClassesTask : VerificationTask() {
 
     /**
      * The classes to check, mapped to the surf base class each must extend. Both are binary names.

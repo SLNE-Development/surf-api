@@ -19,7 +19,7 @@ import java.io.File
  * Besides wire compatibility, reports Kotlin package changes, removed reservations, event
  * configuration changes and changed RPC options. Call timeouts are not compared.
  */
-object CompatibilityChecker {
+internal object CompatibilityChecker {
 
     /**
      * Loads the baseline and current sources against the bundled protos and [protoPathDirs], then

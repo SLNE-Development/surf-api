@@ -30,7 +30,7 @@ import javax.inject.Inject
  * those of its dependencies.
  */
 @DisableCachingByDefault(because = "Always re-checks the registry for a newer release")
-abstract class FetchSurfNatsBaselineTask : DefaultTask() {
+internal abstract class FetchSurfNatsBaselineTask : DefaultTask() {
 
     /**
      * The weaver base URL, from `weaver.url`.

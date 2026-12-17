@@ -63,7 +63,7 @@ import org.gradle.kotlin.dsl.create
  *
  * DSL values are read lazily.
  */
-abstract class MicroservicePlugin : Plugin<Project> {
+internal abstract class MicroservicePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         // Shadow and surf-api types are only touched once their plugins are applied, so the plugin
         // loads without them on the build classpath. Nothing is configured in afterEvaluate.
@@ -132,7 +132,7 @@ abstract class MicroservicePlugin : Plugin<Project> {
         /**
          * Gradle property that sets the default of [MicroserviceDatabaseExtension.version].
          */
-        const val DATABASE_VERSION_PROPERTY = "surf.database.version"
+        const val DATABASE_VERSION_PROPERTY = "surf.microservice.database.version"
 
         /**
          * Version of `surf-api-database-r2dbc` used when neither the DSL nor

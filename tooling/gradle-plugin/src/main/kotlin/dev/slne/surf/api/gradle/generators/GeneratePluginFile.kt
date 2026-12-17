@@ -13,7 +13,7 @@ import org.gradle.api.tasks.*
  * blank, which is how a plugin that generates no main class ends up without the file.
  */
 @CacheableTask
-abstract class GeneratePluginFile : DefaultTask() {
+internal abstract class GeneratePluginFile : DefaultTask() {
     @get:Input
     @get:Optional
     abstract val pluginFileJson: Property<String>

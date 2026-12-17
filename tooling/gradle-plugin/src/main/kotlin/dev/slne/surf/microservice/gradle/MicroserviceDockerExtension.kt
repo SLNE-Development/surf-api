@@ -49,17 +49,17 @@ import org.gradle.api.provider.Property
  * or [overwrite] is `true`. Otherwise it fails and leaves the file untouched, so a hand-written
  * Dockerfile is never replaced by accident.
  */
-abstract class MicroserviceDockerExtension {
+public abstract class MicroserviceDockerExtension {
     /**
      * Destination of the generated Dockerfile. Defaults to `Dockerfile` in the project directory.
      */
-    abstract val outputFile: RegularFileProperty
+    public abstract val outputFile: RegularFileProperty
 
     /**
      * Whether generation may replace a Dockerfile that lacks the marker comment of a generated one.
      * Defaults to `false`.
      */
-    abstract val overwrite: Property<Boolean>
+    public abstract val overwrite: Property<Boolean>
 
     /**
      * Java runtime image of the final container stage.
@@ -67,7 +67,7 @@ abstract class MicroserviceDockerExtension {
      * Defaults to `eclipse-temurin:<N>-jre`, where `<N>` is the Java language version of the
      * project's toolchain, or 25 if no toolchain is configured.
      */
-    abstract val baseImage: Property<String>
+    public abstract val baseImage: Property<String>
 
     /**
      * JDK image of the Gradle build stage.
@@ -75,14 +75,14 @@ abstract class MicroserviceDockerExtension {
      * Defaults to `eclipse-temurin:<N>-jdk`, where `<N>` is the Java language version of the
      * project's toolchain, or 25 if no toolchain is configured.
      */
-    abstract val builderImage: Property<String>
+    public abstract val builderImage: Property<String>
 
     /**
      * Go toolchain image that compiles `microservicectl`. It is used only during the Docker build.
      *
      * Defaults to `golang:1.26-alpine`.
      */
-    abstract val commandClientBuilderImage: Property<String>
+    public abstract val commandClientBuilderImage: Property<String>
 
     /**
      * JVM options the container always starts with. `JAVA_OPTS` is appended after them, so an
@@ -98,7 +98,7 @@ abstract class MicroserviceDockerExtension {
      * `_.:+=/,%@*-`. An option with whitespace, quotes or other shell metacharacters fails the
      * generation.
      */
-    abstract val jvmOptions: ListProperty<String>
+    public abstract val jvmOptions: ListProperty<String>
 
     /**
      * Memory the JVM sizes itself for (`-XX:MaxRAM`), such as `1g`, `768m` or a byte count, when
@@ -109,5 +109,5 @@ abstract class MicroserviceDockerExtension {
      * is the default of the `SURF_MICROSERVICE_MEMORY_BUDGET` environment variable, which overrides
      * it at runtime.
      */
-    abstract val memoryBudget: Property<String>
+    public abstract val memoryBudget: Property<String>
 }

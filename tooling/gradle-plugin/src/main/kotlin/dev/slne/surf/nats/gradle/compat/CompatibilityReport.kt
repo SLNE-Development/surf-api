@@ -8,7 +8,7 @@ package dev.slne.surf.nats.gradle.compat
  * @property warnings The wire-compatible changes that still affect Kotlin callers. They are only
  * reported.
  */
-class CompatibilityReport(
+internal class CompatibilityReport(
     val violations: List<CompatibilityFinding>,
     val warnings: List<CompatibilityFinding>,
 )

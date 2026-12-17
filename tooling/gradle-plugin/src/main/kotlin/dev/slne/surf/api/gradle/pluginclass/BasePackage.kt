@@ -200,7 +200,7 @@ internal object BasePackage {
  * output file, so nothing evaluates the sources while the build is configured.
  */
 @CacheableTask
-abstract class ComputeBasePackageTask : DefaultTask() {
+internal abstract class ComputeBasePackageTask : DefaultTask() {
 
     /**
      * The plugin's own Kotlin and Java source files, without generated ones.

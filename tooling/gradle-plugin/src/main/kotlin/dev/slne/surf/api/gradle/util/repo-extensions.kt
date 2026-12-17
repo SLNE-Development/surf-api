@@ -4,13 +4,13 @@ import org.gradle.api.artifacts.dsl.RepositoryHandler
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.kotlin.dsl.maven
 
-const val DEFAULT_USERNAME_ENV_PRIVATE = "SLNE_PRIVATE_REPO_USERNAME"
-const val DEFAULT_PASSWORD_ENV_PRIVATE = "SLNE_PRIVATE_REPO_PASSWORD"
+public const val DEFAULT_USERNAME_ENV_PRIVATE: String = "SLNE_PRIVATE_REPO_USERNAME"
+public const val DEFAULT_PASSWORD_ENV_PRIVATE: String = "SLNE_PRIVATE_REPO_PASSWORD"
 
-const val DEFAULT_USERNAME_RELEASES = "SLNE_RELEASES_REPO_USERNAME"
-const val DEFAULT_PASSWORD_RELEASES = "SLNE_RELEASES_REPO_PASSWORD"
+public const val DEFAULT_USERNAME_RELEASES: String = "SLNE_RELEASES_REPO_USERNAME"
+public const val DEFAULT_PASSWORD_RELEASES: String = "SLNE_RELEASES_REPO_PASSWORD"
 
-inline fun RepositoryHandler.slnePublic(
+public inline fun RepositoryHandler.slnePublic(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {
     return maven("https://reposilite.slne.dev/public/") {
@@ -19,7 +19,7 @@ inline fun RepositoryHandler.slnePublic(
     }
 }
 
-inline fun RepositoryHandler.canvasMaven(
+public inline fun RepositoryHandler.canvasMaven(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {
     return maven("https://maven.canvasmc.io/snapshots") {
@@ -28,7 +28,7 @@ inline fun RepositoryHandler.canvasMaven(
     }
 }
 
-inline fun RepositoryHandler.minestomSnapshots(
+public inline fun RepositoryHandler.minestomSnapshots(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {
     return maven("https://central.sonatype.com/repository/maven-snapshots/") {
@@ -41,7 +41,7 @@ inline fun RepositoryHandler.minestomSnapshots(
     }
 }
 
-inline fun RepositoryHandler.geyserConfigurate(
+public inline fun RepositoryHandler.geyserConfigurate(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {
     return maven("https://repo.opencollab.dev/maven-releases/") {
@@ -51,7 +51,7 @@ inline fun RepositoryHandler.geyserConfigurate(
     }
 }
 
-inline fun RepositoryHandler.slneReleases(
+public inline fun RepositoryHandler.slneReleases(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {
     return maven("https://reposilite.slne.dev/releases/") {
@@ -65,7 +65,7 @@ inline fun RepositoryHandler.slneReleases(
     }
 }
 
-inline fun RepositoryHandler.slnePrivate(
+public inline fun RepositoryHandler.slnePrivate(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {
     return maven("https://reposilite.slne.dev/private/") {

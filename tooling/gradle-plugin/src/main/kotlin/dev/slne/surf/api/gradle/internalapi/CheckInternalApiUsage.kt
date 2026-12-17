@@ -19,7 +19,7 @@ import java.io.File
  * The check reads bytecode, so an `@OptIn` in the source does not exempt a reference.
  */
 @CacheableTask
-abstract class CheckInternalApiUsage : VerificationTask() {
+internal abstract class CheckInternalApiUsage : VerificationTask() {
 
     /**
      * The compiled classes of the project.

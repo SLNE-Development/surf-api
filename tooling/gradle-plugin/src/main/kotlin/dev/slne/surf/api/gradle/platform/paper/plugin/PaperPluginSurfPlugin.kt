@@ -46,7 +46,12 @@ internal class PaperPluginSurfPlugin :
         super.apply(target)
 
         val extension = target.extensions.getByType(extensionClass)
-        pluginClasses = SurfPluginClassTasks(target, extension, SurfApiPlatform.PAPER)
+        pluginClasses = SurfPluginClassTasks(
+            target,
+            extension,
+            extension.surfApiScope,
+            SurfApiPlatform.PAPER,
+        )
 
         pluginClasses.generateClasses(
             "paper-plugin",

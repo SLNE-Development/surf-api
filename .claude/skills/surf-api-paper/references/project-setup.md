@@ -2,7 +2,8 @@
 
 Source: `tooling/gradle-plugin/src/main/kotlin/dev/slne/surf/api/gradle/platform/paper/`,
 `.../platform/common/CommonSurfPlugin.kt`, `.../platform/core/CoreSurfPlugin.kt`,
-`.../platform/core/CoreSurfExtension.kt`, `.../pluginclass/`,
+`.../platform/core/CoreSurfExtension.kt`, `.../platform/core/SurfPluginClassSettings.kt`,
+`.../pluginclass/`,
 `.../generators/LibrariesLoaderGenerator.kt` and `tooling/gradle-plugin/build.gradle.kts`.
 
 ## The plugin ids
@@ -109,7 +110,9 @@ source does not exempt a reference.
 ## The generated plugin classes
 
 `SurfPluginClassTasks` (`pluginclass/`) gives every Paper plugin its entry points. Every setting
-below lives on `CoreSurfExtension`, so Velocity and Minestom plugins have them too.
+below is a `SurfPluginClassSettings` member, which the Paper plugin, Velocity and Minestom plugin
+extensions implement. The raw Paper, core, standalone and Minestom server extensions do not have
+them.
 
 | Setting | Default | Effect |
 | --- | --- | --- |

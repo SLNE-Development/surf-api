@@ -17,41 +17,40 @@ import javax.inject.Inject
 private const val ID_REGEX = "[a-z][a-z0-9-_]{0,63}"
 private val idRegex = ID_REGEX.toRegex()
 
-abstract class VelocityPluginFile @Inject constructor(
+public abstract class VelocityPluginFile @Inject constructor(
     objects: ObjectFactory,
 ) : CommonPluginFile(objects) {
     @get:Pattern(ID_REGEX)
     @get:Input
-    abstract val id: Property<String>
+    public abstract val id: Property<String>
 
     @get:Input
-    abstract val main: Property<String>
+    public abstract val main: Property<String>
 
     @get:Input
-    abstract val name: Property<String>
+    public abstract val name: Property<String>
 
     @get:Input
-    abstract val version: Property<String>
+    public abstract val version: Property<String>
 
     @get:Input
-    abstract val description: Property<String>
+    public abstract val description: Property<String>
 
     @get:Input
-    abstract val url: Property<String>
+    public abstract val url: Property<String>
 
     @get:Input
-    abstract val authors: ListProperty<String>
+    public abstract val authors: ListProperty<String>
 
     @get:Nested
-    val pluginDependencies: NamedDomainObjectContainer<Dependency> = objects.domainObjectContainer(
-        Dependency::class,
-    )
+    public val pluginDependencies: NamedDomainObjectContainer<Dependency> = objects
+        .domainObjectContainer(Dependency::class)
 
-    abstract class Dependency @Inject constructor(
-        @get:Input val name: String,
+    public abstract class Dependency @Inject constructor(
+        @get:Input public val name: String,
     ) {
         @get:Input
-        abstract val optional: Property<Boolean>
+        public abstract val optional: Property<Boolean>
 
         @get:Input
         internal abstract val enabled: Property<Boolean>

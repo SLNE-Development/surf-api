@@ -1441,6 +1441,48 @@ surf-api registers three beans that 3.x did not have:
   configuration; they still apply the KSP Gradle plugin. Its only remaining job, the NMS provider
   index under `META-INF/surf-api/nms-providers`, is gone with the provider (section 20).
 
+### Gradle plugin DSL
+
+The Gradle plugin compiles with `explicitApi()`. Its public surface is the `surf<Platform>Api`
+extensions with their DSL types, the `testing { }` extension, the plugin file extensions
+(`velocityPluginFile { }`, `minestomPluginFile { }`), the repository helpers and
+`registerRequired`/`registerSoft`. Everything else is internal.
+
+- **`publishingUrl(value, repoName)` is removed** from every `surf<Platform>Api` block. It set two
+  properties that nothing has read since a 3.x release, so a call had no effect. Declare the
+  repository in `publishing { repositories { slneReleases() } }` instead.
+- **`basePackage`, `generatePluginClass`, `verifyPluginClasses` and `allowBundledSpring` live only
+  in the extensions of plugin projects**: `surfPaperPluginApi`, `surfVelocityApi` and
+  `surfMinestomApi`, through the new `SurfPluginClassSettings` interface. They are gone from
+  `CoreSurfExtension`, and with it from the core, standalone, raw Paper and Minestom server
+  blocks, where they did nothing.
+- **`downloadLibraries` and `downloadSurfModules` of `surfMinestomServerApi` are replaced by
+  `libraryMode`**, a `MinestomLibraryMode`. The old pair allowed `downloadSurfModules = true`
+  without `downloadLibraries`, which only logged a warning and shaded everything.
+
+  | Before | After |
+  | --- | --- |
+  | `downloadLibraries = true` (default) | `libraryMode = MinestomLibraryMode.DOWNLOAD_THIRD_PARTY` (default) |
+  | `downloadLibraries = true`, `downloadSurfModules = true` | `libraryMode = MinestomLibraryMode.DOWNLOAD_ALL` |
+  | `downloadLibraries = false` | `libraryMode = MinestomLibraryMode.SHADE_ALL` |
+- **The Gradle property `surf.database.version` is renamed** to
+  `surf.microservice.database.version`, like `surf.microservice.database.enabled` and
+  `surf.microservice.reliability.enabled`. The microservice plugin ignores the old name and builds
+  against the newest release of its major version, so rename a pin in `gradle.properties` or on the
+  command line.
+- **Implementation types are internal.** A build script or convention plugin that named one of
+  them no longer compiles: `SurfApiPlatform`, `GeneratedPluginClass`, `SurfPluginDependency`,
+  `CommonSurfPlugin`, `CommonSurfPluginWithPluginFile`, the plugin classes, the plugin file DTOs,
+  `GeneratePluginFile`, `GenerateLibrariesLoaderTask`, `LibrariesLoaderGenerator`,
+  `PaperLibraryLoaderClassName`, `InvalidPluginFileException` and `invalidPluginFile`, and the
+  types of the tasks that the plugins register (`computeSurfBasePackage`,
+  `generateSurfPluginClasses`, `checkSurfPluginClasses`, `checkNoBundledSpring`,
+  `checkInternalApiUsage`, the microservice main class detection). The surf-nats plugin hides its
+  generator, compatibility checker, schema loading (`LoadedSchema`, `loadSchema`,
+  `BundledProtos`) and the types of its three tasks and their base class `ProtoInputsTask` the
+  same way, and `typeMappings` of `surfNats { }` with `TypeMapping`; add mappings with
+  `mapType(...)`. The tasks keep their names.
+
 ### Spring Boot conditions
 
 Every runtime now ships `spring-boot` and `spring-boot-autoconfigure`, and the surf-api api

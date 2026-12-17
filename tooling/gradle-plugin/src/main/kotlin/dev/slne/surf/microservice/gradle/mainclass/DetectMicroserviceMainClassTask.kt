@@ -5,12 +5,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
-import org.gradle.api.tasks.CacheableTask
-import org.gradle.api.tasks.Classpath
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.Optional
-import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.*
 
 /**
  * Resolves the main class of a microservice and writes its binary name to [outputFile].
@@ -20,7 +15,7 @@ import org.gradle.api.tasks.TaskAction
  * wrong or ambiguous entry point never reaches the jar manifest.
  */
 @CacheableTask
-abstract class DetectMicroserviceMainClassTask : DefaultTask() {
+internal abstract class DetectMicroserviceMainClassTask : DefaultTask() {
 
     /**
      * The compiled classes of the project's main source set.

@@ -11,7 +11,7 @@ import org.jetbrains.kotlin.gradle.utils.COMPILE_ONLY
  * ships the integration, the integration itself where the project has to carry it
  * @property redisScope the configuration that receives [redisDependency]
  */
-enum class SurfApiPlatform(
+internal enum class SurfApiPlatform(
     val dependency: String,
     val scope: String = COMPILE_ONLY,
     val redisDependency: String = REDIS_API,

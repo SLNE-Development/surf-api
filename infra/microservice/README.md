@@ -37,7 +37,8 @@ The Gradle plugin `dev.slne.surf.api.gradle.microservice` is part of `surf-api-g
    `surf-api-gradle-plugin` and share that version. The surf-nats plugin adds `surf-api-nats-spring` in exactly that
    version. The microservice plugin adds the microservice modules and `surf-api-database-r2dbc` as the newest
    release of the plugin's major version, for example `4.+`; `database.version` or the Gradle property
-   `surf.database.version` pins the database (see [Configure the build](#configure-the-build)).
+   `surf.microservice.database.version` pins the database
+   (see [Configure the build](#configure-the-build)).
 
    On a standalone project the surf-nats plugin applies `dev.slne.surf.api.gradle.microservice` and adds
    `surf-api-nats-spring`. The microservice plugin then adds the API (`api`), the runtime (`implementation`) and,
@@ -98,7 +99,7 @@ the build script. The following Gradle properties provide the defaults when the 
 | Gradle property | DSL value | Default |
 |---|---|---|
 | `surf.microservice.database.enabled` | `database.enabled` | `true` |
-| `surf.database.version` | `database.version` | The major version of the plugin followed by `.+`, for example `4.+` |
+| `surf.microservice.database.version` | `database.version` | The major version of the plugin followed by `.+`, for example `4.+` |
 | `surf.microservice.reliability.enabled` | `reliability.enabled` | Enabled when the database is enabled and surf-nats is present |
 
 The boolean properties accept only `true` or `false`. Any other value fails the build.

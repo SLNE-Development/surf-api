@@ -12,6 +12,10 @@ package dev.slne.surf.nats.gradle.compat
  * `surf.demo.v1.PlayerService.Count`.
  * @property message What changed.
  */
-class CompatibilityFinding(val location: String, val element: String, val message: String) {
+internal class CompatibilityFinding(
+    val location: String,
+    val element: String,
+    val message: String,
+) {
     override fun toString(): String = "$location: $element: $message"
 }

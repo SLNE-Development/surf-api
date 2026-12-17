@@ -9,22 +9,18 @@ import org.gradle.kotlin.dsl.property
 import org.gradle.kotlin.dsl.setProperty
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 
-abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
+public abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
     internal val addSurfApiToClasspath = objects.property<Boolean>().convention(true)
     internal val surfApiScope = objects.property<String>()
-    internal val publishingUrl = objects.property<String>()
-        .convention("https://reposilite.slne.dev/releases")
-    internal val publishingRepoName = objects.property<String>()
-        .convention("slne-repository-releases")
     internal val coreModule = objects.property<SurfCoreModules>()
     internal val withSurfRedis = objects.property<Boolean>().convention(false)
     internal val withApiValidation = objects.property<Boolean>().convention(false)
     internal val apiValidationExcludedMarkers = objects.setProperty<String>()
     internal val allowedInternalApiMarkers = objects.setProperty<String>()
 
-    val testing: SurfTestingExtension = objects.newInstance<SurfTestingExtension>()
+    public val testing: SurfTestingExtension = objects.newInstance<SurfTestingExtension>()
 
-    fun testing(action: Action<SurfTestingExtension>) {
+    public fun testing(action: Action<SurfTestingExtension>) {
         action.execute(testing)
     }
 
@@ -34,7 +30,7 @@ abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
      * @param excludedMarkers binary names of the annotations whose declarations the ABI dump
      *   leaves out, such as the project's own internal API marker.
      */
-    fun withApiValidation(vararg excludedMarkers: String) {
+    public fun withApiValidation(vararg excludedMarkers: String) {
         withApiValidation.set(true)
         withApiValidation.finalizeValue()
 
@@ -53,7 +49,7 @@ abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
      * @param markers binary names of the allowed markers, such as
      *   `dev.slne.surf.api.shared.api.util.InternalSurfApi`.
      */
-    fun allowInternalApi(vararg markers: String) {
+    public fun allowInternalApi(vararg markers: String) {
         allowedInternalApiMarkers.addAll(*markers)
     }
 
@@ -66,27 +62,19 @@ abstract class CommonSurfExtension(protected val objects: ObjectFactory) {
      * an injectable `RedisApi`. Without this call a standalone project carries no Redis
      * integration.
      */
-    fun withSurfRedis() {
+    public fun withSurfRedis() {
         withSurfRedis.set(true)
         withSurfRedis.finalizeValue()
     }
 
-    fun addSurfApiToClasspath(value: Boolean) {
+    public fun addSurfApiToClasspath(value: Boolean) {
         addSurfApiToClasspath.set(value)
         addSurfApiToClasspath.finalizeValue()
     }
 
-    fun surfApiScope(value: String) {
+    public fun surfApiScope(value: String) {
         surfApiScope.set(value)
         surfApiScope.finalizeValue()
-    }
-
-    fun publishingUrl(value: String, repoName: String) {
-        publishingUrl.set(value)
-        publishingUrl.finalizeValue()
-
-        publishingRepoName.set(repoName)
-        publishingRepoName.finalizeValue()
     }
 
     @MustBeInvokedByOverriders

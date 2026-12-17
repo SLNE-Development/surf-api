@@ -73,7 +73,7 @@ internal object BundledSpring {
  * configuration, or set `allowBundledSpring` when the jar is meant to carry it.
  */
 @CacheableTask
-abstract class CheckNoBundledSpringTask : VerificationTask() {
+internal abstract class CheckNoBundledSpringTask : VerificationTask() {
 
     /**
      * The modules that have an artifact in the configurations the shadow jar bundles, as

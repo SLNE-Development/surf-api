@@ -12,7 +12,7 @@ import org.gradle.work.DisableCachingByDefault
  * build cache hits by. A failing check writes nothing and so runs again.
  */
 @DisableCachingByDefault(because = "A base class; each check declares its own caching")
-abstract class VerificationTask : DefaultTask() {
+internal abstract class VerificationTask : DefaultTask() {
 
     @get:OutputFile
     abstract val passMarker: RegularFileProperty

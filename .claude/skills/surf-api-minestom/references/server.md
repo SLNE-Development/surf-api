@@ -223,13 +223,14 @@ the server must not bootstrap it itself. A server that runs without the Mixin ag
 
 ## What is shaded and what is downloaded
 
-`downloadLibraries` defaults to `true`. With it, the server jar keeps only:
+`libraryMode` is a `MinestomLibraryMode` and defaults to `DOWNLOAD_THIRD_PARTY`. Unless it is
+`SHADE_ALL`, the server jar keeps only:
 
 - the project's own modules and any project dependency
 - `surf-api-minestom-bootstrap-impl`, `xyz.jpenilla:gremlin-runtime` and `org.jspecify:jspecify`
   (`BOOTSTRAP_MODULES` - what the bootstrap needs before anything is downloaded)
 - the whole resolved closure of the `shaded` configuration
-- every `dev.slne.surf*` module, unless `downloadSurfModules` is set
+- every `dev.slne.surf*` module, unless `libraryMode` is `DOWNLOAD_ALL`
 
 Everything else goes into `dependencies.txt` with the jar's relocations applied, and is downloaded
 at first start. Each component has exactly one destination, jar or download file -
@@ -247,10 +248,9 @@ dependencies {
 The whole resolved closure of a `shaded` declaration is embedded, which pulls in public modules it
 depends on; `isTransitive = false` narrows a declaration to the module itself.
 
-`downloadSurfModules = true` downloads the surf modules as well, leaving a small jar. It requires
-`downloadLibraries`; otherwise the plugin warns and shades everything. With `downloadLibraries =
-false`, `dependencies.txt` is excluded from the resources and the ASM version is written into the
-`org/objectweb/asm/` manifest section, because Mixin reads it there and a shaded ASM has no such
+`DOWNLOAD_ALL` downloads the surf modules as well, leaving a small jar. `SHADE_ALL` shades
+everything: `dependencies.txt` is excluded from the resources and the ASM version is written into
+the `org/objectweb/asm/` manifest section, because Mixin reads it there and a shaded ASM has no such
 section.
 
 gremlin is configured with `defaultGremlinRuntimeDependency = false` (the bootstrap module brings
