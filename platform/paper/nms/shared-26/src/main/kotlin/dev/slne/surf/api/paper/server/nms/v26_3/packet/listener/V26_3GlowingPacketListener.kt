@@ -2,11 +2,12 @@ package dev.slne.surf.api.paper.server.nms.v26_3.packet.listener
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.common.NmsComponent
-import dev.slne.surf.api.paper.packet.listener.listener.PacketListener
-import dev.slne.surf.api.paper.packet.listener.listener.annotation.ClientboundListener
+import dev.slne.surf.api.paper.nms.listener.PacketHandler
+import dev.slne.surf.api.paper.nms.listener.RawPacketEvent
 import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsGlowingBridgeImpl
 import dev.slne.surf.api.paper.server.nms.v26_3.glow.V26_3SurfGlowingApiImpl
 import dev.slne.surf.api.paper.server.nms.v26_3.glow.entity.V26_3EntityGlowingData
+import dev.slne.surf.api.paper.server.nms.v26_3.listener.packets.nmsPlayer
 import dev.slne.surf.api.paper.server.nms.v26_3.reflection.V26_3NmsReflections
 import glm_.or
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
@@ -23,11 +24,13 @@ import org.bukkit.entity.Player
 class V26_3GlowingPacketListener(
     private val glowingApi: V26_3SurfGlowingApiImpl,
     private val glowingBridge: V26_3SurfPaperNmsGlowingBridgeImpl,
-) : PacketListener {
+) {
 
-    @ClientboundListener
-    fun onBundlePacket(packet: ClientboundBundlePacket, player: Player): ClientboundBundlePacket {
-        val bundles = packet.subPackets().toMutableList()
+    @PacketHandler
+    fun onBundlePacket(event: RawPacketEvent<ClientboundBundlePacket>) {
+        val player = event.nmsPlayer?.bukkitEntity ?: return
+
+        val bundles = event.packet.subPackets().toMutableList()
         bundles.replaceAll { subPacket ->
             if (subPacket is ClientboundSetEntityDataPacket) {
                 updatePacketIfNeeded(subPacket, player)
@@ -36,15 +39,14 @@ class V26_3GlowingPacketListener(
             }
         }
 
-        return ClientboundBundlePacket(bundles)
+        event.packet = ClientboundBundlePacket(bundles)
     }
 
-    @ClientboundListener
-    fun onSetEntityDataPacket(
-        packet: ClientboundSetEntityDataPacket,
-        player: Player,
-    ): ClientboundSetEntityDataPacket {
-        return updatePacketIfNeeded(packet, player)
+    @PacketHandler
+    fun onSetEntityDataPacket(event: RawPacketEvent<ClientboundSetEntityDataPacket>) {
+        val player = event.nmsPlayer?.bukkitEntity ?: return
+
+        event.packet = updatePacketIfNeeded(event.packet, player)
     }
 
     private fun updatePacketIfNeeded(

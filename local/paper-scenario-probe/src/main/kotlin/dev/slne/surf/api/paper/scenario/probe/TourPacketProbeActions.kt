@@ -1,59 +1,31 @@
 package dev.slne.surf.api.paper.scenario.probe
 
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
-import dev.slne.surf.api.paper.nms.NmsUseWithCaution
-import dev.slne.surf.api.paper.packet.listener.SurfPaperPacketListenerApi
 import dev.slne.surf.api.spring.SpringComponent
 import kotlinx.coroutines.withContext
 import net.kyori.adventure.text.Component
 import org.bukkit.Server
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The tour's raw packet listener, registered at most once.
- */
-@OptIn(NmsUseWithCaution::class)
-@SpringComponent
-class TourPacketListeners(private val api: SurfPaperPacketListenerApi) {
-
-    val listener = TourPacketListener()
-
-    private val isRegistered = AtomicBoolean()
-
-    fun register() {
-        if (isRegistered.compareAndSet(false, true)) {
-            api.registerListeners(listener)
-        }
-    }
-
-    fun unregister() {
-        if (isRegistered.compareAndSet(true, false)) {
-            api.unregisterListeners(listener)
-        }
-    }
-}
-
-/**
- * `packet-listener <register|unregister|counts>`: registers or unregisters the tour's packet
- * listener, or replies with how many hotbar selections and system messages it saw as
- * `selections=<n> messages=<n>`.
+ * `packet-listener <on|off|counts>`: switches the tour's packet listener on or off, or
+ * replies with how many command suggestions and system messages it saw as
+ * `suggestions=<n> messages=<n>`.
  */
 @SpringComponent
-class PacketListenerProbe(private val listeners: TourPacketListeners) : ProbeAction {
+class PacketListenerProbe(private val listener: TourPacketListener) : ProbeAction {
 
     override val name = "packet-listener"
 
     override suspend fun run(arguments: List<String>): String {
         return tourAction(name) {
             when (val operation = arguments.single()) {
-                "register" -> listeners.register()
-                "unregister" -> listeners.unregister()
+                "on" -> listener.isActive = true
+                "off" -> listener.isActive = false
                 "counts" -> Unit
                 else -> throw IllegalArgumentException("no operation $operation")
             }
 
-            "selections=${listeners.listener.selections.get()} " +
-                "messages=${listeners.listener.messages.get()}"
+            "suggestions=${listener.suggestions.get()} messages=${listener.messages.get()}"
         }
     }
 }

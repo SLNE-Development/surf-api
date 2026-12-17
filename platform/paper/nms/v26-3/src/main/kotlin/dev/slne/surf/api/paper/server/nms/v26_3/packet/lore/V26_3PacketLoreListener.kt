@@ -2,19 +2,18 @@ package dev.slne.surf.api.paper.server.nms.v26_3.packet.lore
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.common.NmsComponent
-import dev.slne.surf.api.paper.packet.listener.listener.PacketListener
-import dev.slne.surf.api.paper.packet.listener.listener.annotation.ClientboundListener
-import dev.slne.surf.api.paper.packet.listener.listener.annotation.ServerboundListener
+import dev.slne.surf.api.paper.nms.listener.PacketHandler
+import dev.slne.surf.api.paper.nms.listener.RawPacketEvent
 import dev.slne.surf.api.paper.packet.lore.SurfPaperPacketLoreHandler
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toBukkit
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
+import dev.slne.surf.api.paper.server.nms.v26_3.listener.packets.nmsPlayer
 import dev.slne.surf.api.paper.util.namespacedKey
 import net.kyori.adventure.text.format.TextDecoration
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 import net.minecraft.network.protocol.game.*
-import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.item.component.CustomData
@@ -32,7 +31,7 @@ import net.minecraft.network.chat.Component as MinecraftComponent
 @OptIn(NmsUseWithCaution::class)
 @Suppress("ClassName")
 @NmsComponent
-class V26_3PacketLoreListener : PacketListener {
+class V26_3PacketLoreListener {
     private data class PriorityHandler(
         val handler: SurfPaperPacketLoreHandler,
         val priority: Short,
@@ -57,18 +56,17 @@ class V26_3PacketLoreListener : PacketListener {
         return keyedHandlersSnapshot.isNotEmpty() || globalHandlersSnapshot.isNotEmpty()
     }
 
-    @ServerboundListener
-    fun onPacketReceive(event: ServerboundSetCreativeModeSlotPacket) {
-        makeCleanItemStack(event.itemStack())
+    @PacketHandler
+    fun onPacketReceive(event: RawPacketEvent<ServerboundSetCreativeModeSlotPacket>) {
+        makeCleanItemStack(event.packet.itemStack())
     }
 
-    @ClientboundListener
-    fun onWindowItem(
-        event: ClientboundContainerSetContentPacket,
-    ): ClientboundContainerSetContentPacket {
-        if (!hasAnyHandlers()) return event
+    @PacketHandler
+    fun onWindowItem(event: RawPacketEvent<ClientboundContainerSetContentPacket>) {
+        if (!hasAnyHandlers()) return
 
-        val sourceItems = event.items
+        val packet = event.packet
+        val sourceItems = packet.items
         val updatedItems = ArrayList<ItemStack>(sourceItems.size)
 
         var changed = false
@@ -84,7 +82,7 @@ class V26_3PacketLoreListener : PacketListener {
             updatedItems.add(updated)
         }
 
-        val originalCarried = event.carriedItem()
+        val originalCarried = packet.carriedItem()
         val updatedCarried = makeUpdatedItemStack(originalCarried)
 
         if (updatedCarried !== originalCarried) {
@@ -92,143 +90,139 @@ class V26_3PacketLoreListener : PacketListener {
         }
 
         if (!changed) {
-            return event
+            return
         }
 
-        return ClientboundContainerSetContentPacket(
-            event.containerId(),
-            event.stateId(),
+        event.packet = ClientboundContainerSetContentPacket(
+            packet.containerId(),
+            packet.stateId(),
             updatedItems,
             updatedCarried,
         )
     }
 
-    @ClientboundListener
-    fun onSetSlotPacket(
-        event: ClientboundContainerSetSlotPacket,
-    ): ClientboundContainerSetSlotPacket {
-        val original = event.item
+    @PacketHandler
+    fun onSetSlotPacket(event: RawPacketEvent<ClientboundContainerSetSlotPacket>) {
+        val packet = event.packet
+        val original = packet.item
         val updated = makeUpdatedItemStack(original)
 
         if (updated === original) {
-            return event
+            return
         }
 
-        return ClientboundContainerSetSlotPacket(
-            event.containerId,
-            event.stateId,
-            event.slot,
+        event.packet = ClientboundContainerSetSlotPacket(
+            packet.containerId,
+            packet.stateId,
+            packet.slot,
             updated,
         )
     }
 
-    @ClientboundListener
-    fun onSetPlayerInventoryPacket(
-        event: ClientboundSetPlayerInventoryPacket,
-    ): ClientboundSetPlayerInventoryPacket {
-        val original = event.contents
+    @PacketHandler
+    fun onSetPlayerInventoryPacket(event: RawPacketEvent<ClientboundSetPlayerInventoryPacket>) {
+        val packet = event.packet
+        val original = packet.contents
         val updated = makeUpdatedItemStack(original)
 
         if (updated === original) {
-            return event
+            return
         }
 
-        return ClientboundSetPlayerInventoryPacket(
-            event.slot(),
+        event.packet = ClientboundSetPlayerInventoryPacket(
+            packet.slot(),
             updated,
         )
     }
 
-    @ServerboundListener
-    fun onContainerClickPacket(
-        event: ServerboundContainerClickPacket,
-        player: ServerPlayer,
-    ): ServerboundContainerClickPacket {
-        if (!hasAnyHandlers()) return event
+    @PacketHandler
+    fun onContainerClickPacket(event: RawPacketEvent<ServerboundContainerClickPacket>) {
+        if (!hasAnyHandlers()) return
 
+        val player = event.nmsPlayer ?: return
+
+        val packet = event.packet
         val container = player.containerMenu
         val currentStateId = container.stateId
 
-        val brokenStateId = if (event.stateId() == currentStateId) {
+        val brokenStateId = if (packet.stateId() == currentStateId) {
             currentStateId - 1
         } else {
-            event.stateId()
+            packet.stateId()
         }
 
-        if (brokenStateId == event.stateId()) return event
+        if (brokenStateId == packet.stateId()) return
 
-        return ServerboundContainerClickPacket(
-            event.containerId(),
+        event.packet = ServerboundContainerClickPacket(
+            packet.containerId(),
             brokenStateId,
-            event.slotNum(),
-            event.buttonNum(),
-            event.containerInput(),
-            event.changedSlots(),
-            event.carriedItem(),
+            packet.slotNum(),
+            packet.buttonNum(),
+            packet.containerInput(),
+            packet.changedSlots(),
+            packet.carriedItem(),
         )
     }
 
-    @ClientboundListener
-    fun onSetCursorItemPacket(
-        event: ClientboundSetCursorItemPacket,
-    ): ClientboundSetCursorItemPacket {
-        val original = event.contents
+    @PacketHandler
+    fun onSetCursorItemPacket(event: RawPacketEvent<ClientboundSetCursorItemPacket>) {
+        val original = event.packet.contents
         val updated = makeUpdatedItemStack(original)
 
         if (updated === original) {
-            return event
+            return
         }
 
-        return ClientboundSetCursorItemPacket(updated)
+        event.packet = ClientboundSetCursorItemPacket(updated)
     }
 
-    @ClientboundListener
-    fun onSystemChatPacket(event: ClientboundSystemChatPacket): ClientboundSystemChatPacket {
-        if (!hasAnyHandlers()) return event
+    @PacketHandler
+    fun onSystemChatPacket(event: RawPacketEvent<ClientboundSystemChatPacket>) {
+        if (!hasAnyHandlers()) return
 
-        val original = event.content()
+        val packet = event.packet
+        val original = packet.content()
         val transformed = transformChatComponent(original)
 
-        if (transformed === original) return event
+        if (transformed === original) return
 
-        return ClientboundSystemChatPacket(transformed, event.overlay())
+        event.packet = ClientboundSystemChatPacket(transformed, packet.overlay())
     }
 
-    @ClientboundListener
-    fun onClientboundPlayerChatPacket(
-        event: ClientboundPlayerChatPacket,
-    ): ClientboundPlayerChatPacket {
-        if (!hasAnyHandlers()) return event
-        val unsignedContent = event.unsignedContent().orElse(null) ?: return event
+    @PacketHandler
+    fun onClientboundPlayerChatPacket(event: RawPacketEvent<ClientboundPlayerChatPacket>) {
+        if (!hasAnyHandlers()) return
+
+        val packet = event.packet
+        val unsignedContent = packet.unsignedContent().orElse(null) ?: return
 
         val transformed = transformChatComponent(unsignedContent)
 
-        if (transformed === unsignedContent) return event
+        if (transformed === unsignedContent) return
 
-        return ClientboundPlayerChatPacket(
-            event.globalIndex(),
-            event.sender(),
-            event.index(),
-            event.signature(),
-            event.body(),
+        event.packet = ClientboundPlayerChatPacket(
+            packet.globalIndex(),
+            packet.sender(),
+            packet.index(),
+            packet.signature(),
+            packet.body(),
             Optional.of(transformed),
-            event.filterMask(),
-            event.chatType(),
+            packet.filterMask(),
+            packet.chatType(),
         )
     }
 
-    @ClientboundListener
-    fun onClientboundDisguisedChatPacket(
-        event: ClientboundDisguisedChatPacket,
-    ): ClientboundDisguisedChatPacket {
-        if (!hasAnyHandlers()) return event
+    @PacketHandler
+    fun onClientboundDisguisedChatPacket(event: RawPacketEvent<ClientboundDisguisedChatPacket>) {
+        if (!hasAnyHandlers()) return
 
-        val message = event.message()
+        val packet = event.packet
+        val message = packet.message()
         val transformed = transformChatComponent(message)
 
-        if (transformed === message) return event
+        if (transformed === message) return
 
-        return ClientboundDisguisedChatPacket(transformed, event.chatType())
+        event.packet = ClientboundDisguisedChatPacket(transformed, packet.chatType())
     }
 
     /**

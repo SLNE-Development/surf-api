@@ -1,8 +1,9 @@
 package dev.slne.surf.api.paper.server.nms.v26_3.packet.listener
 
 import dev.slne.surf.api.common.util.logger
-import dev.slne.surf.api.paper.nms.NmsUseWithCaution
-import dev.slne.surf.api.paper.nms.common.*
+import dev.slne.surf.api.paper.nms.common.AbstractChannelInjector
+import dev.slne.surf.api.paper.nms.common.NmsComponent
+import dev.slne.surf.api.paper.nms.common.PacketHandlerRegistry
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toNms
 import dev.slne.surf.api.reflection.ReflectedField
 import dev.slne.surf.api.reflection.ReflectionProxy
@@ -23,12 +24,8 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.player.PlayerJoinEvent
 
 @Suppress("ClassName", "UnstableApiUsage")
-@OptIn(NmsUseWithCaution::class)
 @NmsComponent
 class V26_3ChannelInjector(
-    private val packetBridgeHandler: NmsPacketBridgeHandler,
-    private val nmsBridge: InternalNmsBridge,
-    private val packetListenerApi: InternalPacketListenerApiBridge,
     private val packetHandlers: PacketHandlerRegistry,
 ) : AbstractChannelInjector<V26_3ChannelInjector.PacketHandler>() {
 
@@ -44,7 +41,7 @@ class V26_3ChannelInjector(
     }
 
     override fun createPacketHandler(): PacketHandler {
-        return PacketHandler(packetBridgeHandler, nmsBridge, packetListenerApi, packetHandlers)
+        return PacketHandler(packetHandlers)
     }
 
     override fun getNmsChannelHandlerName(): String = HandlerNames.PACKET_HANDLER
@@ -88,11 +85,8 @@ class V26_3ChannelInjector(
     }
 
     class PacketHandler(
-        packetBridgeHandler: NmsPacketBridgeHandler,
-        nmsBridge: InternalNmsBridge,
-        packetListenerApi: InternalPacketListenerApiBridge,
         packetHandlers: PacketHandlerRegistry,
-    ) : AbstractPacketHandler(packetBridgeHandler, nmsBridge, packetListenerApi, packetHandlers) {
+    ) : AbstractPacketHandler(packetHandlers) {
         @Volatile
         var connection: Connection? = null
 

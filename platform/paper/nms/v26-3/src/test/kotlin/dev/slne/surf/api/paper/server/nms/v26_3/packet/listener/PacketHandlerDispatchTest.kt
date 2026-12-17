@@ -2,10 +2,11 @@ package dev.slne.surf.api.paper.server.nms.v26_3.packet.listener
 
 import dev.slne.surf.api.event.SurfEventPriority
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
-import dev.slne.surf.api.paper.nms.common.*
+import dev.slne.surf.api.paper.nms.common.AbstractChannelInjector
 import dev.slne.surf.api.paper.nms.common.AbstractChannelInjector.AbstractPacketHandler
+import dev.slne.surf.api.paper.nms.common.PacketDirection
+import dev.slne.surf.api.paper.nms.common.PacketHandlerRegistry
 import dev.slne.surf.api.paper.server.nms.v26_3.listener.packets.V26_3PacketRegistry
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.netty.buffer.ByteBuf
@@ -24,27 +25,21 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * The channel handler passes packets through the old-API listeners first and the packet handler
- * registry second. A dropped write completes its promise and releases the message, and a stopped
- * injector no longer dispatches.
+ * The channel handler passes packets through the packet handler registry. A dropped write completes
+ * its promise and releases the message, and a stopped injector no longer dispatches.
  */
 @OptIn(NmsUseWithCaution::class)
 class PacketHandlerDispatchTest {
 
     private val owner = Any()
     private val registry = PacketHandlerRegistry(V26_3PacketRegistry())
-    private val listenerApi = mockk<InternalPacketListenerApiBridge>()
-    private val packetBridgeHandler = mockk<NmsPacketBridgeHandler> {
-        every { wrapServerboundPacket(any()) } returns null
-        every { wrapClientboundPacket(any()) } returns null
-    }
     private val context = mockk<ChannelHandlerContext>(relaxed = true)
     private val promise = mockk<ChannelPromise>(relaxed = true)
     private val keepAlive = ServerboundKeepAlivePacket(1L)
 
     private inner class TestHandler(
         private val connectionPlayer: Any? = null,
-    ) : AbstractPacketHandler(packetBridgeHandler, mockk(), listenerApi, registry) {
+    ) : AbstractPacketHandler(registry) {
         override fun isPacket(msg: Any): Boolean = true
         override fun getPlayerFromConnection(): Any? = connectionPlayer
         override fun getBukkitPlayer(player: Any?): Player? = null
@@ -63,7 +58,6 @@ class PacketHandlerDispatchTest {
     fun `a packet handler that cancels a write completes the promise and releases the message`() {
         val message = Unpooled.buffer()
         cancelClientbound()
-        every { listenerApi.handleClientboundPacket(any(), any()) } answers { firstArg() }
 
         TestHandler().write(context, message, promise)
 
@@ -73,39 +67,25 @@ class PacketHandlerDispatchTest {
     }
 
     @Test
-    fun `an old listener that cancels a write completes the promise and releases the message`() {
+    fun `a packet handler that cancels a read releases the message and passes nothing on`() {
         val message = Unpooled.buffer()
-        every { listenerApi.handleClientboundPacket(any(), any()) } returns null
-
-        TestHandler().write(context, message, promise)
-
-        verify(exactly = 1) { promise.trySuccess() }
-        assertEquals(0, message.refCnt())
-    }
-
-    @Test
-    fun `an old listener that cancels a read keeps it from the registry and releases it`() {
-        val message = Unpooled.buffer()
-        var dispatched = 0
         registry.registerRaw(
             owner = owner,
             direction = PacketDirection.SERVERBOUND,
             packetType = ByteBuf::class.java,
             priority = SurfEventPriority.NORMAL,
             ignoreCancelled = false,
-            handler = { dispatched++ },
+            handler = { it.isCancelled = true },
         )
-        every { listenerApi.handleServerboundPacket(any(), any()) } returns null
 
         TestHandler().channelRead(context, message)
 
-        assertEquals(0, dispatched)
         assertEquals(0, message.refCnt())
         verify(exactly = 0) { context.fireChannelRead(any()) }
     }
 
     @Test
-    fun `a packet handler runs on the packet the old listeners return`() {
+    fun `a packet handler sees the packet and the packet is passed on`() {
         val received = ArrayList<Any>()
         registry.registerRaw(
             owner = owner,
@@ -115,7 +95,6 @@ class PacketHandlerDispatchTest {
             ignoreCancelled = false,
             handler = { received += it.packet },
         )
-        every { listenerApi.handleServerboundPacket(any(), any()) } returns keepAlive
 
         TestHandler().channelRead(context, keepAlive)
 

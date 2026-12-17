@@ -99,8 +99,8 @@ internal fun Probe.teleportToWorld(player: String, world: String, position: Bloc
 }
 
 /**
- * Registers or unregisters the tour's packet listener, or only reads its counts, and returns
- * them as `selections=<n> messages=<n>`.
+ * Switches the tour's packet listener `on` or `off`, or only reads its `counts`, and returns them
+ * as `suggestions=<n> messages=<n>`.
  */
 internal fun Probe.packetListener(operation: String): String {
     return request("packet-listener", operation)

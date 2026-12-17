@@ -12,15 +12,9 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard.
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard.ClientboundSetObjectivePacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard.ClientboundSetPlayerTeamPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard.ClientboundSetScorePacket
-import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.BeforeAll
-import org.junit.jupiter.api.MethodOrderer
-import org.junit.jupiter.api.Order
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.TestMethodOrder
 import org.junit.jupiter.api.extension.ExtendWith
 
 /**
@@ -196,19 +190,15 @@ class FeatureTourScenarioTest {
 
     @Test
     @Order(6)
-    fun `a packet listener sees packets, cancels the ones it is asked to and stops when removed`() =
+    fun `a packet listener sees packets, cancels the ones it is asked to and stops when switched off`() =
         log.step {
             val bot = scenario.connect("PacketTour")
-            probe.packetListener("register")
+            probe.packetListener("on")
 
-            bot.selectHotbarSlot(4)
-            probe.awaitInventory("PacketTour", "hotbar slot 4 selected") { it.heldSlot == 4 }
-
-            bot.selectHotbarSlot(BLOCKED_SLOT)
-            awaitUntil("the listener to see the selection of the blocked slot") {
-                probe.packetListener("counts").startsWith("selections=2 ")
+            repeat(SUGGESTION_REQUESTS) { id -> bot.requestSuggestions(id, "/tour-suggestion") }
+            awaitUntil("the listener to see the suggestion requests") {
+                probe.packetListener("counts").startsWith("suggestions=$SUGGESTION_REQUESTS ")
             }
-            assertEquals(4, probe.inventory("PacketTour").heldSlot)
 
             val messages = bot.packetMark()
             probe.sendText("PacketTour", "tour-visible")
@@ -226,10 +216,14 @@ class FeatureTourScenarioTest {
             val seen = probe.packetListener("counts").substringAfter("messages=").toInt()
             assertTrue(seen >= 3, "The listener saw $seen messages.")
 
-            probe.packetListener("unregister")
-            bot.selectHotbarSlot(BLOCKED_SLOT)
-            probe.awaitInventory("PacketTour", "hotbar slot 7 selected") {
-                it.heldSlot == BLOCKED_SLOT
+            probe.packetListener("off")
+            val unlistened = bot.packetMark()
+            probe.sendText("PacketTour", "tour-blocked")
+            bot.awaitPacket<ClientboundSystemChatPacket>(
+                "the message after switching off",
+                unlistened,
+            ) {
+                it.content.plain() == "tour-blocked"
             }
         }
 
@@ -408,7 +402,7 @@ class FeatureTourScenarioTest {
 
         const val HOTBAR_START = 36
 
-        const val BLOCKED_SLOT = 7
+        const val SUGGESTION_REQUESTS = 3
 
         const val SMALL_SKIP = 50
 

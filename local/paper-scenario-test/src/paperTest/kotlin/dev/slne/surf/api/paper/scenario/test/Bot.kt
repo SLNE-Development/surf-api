@@ -35,6 +35,7 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.Clien
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundSetTimePacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.scoreboard.*
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundClientCommandPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundCommandSuggestionPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundPlayerLoadedPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.ServerboundContainerClickPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.ServerboundContainerClosePacket
@@ -118,6 +119,13 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
      */
     fun selectHotbarSlot(slot: Int) {
         session.send(ServerboundSetCarriedItemPacket(slot))
+    }
+
+    /**
+     * Asks the server for the command suggestions of [text].
+     */
+    fun requestSuggestions(id: Int, text: String) {
+        session.send(ServerboundCommandSuggestionPacket(id, text))
     }
 
     /**

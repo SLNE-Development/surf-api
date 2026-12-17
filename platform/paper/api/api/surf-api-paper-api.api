@@ -82,19 +82,6 @@ public class dev/slne/surf/api/paper/api/metrics/Metrics$SingleLineChart : dev/s
 	protected fun getChartData ()Ldev/slne/surf/api/paper/api/metrics/Metrics$JsonObjectBuilder$JsonObject;
 }
 
-public abstract interface class dev/slne/surf/api/paper/api/nms/listener/NmsClientboundPacketListener : dev/slne/surf/api/paper/api/nms/listener/NmsPacketListener {
-	public abstract fun handleClientboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-	public fun handleEarlyClientboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-}
-
-public abstract interface class dev/slne/surf/api/paper/api/nms/listener/NmsPacketListener {
-}
-
-public abstract interface class dev/slne/surf/api/paper/api/nms/listener/NmsServerboundPacketListener : dev/slne/surf/api/paper/api/nms/listener/NmsPacketListener {
-	public fun handleEarlyServerboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-	public abstract fun handleServerboundPacket (Ldev/slne/surf/api/paper/nms/listener/packets/NmsPacket;Lorg/bukkit/entity/Player;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-}
-
 public abstract interface annotation class dev/slne/surf/api/paper/builder/ItemDsl : java/lang/annotation/Annotation {
 }
 
@@ -1558,13 +1545,6 @@ public final class dev/slne/surf/api/paper/inventory/temporary/Temporary_invento
 public abstract interface annotation class dev/slne/surf/api/paper/nms/NmsUseWithCaution : java/lang/annotation/Annotation {
 }
 
-public abstract interface class dev/slne/surf/api/paper/nms/SurfPaperNmsBridge {
-	public abstract fun registerClientboundPacketListener (Ldev/slne/surf/api/paper/api/nms/listener/NmsClientboundPacketListener;)V
-	public abstract fun registerServerboundPacketListener (Ldev/slne/surf/api/paper/api/nms/listener/NmsServerboundPacketListener;)V
-	public abstract fun unregisterClientboundPacketListener (Ldev/slne/surf/api/paper/api/nms/listener/NmsClientboundPacketListener;)V
-	public abstract fun unregisterServerboundPacketListener (Ldev/slne/surf/api/paper/api/nms/listener/NmsServerboundPacketListener;)V
-}
-
 public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsCommandArgumentTypesBridge {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/SurfPaperNmsCommandArgumentTypesBridge$Companion;
 	public abstract fun compoundTag ()Lcom/mojang/brigadier/arguments/ArgumentType;
@@ -2303,33 +2283,6 @@ public abstract interface class dev/slne/surf/api/paper/packet/SurfPaperPacketAp
 	public fun registerPacketLoreListenerGlobal (Lorg/bukkit/plugin/Plugin;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;S)V
 	public abstract fun unregisterPacketLoreListener (Lorg/bukkit/NamespacedKey;)V
 	public abstract fun unregisterPacketLoreListener (Lorg/bukkit/plugin/Plugin;)V
-}
-
-public abstract interface class dev/slne/surf/api/paper/packet/listener/SurfPaperPacketListenerApi {
-	public static final field Companion Ldev/slne/surf/api/paper/packet/listener/SurfPaperPacketListenerApi$Companion;
-	public abstract fun registerListeners (Ldev/slne/surf/api/paper/packet/listener/listener/PacketListener;)V
-	public abstract fun unregisterListeners (Ldev/slne/surf/api/paper/packet/listener/listener/PacketListener;)V
-}
-
-public final class dev/slne/surf/api/paper/packet/listener/SurfPaperPacketListenerApi$Companion {
-}
-
-public abstract interface class dev/slne/surf/api/paper/packet/listener/listener/PacketListener {
-}
-
-public final class dev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult : java/lang/Enum {
-	public static final field CANCEL Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-	public static final field CONTINUE Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-	public final fun combine (Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-	public static fun values ()[Ldev/slne/surf/api/paper/packet/listener/listener/PacketListenerResult;
-}
-
-public abstract interface annotation class dev/slne/surf/api/paper/packet/listener/listener/annotation/ClientboundListener : java/lang/annotation/Annotation {
-}
-
-public abstract interface annotation class dev/slne/surf/api/paper/packet/listener/listener/annotation/ServerboundListener : java/lang/annotation/Annotation {
 }
 
 public abstract interface class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler {

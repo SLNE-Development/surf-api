@@ -1,24 +1,26 @@
 package dev.slne.surf.surfapi.bukkit.test.listener
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
-import dev.slne.surf.api.paper.packet.listener.listener.PacketListener
-import dev.slne.surf.api.paper.packet.listener.listener.PacketListenerResult
-import dev.slne.surf.api.paper.packet.listener.listener.annotation.ServerboundListener
+import dev.slne.surf.api.paper.nms.listener.PacketEvent
+import dev.slne.surf.api.paper.nms.listener.PacketHandler
+import dev.slne.surf.api.paper.nms.listener.packets.clientbound.SystemChatPacket
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
-import net.minecraft.network.protocol.game.ServerboundChatPacket
-import net.minecraft.server.level.ServerPlayer
+import org.springframework.stereotype.Component
 
+/**
+ * Logs the system messages the server sends to a player.
+ */
+@Component
 @OptIn(NmsUseWithCaution::class)
-class ChatListener : PacketListener {
+class ChatListener {
 
-    @ServerboundListener
-    fun onChatReceivePacket(
-        packet: ServerboundChatPacket,
-        player: ServerPlayer,
-    ): PacketListenerResult {
-        log.info("Player {} sent a chat message: {}", player.name, packet.message())
-
-        return PacketListenerResult.CANCEL
+    @PacketHandler
+    fun onSystemChat(event: PacketEvent<SystemChatPacket>) {
+        log.info(
+            "Player {} receives a system message: {}",
+            event.player?.name,
+            event.packet.content,
+        )
     }
 
     private companion object {

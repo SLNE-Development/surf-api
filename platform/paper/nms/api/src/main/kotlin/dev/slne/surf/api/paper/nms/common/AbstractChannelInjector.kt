@@ -136,11 +136,7 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
         )
     }
 
-    @OptIn(NmsUseWithCaution::class)
     abstract class AbstractPacketHandler(
-        private val packetBridgeHandler: NmsPacketBridgeHandler,
-        private val bridge: InternalNmsBridge,
-        private val packetListenerApi: InternalPacketListenerApiBridge,
         private val packetHandlers: PacketHandlerRegistry,
     ) : ChannelDuplexHandler() {
         companion object {
@@ -155,7 +151,6 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
             isDisabled = true
         }
 
-        @OptIn(NmsUseWithCaution::class)
         override fun write(
             ctx: ChannelHandlerContext,
             msg: Any,
@@ -169,21 +164,16 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
                     ReferenceCountUtil.release(it)
                     promise.trySuccess()
                 },
-                nmsHandler = packetListenerApi::handleClientboundPacket,
-                bridgeHandler = ::handleClientboundPacketFromBridge,
                 isFailClosed = false,
             )
         }
 
-        @OptIn(NmsUseWithCaution::class)
         override fun channelRead(ctx: ChannelHandlerContext, msg: Any) { // client -> server
             handlePacket(
                 originalMsg = msg,
                 direction = PacketDirection.SERVERBOUND,
                 passthrough = { super.channelRead(ctx, it) },
                 drop = { ReferenceCountUtil.release(it) },
-                nmsHandler = packetListenerApi::handleServerboundPacket,
-                bridgeHandler = ::handleServerboundPacketFromBridge,
                 isFailClosed = true,
             )
         }
@@ -193,27 +183,22 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
         protected abstract fun getBukkitPlayer(player: Any?): Player?
 
         /**
-         * Runs the old-API listeners, then the [packetHandlers], on [originalMsg] and passes the
-         * surviving packet on.
+         * Runs the [packetHandlers] on [originalMsg] and passes the surviving packet on.
          *
-         * A handler that returns `null` cancels the packet: [drop] receives it. When a handler
-         * throws, the failure is logged and the packet is cancelled if [isFailClosed] is set, and
-         * passed on otherwise. A disabled handler and a connection without an attached listener
-         * pass every packet through undispatched.
+         * A packet that a handler cancels reaches [drop]. When the dispatch itself fails, the
+         * failure is logged and the packet is dropped if [isFailClosed] is set, and passed on
+         * otherwise. A disabled handler and a connection without an attached listener pass every
+         * packet through undispatched.
          */
         private inline fun handlePacket(
             originalMsg: Any,
             direction: PacketDirection,
             passthrough: (Any) -> Unit,
             drop: (Any) -> Unit,
-            nmsHandler: (packet: Any, serverPlayer: Any?) -> Any?,
-            bridgeHandler: (player: Player?, packet: Any) -> Any?,
             isFailClosed: Boolean,
         ) {
-            var msg = originalMsg
-
-            if (isDisabled || !isPacket(msg)) {
-                passthrough(msg)
+            if (isDisabled || !isPacket(originalMsg)) {
+                passthrough(originalMsg)
 
                 return
             }
@@ -221,23 +206,19 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
             val player = getPlayerFromConnection()
 
             if (player === NO_CONNECTION_SENTINEL) {
-                passthrough(msg)
+                passthrough(originalMsg)
 
                 return
             }
 
             try {
-                msg = nmsHandler(msg, player) ?: return drop(msg)
-
-                val bukkitPlayer = getBukkitPlayer(player)
-
-                msg = bridgeHandler(bukkitPlayer, msg) ?: return drop(msg)
-                msg = packetHandlers.dispatch(
+                val msg = packetHandlers.dispatch(
                     direction = direction,
-                    packet = msg,
+                    packet = originalMsg,
                     serverPlayer = player,
-                    player = bukkitPlayer,
-                ) ?: return drop(msg)
+                    player = getBukkitPlayer(player),
+                ) ?: return drop(originalMsg)
+
                 passthrough(msg)
             } catch (outOfMemoryError: OutOfMemoryError) {
                 throw outOfMemoryError
@@ -247,57 +228,11 @@ abstract class AbstractChannelInjector<H : AbstractChannelInjector.AbstractPacke
                     .log("Failed to handle packet")
 
                 if (isFailClosed) {
-                    drop(msg)
+                    drop(originalMsg)
                 } else {
-                    passthrough(msg)
+                    passthrough(originalMsg)
                 }
             }
-        }
-
-        @OptIn(NmsUseWithCaution::class)
-        fun handleServerboundPacketFromBridge(
-            player: Player?,
-            packet: Any,
-        ): Any? {
-            val apiPacket = packetBridgeHandler.wrapServerboundPacket(packet)
-
-            if (apiPacket != null) {
-                val resultApi = this.bridge.handleServerboundPacket(
-                    apiPacket,
-                    player,
-                )
-
-                if (resultApi != null) {
-                    return packetBridgeHandler.unwrapPacket(resultApi)
-                }
-            } else {
-                return packet
-            }
-
-            return null
-        }
-
-        fun handleClientboundPacketFromBridge(
-            player: Player?,
-            packet: Any,
-        ): Any? {
-            val apiPacket = packetBridgeHandler.wrapClientboundPacket(packet)
-
-            if (apiPacket != null) {
-                val resultApi = this.bridge.handleClientboundPacket(
-                    apiPacket,
-                    player,
-                )
-
-                if (resultApi != null) {
-                    return packetBridgeHandler.unwrapPacket(resultApi)
-                }
-            } else {
-                return packet
-            }
-
-            return null
         }
     }
 }
-
