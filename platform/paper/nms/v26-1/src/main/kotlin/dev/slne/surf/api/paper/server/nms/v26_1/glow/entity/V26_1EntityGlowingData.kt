@@ -4,7 +4,7 @@ import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.bridges.packets.PacketOperation
 import dev.slne.surf.api.paper.server.nms.v26_1.bridges.V26_1SurfPaperNmsGlowingBridgeImpl
 import dev.slne.surf.api.paper.server.nms.v26_1.bridges.packets.V26_1PacketOperationImpl
-import dev.slne.surf.api.paper.server.nms.v26_1.glow.V26_1TeamData
+import dev.slne.surf.api.paper.server.nms.v26_1.glow.V26_1TeamRegistry
 import dev.slne.surf.api.paper.server.nms.v26_1.reflection.V26_1NmsReflections
 import glm_.and
 import glm_.or
@@ -19,12 +19,13 @@ class V26_1EntityGlowingData(
     var color: ChatFormatting?,
     var otherFlags: Byte,
     private val glowingBridge: V26_1SurfPaperNmsGlowingBridgeImpl,
+    private val teamRegistry: V26_1TeamRegistry,
 ) {
 
     fun sendTeamColor(): PacketOperation {
         val color = color ?: return V26_1PacketOperationImpl.empty()
 
-        val teamData = V26_1TeamData.getByColor(color)
+        val teamData = teamRegistry.getByColor(color)
 
         val operation = PacketOperation.start()
 
@@ -40,7 +41,7 @@ class V26_1EntityGlowingData(
     fun removeFromTeam(): PacketOperation {
         val color = color ?: return V26_1PacketOperationImpl.empty()
 
-        val teamData = V26_1TeamData.getByColorOrNull(color)
+        val teamData = teamRegistry.getByColorOrNull(color)
             ?: return V26_1PacketOperationImpl.empty()
 
         val operation = PacketOperation.start()

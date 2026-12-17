@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 @NmsComponent
 class V26_3SurfGlowingApiImpl(
     private val glowingBridge: V26_3SurfPaperNmsGlowingBridgeImpl,
+    private val teamRegistry: V26_3TeamRegistry,
     private val plugin: Plugin,
 ) : SurfGlowingApi {
     private val entityPlayerData = ConcurrentHashMap<UUID, EntityPlayerData>()
@@ -68,6 +69,7 @@ class V26_3SurfGlowingApiImpl(
                 nmsColor,
                 otherFlags,
                 glowingBridge,
+                teamRegistry,
             )
             playerData.entities[targetId] = newData
 
@@ -175,7 +177,7 @@ class V26_3SurfGlowingApiImpl(
 
     fun removeAllGlowingOnQuit(player: Player) {
         val uuid = player.uniqueId
-        V26_3TeamData.removeFromAll(uuid)
+        teamRegistry.removeFromAll(uuid)
         entityPlayerData.remove(uuid)?.entities?.clear()
         blockPlayerData.remove(uuid)?.blocks?.clear()
     }

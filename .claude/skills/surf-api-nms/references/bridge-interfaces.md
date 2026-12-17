@@ -109,9 +109,10 @@ Scanned `@NmsComponent` classes: the common, entity, portal, player, item, NBT, 
 and command argument type bridges, the packet bridges and the block, spawn, player, player chat and
 player toast packets, `V<prefix>PacketRegistry` (`PacketWrapping`), `V<prefix>TickThreadGuard`,
 `V<prefix>PacketLoreRegistry`, `V<prefix>GlowingLifecycleHandler`,
-`V<prefix>SurfPaperNmsGlowingBridgeImpl`, `V<prefix>SurfGlowingApiImpl` (which injects surf-api's
-own `Plugin`, a fallback bean of the root context), `V<prefix>ChannelInjector`,
-`V<prefix>PacketLoreListener` and `V<prefix>GlowingPacketListener`.
+`V<prefix>SurfPaperNmsGlowingBridgeImpl`, `V<prefix>TeamRegistry` (the glow team of each color),
+`V<prefix>SurfGlowingApiImpl` (which injects surf-api's own `Plugin`, a fallback bean of the root
+context), `V<prefix>ChannelInjector`, `V<prefix>PacketLoreListener` and
+`V<prefix>GlowingPacketListener`.
 
 `@Bean` methods: `packetHandlerRegistry`, `nmsPlayerScoreboardFactory` and `playerDataEditGuard`.
 
