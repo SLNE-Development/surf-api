@@ -133,13 +133,17 @@ protected abstract class dev/slne/surf/api/velocity/command/args/SuspendCustomAr
 }
 
 public final class dev/slne/surf/api/velocity/command/executors/SuspendCommandExecutorsKt {
+	public static final fun anyExecutorSuspend (Ldev/jorel/commandapi/VelocityExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/VelocityExecutable;
 	public static final fun anyExecutorSuspend (Ldev/jorel/commandapi/VelocityExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/VelocityExecutable;
-	public static synthetic fun anyExecutorSuspend$default (Ldev/jorel/commandapi/VelocityExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/VelocityExecutable;
+	public static synthetic fun anyExecutorSuspend$default (Ldev/jorel/commandapi/VelocityExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/VelocityExecutable;
+	public static final fun consoleExecutorSuspend (Ldev/jorel/commandapi/VelocityExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/VelocityExecutable;
 	public static final fun consoleExecutorSuspend (Ldev/jorel/commandapi/VelocityExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/VelocityExecutable;
-	public static synthetic fun consoleExecutorSuspend$default (Ldev/jorel/commandapi/VelocityExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/VelocityExecutable;
+	public static synthetic fun consoleExecutorSuspend$default (Ldev/jorel/commandapi/VelocityExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/VelocityExecutable;
 	public static final fun getDefaultScope ()Lkotlinx/coroutines/CoroutineScope;
+	public static final fun handleCommandFailure (Lcom/velocitypowered/api/command/CommandSource;Ljava/lang/Throwable;)V
+	public static final fun playerExecutorSuspend (Ldev/jorel/commandapi/VelocityExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/VelocityExecutable;
 	public static final fun playerExecutorSuspend (Ldev/jorel/commandapi/VelocityExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/VelocityExecutable;
-	public static synthetic fun playerExecutorSuspend$default (Ldev/jorel/commandapi/VelocityExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/VelocityExecutable;
+	public static synthetic fun playerExecutorSuspend$default (Ldev/jorel/commandapi/VelocityExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/VelocityExecutable;
 	public static final fun sendSyntaxMessageOrRethrow (Lcom/velocitypowered/api/command/CommandSource;Ljava/lang/String;Ljava/lang/Throwable;)V
 }
 

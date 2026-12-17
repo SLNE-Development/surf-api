@@ -72,17 +72,18 @@ commandBlockExecutorSuspend  proxyExecutorSuspend  nativeExecutorSuspend  remote
 ```
 
 Each takes `scope: CoroutineScopeProvider = callingPluginCommandScope()` and a
-`suspend CoroutineScope.(S, CommandArguments) -> Unit`. `callingPluginCommandScope()` is
-`@InternalSurfApi`; you only meet it as the default. The default scope is the **declaring
-plugin's** coroutine scope with its main dispatcher, and the plugin cancels it. An executor runs on
-the dispatcher of its sender: for an `Entity` sender, a `Player` included, that is
-`dispatchers.entity(sender)`, because on Folia and SurfCanvas the global region that runs `main`
-owns no player. An executor of any other sender, such as the console or a command block, runs on
-`main`, and so does a `SuspendCustomArgument`. The executor resumes on that dispatcher after every
-suspension point, so it needs no `withEntity` to get back. Once the entity is removed, for example
-when the player quits, the next resumption cancels the executor; work that has to finish after the
-player left runs in `withContext(NonCancellable)` or on a dispatcher that is not bound to the
-entity. The declaring plugin is the one that provides the first class on the stack outside
+`suspend CoroutineScope.(S, CommandArguments) -> Unit`. An overload takes a `scope: CoroutineScope`
+instead of the provider. `callingPluginCommandScope()` is `@InternalSurfApi`; you only meet it as
+the default. The default scope is the **declaring plugin's** coroutine scope with its main
+dispatcher, and the plugin cancels it. An executor runs on the dispatcher of its sender: for an
+`Entity` sender, a `Player` included, that is `dispatchers.entity(sender)`, because on Folia and
+SurfCanvas the global region that runs `main` owns no player. An executor of any other sender,
+such as the console or a command block, runs on `main`, and so does a `SuspendCustomArgument`.
+The executor resumes on that dispatcher after every suspension point, so it needs no `withEntity`
+to get back. Once the entity is removed, for example when the player quits, the next resumption
+cancels the executor; work that has to finish after the player left runs in
+`withContext(NonCancellable)` or on a dispatcher that is not bound to the entity. The declaring
+plugin is the one that provides the first class on the stack outside
 `dev.slne.surf.api.paper.command.` and outside CommandAPI, determined when the command is declared;
 the scope itself is resolved on first execution. No plugin class on the stack fails the declaration
 with *"No plugin declares this command: no plugin class is on the stack"*. To run elsewhere,
@@ -90,13 +91,14 @@ whatever the sender, pass a scope, for example an injected `CoroutineScope`, whi
 `Dispatchers.Default`:
 
 ```kotlin
-playerExecutorSuspend(scope = { scope }) { player, args -> … }
+playerExecutorSuspend(scope) { player, args -> … }
 ```
 
 `launchCommandExecutor` rethrows `CancellationException` and routes everything else to
-`handleCommandFailure`, which sends a `WrapperCommandSyntaxException`'s or `CommandSyntaxException`'s
-message to the sender (rethrowing when it has none) and otherwise logs
-*"Failed to execute command"* and sends `text("Failed to execute command", Colors.ERROR)`.
+`handleCommandFailure`, which is not inline, so plugin bytecode only calls it. It sends the message
+of a `WrapperCommandSyntaxException` or `CommandSyntaxException` to the sender (rethrowing when
+there is none) and otherwise logs *"Failed to execute command"* and sends
+`text("Failed to execute command", Colors.ERROR)`.
 
 ### Requirements
 
@@ -142,8 +144,9 @@ use `idOrFail()`: a profile without an id fails the command through
   disconnects. Cancelling a future cancels its coroutine, so a provider must stay cancellable.
 - `executors/SuspendCommandExecutors.kt`: `anyExecutorSuspend`, `playerExecutorSuspend`,
   `consoleExecutorSuspend` on `VelocityExecutable<*>`, each taking
-  `scope: CoroutineScope = defaultScope`. There is no plugin-scope extraction here: `defaultScope`
-  is a module-level `CoroutineScope(Dispatchers.IO.limitedParallelism(16) + SupervisorJob() +
+  `scope: () -> CoroutineScope = { defaultScope }`, with an overload that takes a
+  `scope: CoroutineScope`. There is no plugin-scope extraction here: `defaultScope` is a
+  module-level `CoroutineScope(Dispatchers.IO.limitedParallelism(16) + SupervisorJob() +
   CoroutineName("Velocity Default Command Executor Scope") + handler)`. Failure handling mirrors
   Paper's.
 

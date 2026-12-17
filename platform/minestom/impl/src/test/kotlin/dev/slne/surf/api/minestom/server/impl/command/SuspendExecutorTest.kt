@@ -323,21 +323,21 @@ class SuspendExecutorTest {
             )
             assertSame(
                 executable,
-                executable.anyExecutionInfoExecutorSuspend(scope = { this }) { info ->
+                executable.anyExecutionInfoSuspend(scope = { this }) { info ->
                     assertInfo(info, player, arguments, "any-info-suspend")
                     calls += "any-info"
                 },
             )
             assertSame(
                 executable,
-                executable.playerExecutionInfoExecutorSuspend(scope = { this }) { info ->
+                executable.playerExecutionInfoSuspend(scope = { this }) { info ->
                     assertInfo(info, player, arguments, "player-info-suspend")
                     calls += "player-info"
                 },
             )
             assertSame(
                 executable,
-                executable.consoleExecutionInfoExecutorSuspend(scope = { this }) { info ->
+                executable.consoleExecutionInfoSuspend(scope = { this }) { info ->
                     assertInfo(info, console, arguments, "console-info-suspend")
                     calls += "console-info"
                 },

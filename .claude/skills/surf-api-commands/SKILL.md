@@ -184,7 +184,7 @@ dimensions — sender (`any` / `player` / `console`), shape (`…Executor` takin
 `…ExecutionInfo` taking `ExecutionInfo<S>(sender, args, input)`) and mode (plain, `…Resulting…`
 returning the Brigadier `Int`, or `…Suspend`): `anyExecutor`, `playerExecutionInfo`,
 `consoleResultingExecutor`, `playerExecutorSuspend`,
-`anyExecutionInfoExecutorSuspend`, and so on. There is no suspending *resulting* executor.
+`anyExecutionInfoSuspend`, and so on. There is no suspending *resulting* executor.
 
 The suspending variants take `scope: () -> CoroutineScope = { minestomAsyncScope }` (or a
 `CoroutineScope` directly) and are launched by `launchCommandExecutor`, which reports a

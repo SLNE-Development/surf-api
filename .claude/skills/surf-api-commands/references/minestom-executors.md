@@ -70,9 +70,9 @@ registration with *"Executable path contains equal-specificity executor conflict
 | `Int`, any | `anyResultingExecutor` | `anyResultingExecutionInfo` |
 | `Int`, player | `playerResultingExecutor` | `playerResultingExecutionInfo` |
 | `Int`, console | `consoleResultingExecutor` | `consoleResultingExecutionInfo` |
-| `suspend`, any | `anyExecutorSuspend` | `anyExecutionInfoExecutorSuspend` |
-| `suspend`, player | `playerExecutorSuspend` | `playerExecutionInfoExecutorSuspend` |
-| `suspend`, console | `consoleExecutorSuspend` | `consoleExecutionInfoExecutorSuspend` |
+| `suspend`, any | `anyExecutorSuspend` | `anyExecutionInfoSuspend` |
+| `suspend`, player | `playerExecutorSuspend` | `playerExecutionInfoSuspend` |
+| `suspend`, console | `consoleExecutorSuspend` | `consoleExecutionInfoSuspend` |
 
 The `ExecutionInfo` variants hand the player/console executor an `ExecutionInfo<Player>` /
 `ExecutionInfo<ConsoleSender>`, narrowed from the generic one. There is no suspending *resulting*

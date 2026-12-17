@@ -59,15 +59,50 @@ internal val defaultScope = CoroutineScope(
  * The executor is launched in the provided [CoroutineScope]. Any thrown exceptions are handled
  * consistently and reported back to the sender if applicable.
  *
- * @param scope The [CoroutineScope] used to launch the executor. Defaults to the [defaultScope].
+ * @param scope Provides the [CoroutineScope] that launches the executor. Defaults to the
+ * [defaultScope].
  * @param executor The suspending executor logic.
  */
 inline fun VelocityExecutable<*>.anyExecutorSuspend(
-    scope: CoroutineScope = defaultScope,
+    noinline scope: () -> CoroutineScope = { defaultScope },
     crossinline executor: suspend CoroutineScope.(CommandSource, CommandArguments) -> Unit,
 ): VelocityExecutable<*> {
     return anyExecutor { sender, arguments ->
-        scope.launchCommandExecutor(sender) {
+        scope().launchCommandExecutor(sender) {
+            executor(sender, arguments)
+        }
+    }
+}
+
+/**
+ * Registers an executor that can be run by any [CommandSource] and executes it inside a coroutine.
+ *
+ * The executor is launched in the provided [CoroutineScope]. Any thrown exceptions are handled
+ * consistently and reported back to the sender if applicable.
+ *
+ * @param scope The [CoroutineScope] that launches the executor.
+ * @param executor The suspending executor logic.
+ */
+inline fun VelocityExecutable<*>.anyExecutorSuspend(
+    scope: CoroutineScope,
+    crossinline executor: suspend CoroutineScope.(CommandSource, CommandArguments) -> Unit,
+): VelocityExecutable<*> {
+    return anyExecutorSuspend(scope = { scope }, executor = executor)
+}
+
+/**
+ * Registers an executor that can only be run by a [Player] and executes it inside a coroutine.
+ *
+ * @param scope Provides the [CoroutineScope] that launches the executor. Defaults to the
+ * [defaultScope].
+ * @param executor The suspending executor logic.
+ */
+inline fun VelocityExecutable<*>.playerExecutorSuspend(
+    noinline scope: () -> CoroutineScope = { defaultScope },
+    crossinline executor: suspend CoroutineScope.(Player, CommandArguments) -> Unit,
+): VelocityExecutable<*> {
+    return playerExecutor { sender, arguments ->
+        scope().launchCommandExecutor(sender) {
             executor(sender, arguments)
         }
     }
@@ -76,15 +111,29 @@ inline fun VelocityExecutable<*>.anyExecutorSuspend(
 /**
  * Registers an executor that can only be run by a [Player] and executes it inside a coroutine.
  *
- * @param scope The [CoroutineScope] used to launch the executor. Defaults to the [defaultScope].
+ * @param scope The [CoroutineScope] that launches the executor.
  * @param executor The suspending executor logic.
  */
 inline fun VelocityExecutable<*>.playerExecutorSuspend(
-    scope: CoroutineScope = defaultScope,
+    scope: CoroutineScope,
     crossinline executor: suspend CoroutineScope.(Player, CommandArguments) -> Unit,
 ): VelocityExecutable<*> {
-    return playerExecutor { sender, arguments ->
-        scope.launchCommandExecutor(sender) {
+    return playerExecutorSuspend(scope = { scope }, executor = executor)
+}
+
+/**
+ * Registers an executor that can only be run by the console and executes it inside a coroutine.
+ *
+ * @param scope Provides the [CoroutineScope] that launches the executor. Defaults to the
+ * [defaultScope].
+ * @param executor The suspending executor logic.
+ */
+inline fun VelocityExecutable<*>.consoleExecutorSuspend(
+    noinline scope: () -> CoroutineScope = { defaultScope },
+    crossinline executor: suspend CoroutineScope.(ConsoleCommandSource, CommandArguments) -> Unit,
+): VelocityExecutable<*> {
+    return consoleExecutor { sender, arguments ->
+        scope().launchCommandExecutor(sender) {
             executor(sender, arguments)
         }
     }
@@ -93,18 +142,14 @@ inline fun VelocityExecutable<*>.playerExecutorSuspend(
 /**
  * Registers an executor that can only be run by the console and executes it inside a coroutine.
  *
- * @param scope The [CoroutineScope] used to launch the executor. Defaults to the [defaultScope].
+ * @param scope The [CoroutineScope] that launches the executor.
  * @param executor The suspending executor logic.
  */
 inline fun VelocityExecutable<*>.consoleExecutorSuspend(
-    scope: CoroutineScope = defaultScope,
+    scope: CoroutineScope,
     crossinline executor: suspend CoroutineScope.(ConsoleCommandSource, CommandArguments) -> Unit,
 ): VelocityExecutable<*> {
-    return consoleExecutor { sender, arguments ->
-        scope.launchCommandExecutor(sender) {
-            executor(sender, arguments)
-        }
-    }
+    return consoleExecutorSuspend(scope = { scope }, executor = executor)
 }
 
 /**
@@ -142,10 +187,9 @@ internal inline fun <S : CommandSource> CoroutineScope.launchCommandExecutor(
  * @param sender The command sender.
  * @param t The thrown exception.
  */
-@Suppress("NOTHING_TO_INLINE")
 @PublishedApi
-@InternalSurfApi
-internal inline fun handleCommandFailure(sender: CommandSource, t: Throwable) {
+@PublishedSurfApi
+internal fun handleCommandFailure(sender: CommandSource, t: Throwable) {
     when (t) {
         is WrapperCommandExceptionComponent -> sender.sendMessage(t.component)
         is WrapperCommandSyntaxException -> sender.sendSyntaxMessageOrRethrow(t.message, t)

@@ -178,20 +178,29 @@ public final class dev/slne/surf/api/paper/command/executors/CallingPluginScopeK
 
 public final class dev/slne/surf/api/paper/command/executors/SuspendCommandExecutorsKt {
 	public static final fun anyExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun anyExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun anyExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun commandBlockExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun commandBlockExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun commandBlockExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun consoleExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun consoleExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun consoleExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun entityExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun entityExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun entityExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun handleCommandFailure (Lorg/bukkit/command/CommandSender;Ljava/lang/Throwable;)V
 	public static final fun nativeExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun nativeExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun nativeExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun playerExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun playerExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun playerExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun proxyExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun proxyExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun proxyExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun remoteConsoleExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
+	public static final fun remoteConsoleExecutorSuspend (Ldev/jorel/commandapi/BukkitExecutable;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function4;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static synthetic fun remoteConsoleExecutorSuspend$default (Ldev/jorel/commandapi/BukkitExecutable;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)Ldev/jorel/commandapi/BukkitExecutable;
 	public static final fun sendSyntaxMessageOrRethrow (Lorg/bukkit/command/CommandSender;Ljava/lang/String;Ljava/lang/Throwable;)V
 }

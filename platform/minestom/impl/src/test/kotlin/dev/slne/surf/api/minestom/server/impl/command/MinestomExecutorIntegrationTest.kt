@@ -233,7 +233,7 @@ class MinestomExecutorIntegrationTest {
             CommandAPICommand("later")
                 .withArguments(TextArgument("message"))
                 .withOptionalArguments(IntegerArgument("count").setOptional(9))
-                .anyExecutionInfoExecutorSuspend(scope = this) { info ->
+                .anyExecutionInfoSuspend(scope = this) { info ->
                     entered = true
                     valueAfterReturn = Triple(
                         info.args.get("message"),

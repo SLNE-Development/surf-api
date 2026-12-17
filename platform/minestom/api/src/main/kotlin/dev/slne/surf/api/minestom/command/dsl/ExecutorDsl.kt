@@ -202,7 +202,7 @@ fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutorSuspend(
     executor: suspend CoroutineScope.(ConsoleSender, CommandArguments) -> Unit,
 ): SELF = consoleExecutorSuspend(scope = { scope }, executor = executor)
 
-fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfoExecutorSuspend(
+fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfoSuspend(
     scope: () -> CoroutineScope = { minestomAsyncScope },
     executor: suspend CoroutineScope.(ExecutionInfo<CommandSender>) -> Unit,
 ): SELF {
@@ -211,12 +211,12 @@ fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfoExecutorSuspend(
     )
 }
 
-fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfoExecutorSuspend(
+fun <SELF : CommandExecutable<SELF>> SELF.anyExecutionInfoSuspend(
     scope: CoroutineScope,
     executor: suspend CoroutineScope.(ExecutionInfo<CommandSender>) -> Unit,
-): SELF = anyExecutionInfoExecutorSuspend(scope = { scope }, executor = executor)
+): SELF = anyExecutionInfoSuspend(scope = { scope }, executor = executor)
 
-fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfoExecutorSuspend(
+fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfoSuspend(
     scope: () -> CoroutineScope = { minestomAsyncScope },
     executor: suspend CoroutineScope.(ExecutionInfo<Player>) -> Unit,
 ): SELF {
@@ -230,12 +230,12 @@ fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfoExecutorSuspend(
     )
 }
 
-fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfoExecutorSuspend(
+fun <SELF : CommandExecutable<SELF>> SELF.playerExecutionInfoSuspend(
     scope: CoroutineScope,
     executor: suspend CoroutineScope.(ExecutionInfo<Player>) -> Unit,
-): SELF = playerExecutionInfoExecutorSuspend(scope = { scope }, executor = executor)
+): SELF = playerExecutionInfoSuspend(scope = { scope }, executor = executor)
 
-fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfoExecutorSuspend(
+fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfoSuspend(
     scope: () -> CoroutineScope = { minestomAsyncScope },
     executor: suspend CoroutineScope.(ExecutionInfo<ConsoleSender>) -> Unit,
 ): SELF {
@@ -250,7 +250,7 @@ fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfoExecutorSuspend(
     )
 }
 
-fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfoExecutorSuspend(
+fun <SELF : CommandExecutable<SELF>> SELF.consoleExecutionInfoSuspend(
     scope: CoroutineScope,
     executor: suspend CoroutineScope.(ExecutionInfo<ConsoleSender>) -> Unit,
-): SELF = consoleExecutionInfoExecutorSuspend(scope = { scope }, executor = executor)
+): SELF = consoleExecutionInfoSuspend(scope = { scope }, executor = executor)
