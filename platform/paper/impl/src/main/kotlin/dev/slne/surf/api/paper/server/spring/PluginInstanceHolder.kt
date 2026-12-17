@@ -8,6 +8,17 @@ import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 
 /**
+ * Implemented by the [Plugin] proxy of a [PluginInstanceHolder].
+ */
+internal interface PluginProxy {
+
+    /**
+     * The instance the proxy forwards to, or `null` before Paper created it.
+     */
+    fun instanceOrNull(): Plugin?
+}
+
+/**
  * Holds a plugin's instance, which Paper creates only after the plugin's bootstrap context exists.
  *
  * Bootstrap beans that need the plugin get a [Plugin] proxy that forwards to the instance once it
@@ -21,8 +32,8 @@ internal class PluginInstanceHolder(private val pluginName: String) {
     private var instance: Plugin? = null
 
     private val proxy: Plugin = Proxy.newProxyInstance(
-        Plugin::class.java.classLoader,
-        arrayOf(Plugin::class.java),
+        PluginProxy::class.java.classLoader,
+        arrayOf(Plugin::class.java, PluginProxy::class.java),
     ) { proxy, method, arguments -> forward(proxy, method, arguments) } as Plugin
 
     /**
@@ -31,6 +42,11 @@ internal class PluginInstanceHolder(private val pluginName: String) {
     fun set(plugin: Plugin) {
         instance = plugin
     }
+
+    /**
+     * The instance Paper created, or `null` before [set].
+     */
+    fun instanceOrNull(): Plugin? = instance
 
     /**
      * A bean definition for the [Plugin] proxy, for the bootstrap context.
@@ -64,6 +80,7 @@ internal class PluginInstanceHolder(private val pluginName: String) {
             ReflectionUtils.isEqualsMethod(method) -> isSamePlugin(proxy, arguments?.firstOrNull())
             ReflectionUtils.isHashCodeMethod(method) -> pluginName.hashCode()
             ReflectionUtils.isToStringMethod(method) -> "Plugin proxy of '$pluginName'"
+            method.declaringClass == PluginProxy::class.java -> instance
             else -> invokeOnInstance(method, arguments)
         }
     }

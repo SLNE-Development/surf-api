@@ -2811,6 +2811,11 @@ The ABI dump of `surf-api-paper-api` loses these declarations, all but `PacketLi
 It gains `PacketEvent`, `PacketHandler`, `PacketSubscription` and `SurfPaperPacketListeners` with
 `onClientbound` and `onServerbound`.
 
+The packet lore API keeps its signatures. surf-api removes a plugin's lore handlers when the plugin
+is disabled and when its load fails. A registration for a disabled plugin throws
+`IllegalStateException` until the plugin enables again; before, it stayed registered with the
+plugin's class loader behind it.
+
 ### Java consumers are no longer supported
 
 surf-api 4.0 targets Kotlin consumers built with Gradle. Java plugins and Java sources in a plugin

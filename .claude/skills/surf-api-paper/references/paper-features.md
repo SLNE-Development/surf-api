@@ -181,7 +181,9 @@ Handlers run in **ascending** priority order. `SurfPaperPacketLorePriority` prov
 (`Short.MAX_VALUE`); a handler may carry its own default in `priority`, and the value passed at
 registration wins. Every registration takes the owning `Plugin`, and
 `unregisterPacketLoreListener(plugin)` removes all of that plugin's handlers;
-`registerPacketLoreListenerGlobal(plugin, handler)` applies a handler to every item.
+`registerPacketLoreListenerGlobal(plugin, handler)` applies a handler to every item. surf-api
+removes a plugin's handlers when the plugin is disabled or fails to load, and a registration for a
+disabled plugin throws `IllegalStateException` until the plugin enables again.
 
 ## `visualizer/` - block-display outlines
 
