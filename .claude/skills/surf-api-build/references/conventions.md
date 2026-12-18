@@ -31,7 +31,7 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
 - The included build `vendor/spark-minestom` resolves on its own, through the
   `dependencyResolutionManagement` block of its `settings.gradle.kts`: Maven Central, then
   `https://repo.lucko.me/` restricted to the `me.lucko` group and Kyori's
-  `adventure-text-feature-pagination`, then the Minestom snapshot repository.
+  `adventure-text-feature-pagination`.
 - The repository order is a trust order, and every repository outside Maven Central has a content
   filter:
   1. `https://reposilite.slne.dev/public/` (`slne-repository-public`), restricted to `dev.slne`
@@ -41,8 +41,7 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
   3. `https://repo.wyck.dev/snapshots/` (`dev.wyck`) and the opencollab repository
      (`org.geysermc.configurate`, GeyserMC's Configurate fork), each as `exclusiveContent`: the
      group resolves from that repository only, and the repository serves nothing else.
-  4. PaperMC, restricted to the Paper, Velocity and Mojang groups it hosts, and the Minestom
-     snapshot repository (snapshots of `net.minestom`).
+  4. PaperMC, restricted to the Paper, Velocity and Mojang groups it hosts.
 
   A dependency from a group that Maven Central lacks fails to resolve until the repository that
   hosts it lists the group.

@@ -1473,12 +1473,12 @@ surf-api registers three beans that 3.x did not have:
   | `https://reposilite.slne.dev/public/` (`slne-repository-public`) | always: surf-api and surf-core |
   | `https://repo.papermc.io/repository/maven-public/` | the project builds a Paper plugin |
   | `https://maven.canvasmc.io/snapshots` | the project calls `useCanvasMc()` |
-  | `https://central.sonatype.com/repository/maven-snapshots/`, snapshots of `net.minestom` only | the project builds against a Minestom snapshot |
 
-  The helpers `slnePublic()`, `canvasMaven()`, `minestomSnapshots()`, `slneReleases()` and
-  `slnePrivate()` in `dev.slne.surf.api.gradle.util` stay available for a project's
-  `repositories { }` block. `gradlePluginPortal()` is no longer on the project's repositories;
-  declare it only when a project dependency, not a plugin, comes from there.
+  The helpers `slnePublic()`, `canvasMaven()`, `slneReleases()` and `slnePrivate()` in
+  `dev.slne.surf.api.gradle.util` stay available for a project's `repositories { }` block.
+  `minestomSnapshots()` is removed; section 19 explains why a Minestom project needs no snapshot
+  repository. `gradlePluginPortal()` is no longer on the project's repositories; declare it only
+  when a project dependency, not a plugin, comes from there.
 
   A Paper plugin with `generateLibraryLoader(true)` still needs the repositories of its runtime
   libraries in the project's own `repositories { }`. plugin-yml writes only those, plus the Maven
@@ -2520,6 +2520,17 @@ for an existing database.
   every configuration; a build without them does the same with
   `resolutionStrategy.capabilitiesResolution.withCapability("org.spongepowered:configurate-core")`
   and the same call for `configurate-jackson` and `configurate-extra-kotlin`.
+
+**Minestom comes from the 26.3 release.** surf-api builds against `net.minestom:minestom` and
+`net.minestom:testing` at `2026.12.07b-26.3`, served by Maven Central, instead of the moving
+`26_3-SNAPSHOT`. The surf Minestom Gradle plugins add the same `testing` version to a project's
+test classpath, and the `minestom-server` plugin adds the same `minestom` version.
+
+- A project needs no Minestom snapshot repository any more. Delete the Sonatype snapshot
+  repository `https://central.sonatype.com/repository/maven-snapshots/` from the build unless
+  another dependency still needs it.
+- A project that pins its own Minestom version moves to a 26.3 release to match surf-api. surf-api
+  targets Minecraft 26.3 only, so a Minestom 26.4 build is not supported.
 
 **Relocation helpers of the Gradle plugin.** `CommonSurfPlugin.addRelocationsForDependency` is
 removed without replacement; add relocations on the `shadowJar` task. The plugins' shadow jar tasks

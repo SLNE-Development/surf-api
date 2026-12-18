@@ -15,13 +15,6 @@ dependencyResolutionManagement {
                 includeModule("net.kyori", "adventure-text-feature-pagination")
             }
         }
-        maven("https://central.sonatype.com/repository/maven-snapshots/") {
-            name = "minestom-snapshots"
-            mavenContent {
-                snapshotsOnly()
-                includeGroup("net.minestom")
-            }
-        }
     }
 
     versionCatalogs {

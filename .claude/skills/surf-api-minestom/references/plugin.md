@@ -34,9 +34,8 @@ plugin-class tasks.
 
 Minestom specifics on top of the common setup:
 
-- no repository is added. A project that needs Minestom snapshots declares
-  `https://central.sonatype.com/repository/maven-snapshots/` itself, restricted to snapshots of
-  group `net.minestom`; `minestomSnapshots()` in `dev.slne.surf.api.gradle.util` does that
+- no repository is added. Minestom 26.3 is a release on Maven Central, so a project needs no
+  snapshot repository; the version is the `minestom-server` entry in `gradle/libs.versions.toml`
 - `dev.slne.surf.api:surf-api-minestom:<plugin version>` is added at `compileOnly`
 - with testing on (the default), the libraries the surf-api Minestom runtime ships
   (`Constants.COMMON_RUNTIME_TEST_LIBRARIES` and `MINESTOM_RUNTIME_TEST_LIBRARIES`) go on

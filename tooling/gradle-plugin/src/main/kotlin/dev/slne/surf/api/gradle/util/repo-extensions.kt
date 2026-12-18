@@ -28,19 +28,6 @@ public inline fun RepositoryHandler.canvasMaven(
     }
 }
 
-public inline fun RepositoryHandler.minestomSnapshots(
-    crossinline block: MavenArtifactRepository.() -> Unit = {},
-): MavenArtifactRepository {
-    return maven("https://central.sonatype.com/repository/maven-snapshots/") {
-        name = "minestom-snapshots"
-        mavenContent {
-            snapshotsOnly()
-            includeGroup("net.minestom")
-        }
-        block()
-    }
-}
-
 public inline fun RepositoryHandler.geyserConfigurate(
     crossinline block: MavenArtifactRepository.() -> Unit = {},
 ): MavenArtifactRepository {

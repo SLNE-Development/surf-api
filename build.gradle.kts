@@ -73,13 +73,6 @@ allprojects {
                 includeGroup("net.md-5")
             }
         }
-        maven("https://central.sonatype.com/repository/maven-snapshots/") {
-            name = "minestom-snapshots"
-            mavenContent {
-                snapshotsOnly()
-                includeGroup("net.minestom")
-            }
-        }
     }
 
     configurations.all {

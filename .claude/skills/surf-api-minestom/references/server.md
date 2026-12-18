@@ -36,8 +36,8 @@ On top of the common `CommonSurfPlugin` setup (see
 `surf-api-paper/references/project-setup.md`), this plugin applies
 `org.gradle.application` and `xyz.jpenilla.gremlin-gradle`, and adds `net.minestom:minestom` at
 `implementation` plus `log4j-core` and `log4j-slf4j2-impl` at `runtimeOnly`. It adds no repository:
-the project declares the repositories itself, including the Minestom snapshot repository (see
-`surf-api-paper/references/project-setup.md`). The surf dependency is `surf-api-minestom-server` at
+the project declares the repositories itself (see `surf-api-paper/references/project-setup.md`);
+Minestom comes from Maven Central. The surf dependency is `surf-api-minestom-server` at
 **`implementation`** (not `compileOnly` as for a plugin), and `surf-api-minestom-bootstrap-impl` is
 added too. The server jar therefore carries Spring, so this plugin generates no plugin class and
 runs neither `checkSurfPluginClasses` nor `checkNoBundledSpring`. Of Netty, `surf-api-minestom-impl`
