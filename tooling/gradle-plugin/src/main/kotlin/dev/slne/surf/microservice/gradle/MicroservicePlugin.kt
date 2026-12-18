@@ -34,7 +34,8 @@ import org.gradle.kotlin.dsl.create
  *   [MicroserviceDockerExtension].
  * - `com.gradleup.shadow`: makes `shadowJar` the runnable microservice. Its `Main-Class` is the
  *   class set in [MicroserviceExtension.mainClass], by default the single class with a
- *   `public static void main(String[])` in the compiled main source set. The jar merges
+ *   `public static void main(String[])` in the compiled main source set. The manifest also carries
+ *   `Enable-Native-Access: ALL-UNNAMED` for the console's terminal provider. The jar merges
  *   `META-INF/services` files, the `.imports` files in `META-INF/spring` and, per key,
  *   `META-INF/spring.factories`, so that the Spring Boot auto-configurations and context
  *   initializers of all modules are found. It also combines the log4j plugin caches, without which

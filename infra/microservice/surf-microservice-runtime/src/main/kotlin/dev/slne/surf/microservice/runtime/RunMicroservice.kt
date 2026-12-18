@@ -3,7 +3,7 @@ package dev.slne.surf.microservice.runtime
 import dev.slne.surf.microservice.runtime.boot.MicroserviceContextInitializer
 import dev.slne.surf.microservice.runtime.lifecycle.MicroserviceShutdown
 import dev.slne.surf.microservice.runtime.logging.Slf4jProvider
-import org.apache.logging.log4j.LogManager
+import io.papermc.pearl.console.log4j.ConsoleShutdown
 import org.springframework.boot.Banner
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.WebApplicationType
@@ -55,8 +55,9 @@ inline fun <reified A : Any> runMicroservice(args: Array<String>): Nothing {
  * the JVM exits with the signal's code.
  *
  * log4j shuts down last, in every case, once the close of the context is complete, even if another
- * thread closes it: Spring Boot leaves logging alone, and the bundled `log4j2.xml` disables log4j's
- * own shutdown hook, which a replacement must do as well.
+ * thread closes it: Spring Boot leaves logging alone, and pearl's `ConsoleShutdown` stops log4j and
+ * restores the terminal. The bundled `log4j2.xml` disables log4j's own shutdown hook, which a
+ * replacement must do as well.
  *
  * Nothing may log before [Slf4jProvider.selectLog4j] runs, so this file declares no logger
  * property.
@@ -65,14 +66,15 @@ inline fun <reified A : Any> runMicroservice(args: Array<String>): Nothing {
  */
 fun runMicroservice(application: Class<*>, args: Array<String>): Nothing {
     Slf4jProvider.selectLog4j()
+    ConsoleShutdown.disableDefaultHooks()
     System.setProperty(LoggingSystem.SYSTEM_PROPERTY, LoggingSystem.NONE)
-    SpringApplication.getShutdownHandlers().add(LogManager::shutdown)
+    SpringApplication.getShutdownHandlers().add(ConsoleShutdown::shutdown)
 
     val shutdown = MicroserviceShutdown()
     val context = try {
         microserviceApplication(application, shutdown).run(*args)
     } catch (_: Throwable) {
-        LogManager.shutdown()
+        ConsoleShutdown.shutdown()
         exitProcess(START_FAILURE_EXIT_CODE)
     }
 
@@ -80,7 +82,7 @@ fun runMicroservice(application: Class<*>, args: Array<String>): Nothing {
 
     context.close()
     shutdown.awaitContextClosed()
-    LogManager.shutdown()
+    ConsoleShutdown.shutdown()
     exitProcess(shutdown.exitCode)
 }
 

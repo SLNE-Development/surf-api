@@ -67,7 +67,7 @@ lives in, the delegate agent it needs and the mixin configuration it ships:
 | `SPARK` | `withSpark()` | `surf-api-minestom-spark-impl` | - |
 | `NPC` | `withNpc()` | `surf-api-minestom-npc-impl` | mixin `mixins.surf-api-minestom-server-npc.json` |
 | `PLAYER_VISIBILITY` | `withPlayerVisibility()` | `surf-api-minestom-player-visibility-impl` | - |
-| `CONSOLE` | `withConsole()` | `surf-api-minestom-console-impl` | - |
+| `CONSOLE` | `withConsole()` | `surf-api-minestom-console-impl` | agent `dev.slne.surf.api.minestom.server.console.ConsoleShutdownAgent` |
 | `PLUGINS` | `withPlugins()` | `surf-api-minestom-plugins-impl` | - |
 
 **Two steps, and they are easy to mix up.** `withXxx()` in `surfMinestomServerApi { }` (Gradle) only
@@ -99,8 +99,13 @@ data folders default to `luckperms` and `spark` in it as well, and `dataDirector
 moves them.
 
 `onInterrupt` of `ConsoleFeatureBuilder` replaces what happens when the console asks the server to
-stop (Ctrl+C, end of input); `onShutdown` of `surfMinestomServer { }` adds a hook that runs after
-the stop.
+stop (Ctrl+C or Ctrl+D on an empty line of a terminal, or the line `stop` while no command of that
+name is registered; input that ends without a terminal does not ask); `onShutdown` of
+`surfMinestomServer { }` adds a hook that runs after the stop.
+
+The console is PaperMC's pearl (`PearlConsole`): JLine line editing with history and keypad
+bindings on a terminal, plain lines without one (a hosting panel, `-Dterminal.jline=false`).
+Commands run through `MinecraftServer.getCommandManager()` as the console sender.
 
 Writing a feature of your own: implement `SurfMinestomFeature` (`id`, `loadPriority`, `load`,
 `enable`, `disable`) and `install(...)` it. Features load by ascending `loadPriority` (ties in
@@ -275,12 +280,28 @@ It has to be `java -jar` on the shaded jar. The server's agents are declared in 
 JVM is started on that jar — running the main class off a classpath silently skips the mixin
 transformer. Wire your own task to `System.in` if you want the console feature to read input.
 
+With the console feature the plugin writes `Enable-Native-Access: ALL-UNNAMED` into the manifest,
+which `java -jar` honours, so JLine's `jline-terminal-ffm` provider runs without a warning. A server
+that does not start through its jar adds `--enable-native-access=ALL-UNNAMED` to the JVM arguments.
+
 ## Logging
 
 Unless the project ships `src/main/resources/log4j2.xml`, the plugin generates one (console plus a
 rolling `logs/latest.log`, 30 files). When the console feature is installed, the console appender is
-`TerminalConsole` with `%highlightError{...}`, otherwise a plain `Console`. Shipping your own file
-replaces it entirely.
+`<PearlConsole>` with `%pearlHighlight{...}`, the file appender strips ANSI with `%pearlStripAnsi`,
+and the configuration sets `shutdownHook="disable"`; otherwise the console is a plain `Console`.
+Shipping your own file replaces it entirely and must use the same appender, converters and
+`shutdownHook` attribute.
+
+Shutdown follows pearl's model. The `ConsoleShutdownAgent` delegate agent calls
+`ConsoleShutdown.disableDefaultHooks()` before logging starts, and the server's own shutdown hook
+calls `ConsoleShutdown.shutdown()` (the `LogFlush` of the runtime) once the server has stopped, also
+for `exitFlushingLogs`. A server that ships its own entry point calls both itself.
+
+pearl is not on Maven Central. The root build already resolves `io.papermc.pearl` from
+`repo.papermc.io`; a downstream project that builds the server declares that repository, restricted
+to `io.papermc.pearl`. The generated `dependencies.txt` takes its repositories from the project, so
+the server downloads pearl from the same place.
 
 ## Inside this repository
 

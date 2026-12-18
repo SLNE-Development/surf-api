@@ -2532,6 +2532,45 @@ test classpath, and the `minestom-server` plugin adds the same `minestom` versio
 - A project that pins its own Minestom version moves to a 26.3 release to match surf-api. surf-api
   targets Minecraft 26.3 only, so a Minestom 26.4 build is not supported.
 
+**The Minestom and microservice consoles run on PaperMC's pearl.** surf-api dropped
+`net.minecrell:terminalconsoleappender` and its version catalog entry, and `withConsole()` and the
+microservice console use `PearlConsole` from `io.papermc.pearl:pearl-console` and
+`pearl-console-log4j` at 0.0.2. `withConsole()` and `ConsoleFeatureBuilder` keep their signatures.
+The behaviour changes as follows:
+
+- A server or service that ships its own `log4j2.xml` renames the appender and the converters:
+
+  | Before | After |
+  |---|---|
+  | `<TerminalConsole>` | `<PearlConsole>` |
+  | `<LoggerNamePatternSelector>` | `<PearlLoggerNamePatternSelector>` |
+  | `%highlightError{...}` | `%pearlHighlight{...}` |
+  | `%minecraftFormatting` | `%pearlLegacyMinecraftFormatting` |
+  | `%stripAnsi{...}` | `%pearlStripAnsi{...}` |
+
+  A file appender that wrote ANSI codes now uses `%pearlStripAnsi{%msg}`. The configuration keeps
+  `shutdownHook="disable"`; the generated `log4j2.xml` of the Minestom server plugin and the one of
+  the microservice runtime already follow this.
+- The system properties `terminal.jline` (`false` turns the terminal off) and
+  `terminal.keepMinecraftFormatting` are unchanged, and `terminal.ansi=false` still turns colours
+  off. `terminal.ansi=true` is replaced by `net.kyori.ansi.colorLevel`.
+- Without a terminal, such as a hosting panel, the console reads and writes plain lines. The end of
+  that input does not ask the server to stop. New: `Ctrl+D` on an empty line of a terminal asks the
+  server to stop, as `Ctrl+C` already did, and the line `stop` stops a Minestom server that
+  registers no command of that name.
+- A custom entry point calls `ConsoleShutdown.disableDefaultHooks()` before logging starts, and
+  `ConsoleShutdown.shutdown()` once the server has stopped. The Minestom server plugin registers a
+  delegate agent for the first call and the runtime's shutdown hook makes the second one; the
+  microservice runtime does both in `runMicroservice`.
+- JLine's `jline-terminal-ffm` provider needs native access. The Minestom server plugin and the
+  microservice plugin write `Enable-Native-Access: ALL-UNNAMED` into the manifest of the server or
+  service jar. A launch that does not go through that jar passes
+  `--enable-native-access=ALL-UNNAMED`, or accepts the JVM's warning.
+- pearl is published on `https://repo.papermc.io/repository/maven-public/`, not on Maven Central.
+  A project that builds a server or a service declares that repository with a content filter for
+  `io.papermc.pearl`. The Minestom server downloads pearl from the repositories of the project.
+- The microservice console completes command labels and keeps a history on a terminal.
+
 **Relocation helpers of the Gradle plugin.** `CommonSurfPlugin.addRelocationsForDependency` is
 removed without replacement; add relocations on the `shadowJar` task. The plugins' shadow jar tasks
 no longer apply a `dev.slne.surf.redis` relocation for a project dependency.

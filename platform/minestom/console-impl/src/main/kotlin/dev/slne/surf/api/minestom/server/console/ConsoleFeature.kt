@@ -1,10 +1,9 @@
 package dev.slne.surf.api.minestom.server.console
 
-import dev.slne.surf.api.minestom.extension.SchedulerManager
 import dev.slne.surf.api.minestom.server.*
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
-import net.minecrell.terminalconsole.SimpleTerminalConsole
 import net.minestom.server.MinecraftServer
+import net.minestom.server.command.CommandManager
 
 /**
  * Configures [withConsole].
@@ -18,8 +17,9 @@ class ConsoleFeatureBuilder internal constructor() {
     var threadName: String = "surf-minestom-console"
 
     /**
-     * Runs on the console thread when the console asks the server to stop, e.g. on Ctrl+C or end
-     * of input.
+     * Runs on the console thread when the console asks the server to stop: Ctrl+C or Ctrl+D on an
+     * empty line of a terminal, or the line `stop` while no command of that name is registered.
+     * Input that ends without a terminal does not ask.
      *
      * Calls [exitFlushingLogs] by default: stops the server with [SurfMinestomServer.stop], which
      * also runs its shutdown actions, flushes the logs and exits the process. The console thread is
@@ -33,18 +33,28 @@ class ConsoleFeatureBuilder internal constructor() {
 
 /**
  * Reads commands from the terminal and runs them as the console, with line editing and history.
+ * Without a terminal, it reads plain lines.
  *
  * Commands reach Minestom's command manager, so CommandAPI commands work as well. For colored
- * output that does not interleave with the input line, log through Log4j's `TerminalConsole`
- * appender, e.g. with a `log4j2.xml` such as:
+ * output that does not interleave with the input line, log through the `PearlConsole` appender of
+ * pearl, e.g. with a `log4j2.xml` such as:
  *
  * ```
- * <Appenders>
- *     <TerminalConsole name="Console">
- *         <PatternLayout pattern="%highlightError{[%d{HH:mm:ss} %level]: %msg%n%xEx}"/>
- *     </TerminalConsole>
- * </Appenders>
+ * <Configuration shutdownHook="disable">
+ *     <Appenders>
+ *         <PearlConsole name="Console">
+ *             <PatternLayout pattern="%pearlHighlight{[%d{HH:mm:ss} %level]: %msg%n%xEx}"/>
+ *         </PearlConsole>
+ *     </Appenders>
+ * </Configuration>
  * ```
+ *
+ * Log files use `%pearlStripAnsi{...}` instead. A JLine terminal provider, `jline-terminal-ffm`,
+ * comes with the feature; the JVM needs `--enable-native-access=ALL-UNNAMED` to let it call native
+ * code. The server jar of the Gradle plugin sets this in its manifest.
+ *
+ * The server's own shutdown hook calls `ConsoleShutdown.shutdown()` once the server has stopped,
+ * which stops Log4j and restores the terminal.
  */
 @InternalSurfApi
 class ConsoleFeature internal constructor(
@@ -53,38 +63,42 @@ class ConsoleFeature internal constructor(
 
     override val id: String = ID
 
-    override fun enable(api: SurfMinestomServer) {
-        val console = Thread(
-            SurfTerminalConsole(settings.onInterrupt)::start,
-            settings.threadName,
-        ).apply {
-            isDaemon = true
-        }
+    @Volatile
+    private var console: ServerConsole? = null
 
-        SchedulerManager.scheduleNextTick(console::start)
+    override fun enable(api: SurfMinestomServer) {
+        val console = ServerConsole(
+            runCommand = ::runCommand,
+            requestStop = settings.onInterrupt,
+            threadName = settings.threadName,
+        )
+        this.console = console
+
+        console.start()
     }
 
     override fun disable(api: SurfMinestomServer) {
-        // The console thread is not interrupted: the shutdown may have been started from it. The
-        // daemon thread stops once the server is no longer started.
+        console?.stopping()
+        console = null
     }
 
-    private class SurfTerminalConsole(
-        private val interruptHandler: () -> Unit,
-    ) : SimpleTerminalConsole() {
-        override fun isRunning(): Boolean = MinecraftServer.isStarted()
+    private fun runCommand(command: String) {
+        runCommand(MinecraftServer.getCommandManager(), command)
+    }
 
-        override fun runCommand(command: String) {
-            val commandManager = MinecraftServer.getCommandManager()
-            commandManager.execute(commandManager.consoleSender, command)
+    internal fun runCommand(commandManager: CommandManager, command: String) {
+        if (command == STOP_COMMAND && commandManager.getCommand(STOP_COMMAND) == null) {
+            settings.onInterrupt()
+            return
         }
 
-        override fun shutdown(): Unit = interruptHandler()
+        commandManager.execute(commandManager.consoleSender, command)
     }
 
     @InternalSurfApi
     companion object {
         const val ID = "console"
+        private const val STOP_COMMAND = "stop"
     }
 }
 

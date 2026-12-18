@@ -78,7 +78,7 @@ tasks {
                     }
             }
         }
-        // log4j-core and the terminal console appender each ship a plugin cache, which have to be
+        // log4j-core and pearl's console appender each ship a plugin cache, which have to be
         // merged; duplicates have to reach the transformer for that instead of being dropped
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
         transform<Log4j2PluginsCacheFileTransformer>()
@@ -92,10 +92,12 @@ tasks {
             attributes["Surf-Delegate-Agent-Classes"] = listOfNotNull(
                 "dev.slne.surf.api.minestom.server.impl.mixin.SurfMixinAgent",
                 "me.lucko.luckperms.minestom.dependencies.LuckPermsAgent".takeIf { luckPerms != null },
+                "dev.slne.surf.api.minestom.server.console.ConsoleShutdownAgent",
             ).joinToString(",")
             attributes["Surf-Mixin-Configs"] =
                 "mixins.surf-api-minestom-server.json,mixins.surf-api-minestom-server-npc.json"
             attributes["Multi-Release"] = "true"
+            attributes["Enable-Native-Access"] = "ALL-UNNAMED"
         }
     }
 }

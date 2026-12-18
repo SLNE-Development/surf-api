@@ -2,15 +2,15 @@
 <Configuration status="WARN" shutdownHook="disable">
   <Appenders>
 
-    <Console name="STDOUT" target="SYSTEM_OUT">
+    <PearlConsole name="STDOUT">
       <PatternLayout
-        pattern="%highlight{[%d{HH:mm:ss}] [%t/%level/%logger{0}]:}{FATAL=red blink, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=blue} %msg%n%throwable{full}"/>
-    </Console>
+        pattern="%pearlHighlight{[%d{HH:mm:ss}] [%t/%level/%logger{0}]:}{FATAL=red blink, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=blue} %msg%n%throwable{full}"/>
+    </PearlConsole>
 
     <RollingFile name="FILE"
       fileName="log/latest.log"
       filePattern="log/%d{yyyy-MM-dd}/%d{HH-mm-ss}-%i.log.gz">
-      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level/%logger{0}]: %msg%n%throwable{full}"/>
+      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level/%logger{0}]: %pearlStripAnsi{%msg}%n%throwable{full}"/>
 
       <Policies>
         <OnStartupTriggeringPolicy/>

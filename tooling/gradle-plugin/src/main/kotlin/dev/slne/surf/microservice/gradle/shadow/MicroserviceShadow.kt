@@ -21,6 +21,7 @@ import org.gradle.kotlin.dsl.register
 
 private const val SHADOW_JAR_TASK_NAME = "shadowJar"
 private const val DETECT_MAIN_CLASS_TASK_NAME = "detectMicroserviceMainClass"
+private const val NATIVE_ACCESS_ATTRIBUTE = "Enable-Native-Access"
 
 /**
  * Makes the Shadow jar the runnable microservice and registers the tasks built on it, once Shadow
@@ -43,6 +44,7 @@ private fun Project.configureShadowJar(extension: MicroserviceExtension) {
     val shadowJar = tasks.named<ShadowJar>(SHADOW_JAR_TASK_NAME)
     shadowJar.configure {
         this.mainClass.convention(mainClass)
+        manifest.attributes[NATIVE_ACCESS_ATTRIBUTE] = "ALL-UNNAMED"
         mergeRegistryFiles()
     }
     plugins.withType(ShadowApplicationPlugin::class.java) {

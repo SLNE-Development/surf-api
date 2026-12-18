@@ -30,7 +30,10 @@ public enum class MinestomServerFeature(
     SPARK("surf-api-minestom-spark-impl"),
     NPC("surf-api-minestom-npc-impl", mixinConfig = "mixins.surf-api-minestom-server-npc.json"),
     PLAYER_VISIBILITY("surf-api-minestom-player-visibility-impl"),
-    CONSOLE("surf-api-minestom-console-impl"),
+    CONSOLE(
+        "surf-api-minestom-console-impl",
+        agentClass = "dev.slne.surf.api.minestom.server.console.ConsoleShutdownAgent",
+    ),
     PLUGINS("surf-api-minestom-plugins-impl"),
 }
 

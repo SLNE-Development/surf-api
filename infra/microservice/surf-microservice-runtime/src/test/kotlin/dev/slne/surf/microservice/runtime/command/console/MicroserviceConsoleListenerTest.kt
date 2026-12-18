@@ -3,19 +3,7 @@ package dev.slne.surf.microservice.runtime.command.console
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
 import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
 import dev.slne.surf.microservice.runtime.command.MicroserviceCommandDispatcher
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.*
 import org.junit.jupiter.api.AfterEach
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
@@ -23,7 +11,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class MicroserviceConsoleListenerTest {
@@ -35,6 +25,8 @@ class MicroserviceConsoleListenerTest {
     )
     private val console = PipedOutputStream()
     private val input = PipedInputStream(console)
+    private val originalInput = System.`in`
+    private val originalJline = System.getProperty(JLINE_PROPERTY)
 
     private val executed = CopyOnWriteArrayList<String>()
     private val recorded = CompletableDeferred<Unit>()
@@ -82,7 +74,6 @@ class MicroserviceConsoleListenerTest {
         },
         requestShutdown = { shutdownRequest.complete(Unit) },
         stopTimeout = STOP_TIMEOUT,
-        input = input,
     )
 
     @AfterEach
@@ -90,11 +81,13 @@ class MicroserviceConsoleListenerTest {
         stuckRelease.complete(Unit)
         console.close()
         scope.cancel()
+        System.setIn(originalInput)
+        restoreJline()
     }
 
     @Test
     fun `runs non-blank lines and requests the shutdown after exit`() = runBlocking {
-        listener.start(scope)
+        start(terminal = false)
 
         type("record \"a b\" c\n   \nexit\n")
 
@@ -107,7 +100,7 @@ class MicroserviceConsoleListenerTest {
 
     @Test
     fun `keeps reading after a command throws a virtual machine error`() = runBlocking {
-        listener.start(scope)
+        start(terminal = false)
 
         type("crash\n")
         withTimeout(TIMEOUT) { crashed.await() }
@@ -120,7 +113,7 @@ class MicroserviceConsoleListenerTest {
 
     @Test
     fun `waits for a cancelled command but not for the blocked reader on stop`() = runBlocking {
-        listener.start(scope)
+        start(terminal = false)
 
         type("linger\n")
         withTimeout(TIMEOUT) { lingerStarted.await() }
@@ -132,7 +125,7 @@ class MicroserviceConsoleListenerTest {
 
     @Test
     fun `stops after the timeout when a command ignores the cancellation`() = runBlocking {
-        listener.start(scope)
+        start(terminal = false)
 
         type("stuck\n")
         withTimeout(TIMEOUT) { stuckStarted.await() }
@@ -142,6 +135,45 @@ class MicroserviceConsoleListenerTest {
         // hanging it.
         val stop = scope.async { withContext(NonCancellable) { listener.stop() } }
         withTimeout(TIMEOUT) { stop.await() }
+    }
+
+    @Test
+    fun `does not request the shutdown when plain input ends`() = runBlocking {
+        start(terminal = false)
+
+        type("record a\n")
+        console.close()
+        withTimeout(TIMEOUT) { recorded.await() }
+
+        delay(QUIET_PERIOD)
+        assertFalse(shutdownRequest.isCompleted)
+    }
+
+    @Test
+    fun `requests the shutdown when the terminal reads the end of stdin`() = runBlocking {
+        // The system terminal reads the process's stdin, not System.in. The test worker's stdin is
+        // at its end, so the terminal sees the end of the input at once.
+        start(terminal = true)
+
+        withTimeout(TIMEOUT) { shutdownRequest.await() }
+        withTimeout(TIMEOUT) { listener.stop() }
+    }
+
+    private fun start(terminal: Boolean) {
+        if (!terminal) {
+            System.setIn(input)
+        }
+
+        System.setProperty(JLINE_PROPERTY, terminal.toString())
+        listener.start(scope)
+    }
+
+    private fun restoreJline() {
+        if (originalJline == null) {
+            System.clearProperty(JLINE_PROPERTY)
+        } else {
+            System.setProperty(JLINE_PROPERTY, originalJline)
+        }
     }
 
     private fun type(text: String) {
@@ -157,7 +189,9 @@ class MicroserviceConsoleListenerTest {
     }
 
     private companion object {
+        const val JLINE_PROPERTY = "terminal.jline"
         val TIMEOUT = 5.seconds
         val STOP_TIMEOUT = 1.seconds
+        val QUIET_PERIOD = 200.milliseconds
     }
 }

@@ -329,7 +329,8 @@ The service stops after the `exit` command, `SIGTERM`, or the close of the conte
 3. Stop spark.
 4. Close the beans, dependents before their dependencies. The database pool closes after every bean that injects
    the database.
-5. Shut log4j down. Spring Boot's logging system is off, because log4j shuts down last.
+5. Shut log4j down and restore the terminal, with pearl's `ConsoleShutdown.shutdown()`. Spring
+   Boot's logging system is off, because log4j shuts down last.
 
 If the start fails, Spring Boot stops what already started and closes the context. A lifecycle bean that did not start
 is not stopped.
@@ -359,6 +360,17 @@ client in the Docker image uses. The built-in commands are:
 | `health` | Runs all health checks. Fails with one line per unhealthy component. |
 | `spark ARGS` | Runs a spark command, such as `spark health` or `spark profiler start`. |
 | `exit`, `quit` | Shuts the microservice down. |
+
+The console is PaperMC's pearl (`PearlConsole`). On a terminal it completes command labels with
+`Tab`, keeps a history for the arrow keys, and treats `Ctrl+D` on an empty line like `exit`.
+Without a terminal, such as a container without a TTY, or with `-Dterminal.jline=false`, it reads
+plain lines from standard input, and the end of the input leaves the service running. JLine's
+terminal provider needs native access. The Gradle plugin writes
+`Enable-Native-Access: ALL-UNNAMED` into the manifest of `shadowJar`; a service that does not
+start through that jar passes `--enable-native-access=ALL-UNNAMED` to the JVM, or the JVM prints a
+warning. pearl is not on Maven Central. A service project declares
+`https://repo.papermc.io/repository/maven-public/` as a Maven repository, restricted to the group
+`io.papermc.pearl`.
 
 Labels match case-insensitively. On the console, arguments are split at whitespace. Single quotes keep their content
 literally, double quotes group words, and a backslash outside single quotes takes the next character literally:
@@ -556,9 +568,13 @@ surf-database reads `SURF_DATABASE_*` and surf-nats reads `SURF_NATS_*` in addit
 
 ## Logging
 
-The runtime ships a `log4j2.xml` that logs to the console and to `log/latest.log`, with daily and size-based
-rollover. It sets `shutdownHook="disable"`, because the runtime shuts log4j down as its last step. If a service ships
-its own `log4j2.xml`, set the attribute there too:
+The runtime ships a `log4j2.xml` that logs to the console and to `log/latest.log`, with daily and
+size-based rollover. The console appender is `<PearlConsole>` with the `%pearlHighlight`
+converter, and the file appender strips ANSI codes with `%pearlStripAnsi`. The file sets
+`shutdownHook="disable"`, because the runtime shuts log4j down as its last step with
+`ConsoleShutdown.shutdown()`, after it called `ConsoleShutdown.disableDefaultHooks()` at the
+start. If a service ships its own `log4j2.xml`, use the same appender and converters and set the
+attribute there too:
 
 ```xml
 <Configuration status="WARN" shutdownHook="disable">

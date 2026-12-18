@@ -22,9 +22,17 @@ import kotlin.coroutines.cancellation.CancellationException
  * quoting rules of the console do not apply there.
  */
 internal class MicroserviceCommandDispatcher(
+    private val listCommands: () -> List<MicroserviceCommand> = MicroserviceCommands::all,
     private val findCommand: (label: String) -> MicroserviceCommand? = MicroserviceCommands::find,
 ) {
     private val log = logger()
+
+    /**
+     * Returns the name and every alias of each command, in registration order.
+     */
+    fun labels(): List<String> {
+        return listCommands().flatMap { command -> listOf(command.name) + command.aliases }
+    }
 
     /**
      * Tokenizes [line] with [CommandLineTokenizer] and runs the command it names.

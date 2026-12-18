@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN" shutdownHook="disable">
   <Appenders>
-    <TerminalConsole name="Console">
-      <PatternLayout pattern="%highlightError{[%d{HH:mm:ss} %level]: [%logger{1}] %msg%n%xEx{full}}"/>
-    </TerminalConsole>
+    <PearlConsole name="Console">
+      <PatternLayout pattern="%pearlHighlight{[%d{HH:mm:ss} %level]: [%logger{1}]} %msg%n%xEx{full}"/>
+    </PearlConsole>
   </Appenders>
 
   <Loggers>

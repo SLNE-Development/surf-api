@@ -24,6 +24,10 @@ surfStandaloneApi {
 
 dependencies {
     api(projects.surfApiMicroservice.surfApiMicroserviceApi)
+    // JLine comes before spark-standalone-agent, which bundles an older JLine unrelocated
+    api(libs.bundles.jline)
+    implementation(libs.pearl.console.log4j)
+    runtimeOnly(libs.jline.terminal.ffm)
     api(libs.spark.standalone.agent) {
         exclude("org.slf4j")
     }

@@ -328,6 +328,19 @@ class MicroservicePluginTest {
     }
 
     @Test
+    fun `shadow jar manifest enables native access for the console terminal`(info: TestInfo) {
+        val build = shadowBuild(info)
+        build.javaClass("demo.Launcher", "public static void main(String[] args) {}")
+
+        build.run("shadowJar")
+
+        val nativeAccess = JarFile(build.shadowJarFile()).use { jar ->
+            jar.manifest.mainAttributes.getValue("Enable-Native-Access")
+        }
+        assertEquals("ALL-UNNAMED", nativeAccess)
+    }
+
+    @Test
     fun `shadow jar uses the main class from the DSL even if the classes have several`(info: TestInfo) {
         val build = shadowBuild(info, "surfMicroservice { mainClass = 'demo.Second' }")
         build.javaClass("demo.First", "public static void main(String[] args) {}")

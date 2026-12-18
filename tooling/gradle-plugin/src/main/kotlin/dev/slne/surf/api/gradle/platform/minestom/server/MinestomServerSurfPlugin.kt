@@ -45,6 +45,8 @@ import xyz.jpenilla.gremlin.gradle.WriteDependencySet
  * - `Surf-Mixin-Configs`: mixin configurations of surf, the features and the project.
  * - `Surf-Plugin-Dependencies`: plugin IDs from `pluginDependencies`, which the bootstrap puts on
  *   the system class path.
+ * - `Enable-Native-Access`: `ALL-UNNAMED` with the console feature, so that JLine's terminal
+ *   provider may call native code.
  *
  * The server jar applies the same relocations as the `dev.slne.surf.api.gradle.minestom` Gradle
  * plugin. Plugins built with that plugin therefore refer to the packages the server actually
@@ -156,6 +158,10 @@ internal class MinestomServerSurfPlugin :
                 val dependencyIds = pluginDependencies.joinToString(",")
                 manifest.attributes[PLUGIN_DEPENDENCIES_ATTRIBUTE] = dependencyIds
             }
+
+            if (MinestomServerFeature.CONSOLE in features) {
+                manifest.attributes[NATIVE_ACCESS_ATTRIBUTE] = "ALL-UNNAMED"
+            }
         }
 
         val libraryMode = extension.libraryMode.get()
@@ -175,7 +181,7 @@ internal class MinestomServerSurfPlugin :
     /**
      * Generates a default `log4j2.xml` (console and rolling file) unless the project ships its own.
      * Without a configuration, Log4j logs errors only. When the console feature is installed, the
-     * console appender is the terminal console.
+     * console appender is pearl's `PearlConsole` and the file appender strips ANSI sequences.
      */
     private fun Project.registerDefaultLoggingConfiguration(console: Boolean) {
         val ownConfiguration = layout.projectDirectory.file("src/main/resources/$LOG4J_CONFIG")
@@ -183,14 +189,15 @@ internal class MinestomServerSurfPlugin :
         if (ownConfiguration.exists()) return
 
         val appender = if (console) {
-            """<TerminalConsole name="Console">
-              |      <PatternLayout pattern="%highlightError{[%d{HH:mm:ss} %level]: [%logger{1}] %msg%n%xEx{full}}"/>
-              |    </TerminalConsole>""".trimMargin()
+            """<PearlConsole name="Console">
+              |      <PatternLayout pattern="%pearlHighlight{[%d{HH:mm:ss} %level]: [%logger{1}]} %msg%n%xEx{full}"/>
+              |    </PearlConsole>""".trimMargin()
         } else {
             """<Console name="Console" target="SYSTEM_OUT">
               |      <PatternLayout pattern="[%d{HH:mm:ss} %level]: [%logger{1}] %msg%n%xEx{full}"/>
               |    </Console>""".trimMargin()
         }
+        val fileMessage = if (console) "%pearlStripAnsi{%msg}" else "%msg"
 
         val configuration = """
             |<?xml version="1.0" encoding="UTF-8"?>
@@ -199,7 +206,7 @@ internal class MinestomServerSurfPlugin :
             |  <Appenders>
             |    $appender
             |    <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
-            |      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: [%logger] %msg%n%xEx{full}"/>
+            |      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: [%logger] $fileMessage%n%xEx{full}"/>
             |      <Policies>
             |        <OnStartupTriggeringPolicy/>
             |        <TimeBasedTriggeringPolicy/>
@@ -378,6 +385,7 @@ internal class MinestomServerSurfPlugin :
         const val PLUGIN_DEPENDENCIES_ATTRIBUTE = "Surf-Plugin-Dependencies"
         const val MIXIN_AGENT = "dev.slne.surf.api.minestom.server.impl.mixin.SurfMixinAgent"
         const val MIXIN_CONFIGS_ATTRIBUTE = "Surf-Mixin-Configs"
+        const val NATIVE_ACCESS_ATTRIBUTE = "Enable-Native-Access"
         const val MIXIN_CONFIG = "mixins.surf-api-minestom-server.json"
 
         /**
