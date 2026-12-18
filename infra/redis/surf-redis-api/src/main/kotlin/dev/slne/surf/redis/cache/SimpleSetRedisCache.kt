@@ -10,7 +10,8 @@ package dev.slne.surf.redis.cache
  * - `condition: (T) -> Boolean` can NOT be evaluated server-side, so `findCached(condition)` always
  *   scans.
  * - Index queries are fast (use Redis sets), but still validate results to self-heal stale index
- *   entries.
+ *   entries. An id leaves the shared index only when Redis itself no longer holds the element with
+ *   that index value; a stale near cache entry is dropped instead.
  * - A `null` loader result of an index lookup is remembered per index value for the negative TTL of
  *   the cache, by the node that ran the loader only. Storing an element with that index value on
  *   any node makes every node forget it. A cache without a negative TTL remembers none.

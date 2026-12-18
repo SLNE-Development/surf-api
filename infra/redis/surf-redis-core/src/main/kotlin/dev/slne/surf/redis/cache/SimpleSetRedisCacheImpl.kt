@@ -70,6 +70,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         private const val REMOVE_INDEX_SCRIPT = "remove_by_index"
         private const val CLEAR_SCRIPT = "clear"
         private const val TOUCH_SCRIPT = "touch_value"
+        private const val HEAL_INDEX_SCRIPT = "heal_index"
 
         private object LuaScripts : LuaScriptRegistry("lua/cache/simple-indexed") {
             init {
@@ -78,6 +79,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
                 load(REMOVE_INDEX_SCRIPT)
                 load(CLEAR_SCRIPT)
                 load(TOUCH_SCRIPT)
+                load(HEAL_INDEX_SCRIPT)
             }
         }
 
@@ -512,36 +514,33 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
         if (loadedIds.isEmpty()) return emptySet()
 
-        // Verify each ID's object (self-heal stale entries)
-        val redisIndexKey = indexRedisKey(index.name, queryValue)
-        val indexSet = api.rawRedissonReactive.getSet<String>(redisIndexKey, StringCodec.INSTANCE)
         val result = ConcurrentHashMap.newKeySet<T>(loadedIds.size)
         val filteredIds = ConcurrentHashMap.newKeySet<String>(loadedIds.size)
         val changed = AtomicBoolean(false)
+        val hasStaleNearEntry = AtomicBoolean(false)
         val semaphore = Semaphore(MAX_CONCURRENT_REDIS_OPS)
 
         forEachIdChunked(loadedIds) { id ->
             semaphore.withPermit {
                 val element = getCachedById(id)
+                val isIndexed = element != null &&
+                    index.extractStringsSequence(element).any { it == queryValue }
 
-                if (element == null) {
-                    indexSet.remove(id).awaitSingleOrNull()
+                if (isIndexed) {
+                    filteredIds.add(id)
+                    result.add(element)
+                } else if (removeStaleIndexEntry(index.name, queryValue, id)) {
                     changed.set(true)
                 } else {
-                    val matches = index.extractStringsSequence(element).any { it == queryValue }
-
-                    if (!matches) {
-                        indexSet.remove(id).awaitSingleOrNull()
-                        changed.set(true)
-                    } else {
-                        filteredIds.add(id)
-                        result.add(element)
-                    }
+                    nearValues.invalidate(id)
+                    hasStaleNearEntry.set(true)
                 }
             }
         }
 
-        if (changed.get()) {
+        if (hasStaleNearEntry.get()) {
+            nearIndexIds.invalidate(cacheKey)
+        } else if (changed.get()) {
             nearIndexIds.put(
                 cacheKey,
                 if (filteredIds.isEmpty()) CacheEntry.Null else CacheEntry.Value(filteredIds),
@@ -549,6 +548,32 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         return result
+    }
+
+    /**
+     * Removes [id] from the shared Redis set of the index value unless Redis still holds the
+     * element with that index value. The check and the removal run as one Lua script, because the
+     * caller's near cache can lag behind an upsert on another node.
+     *
+     * @return `true` if the id was removed, `false` if Redis still holds the element
+     */
+    private suspend fun removeStaleIndexEntry(
+        indexName: String,
+        indexValue: String,
+        id: String,
+    ): Boolean {
+        val removed = scriptExecutor.execute<Long>(
+            HEAL_INDEX_SCRIPT,
+            RScript.Mode.READ_WRITE,
+            RScript.ReturnType.LONG,
+            listOf(indexRedisKey(indexName, indexValue)),
+            keyPrefix,
+            id,
+            indexName,
+            indexValue,
+        ).awaitSingle()
+
+        return removed == 1L
     }
 
     override suspend fun put(element: T): Boolean {
