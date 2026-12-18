@@ -22,7 +22,6 @@ import org.bukkit.plugin.java.JavaPlugin
 import org.spongepowered.math.vector.Vector3d
 import org.spongepowered.math.vector.Vector3i
 import java.util.*
-import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
 /**
@@ -252,55 +251,66 @@ fun ChunkSnapshot.getHighestBlockYAtBlockCoordinates(
 /**
  * Computes the highest solid block Y value for each input x/z point.
  *
- * Chunks are loaded asynchronously and sampled via chunk snapshots to avoid repeated world access.
+ * Each chunk is loaded asynchronously, then its [HeightMap.MOTION_BLOCKING] heightmap is read
+ * directly on the thread that owns the chunk. The caller may be on any thread.
+ *
+ * Region work that has to change threads runs on the dispatchers of [plugin], which reject it once
+ * [plugin] is disabled; the call then fails with a [CancellationException]. A read that already
+ * runs on the owning thread is not dispatched and is not rejected. Cancelling the calling
+ * coroutine also stops the call.
  *
  * @receiver The collection of x/y/z vectors; only x and z are used as input coordinates.
+ * @param plugin The plugin whose dispatchers run the region work.
  * @param world The world to query.
- * @return A list of vectors containing the original x/z and the computed highest y value.
+ * @return A list of vectors containing the original x/z and the computed highest y value, in the
+ * order of the receiver.
+ * @throws IllegalStateException If [plugin] does not run on surf-api or has not loaded.
  */
-suspend fun Collection<Vector3i>.computeHighestYBlock(world: World): List<Vector3i> {
-    val chunkKeys = HashSet<Long>(size / 4 + 1)
+suspend fun Collection<Vector3i>.computeHighestYBlock(
+    plugin: Plugin,
+    world: World,
+): List<Vector3i> {
+    val dispatchers = SurfPaperPluginRuntime.get().dispatchers(plugin)
+    val points = toList()
+    val pointIndicesByChunk = points.indices.groupBy { index ->
+        val point = points[index]
 
-    for (point in this) {
-        val key = Chunk.getChunkKey(point.x() shr 4, point.z() shr 4)
-        chunkKeys.add(key)
+        Chunk.getChunkKey(point.x() shr 4, point.z() shr 4)
     }
+    val heights = IntArray(points.size)
+    val chunkLoads = Semaphore(MAX_CONCURRENT_CHUNK_LOADS)
 
-    val dispatchers = SurfPaperPluginRuntime.get()
-        .dispatchers(JavaPlugin.getProvidingPlugin(SurfApiPaper::class.java))
-
-    val snapshots = ConcurrentHashMap<Long, ChunkSnapshot>(chunkKeys.size)
     coroutineScope {
-        // Limit concurrent chunk loads to prevent overwhelming the server
-        val semaphore = Semaphore(16)
+        val chunkReads = pointIndicesByChunk.map { (chunkKey, pointIndices) ->
+            async {
+                chunkLoads.withPermit {
+                    val chunkX = getXFromChunkKey(chunkKey)
+                    val chunkZ = getZFromChunkKey(chunkKey)
 
-        for (key in chunkKeys) {
-            launch {
-                semaphore.withPermit {
-                    val chunk = world.getChunkAtAsync(getXFromChunkKey(key), getZFromChunkKey(key))
-                        .await()
+                    world.getChunkAtAsync(chunkX, chunkZ).await()
 
-                    withContext(dispatchers.region(world, chunk.x, chunk.z)) {
-                        val snapshot = chunk
-                            .getChunkSnapshot(true, false, false, false)
-                        snapshots[key] = snapshot
+                    withContext(dispatchers.region(world, chunkX, chunkZ)) {
+                        for (index in pointIndices) {
+                            val point = points[index]
+
+                            heights[index] = world.getHighestBlockYAt(
+                                point.x(),
+                                point.z(),
+                                HeightMap.MOTION_BLOCKING,
+                            )
+                        }
                     }
                 }
             }
         }
+
+        chunkReads.awaitAll()
     }
 
-    val result = ArrayList<Vector3i>(size)
-
-    for (point in this) {
-        val key = Chunk.getChunkKey(point.x() shr 4, point.z() shr 4)
-        val snapshot = snapshots[key] ?: error("ChunkSnapshot for key $key not found")
-        val y = snapshot.getHighestBlockYAtBlockCoordinates(point.x(), point.z())
-        result.add(Vector3i(point.x(), y, point.z()))
-    }
-
-    return result
+    return points.mapIndexed { index, point -> Vector3i(point.x(), heights[index], point.z()) }
 }
+
+private const val MAX_CONCURRENT_CHUNK_LOADS = 16
 
 /**
  * Asynchronously resolves a block at the given [BlockPosition], ensuring the target chunk is

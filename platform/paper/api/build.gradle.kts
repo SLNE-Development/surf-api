@@ -20,6 +20,7 @@ dependencies {
     testImplementation(libs.paper.api)
     testImplementation(libs.commandapi.paper)
     testImplementation(libs.glm)
+    testImplementation(libs.spongepowered.math)
     testImplementation(libs.bundles.kotlin.serialization)
     testImplementation(projects.surfApiSpringImpl)
 }

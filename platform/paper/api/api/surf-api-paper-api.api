@@ -2551,7 +2551,7 @@ public final class dev/slne/surf/api/paper/util/Position_utilKt {
 }
 
 public final class dev/slne/surf/api/paper/util/UtilBukkit {
-	public static final fun computeHighestYBlock (Ljava/util/Collection;Lorg/bukkit/World;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun computeHighestYBlock (Ljava/util/Collection;Lorg/bukkit/plugin/Plugin;Lorg/bukkit/World;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun doInChunkAsync (Lorg/bukkit/World;IILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun doInChunkAsync (Lorg/bukkit/World;Lorg/bukkit/Location;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun forEachPlayer (Lkotlin/jvm/functions/Function1;)V

@@ -138,6 +138,17 @@ class Probe(private val server: PaperServer) {
     }
 
     /**
+     * The highest block Y of each x/z column in [columns], computed by `computeHighestYBlock` on
+     * an async thread, in the order of [columns].
+     */
+    fun highestY(world: String, columns: List<Pair<Int, Int>>): List<Int> {
+        val coordinates = columns.flatMap { (x, z) -> listOf(x, z) }
+        val reply = request("highest-y", world, *coordinates.toTypedArray())
+
+        return reply.split(',').map(String::toInt)
+    }
+
+    /**
      * Stores [value], one word, in the persistent data container of the block at [position]
      * through surf-api's block PDC.
      */

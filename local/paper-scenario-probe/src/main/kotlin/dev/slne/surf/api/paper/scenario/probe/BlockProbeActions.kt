@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.scenario.probe
 
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.pdc.block.pdc
+import dev.slne.surf.api.paper.util.computeHighestYBlock
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
 import org.bukkit.Location
@@ -9,6 +10,8 @@ import org.bukkit.NamespacedKey
 import org.bukkit.Server
 import org.bukkit.block.Block
 import org.bukkit.persistence.PersistentDataType
+import org.bukkit.plugin.Plugin
+import org.spongepowered.math.vector.Vector3i
 import org.springframework.stereotype.Component
 
 /**
@@ -50,6 +53,36 @@ class SetBlockProbe(
 
     private companion object {
         const val MATERIAL_ARGUMENT = 4
+    }
+}
+
+/**
+ * `highest-y <world> <x> <z> [<x> <z> ...]`: the highest block Y of each column, computed by
+ * surf-api's `computeHighestYBlock` on an async thread.
+ *
+ * Replies with the Y values as `y,...`, in the order of the columns.
+ */
+@Component
+class HighestYProbe(
+    private val server: Server,
+    private val plugin: Plugin,
+    private val dispatchers: PaperDispatchers,
+) : ProbeAction {
+
+    override val name = "highest-y"
+
+    override suspend fun run(arguments: List<String>): String {
+        val world = server.getWorld(arguments.first())
+            ?: throw IllegalArgumentException("no world ${arguments.first()}")
+        val columns = arguments.drop(1)
+            .map(String::toInt)
+            .chunked(2) { (x, z) -> Vector3i(x, 0, z) }
+
+        val result = withContext(dispatchers.async) {
+            columns.computeHighestYBlock(plugin, world)
+        }
+
+        return result.joinToString(",") { point -> point.y().toString() }
     }
 }
 
