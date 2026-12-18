@@ -5,7 +5,6 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.Style
-import kotlin.experimental.ExperimentalTypeInference
 
 interface SuspendPagination<T> {
     suspend fun render(content: Collection<T>, page: Int = 1): List<Component>
@@ -14,9 +13,7 @@ interface SuspendPagination<T> {
     }
 
     companion object {
-        @Suppress("DEPRECATION")
-        @OptIn(ExperimentalTypeInference::class)
-        operator fun <T> invoke(@BuilderInference block: SuspendPaginationBuilder<T>.() -> Unit): SuspendPagination<T> {
+        operator fun <T> invoke(block: SuspendPaginationBuilder<T>.() -> Unit): SuspendPagination<T> {
             val builder = InternalPaginationBridge.createPaginationBuilderSuspend<T>()
             builder.block()
             return builder.build()
@@ -73,9 +70,7 @@ interface Pagination<T> {
             Style.style(Colors.GRAY)
         )
 
-        @Suppress("DEPRECATION")
-        @OptIn(ExperimentalTypeInference::class)
-        operator fun <T> invoke(@BuilderInference block: PaginationBuilder<T>.() -> Unit): Pagination<T> {
+        operator fun <T> invoke(block: PaginationBuilder<T>.() -> Unit): Pagination<T> {
             val builder = InternalPaginationBridge.createPaginationBuilder<T>()
             builder.block()
             return builder.build()
