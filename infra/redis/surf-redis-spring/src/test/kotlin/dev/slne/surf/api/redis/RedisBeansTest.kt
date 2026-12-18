@@ -11,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.getBean
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.nio.file.Path
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -64,9 +65,25 @@ class RedisBeansTest {
     }
 
     @Test
+    fun `disabling leaves no Netty global executor thread alive`() {
+        RedisPlatform.install(dataDirectory)
+
+        root.getBean<RedisInstance>()
+        runBlocking { root.getBean<RedisNetworking>().onDisable() }
+
+        assertEquals(emptyList(), globalExecutorThreads())
+    }
+
+    @Test
     fun `disabling without a created instance creates none`() {
         runBlocking { root.getBean<RedisNetworking>().onDisable() }
 
         assertFalse(root.beanFactory.containsSingleton(REDIS_INSTANCE_BEAN))
+    }
+
+    private fun globalExecutorThreads(): List<String> {
+        return Thread.getAllStackTraces().keys
+            .filter { thread -> thread.isAlive && thread.name.startsWith("globalEventExecutor-") }
+            .map { thread -> thread.name }
     }
 }

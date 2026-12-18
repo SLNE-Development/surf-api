@@ -3,9 +3,11 @@ package dev.slne.surf.redis
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.surfBean
+import dev.slne.surf.redis.RedisInstance.Companion.GLOBAL_EXECUTOR_TIMEOUT_MILLIS
 import dev.slne.surf.redis.config.redisConfig
 import dev.slne.surf.redis.internal.SharedRedissonClientRegistry
 import io.netty.channel.MultiThreadIoEventLoopGroup
+import io.netty.util.concurrent.GlobalEventExecutor
 import reactor.core.scheduler.Scheduler
 import reactor.core.scheduler.Schedulers
 import java.io.InputStream
@@ -113,6 +115,42 @@ abstract class RedisInstance {
         if (!redissonExecutorService.awaitTermination(5, TimeUnit.SECONDS)) {
             redissonExecutorService.shutdownNow()
         }
+
+        awaitGlobalExecutorIdle()
+    }
+
+    /**
+     * Waits until Netty's `GlobalEventExecutor` thread has ended, for at most
+     * [GLOBAL_EXECUTOR_TIMEOUT_MILLIS], and logs a warning when it is still running afterwards.
+     *
+     * Shutting the event loop group down starts that non-daemon thread to complete the termination
+     * futures. It ends after one idle second, so without the wait it outlives the disable and can
+     * delay the exit of the JVM. When Netty's global executor never started a thread,
+     * `awaitInactivity` throws [IllegalStateException]; there is nothing to wait for and the
+     * exception is ignored.
+     */
+    private fun awaitGlobalExecutorIdle() {
+        try {
+            val hasEnded = GlobalEventExecutor.INSTANCE.awaitInactivity(
+                GLOBAL_EXECUTOR_TIMEOUT_MILLIS,
+                TimeUnit.MILLISECONDS,
+            )
+
+            if (!hasEnded) {
+                log.atWarning()
+                    .log(
+                        "Netty's global executor thread was still running %d ms after the " +
+                            "Redis networking stopped",
+                        GLOBAL_EXECUTOR_TIMEOUT_MILLIS,
+                    )
+            }
+        } catch (_: IllegalStateException) {
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+
+            log.atWarning()
+                .log("Interrupted while waiting for Netty's global executor thread to end")
+        }
     }
 
     private fun shutdownSharedRedissonClients() {
@@ -144,6 +182,8 @@ abstract class RedisInstance {
     @InternalSurfApi
     companion object {
         private val log = logger()
+
+        private const val GLOBAL_EXECUTOR_TIMEOUT_MILLIS = 5_000L
 
         /**
          * The root context's instance, created on first access.

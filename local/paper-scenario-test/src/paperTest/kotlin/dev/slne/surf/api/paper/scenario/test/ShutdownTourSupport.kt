@@ -2,8 +2,6 @@ package dev.slne.surf.api.paper.scenario.test
 
 import dev.slne.surf.api.paper.scenario.probe.ProbeProtocol
 import dev.slne.surf.api.paper.scenario.test.ThreadDumps.Companion.DUMP_TIMEOUT
-import dev.slne.surf.api.paper.scenario.test.ThreadDumps.Companion.KNOWN_REDIS_GLOBAL_EXECUTOR_LEAK
-import dev.slne.surf.api.paper.scenario.test.ThreadDumps.Companion.REDIS_GLOBAL_EXECUTOR_CLASS
 import dev.slne.surf.api.paper.server.harness.BrokerContainers
 import dev.slne.surf.api.paper.server.harness.PaperServer
 import dev.slne.surf.api.paper.server.harness.PaperServerInputs
@@ -217,8 +215,6 @@ class ThreadDumps private constructor(
          * and a pool that idles in the JDK's executor shows no owner at all.
          */
         fun isKnownServerThread(): Boolean {
-            if (isKnownRedisGlobalExecutorLeak()) return true
-
             if (frames.any { frame -> SURF_FRAMES.any { frame.startsWith(it) } }) return false
 
             if (KNOWN_NAMES.any { it.matches(name) }) return true
@@ -231,19 +227,6 @@ class ThreadDumps private constructor(
             val owner = frames.firstOrNull { frame -> JDK_FRAMES.none { frame.startsWith(it) } }
 
             return if (owner == null) name else "$name at $owner"
-        }
-
-        /**
-         * Whether the thread is the idle `GlobalEventExecutor` thread of surf-redis's shaded
-         * Netty: [KNOWN_REDIS_GLOBAL_EXECUTOR_LEAK] by name, and waiting inside that class rather
-         * than running a task.
-         */
-        private fun isKnownRedisGlobalExecutorLeak(): Boolean {
-            val owner = frames.firstOrNull { frame -> JDK_FRAMES.none { frame.startsWith(it) } }
-
-            return KNOWN_REDIS_GLOBAL_EXECUTOR_LEAK.matches(name) &&
-                owner != null &&
-                owner.startsWith(REDIS_GLOBAL_EXECUTOR_CLASS)
         }
     }
 
@@ -260,21 +243,6 @@ class ThreadDumps private constructor(
         private val UNNAMED_POOL = Regex("""pool-\d+-thread-\d+""")
 
         /**
-         * The name of the non-daemon thread that surf-redis's shutdown leaves behind.
-         *
-         * This is a known surf-redis defect, not a property of the server: closing the Redisson
-         * client makes its shaded Netty start the `GlobalEventExecutor` thread from a
-         * `redisson-netty-thread` while the event loop group shuts down, and the thread lives for
-         * up to a second after surf-api was disabled. The exception is temporary and the fix
-         * ticket FX-161 removes it, together with [REDIS_GLOBAL_EXECUTOR_CLASS]. Any other
-         * `globalEventExecutor` or Netty thread stays unexpected.
-         */
-        private val KNOWN_REDIS_GLOBAL_EXECUTOR_LEAK = Regex("""globalEventExecutor-\d+-\d+""")
-
-        private const val REDIS_GLOBAL_EXECUTOR_CLASS =
-            "dev.slne.surf.redis.shaded.io.netty.util.concurrent.GlobalEventExecutor."
-
-        /**
          * The names of the non-daemon threads the JVM, Paper, Folia, SurfCanvas, LuckPerms, spark
          * and bStats own.
          *
@@ -282,10 +250,15 @@ class ThreadDumps private constructor(
          * JFR `ThreadStart` event shows `Server thread` starting it in `DedicatedServer.initServer`
          * before any plugin loads. Its idle frames name no owner, so the entry is exact: another
          * number or thread of an unnamed pool stays unexpected until its owner is proven.
+         *
+         * `Server Shutdown Thread` is the shutdown hook of CraftBukkit
+         * (`org.bukkit.craftbukkit.util.ServerShutdownThread`). It runs once the JVM starts
+         * shutting down, so a dump taken that late holds it.
          */
         private val KNOWN_NAMES = listOf(
             "DestroyJavaVM",
             "Server thread",
+            "Server Shutdown Thread",
             "Craft Scheduler Thread - \\d+",
             "Craft Async Scheduler Management Thread",
             "Paper Async .+",
