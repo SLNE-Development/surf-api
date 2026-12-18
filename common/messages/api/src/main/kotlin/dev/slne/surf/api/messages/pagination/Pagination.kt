@@ -5,8 +5,10 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.Style
+import org.jetbrains.annotations.ApiStatus
 import kotlin.experimental.ExperimentalTypeInference
 
+@ApiStatus.NonExtendable
 interface SuspendPagination<T> {
     suspend fun render(content: Collection<T>, page: Int = 1): List<Component>
     suspend fun renderComponent(content: Collection<T>, page: Int = 1): Component {
@@ -27,6 +29,7 @@ interface SuspendPagination<T> {
     }
 }
 
+@ApiStatus.NonExtendable
 interface Pagination<T> {
 
     fun render(content: Collection<T>, page: Int = 1): List<Component>

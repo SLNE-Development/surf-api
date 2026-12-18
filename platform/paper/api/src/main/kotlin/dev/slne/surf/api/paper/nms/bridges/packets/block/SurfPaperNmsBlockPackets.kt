@@ -7,8 +7,10 @@ import dev.slne.surf.api.paper.nms.bridges.packets.PacketOperation
 import dev.slne.surf.api.spring.SurfApiBean
 import io.papermc.paper.math.BlockPosition
 import org.bukkit.block.data.BlockData
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsBlockPackets {
     fun updateBlockData(position: BlockPosition, blockData: BlockData): PacketOperation

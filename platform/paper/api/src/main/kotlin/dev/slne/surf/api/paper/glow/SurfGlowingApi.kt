@@ -6,7 +6,9 @@ import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
+import org.jetbrains.annotations.ApiStatus
 
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfGlowingApi {
     fun makeGlowing(target: Entity, viewer: Player, color: NamedTextColor? = null)

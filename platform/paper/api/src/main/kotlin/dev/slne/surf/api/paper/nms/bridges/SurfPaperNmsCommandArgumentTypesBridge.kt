@@ -8,8 +8,10 @@ import dev.slne.surf.api.spring.surfBean
 import kotlinx.coroutines.Deferred
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.nbt.CompoundBinaryTag
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsCommandArgumentTypesBridge {
 

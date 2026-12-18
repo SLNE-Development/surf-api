@@ -1,6 +1,7 @@
 package dev.slne.surf.redis.sync.set
 
 import dev.slne.surf.redis.sync.SyncStructure
+import org.jetbrains.annotations.ApiStatus
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -28,6 +29,7 @@ import kotlin.time.Duration.Companion.minutes
  * Listeners registered via [SyncStructure.addListener] receive [SyncSetChange] events for changes.
  * [SyncStructure.addListener] lists the threads that invoke them.
  */
+@ApiStatus.NonExtendable
 interface SyncSet<T : Any> : SyncStructure<SyncSetChange<T>> {
     companion object {
         /**

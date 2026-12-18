@@ -1,5 +1,7 @@
 package dev.slne.surf.api.reflection
 
+import org.jetbrains.annotations.ApiStatus
+
 /**
  * Accesses an `int` instance field of [R] with the access modes of a
  * [java.lang.invoke.VarHandle].
@@ -15,6 +17,7 @@ package dev.slne.surf.api.reflection
  *
  * @param R the receiver type, the target class or one of its supertypes
  */
+@ApiStatus.NonExtendable
 interface IntFieldHandle<in R> {
     fun get(receiver: R): Int
     fun set(receiver: R, value: Int)
@@ -44,6 +47,7 @@ interface IntFieldHandle<in R> {
  *
  * @param R the receiver type, the target class or one of its supertypes
  */
+@ApiStatus.NonExtendable
 interface LongFieldHandle<in R> {
     fun get(receiver: R): Long
     fun set(receiver: R, value: Long)
@@ -73,6 +77,7 @@ interface LongFieldHandle<in R> {
  *
  * @param R the receiver type, the target class or one of its supertypes
  */
+@ApiStatus.NonExtendable
 interface BooleanFieldHandle<in R> {
     fun get(receiver: R): Boolean
     fun set(receiver: R, value: Boolean)
@@ -96,6 +101,7 @@ interface BooleanFieldHandle<in R> {
  * @param R the receiver type, the target class or one of its supertypes
  * @param T the field's type or one of its supertypes
  */
+@ApiStatus.NonExtendable
 interface ObjectFieldHandle<in R, T> {
     fun get(receiver: R): T
     fun set(receiver: R, value: T)
@@ -113,6 +119,7 @@ interface ObjectFieldHandle<in R, T> {
  * Declare it with [ReflectedField] and [ReflectedStatic]. The operations behave as those of
  * [IntFieldHandle].
  */
+@ApiStatus.NonExtendable
 interface StaticIntFieldHandle {
     fun get(): Int
     fun set(value: Int)
@@ -140,6 +147,7 @@ interface StaticIntFieldHandle {
  * Declare it with [ReflectedField] and [ReflectedStatic]. The operations behave as those of
  * [IntFieldHandle].
  */
+@ApiStatus.NonExtendable
 interface StaticLongFieldHandle {
     fun get(): Long
     fun set(value: Long)
@@ -167,6 +175,7 @@ interface StaticLongFieldHandle {
  * Declare it with [ReflectedField] and [ReflectedStatic]. The operations behave as those of
  * [IntFieldHandle].
  */
+@ApiStatus.NonExtendable
 interface StaticBooleanFieldHandle {
     fun get(): Boolean
     fun set(value: Boolean)
@@ -189,6 +198,7 @@ interface StaticBooleanFieldHandle {
  *
  * @param T the field's type or one of its supertypes
  */
+@ApiStatus.NonExtendable
 interface StaticObjectFieldHandle<T> {
     fun get(): T
     fun set(value: T)

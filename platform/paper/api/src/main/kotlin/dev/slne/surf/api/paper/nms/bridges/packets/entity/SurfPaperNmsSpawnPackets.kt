@@ -9,8 +9,10 @@ import dev.slne.surf.api.spring.SurfApiBean
 import dev.slne.surf.api.spring.surfBean
 import io.papermc.paper.math.BlockPosition
 import io.papermc.paper.math.FinePosition
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsSpawnPackets {
 

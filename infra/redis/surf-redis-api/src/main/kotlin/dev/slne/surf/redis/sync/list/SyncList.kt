@@ -1,6 +1,7 @@
 package dev.slne.surf.redis.sync.list
 
 import dev.slne.surf.redis.sync.SyncStructure
+import org.jetbrains.annotations.ApiStatus
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -30,6 +31,7 @@ import kotlin.time.Duration.Companion.minutes
  * [SyncStructure.addListener] lists the threads that invoke them. Every append, whichever method
  * and node made it, is delivered as [SyncListChange.Added].
  */
+@ApiStatus.NonExtendable
 interface SyncList<T : Any> : SyncStructure<SyncListChange<T>> {
 
     companion object {

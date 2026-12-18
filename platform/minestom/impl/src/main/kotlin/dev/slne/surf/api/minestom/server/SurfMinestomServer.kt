@@ -11,6 +11,7 @@ import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.network.player.GameProfile
 import net.minestom.server.network.player.PlayerConnection
+import org.jetbrains.annotations.ApiStatus
 
 @DslMarker
 annotation class SurfMinestomServerDsl
@@ -220,6 +221,7 @@ fun interface SurfMinestomPlayerFactory {
 /**
  * The running surf api.
  */
+@ApiStatus.NonExtendable
 interface SurfMinestomServer {
 
     /**

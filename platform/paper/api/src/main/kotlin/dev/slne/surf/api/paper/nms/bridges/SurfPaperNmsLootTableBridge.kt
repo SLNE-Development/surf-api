@@ -6,8 +6,10 @@ import org.bukkit.damage.DamageSource
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.LivingEntity
 import org.bukkit.inventory.ItemStack
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsLootTableBridge {
 

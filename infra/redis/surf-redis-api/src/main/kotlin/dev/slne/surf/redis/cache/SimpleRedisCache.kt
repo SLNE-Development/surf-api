@@ -2,6 +2,7 @@ package dev.slne.surf.redis.cache
 
 import dev.slne.surf.redis.RedisApi
 import kotlinx.serialization.KSerializer
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * A simple Redis-backed cache for values of type [V] parameterized by key type [K].
@@ -21,6 +22,7 @@ import kotlinx.serialization.KSerializer
  * @param negativeTtl Time-to-live of a remembered `null` loader result, or `null` to remember none.
  * @param api Instance of [RedisApi] used to access Redis.
  */
+@ApiStatus.NonExtendable
 interface SimpleRedisCache<K : Any, V : Any> {
 
     /**

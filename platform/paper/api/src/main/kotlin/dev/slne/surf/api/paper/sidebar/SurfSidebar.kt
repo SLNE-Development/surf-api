@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.sidebar
 
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
+import org.jetbrains.annotations.ApiStatus
 import kotlin.time.Duration
 
 /**
@@ -28,6 +29,7 @@ import kotlin.time.Duration
  *
  * All operations are thread-safe.
  */
+@ApiStatus.NonExtendable
 interface SurfSidebar {
 
     /**
@@ -71,6 +73,7 @@ interface SurfSidebar {
  *
  * @see sidebar
  */
+@ApiStatus.NonExtendable
 interface SurfViewerSidebar : SurfSidebar {
 
     /**
@@ -98,6 +101,7 @@ interface SurfViewerSidebar : SurfSidebar {
  *
  * @see autoUpdatingSidebar
  */
+@ApiStatus.NonExtendable
 interface SurfAutoUpdatingSidebar : SurfViewerSidebar {
 
     /**
@@ -113,6 +117,7 @@ interface SurfAutoUpdatingSidebar : SurfViewerSidebar {
  *
  * @see globalSidebar
  */
+@ApiStatus.NonExtendable
 interface SurfGlobalSidebar : SurfSidebar {
 
     /**

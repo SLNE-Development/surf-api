@@ -8,8 +8,10 @@ import io.papermc.paper.math.BlockPosition
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.util.BoundingBox
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsPortalBridge {
 

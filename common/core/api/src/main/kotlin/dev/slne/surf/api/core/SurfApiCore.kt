@@ -3,11 +3,13 @@ package dev.slne.surf.api.core
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.SurfApiBean
 import dev.slne.surf.api.spring.surfBean
+import org.jetbrains.annotations.ApiStatus
 import java.util.*
 
 /**
  * The main API class for the SurfCoreApi.
  */
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfApiCore {
 

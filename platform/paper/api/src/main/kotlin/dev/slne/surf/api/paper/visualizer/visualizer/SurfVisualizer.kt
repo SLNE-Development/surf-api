@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.visualizer.visualizer
 
 import org.bukkit.block.BlockType
 import org.bukkit.entity.Player
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.UnmodifiableView
 import java.lang.AutoCloseable
 import java.util.*
@@ -11,6 +12,7 @@ import java.util.*
  * for starting, stopping, and managing visualization within a Bukkit environment.
  * This interface acts as a base for other specific visualizer types.
  */
+@ApiStatus.NonExtendable
 interface SurfVisualizer : AutoCloseable {
     /**
      * A unique identifier for the visualizer instance.

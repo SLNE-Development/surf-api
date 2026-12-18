@@ -13,9 +13,11 @@ import org.bukkit.GameMode
 import org.bukkit.block.sign.Side
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.ItemStack
+import org.jetbrains.annotations.ApiStatus
 import java.util.*
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsPlayerPackets {
     fun openSignEditor(position: BlockPosition, side: Side): PacketOperation

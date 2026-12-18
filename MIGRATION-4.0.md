@@ -2707,6 +2707,13 @@ warning: code that calls such a declaration compiles, and you opt in with
 `@OptIn(NmsUseWithCaution::class)` to silence it. Recompile against each minor release you update
 to.
 
+### Interfaces that only surf-api implements are `@ApiStatus.NonExtendable`
+
+Every interface that only surf-api implements, such as the `@SurfApiBean` services, the field
+handles, `RandomSelector` and `FastCompoundBinaryTag`, is annotated `@ApiStatus.NonExtendable`, so
+surf-api can add a member to it in a minor release; interfaces that you implement, such as
+callbacks, listeners and lifecycle hooks, stay open.
+
 ### Nested values in the kotlinx serializers resolve through the serializers module
 
 The serializers of `surf-api-serialization-api` and the Paper serializers write a nested UUID,

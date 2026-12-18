@@ -7,6 +7,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.entity.Entity
+import org.jetbrains.annotations.ApiStatus
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
@@ -38,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * region or entity work. Once a plugin is disabled, Paper runs none of its tasks: an `onDisable`
  * hook does its blocking work on `Dispatchers.IO`.
  */
+@ApiStatus.NonExtendable
 interface PaperDispatchers {
 
     /**

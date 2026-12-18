@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.hook.papi
 
 import dev.slne.surf.api.paper.hook.papi.expansion.ManualPapiExpansion
 import dev.slne.surf.api.spring.SurfApiBean
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * Registers PlaceholderAPI expansions built by hand.
@@ -16,6 +17,7 @@ import dev.slne.surf.api.spring.SurfApiBean
  * PlaceholderAPI fires a synchronous Bukkit event on registration, so call [register] and
  * [unregister] on the main thread.
  */
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperPapiHook {
 

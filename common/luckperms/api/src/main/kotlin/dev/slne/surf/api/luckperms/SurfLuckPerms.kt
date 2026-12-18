@@ -5,6 +5,7 @@ import dev.slne.surf.api.spring.SurfApiBean
 import dev.slne.surf.api.spring.surfBean
 import net.luckperms.api.LuckPerms
 import net.luckperms.api.model.user.User
+import org.jetbrains.annotations.ApiStatus
 import java.util.*
 
 /**
@@ -18,6 +19,7 @@ import java.util.*
  * `surfMinestomServer`) has loaded. Without the module there is no bean; inject
  * `ObjectProvider<SurfLuckPerms>` there.
  */
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfLuckPerms {
 

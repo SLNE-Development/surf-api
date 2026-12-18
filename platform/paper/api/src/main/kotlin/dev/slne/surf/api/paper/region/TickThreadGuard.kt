@@ -7,8 +7,10 @@ import io.papermc.paper.math.Position
 import org.bukkit.World
 import org.bukkit.entity.Entity
 import org.bukkit.util.BoundingBox
+import org.jetbrains.annotations.ApiStatus
 
 @Suppress("UnstableApiUsage")
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface TickThreadGuard {
     fun ensureTickThread(world: World, pos: Position, reason: String)

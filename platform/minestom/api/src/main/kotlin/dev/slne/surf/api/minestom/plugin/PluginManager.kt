@@ -1,10 +1,12 @@
 package dev.slne.surf.api.minestom.plugin
 
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * The plugins the server loaded.
  */
+@ApiStatus.NonExtendable
 interface PluginManager {
 
     /**

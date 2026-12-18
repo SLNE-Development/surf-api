@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import net.minestom.server.command.CommandSender
 import net.minestom.server.command.ConsoleSender
 import net.minestom.server.entity.Player
+import org.jetbrains.annotations.ApiStatus
 
 enum class ExecutorType {
     ANY,
@@ -50,6 +51,7 @@ sealed interface ExecutorDefinition {
     ) : ExecutorDefinition
 }
 
+@ApiStatus.NonExtendable
 interface CommandExecutable<SELF : CommandExecutable<SELF>> {
     @InternalSurfApi
     fun addExecutor(definition: ExecutorDefinition): SELF

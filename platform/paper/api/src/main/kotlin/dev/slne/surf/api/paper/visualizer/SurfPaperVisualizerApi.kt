@@ -14,6 +14,7 @@ import io.papermc.paper.math.FinePosition
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.plugin.Plugin
+import org.jetbrains.annotations.ApiStatus
 import java.util.*
 import kotlin.time.Duration
 
@@ -27,6 +28,7 @@ import kotlin.time.Duration
  * The visualizers copy what the caller passes in: later changes to a passed [Location], position
  * or [BlockDisplaySettings] do not reach the visualizer.
  */
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperVisualizerApi {
 

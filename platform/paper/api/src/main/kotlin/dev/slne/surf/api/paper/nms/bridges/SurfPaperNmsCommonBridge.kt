@@ -8,9 +8,11 @@ import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
+import org.jetbrains.annotations.ApiStatus
 import java.net.InetSocketAddress
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsCommonBridge {
     fun nextEntityId(): Int

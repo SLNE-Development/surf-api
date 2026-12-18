@@ -5,12 +5,14 @@ import dev.slne.surf.api.paper.nms.bridges.packets.PacketOperation
 import dev.slne.surf.api.spring.SurfApiBean
 import net.kyori.adventure.chat.SignedMessage
 import net.kyori.adventure.text.Component
+import org.jetbrains.annotations.ApiStatus
 import java.time.Instant
 import java.util.*
 
 typealias LastSeenMessagesPacked = Map<Int, SignedMessage.Signature?>
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsPlayerChatPackets {
 

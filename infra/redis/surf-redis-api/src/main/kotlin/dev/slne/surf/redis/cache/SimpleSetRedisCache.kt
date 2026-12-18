@@ -1,5 +1,7 @@
 package dev.slne.surf.redis.cache
 
+import org.jetbrains.annotations.ApiStatus
+
 /**
  * A Redis-backed cache for a *set of entities* with:
  * - a primary id (idOf) to avoid duplicates (upserts instead of "append JSON to a set")
@@ -16,6 +18,7 @@ package dev.slne.surf.redis.cache
  *   the cache, by the node that ran the loader only. Storing an element with that index value on
  *   any node makes every node forget it. A cache without a negative TTL remembers none.
  */
+@ApiStatus.NonExtendable
 interface SimpleSetRedisCache<T : Any> {
 
     suspend fun findCached(condition: (T) -> Boolean): Set<T>

@@ -1,5 +1,7 @@
 package dev.slne.surf.api.config
 
+import org.jetbrains.annotations.ApiStatus
+
 /**
  * Gives access to one configuration file.
  *
@@ -30,6 +32,7 @@ package dev.slne.surf.api.config
  *
  * @param C the configuration class
  */
+@ApiStatus.NonExtendable
 interface ConfigHandle<C : Any> : AutoCloseable {
 
     /**

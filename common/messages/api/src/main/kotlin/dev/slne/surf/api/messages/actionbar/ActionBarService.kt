@@ -8,9 +8,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import net.kyori.adventure.audience.Audience
 import net.kyori.adventure.text.Component
+import org.jetbrains.annotations.ApiStatus
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface ActionBarService {
 

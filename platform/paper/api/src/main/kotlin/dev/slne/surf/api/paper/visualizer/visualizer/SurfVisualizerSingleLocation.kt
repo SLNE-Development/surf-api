@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.visualizer.visualizer
 
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import org.bukkit.Location
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * A visualizer anchored to a single [location], which carries its world and rotation.
@@ -9,6 +10,7 @@ import org.bukkit.Location
  * The visualizer copies the location and the settings it receives and hands out copies, so a
  * change to such an object changes nothing until it is assigned again.
  */
+@ApiStatus.NonExtendable
 interface SurfVisualizerSingleLocation : SurfVisualizer {
     /**
      * The location the visualizer is anchored to.

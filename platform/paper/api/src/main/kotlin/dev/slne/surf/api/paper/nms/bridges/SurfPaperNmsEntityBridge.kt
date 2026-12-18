@@ -10,8 +10,10 @@ import net.kyori.adventure.nbt.CompoundBinaryTag
 import org.bukkit.World
 import org.bukkit.entity.Entity
 import org.bukkit.entity.EntityType
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperNmsEntityBridge {
 

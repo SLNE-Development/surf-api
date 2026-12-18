@@ -2,8 +2,10 @@ package dev.slne.surf.api.paper.nms.listener.packets.serverbound
 
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import net.kyori.adventure.key.Key
+import org.jetbrains.annotations.ApiStatus
 
 @NmsUseWithCaution
+@ApiStatus.NonExtendable
 interface ServerboundCustomPayloadPacket : NmsServerboundPacket {
 
     var payload: Payload

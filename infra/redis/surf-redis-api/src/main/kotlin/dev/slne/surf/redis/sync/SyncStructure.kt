@@ -1,5 +1,6 @@
 package dev.slne.surf.redis.sync
 
+import org.jetbrains.annotations.ApiStatus
 import kotlin.time.Duration
 
 /**
@@ -20,6 +21,7 @@ import kotlin.time.Duration
  * Structures deliver change events of type [L] to listeners registered with [addListener]. A
  * mutation yields the same type of event on the node that made it and on every other node.
  */
+@ApiStatus.NonExtendable
 interface SyncStructure<L> {
 
     /**

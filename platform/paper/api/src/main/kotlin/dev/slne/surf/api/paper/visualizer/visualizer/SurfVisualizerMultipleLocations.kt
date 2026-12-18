@@ -4,6 +4,7 @@ package dev.slne.surf.api.paper.visualizer.visualizer
 
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import io.papermc.paper.math.FinePosition
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.UnmodifiableView
 
 /**
@@ -13,6 +14,7 @@ import org.jetbrains.annotations.UnmodifiableView
  * Positions and settings are copied when they are added: a later change to a passed
  * [org.bukkit.Location] or [BlockDisplaySettings] does not reach the visualizer.
  */
+@ApiStatus.NonExtendable
 interface SurfVisualizerMultipleLocations : SurfVisualizer {
     /**
      * The positions of the visualizer, as an unmodifiable snapshot.

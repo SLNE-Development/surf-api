@@ -1,6 +1,7 @@
 package dev.slne.surf.api.core.service
 
 import dev.slne.surf.api.spring.SurfApiBean
+import org.jetbrains.annotations.ApiStatus
 import java.util.*
 
 /**
@@ -13,6 +14,7 @@ import java.util.*
  * Results are cached: found players for 15 minutes and unknown players for 5 minutes. An
  * unavailable result is not cached, so the next call asks the APIs again.
  */
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface PlayerLookupService {
 

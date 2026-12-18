@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.inventory.temporary
 
 import net.kyori.adventure.key.Key
+import org.jetbrains.annotations.ApiStatus
 import java.util.*
 
 /**
@@ -14,6 +15,7 @@ import java.util.*
  * Ending the session puts the original inventory back and fires one [TemporaryInventoryEndEvent].
  * Ending an ended session does nothing, so several code paths may end the same session.
  */
+@ApiStatus.NonExtendable
 interface TemporaryInventorySession {
 
     val id: UUID

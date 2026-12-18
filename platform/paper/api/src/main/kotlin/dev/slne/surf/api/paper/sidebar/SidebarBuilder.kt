@@ -5,6 +5,7 @@ import dev.slne.surf.api.messages.builder.SurfComponentBuilder
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.entity.Player
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.Range
 import kotlin.time.Duration
 
@@ -26,6 +27,7 @@ annotation class SidebarDsl
  * @see SurfSidebar
  */
 @SidebarDsl
+@ApiStatus.NonExtendable
 interface SidebarBuilder {
 
     /**
@@ -285,6 +287,7 @@ class SidebarLinesBuilder internal constructor() {
  * Configures a [SurfSidebar] that updates automatically at a fixed interval.
  */
 @SidebarDsl
+@ApiStatus.NonExtendable
 interface AutoUpdatingSidebarBuilder : SidebarBuilder {
     /**
      * The interval between automatic sidebar updates.

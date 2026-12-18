@@ -4,6 +4,7 @@ package dev.slne.surf.api.paper.visualizer.visualizer
 
 import dev.slne.surf.api.paper.nms.bridges.packets.entity.BlockDisplaySettings
 import io.papermc.paper.math.FinePosition
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.Unmodifiable
 
 /**
@@ -15,6 +16,7 @@ import org.jetbrains.annotations.Unmodifiable
  *
  * Every mutator throws [IllegalStateException] after [close].
  */
+@ApiStatus.NonExtendable
 interface SurfVisualizerArea : SurfVisualizer {
 
     /**

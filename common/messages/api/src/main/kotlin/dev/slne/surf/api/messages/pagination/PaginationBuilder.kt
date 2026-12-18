@@ -4,9 +4,11 @@ import dev.slne.surf.api.messages.builder.SurfComponentBuilder
 import kotlinx.coroutines.CoroutineScope
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.Style
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.Range
 import kotlin.experimental.ExperimentalTypeInference
 
+@ApiStatus.NonExtendable
 interface SuspendPaginationBuilder<T> {
     var title: Component
     var rowRenderer: SuspendPaginationRowRenderer<T>
@@ -85,6 +87,7 @@ interface SuspendPaginationBuilder<T> {
     }
 }
 
+@ApiStatus.NonExtendable
 interface PaginationBuilder<T> {
     var title: Component
     var rowRenderer: PaginationRowRenderer<T>

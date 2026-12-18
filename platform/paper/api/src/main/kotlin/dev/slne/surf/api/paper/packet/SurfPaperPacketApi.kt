@@ -6,6 +6,7 @@ import dev.slne.surf.api.paper.packet.lore.SurfPaperPacketLorePriority
 import dev.slne.surf.api.spring.SurfApiBean
 import org.bukkit.NamespacedKey
 import org.bukkit.plugin.Plugin
+import org.jetbrains.annotations.ApiStatus
 
 /**
  * The SurfBukkitPacketApi interface extends packet handling capabilities for Bukkit environments.
@@ -14,6 +15,7 @@ import org.bukkit.plugin.Plugin
  * of item stack lore based on custom logic. Includes global registration for all items and
  * utilities for managing these listeners efficiently.
  */
+@ApiStatus.NonExtendable
 @SurfApiBean
 interface SurfPaperPacketApi {
 

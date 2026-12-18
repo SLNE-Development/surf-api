@@ -1,6 +1,7 @@
 package dev.slne.surf.api.nbt
 
 import net.kyori.adventure.nbt.*
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.UnmodifiableView
 import java.util.function.Consumer
 import java.util.stream.Stream
@@ -21,6 +22,7 @@ import java.util.stream.Stream
  * [stream] and [keySet] are weakly consistent views, and [asBinaryTag] takes a snapshot that may
  * miss concurrent writes.
  */
+@ApiStatus.NonExtendable
 interface FastCompoundBinaryTag : BinaryTagLike {
 
     fun type(): BinaryTagType<CompoundBinaryTag> = BinaryTagTypes.COMPOUND

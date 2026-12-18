@@ -1,6 +1,7 @@
 package dev.slne.surf.api.common.random
 
 import kotlinx.coroutines.flow.Flow
+import org.jetbrains.annotations.ApiStatus
 import java.util.random.RandomGenerator
 
 /**
@@ -100,6 +101,7 @@ import java.util.random.RandomGenerator
  * @see Weighted
  * @see Weighter
  */
+@ApiStatus.NonExtendable
 interface RandomSelector<E> {
 
     /**
