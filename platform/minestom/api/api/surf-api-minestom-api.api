@@ -990,18 +990,10 @@ public final class dev/slne/surf/api/minestom/coroutine/MinestomDispatchers {
 	public final fun getMain ()Lkotlinx/coroutines/CoroutineDispatcher;
 }
 
-public final class dev/slne/surf/api/minestom/coroutine/MinestomScopeProviderKt {
-	public static final fun getMinestomAsyncScope ()Lkotlinx/coroutines/CoroutineScope;
-	public static final fun getMinestomBlockingScope ()Lkotlinx/coroutines/CoroutineScope;
-	public static final fun getMinestomScope ()Lkotlinx/coroutines/CoroutineScope;
-}
-
 public final class dev/slne/surf/api/minestom/coroutine/UtilKt {
 	public static final fun asyncSuspend (Lnet/minestom/server/thread/Acquirable;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun asyncSuspend (Lnet/minestom/server/thread/AcquirableSource;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun getTicks (I)J
-	public static final fun launch (Lnet/minestom/server/ServerProcess;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/CoroutineStart;Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/Job;
-	public static synthetic fun launch$default (Lnet/minestom/server/ServerProcess;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/CoroutineStart;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkotlinx/coroutines/Job;
 }
 
 public final class dev/slne/surf/api/minestom/dialog/CommonDialogsKt {

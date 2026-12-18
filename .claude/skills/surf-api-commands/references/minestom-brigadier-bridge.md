@@ -90,10 +90,10 @@ per-call state and is safe from any thread.
 
 Wraps the argument's real `ArgumentType`, delegating `parse` and `getExamples` unchanged, and serves
 the declared `SuggestionMode` in `listSuggestions`: it launches a coroutine on the suggestion scope
-(`minestomAsyncScope` by default), builds a `SuggestionInfo` from the previously parsed arguments,
-runs the provider — which may suspend — converts `SafeSuggestions` values with the argument's
-`stringify`, applies `SuggestionFilter` (safe modes are always `PREFIX`) and merges with the
-delegate's own suggestions for the `Include*` modes.
+(surf-api's server-wide async scope by default), builds a `SuggestionInfo` from the previously
+parsed arguments, runs the provider — which may suspend — converts `SafeSuggestions` values with
+the argument's `stringify`, applies `SuggestionFilter` (safe modes are always `PREFIX`) and merges
+with the delegate's own suggestions for the `Include*` modes.
 
 The returned future **always completes normally**: a failing provider is logged as
 *"Failed suggestions for argument '…'"* and the entries collected so far are still returned. A

@@ -186,11 +186,13 @@ returning the Brigadier `Int`, or `…Suspend`): `anyExecutor`, `playerExecution
 `consoleResultingExecutor`, `playerExecutorSuspend`,
 `anyExecutionInfoSuspend`, and so on. There is no suspending *resulting* executor.
 
-The suspending variants take `scope: () -> CoroutineScope = { minestomAsyncScope }` (or a
-`CoroutineScope` directly) and are launched by `launchCommandExecutor`, which reports a
-`CommandFailureException` to the sender as its component and anything else as a logged generic
-German failure. Only one executor per `ExecutorType` per path; the bridge prefers the
-sender-specific one and falls back to `ANY`. Full matrix: `references/minestom-executors.md`.
+The suspending variants take `scope: () -> CoroutineScope` (the default is surf-api's server-wide
+async scope, which no plugin owns and nothing cancels) or a `CoroutineScope` directly; pass the
+plugin's injected `CoroutineScope` to end the work with the plugin. They are launched by
+`launchCommandExecutor`, which reports a `CommandFailureException` to the sender as its component
+and anything else as a logged generic German failure. Only one executor per `ExecutorType` per
+path; the bridge prefers the sender-specific one and falls back to `ANY`. Full matrix:
+`references/minestom-executors.md`.
 
 ## Permissions and requirements
 

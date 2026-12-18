@@ -1,10 +1,9 @@
 package dev.slne.surf.api.minestom.coroutine
 
-import kotlinx.coroutines.*
-import net.minestom.server.ServerProcess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.minestom.server.thread.Acquirable
 import net.minestom.server.thread.AcquirableSource
-import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -17,18 +16,6 @@ import kotlin.time.Duration.Companion.milliseconds
 val Int.ticks: Duration get() = (this * MILLIS_PER_TICK).milliseconds
 
 private const val MILLIS_PER_TICK = 50L
-
-fun ServerProcess.launch(
-    context: CoroutineContext = MinestomDispatchers.Main,
-    start: CoroutineStart = CoroutineStart.DEFAULT,
-    block: suspend CoroutineScope.() -> Unit,
-): Job {
-    if (!minestomScope.isActive) {
-        return Job()
-    }
-
-    return minestomScope.launch(context, start, block)
-}
 
 @Suppress("UnstableApiUsage")
 suspend fun <T, R> AcquirableSource<T>.asyncSuspend(block: (T) -> R): R {

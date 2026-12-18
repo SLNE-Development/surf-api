@@ -185,11 +185,11 @@ Spring beans, not in the plugin class.
 | `Main` | dispatches to the next tick through the scheduler manager, and implements `Delay`, so `delay()` and `withTimeout` work in ticks rather than wall-clock threads |
 | `Blocking` | a virtual-thread-per-task executor, threads named `surf-blocking-<n>` |
 
-Ready-made scopes, each a `SupervisorJob` under a shared `CoroutineExceptionHandler` that logs
-through `MinecraftServer.LOGGER`: `minestomScope` (on `Main`), `minestomAsyncScope` (on
-`Dispatchers.Default`) and `minestomBlockingScope` (on `Blocking`). A plugin should prefer its own
-scope - `plugin.scope`, or the `CoroutineScope` bean its beans inject - which is cancelled on
-disable.
+A plugin launches in its own scope - `plugin.scope`, or the `CoroutineScope` bean its beans inject -
+which is cancelled on disable. surf-api keeps three server-wide scopes, `minestomScope` (on `Main`),
+`minestomAsyncScope` (on `Dispatchers.Default`) and `minestomBlockingScope` (on `Blocking`), for its
+own defaults. They are `@InternalSurfApi`: they belong to no plugin and nothing cancels them, so
+work started there outlives the plugin's beans and class loader.
 
 `entity-scheduler.kt` bridges to an entity's own scheduler:
 

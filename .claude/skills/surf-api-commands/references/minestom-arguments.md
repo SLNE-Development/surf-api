@@ -173,13 +173,14 @@ to it. The parser reports a bad value by throwing a Brigadier `CommandSyntaxExce
 `CommandFailureException` (for example via `CommandAPI.failWithMessage`); the failure is positioned
 at the start of the argument. Parsing needs a command source.
 
-`SuspendCustomArgument<T, B>(base, scope = { minestomAsyncScope }, parser)` in `command/args/` is a
+`SuspendCustomArgument<T, B>(base, scope, parser)` in `command/args/` is a
 `CustomArgument<Deferred<T>, B>` whose parser is a `suspend CoroutineScope.(CustomArgumentInfo<B>)
 -> T`. A suspending executor awaits the value (`args.get<Deferred<T>>("name").await()`). The parser
 starts on the first `await`, so tab completion, which parses the command line too, starts no work.
 It runs with the context of `scope` but under a job of its own, so cancelling `scope` does not
-cancel a parse. A `CommandFailureException` thrown by the parser is reported as a command failure;
-any other throwable, a Brigadier `CommandSyntaxException` included, as an unexpected failure.
+cancel a parse. `scope` defaults to surf-api's server-wide async scope. A `CommandFailureException`
+thrown by the parser is reported as a command failure; any other throwable, a Brigadier
+`CommandSyntaxException` included, as an unexpected failure.
 
 `ListArgument` is greedy and must be last. Whitespace around the delimiter and around the whole list
 is skipped, so a list may span several space-separated tokens. The delimiter must be a visible

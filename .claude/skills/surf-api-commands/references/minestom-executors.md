@@ -95,9 +95,11 @@ fun <SELF : CommandExecutable<SELF>> SELF.playerExecutorSuspend(
 ): SELF
 ```
 
-The default scope is `minestomAsyncScope` from
-`minestom/coroutine/MinestomScopeProvider.kt` — the server's asynchronous scope, **not** the tick
-thread. Work that must run on a tick has to be dispatched there explicitly.
+The default scope is surf-api's server-wide asynchronous scope
+(`minestom/coroutine/MinestomScopeProvider.kt`, `@InternalSurfApi`), **not** the tick thread. Work
+that must run on a tick has to be dispatched there explicitly. No plugin owns that scope and
+nothing cancels it, so pass the plugin's injected `CoroutineScope` as `scope` to end an executor's
+work with the plugin.
 
 ## How a suspending executor fails
 
