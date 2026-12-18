@@ -51,6 +51,16 @@ fun String.applyShadedPackages(): String {
     return rewritten
 }
 
+tasks.named("internalDumpKotlinAbi") {
+    inputs.property("shadedPackageRewrites", shadedPackageRewrites.toString())
+
+    doLast {
+        for (dump in outputs.files.asFileTree.files) {
+            dump.writeText(dump.readText().applyShadedPackages())
+        }
+    }
+}
+
 fun redissonArtifact(configurationName: String, classifier: String): Configuration {
     val configuration = configurations.create(configurationName) {
         isCanBeConsumed = false

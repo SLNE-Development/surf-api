@@ -131,7 +131,9 @@ It is **not** part of `surf.module-api`. Three mechanisms produce a tracked dump
   `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-testing`,
   `surf-nats-types-common`, `surf-nats-types-paper`, `database-r2dbc` and the five
   `infra/microservice` modules. Those that have an internal annotation of their own exclude it in
-  an additional `kotlin { abiValidation { filters { ... } } }` block
+  an additional `kotlin { abiValidation { filters { ... } } }` block. The `surf-redis-api` dump
+  records the relocated Redisson and Netty names: its dump task rewrites the names with the
+  relocation map of the shaded jar, so changing a relocation prefix fails `checkKotlinAbi`
 - `surf-nats-api` and `surf-nats-core` are Kotlin Multiplatform, which `api-validation` does not
   support; their own `abiValidation` blocks also write a `.klib.api` for the JS target. Both
   exclude `@InternalNatsApi`, and `surf-nats-core` also the generated helpers of its internal

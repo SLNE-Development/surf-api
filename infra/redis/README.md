@@ -128,6 +128,13 @@ import dev.slne.surf.redis.libs.redisson.api.RedissonReactiveClient
 import dev.slne.surf.redis.shaded.io.netty.buffer.ByteBuf
 ```
 
+The two relocation prefixes, `dev.slne.surf.redis.libs.` for Redisson and the other bundled
+libraries and `dev.slne.surf.redis.shaded.` for Netty, are frozen: both appear in the signatures of
+the public API, so changing one breaks every plugin compiled against it. The ABI dump
+`surf-redis-api/api/surf-api-redis-api.api` records the relocated names, because its dump task
+applies the relocation map of the shaded jar. `checkKotlinAbi` therefore fails when a prefix
+changes.
+
 Every plugin context holds a managed `RedisApi`; a bean injects it and creates its sync structures and
 caches while the context refreshes, in a constructor, a property initializer or a `@Bean` method.
 

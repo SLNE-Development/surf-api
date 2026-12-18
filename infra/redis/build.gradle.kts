@@ -5,6 +5,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
+// Both prefixes are frozen: they appear in the public API, and the ABI dump of surf-redis-api
+// records them.
 val nettyRelocationBase = "dev.slne.surf.redis.shaded."
 val libsRelocationBase = "dev.slne.surf.redis.libs."
 val mangledPrefix: String = nettyRelocationBase
