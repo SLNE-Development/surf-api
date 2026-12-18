@@ -11,6 +11,8 @@ import dev.slne.surf.api.paper.nms.common.PlayerDataEditGuard
 import dev.slne.surf.api.paper.nms.common.StoredInventoryEdit
 import dev.slne.surf.api.paper.nms.common.dummy.DummyEntityEquipment
 import dev.slne.surf.api.paper.nms.common.editLiveInventory
+import dev.slne.surf.api.paper.server.nms.v26_1.chat.appendHeldLink
+import dev.slne.surf.api.paper.server.nms.v26_1.chat.appendLink
 import dev.slne.surf.api.paper.server.nms.v26_1.chat.withChatStateLocks
 import dev.slne.surf.api.paper.server.nms.v26_1.extensions.toNms
 import dev.slne.surf.api.paper.server.nms.v26_1.reflection.V26_1NmsReflections
@@ -50,7 +52,6 @@ import org.bukkit.inventory.ItemStack
 import java.io.File
 import java.nio.file.Path
 import java.util.*
-import java.util.concurrent.CompletableFuture
 import kotlin.io.path.createTempFile
 import kotlin.jvm.optionals.getOrNull
 import net.minecraft.world.entity.EquipmentSlot as NmsEquipmentSlot
@@ -401,7 +402,7 @@ class V26_1SurfPaperNmsPlayerBridgeImpl(
         V26_1NmsReflections.setSignedMessageDecoder(connection, signedMessageDecoder)
 
         val chatChain = V26_1NmsReflections.getChatMessageChain(connection)
-        chatChain.append {
+        chatChain.appendLink {
             nmsPlayer.setChatSession(chatSession)
             MinecraftServer.getServer().playerList.broadcastAll(
                 ClientboundPlayerInfoUpdatePacket(
@@ -466,18 +467,13 @@ class V26_1SurfPaperNmsPlayerBridgeImpl(
         val nmsPlayer = player.toNms()
         val connection = nmsPlayer.connection
         val chatMessageChain = V26_1NmsReflections.getChatMessageChain(connection)
-        val done = CompletableFuture<Unit>()
 
-        synchronized(chatMessageChain) {
-            chatMessageChain.append {
-                val blockJob = scope.launch(start = CoroutineStart.LAZY) {
-                    runChatChainBlock(block)
-                }
-                blockJob.invokeOnCompletion { done.complete(Unit) }
-                runCatching { blockJob.start() }
+        chatMessageChain.appendHeldLink { release ->
+            val blockJob = scope.launch(start = CoroutineStart.LAZY) {
+                runChatChainBlock(block)
             }
-
-            chatMessageChain.append(done) { /* no-op */ }
+            blockJob.invokeOnCompletion { release() }
+            runCatching { blockJob.start() }
         }
     }
 

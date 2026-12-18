@@ -18,6 +18,8 @@ import net.minecraft.util.FutureChain
 import net.minecraft.world.entity.Entity
 import java.time.Instant
 import java.util.*
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 
 /**
  * The server members this version module reaches reflectively, as one facade over the reflection
@@ -29,6 +31,7 @@ object V26_1NmsReflections :
     V26_1MessageSignatureCacheReflection by reflectionProxy<V26_1MessageSignatureCacheReflection>(),
     V26_1FilterMaskReflection by reflectionProxy<V26_1FilterMaskReflection>(),
     V26_1SignedMessageChainReflection by reflectionProxy<V26_1SignedMessageChainReflection>(),
+    V26_1FutureChainReflection by reflectionProxy<V26_1FutureChainReflection>(),
     V26_1ChatProcessorReflection by reflectionProxy<V26_1ChatProcessorReflection>(),
     V26_1EntityReflection by reflectionProxy<V26_1EntityReflection>(),
     V26_1ConnectionListenerReflection by reflectionProxy<V26_1ConnectionListenerReflection>(),
@@ -164,6 +167,22 @@ interface V26_1SignedMessageChainReflection {
 
     @ReflectedField("lastTimeStamp", FieldAccess.SET)
     fun setLastTimeStampFromSignedMessageChain(chain: SignedMessageChain, lastTimeStamp: Instant)
+}
+
+/**
+ * Members of [FutureChain].
+ */
+@ReflectionProxy(FutureChain::class)
+interface V26_1FutureChainReflection {
+
+    @ReflectedField("head")
+    val futureChainHead: ObjectFieldHandle<FutureChain, CompletableFuture<*>>
+
+    @ReflectedField("executor")
+    fun getExecutorFromFutureChain(chain: FutureChain): Executor
+
+    @ReflectedField("closed")
+    fun isClosedFromFutureChain(chain: FutureChain): Boolean
 }
 
 /**
