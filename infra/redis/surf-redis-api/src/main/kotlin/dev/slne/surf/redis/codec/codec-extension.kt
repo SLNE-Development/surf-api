@@ -8,6 +8,7 @@ import io.netty.handler.codec.EncoderException
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
+@Throws(EncoderException::class)
 inline fun checkEncoding(value: Boolean) {
     contract {
         returns() implies value
@@ -18,6 +19,7 @@ inline fun checkEncoding(value: Boolean) {
     }
 }
 
+@Throws(EncoderException::class)
 inline fun checkEncoding(value: Boolean, lazyMessage: () -> Any) {
     contract {
         returns() implies value
@@ -29,6 +31,7 @@ inline fun checkEncoding(value: Boolean, lazyMessage: () -> Any) {
     }
 }
 
+@Throws(DecoderException::class)
 inline fun checkDecoding(value: Boolean) {
     contract {
         returns() implies value
@@ -39,6 +42,7 @@ inline fun checkDecoding(value: Boolean) {
     }
 }
 
+@Throws(DecoderException::class)
 inline fun checkDecoding(value: Boolean, lazyMessage: () -> Any) {
     contract {
         returns() implies value

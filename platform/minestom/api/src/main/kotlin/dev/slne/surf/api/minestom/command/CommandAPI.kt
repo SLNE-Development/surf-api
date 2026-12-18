@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.command
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.minestom.command.exception.CommandFailureException
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.internal.CommandAPIPlatform
@@ -49,9 +50,10 @@ object CommandAPI {
      *
      * [input] carries no leading slash. Callers that must not throw check ownership first.
      *
-     * @throws com.mojang.brigadier.exceptions.CommandSyntaxException when the command is unknown,
-     * an argument is rejected, or input remains after a complete syntax.
+     * @throws CommandSyntaxException when the command is unknown, an argument is rejected, or input
+     * remains after a complete syntax.
      */
+    @Throws(CommandSyntaxException::class)
     fun execute(sender: CommandSender, input: String): Int {
         return installedPlatform().execute(
             sender,
@@ -63,12 +65,14 @@ object CommandAPI {
      * Aborts the running command with a [CommandFailureException] whose message is the plain text
      * [message].
      */
+    @Throws(CommandFailureException::class)
     fun failWithString(message: String): Nothing = failWithMessage(Component.text(message))
 
     /**
      * Aborts the running command with a [CommandFailureException] that carries [message] as its
      * component.
      */
+    @Throws(CommandFailureException::class)
     fun failWithMessage(message: Component): Nothing = throw CommandFailureException(message)
 
     private fun installedPlatform(): CommandAPIPlatform {

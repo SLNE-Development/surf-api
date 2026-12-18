@@ -2,6 +2,7 @@ package dev.slne.surf.nats.paper.types
 
 import dev.slne.surf.nats.types.UuidSerializer
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -28,8 +29,7 @@ import java.util.*
  * `dev.slne.surf.nats` Gradle plugin maps fields of this message type to [Location] with this
  * serializer.
  *
- * Decoding throws [kotlinx.serialization.MissingFieldException] when a coordinate or the rotation
- * is absent.
+ * Decoding throws [MissingFieldException] when a coordinate or the rotation is absent.
  */
 object LocationSerializer : KSerializer<Location> {
     override val descriptor: SerialDescriptor = LocationProto.serializer().descriptor

@@ -6,6 +6,7 @@ import io.netty.buffer.ByteBuf
 import io.netty.buffer.ByteBufUtil
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.modules.EmptySerializersModule
@@ -91,9 +92,9 @@ class JsonKotlinCodec<T : Any> private constructor(
          * @param T the non-null value type handled by the codec
          * @param additionalSerializers serializers to add to or override in the default module
          * @return a JSON codec for values of type [T]
-         * @throws kotlinx.serialization.SerializationException if no serializer for [T] can be
-         * resolved
+         * @throws SerializationException if no serializer for [T] can be resolved
          */
+        @Throws(SerializationException::class)
         inline fun <reified T : Any> of(
             additionalSerializers: SerializersModule = EmptySerializersModule(),
         ): JsonKotlinCodec<T> {

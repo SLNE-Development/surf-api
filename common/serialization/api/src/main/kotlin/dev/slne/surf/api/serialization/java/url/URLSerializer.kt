@@ -5,6 +5,7 @@ import dev.slne.surf.api.serialization.java.uri.URISerializer
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -21,8 +22,8 @@ typealias SerializableURL = @Serializable(with = URLSerializer::class) URL
  * [URI] serializer may write a different shape, which descriptor-driven checks such as
  * Json's map-key validation do not see.
  *
- * Decoding throws [kotlinx.serialization.SerializationException] for a URI that is relative or has
- * a protocol the JVM does not know.
+ * Decoding throws [SerializationException] for a URI that is relative or has a protocol the JVM
+ * does not know.
  */
 object URLSerializer : KSerializer<URL> {
     private val uriSerializer = ContextualSerializer(URI::class, URISerializer, emptyArray())

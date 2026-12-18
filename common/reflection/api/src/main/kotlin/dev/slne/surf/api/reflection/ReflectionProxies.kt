@@ -23,6 +23,7 @@ object ReflectionProxies {
      * @throws ReflectionProxyException if [type] is not a [ReflectionProxy] interface, its target
      * class cannot be loaded, or a proxy method has no matching member
      */
+    @Throws(ReflectionProxyException::class)
     fun <T : Any> get(type: Class<T>): T = type.cast(proxies.get(type))
 }
 
@@ -35,6 +36,7 @@ object ReflectionProxies {
  * cannot be loaded, or a proxy method has no matching member
  * @see ReflectionProxies.get
  */
+@Throws(ReflectionProxyException::class)
 inline fun <reified T : Any> reflectionProxy(): T = ReflectionProxies.get(T::class.java)
 
 /**

@@ -47,6 +47,7 @@ object ConfigHandles {
      * resolved, or two of them serialize the same type
      * @throws IllegalStateException if surf-api's root context has not been started
      */
+    @Throws(LoadConfigException::class, SerializationConfigException::class)
     fun <C : Any> open(
         configClass: Class<C>,
         path: Path,

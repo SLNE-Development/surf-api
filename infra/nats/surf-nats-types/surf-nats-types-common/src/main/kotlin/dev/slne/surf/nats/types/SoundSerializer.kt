@@ -1,6 +1,7 @@
 package dev.slne.surf.nats.types
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -25,8 +26,7 @@ import java.util.*
  * The `dev.slne.surf.nats` Gradle plugin maps fields of this message type to [Sound] with this
  * serializer.
  *
- * Decoding throws [kotlinx.serialization.MissingFieldException] when `name`, `volume` or `pitch` is
- * absent.
+ * Decoding throws [MissingFieldException] when `name`, `volume` or `pitch` is absent.
  */
 object SoundSerializer : KSerializer<Sound> {
     override val descriptor: SerialDescriptor = SoundProto.serializer().descriptor

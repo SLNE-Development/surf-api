@@ -59,6 +59,7 @@ abstract class SuspendCustomArgument<T, B>(
      * @return The parsed argument value.
      * @throws CustomArgumentException If parsing fails with a user-facing error.
      */
+    @Throws(CustomArgumentException::class)
     abstract suspend fun CoroutineScope.parse(info: CustomArgumentInfo<B>): T
 
     /**

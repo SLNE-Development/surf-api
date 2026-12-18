@@ -1,5 +1,6 @@
 package dev.slne.surf.api.messages.adventure
 
+import net.kyori.adventure.key.InvalidKeyException
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.key.KeyPattern
 import net.kyori.adventure.key.Namespaced
@@ -9,9 +10,9 @@ import net.kyori.adventure.key.Namespaced
  *
  * @param string The key string, for example, `"my_plugin:translations"`.
  * @return A [Key] parsed from the string.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun key(@KeyPattern string: String): Key = Key.key(string)
 
 /**
@@ -20,9 +21,9 @@ fun key(@KeyPattern string: String): Key = Key.key(string)
  * @param string The key string, for example, `"my_plugin.translations"`.
  * @param separator The character separating the namespace from the value.
  * @return A [Key] parsed from the string.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun key(@KeyPattern string: String, separator: Char): Key = Key.key(string, separator)
 
 /**
@@ -31,9 +32,9 @@ fun key(@KeyPattern string: String, separator: Char): Key = Key.key(string, sepa
  * @param namespace The namespace, for example, `"my_plugin"`.
  * @param value The key value, for example, `"translations"`.
  * @return A [Key] with the given namespace and value.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun key(namespace: String, value: String): Key = Key.key(namespace, value)
 
 /**
@@ -42,9 +43,9 @@ fun key(namespace: String, value: String): Key = Key.key(namespace, value)
  * @param namespaced The [Namespaced] object providing the namespace.
  * @param value The key value, for example, `"translations"`.
  * @return A [Key] with the namespace from [namespaced] and the given value.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun key(namespaced: Namespaced, value: String): Key = Key.key(namespaced, value)
 
 /**
@@ -52,9 +53,9 @@ fun key(namespaced: Namespaced, value: String): Key = Key.key(namespaced, value)
  *
  * @receiver The key string, for example, `"my_plugin:translations"`.
  * @return A [Key] parsed from the string.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun String.toKey(): Key = Key.key(this)
 
 /**
@@ -63,9 +64,9 @@ fun String.toKey(): Key = Key.key(this)
  * @receiver The key string, for example, `"my_plugin.translations"`.
  * @param separator The character separating the namespace from the value.
  * @return A [Key] parsed from the string.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun String.toKey(separator: Char): Key = Key.key(this, separator)
 
 /**
@@ -73,9 +74,9 @@ fun String.toKey(separator: Char): Key = Key.key(this, separator)
  *
  * @receiver A [Pair] where the first element is the namespace and the second is the value.
  * @return A [Key] constructed from the namespace and value.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun Pair<String, String>.toKey(): Key = Key.key(first, second)
 
 /**
@@ -84,9 +85,9 @@ fun Pair<String, String>.toKey(): Key = Key.key(first, second)
  * @receiver A [Namespaced] object providing the namespace.
  * @param value The key value, for example, `"translations"`.
  * @return A [Key] with the namespace from the [Namespaced] object and the given value.
- * @throws net.kyori.adventure.key.InvalidKeyException if the namespace or value contains invalid
- *   characters.
+ * @throws InvalidKeyException if the namespace or value contains invalid characters.
  */
+@Throws(InvalidKeyException::class)
 fun Namespaced.toKey(value: String): Key = Key.key(this, value)
 
 /**

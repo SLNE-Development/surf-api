@@ -3,6 +3,7 @@
 package dev.slne.surf.redis.codec
 
 import io.netty.buffer.ByteBuf
+import io.netty.handler.codec.DecoderException
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
@@ -345,6 +346,7 @@ fun ByteBuf.writeEnum(value: Enum<*>) {
     writeVarInt(value.ordinal)
 }
 
+@Throws(DecoderException::class)
 inline fun <reified E : Enum<E>> ByteBuf.readEnum(): E {
     val ordinal = readVarInt()
     val values = enumEntries<E>()
@@ -367,6 +369,7 @@ inline fun <reified E : Enum<E>> ByteBuf.writeEnumSet(set: Set<E>) {
     writeFixedBitSet(bitSet, values.size)
 }
 
+@Throws(DecoderException::class)
 inline fun <reified E : Enum<E>> ByteBuf.readEnumSet(): EnumSet<E> {
     val values = enumEntries<E>()
     val bitSet = readFixedBitSet(values.size)
@@ -399,6 +402,7 @@ fun ByteBuf.writeFixedBitSet(bitSet: BitSet, size: Int) {
     writeBytes(bytes)
 }
 
+@Throws(DecoderException::class)
 fun ByteBuf.readFixedBitSet(size: Int): BitSet {
     checkDecoding(size >= 0) { "BitSet size must not be negative: $size" }
     checkDecoding(size <= MAX_CONTAINER_ELEMENTS * Byte.SIZE_BITS) {

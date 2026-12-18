@@ -42,6 +42,7 @@ interface ConfigHandle<C : Any> : AutoCloseable {
      * @throws SerializationConfigException if the file does not match [C]
      * @throws IllegalStateException if the handle was closed before it loaded
      */
+    @get:Throws(LoadConfigException::class, SerializationConfigException::class)
     val value: C
 
     /**
@@ -53,6 +54,7 @@ interface ConfigHandle<C : Any> : AutoCloseable {
      * @throws SerializationConfigException if the file does not match [C]
      * @throws IllegalStateException if the handle is closed
      */
+    @Throws(LoadConfigException::class, SerializationConfigException::class)
     fun load(): C
 
     /**
@@ -75,6 +77,11 @@ interface ConfigHandle<C : Any> : AutoCloseable {
      * @throws SaveConfigException if the handle is loaded and the migrated file cannot be written
      * @throws IllegalStateException if the handle is closed
      */
+    @Throws(
+        LoadConfigException::class,
+        SerializationConfigException::class,
+        SaveConfigException::class,
+    )
     fun reload(validate: (C) -> Unit = {}): C
 
     /**
@@ -94,6 +101,11 @@ interface ConfigHandle<C : Any> : AutoCloseable {
      * @throws LoadConfigException if the handle is not loaded yet and its file cannot be loaded
      * @throws IllegalStateException if the handle is closed
      */
+    @Throws(
+        LoadConfigException::class,
+        SerializationConfigException::class,
+        SaveConfigException::class,
+    )
     fun edit(block: C.() -> Unit)
 
     /**
@@ -108,6 +120,11 @@ interface ConfigHandle<C : Any> : AutoCloseable {
      * @throws LoadConfigException if the handle is not loaded yet and its file cannot be loaded
      * @throws IllegalStateException if the handle is closed
      */
+    @Throws(
+        LoadConfigException::class,
+        SerializationConfigException::class,
+        SaveConfigException::class,
+    )
     fun update(transform: (C) -> C): C
 
     /**
@@ -119,6 +136,11 @@ interface ConfigHandle<C : Any> : AutoCloseable {
      * @throws LoadConfigException if the handle is not loaded yet and its file cannot be loaded
      * @throws IllegalStateException if the handle is closed
      */
+    @Throws(
+        LoadConfigException::class,
+        SerializationConfigException::class,
+        SaveConfigException::class,
+    )
     fun save()
 
     /**

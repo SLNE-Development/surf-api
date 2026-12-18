@@ -25,9 +25,9 @@ import kotlin.time.Duration.Companion.seconds
  * [Duration] stores values above about 146 years with millisecond precision, so nanoseconds below
  * one millisecond are lost for such durations.
  *
- * Encoding throws [kotlinx.serialization.SerializationException] for an infinite duration or
- * seconds outside the range. Decoding throws it for seconds or nanos outside the range and for
- * seconds and nanos with different signs.
+ * Encoding throws [SerializationException] for an infinite duration or seconds outside the range.
+ * Decoding throws it for seconds or nanos outside the range and for seconds and nanos with
+ * different signs.
  */
 object DurationSerializer : KSerializer<Duration> {
     private const val MAX_SECONDS = 315_576_000_000L

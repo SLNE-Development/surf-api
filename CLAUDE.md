@@ -40,6 +40,13 @@ surf-api runtime and microservices are wired with Spring application contexts.
   (`@JvmOverloads`, `@JvmStatic` or facades only Java needs); `@JvmField`/`@JvmName` stay where they
   shape the bytecode Kotlin relies on. `*-api` modules declare third-party libraries `compileOnlyApi`,
   because the surf-api runtime jar provides them.
+- **`@Throws`:** marks the exceptions a function throws on purpose; it is not Java-facing API. A
+  public declaration outside `@InternalSurfApi` and `@InternalNatsApi` gets `@Throws` for each surf
+  or library exception it throws, such as a `ConfigException` subtype, `CommandFailureException`
+  or `SerializationException`: those its KDoc names, those its own body throws and those of a
+  public throwing helper it calls directly. Standard exceptions such as `IllegalArgumentException`
+  and `IllegalStateException` get none. Overrides, rethrows of a caught exception, throws inside
+  non-inline lambdas and throws through a private helper get none either.
 - **Service lookup:** surf-api's own services, Redis and NATS included, are beans of the root context,
   reached statically through `instance by surfBean<T>()`. `ServiceLoader` is reserved for
   `ContextContributor`, which must be found before any context exists.

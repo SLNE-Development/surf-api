@@ -11,6 +11,7 @@ import dev.jorel.commandapi.SuggestionInfo
 import dev.jorel.commandapi.arguments.Argument
 import dev.jorel.commandapi.arguments.ArgumentSuggestions
 import dev.jorel.commandapi.arguments.CommandAPIArgumentType
+import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException
 import dev.jorel.commandapi.executors.CommandArguments
 import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await
@@ -85,13 +86,13 @@ abstract class SuspendCustomArgument<T, B>(
      * This method is executed inside the provided [CoroutineScope] and may perform
      * suspendable or asynchronous operations such as database lookups or network calls.
      *
-     * Implementations should throw [CommandSyntaxException] /
-     * [dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException] to signal a user-facing
-     * parsing error.
+     * Implementations should throw [CommandSyntaxException] / [WrapperCommandSyntaxException] to
+     * signal a user-facing parsing error.
      *
      * @param info Contextual information about the argument being parsed.
      * @return The parsed argument value.
      */
+    @Throws(CommandSyntaxException::class, WrapperCommandSyntaxException::class)
     abstract suspend fun CoroutineScope.parse(info: CustomArgumentInfo<B>): T
 
     /**

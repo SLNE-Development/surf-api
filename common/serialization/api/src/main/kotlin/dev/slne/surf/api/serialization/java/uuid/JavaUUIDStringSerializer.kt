@@ -3,6 +3,7 @@ package dev.slne.surf.api.serialization.java.uuid
 import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -16,7 +17,7 @@ typealias SerializableStringUUID = @Serializable(with = JavaUUIDStringSerializer
  *
  * Decoding also accepts the 32 hexadecimal digits without dashes. Any other text is parsed by
  * [UUID.fromString], which is lenient about short dashed forms; text it rejects throws
- * [kotlinx.serialization.SerializationException].
+ * [SerializationException].
  */
 object JavaUUIDStringSerializer : KSerializer<UUID> {
     private const val UNDASHED_LENGTH = 32

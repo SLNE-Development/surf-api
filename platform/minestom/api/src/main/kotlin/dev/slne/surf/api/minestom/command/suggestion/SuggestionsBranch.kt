@@ -47,6 +47,7 @@ class SuggestionsBranch private constructor(
      * @throws CommandFailureException when a value in [previousRaw] is not among the suggestions of
      * its position
      */
+    @Throws(CommandFailureException::class)
     suspend fun getNextSuggestion(
         sender: CommandSender,
         vararg previousRaw: String,
@@ -65,6 +66,7 @@ class SuggestionsBranch private constructor(
      * @throws CommandFailureException when a value is not among the suggestions of its position, or
      * when values are missing for a position whose provider has suggestions
      */
+    @Throws(CommandFailureException::class)
     suspend fun enforceReplacements(
         sender: CommandSender,
         vararg previousRaw: String,

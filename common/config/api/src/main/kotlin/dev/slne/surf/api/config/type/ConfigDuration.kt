@@ -42,6 +42,7 @@ class ConfigDuration private constructor(
             RegexOption.IGNORE_CASE,
         )
 
+        @Throws(SerializationException::class)
         fun parse(input: String): ConfigDuration {
             val cleaned = input.trim()
             val match = DURATION_PATTERN.matchEntire(cleaned)
@@ -70,6 +71,7 @@ class ConfigDuration private constructor(
             return ConfigDuration(amount.toDuration(unit), cleaned)
         }
 
+        @Throws(SerializationException::class)
         fun format(duration: Duration): String {
             if (duration.isInfinite()) {
                 throw SerializationException(

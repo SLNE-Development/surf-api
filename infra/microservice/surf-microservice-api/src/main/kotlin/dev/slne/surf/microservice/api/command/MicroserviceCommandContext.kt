@@ -45,6 +45,7 @@ public class MicroserviceCommandContext @InternalMicroserviceApi constructor(
      * The caller receives [message] without a stack trace, and `microservicectl` exits with code
      * `1`.
      */
+    @Throws(MicroserviceCommandException::class)
     public fun fail(message: String): Nothing = throw MicroserviceCommandException(message)
 
     /**

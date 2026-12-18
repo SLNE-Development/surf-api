@@ -1,9 +1,6 @@
 package dev.slne.surf.nats.types
 
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -18,8 +15,8 @@ import java.time.LocalDate
  * of the month) are required. The `dev.slne.surf.nats` Gradle plugin maps fields of this message
  * type to [LocalDate] with this serializer.
  *
- * Decoding throws [kotlinx.serialization.MissingFieldException] when a field is absent and
- * [kotlinx.serialization.SerializationException] when the fields do not form a valid date.
+ * Decoding throws [MissingFieldException] when a field is absent and [SerializationException] when
+ * the fields do not form a valid date.
  */
 object LocalDateSerializer : KSerializer<LocalDate> {
     override val descriptor: SerialDescriptor = LocalDateProto.serializer().descriptor

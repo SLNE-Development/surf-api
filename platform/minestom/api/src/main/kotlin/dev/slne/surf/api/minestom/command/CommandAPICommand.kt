@@ -63,6 +63,7 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
      *
      * @throws CommandValidationException when [permission] is blank
      */
+    @Throws(CommandValidationException::class)
     fun withPermission(permission: String): CommandAPICommand {
         return apply {
             val normalized = permission.trim()
@@ -110,6 +111,7 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
      * @throws CommandValidationException when [subcommand] is this command; longer cycles are
      * rejected by [register]
      */
+    @Throws(CommandValidationException::class)
     fun withSubcommand(subcommand: CommandAPICommand): CommandAPICommand {
         return apply {
             if (subcommand === this) {
@@ -193,6 +195,7 @@ class CommandAPICommand(val name: String) : CommandExecutable<CommandAPICommand>
      * @throws CommandValidationException when the command or [namespace] is invalid
      * @throws IllegalStateException when a label is already taken or the platform is not installed
      */
+    @Throws(CommandValidationException::class)
     fun register(namespace: String? = null): RegisteredCommand {
         return CommandAPI.register(toDefinition(), namespace)
     }

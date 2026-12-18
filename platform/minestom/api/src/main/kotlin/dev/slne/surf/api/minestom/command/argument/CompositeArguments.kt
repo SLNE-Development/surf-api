@@ -54,7 +54,7 @@ class CustomArgumentInfo<B> internal constructor(
  * @throws CommandValidationException when [base] is a [LiteralArgument] or a
  * [SignedMessageArgument], which have no parser to wrap
  */
-open class CustomArgument<T, B>(
+open class CustomArgument<T, B> @Throws(CommandValidationException::class) constructor(
     private val base: Argument<B>,
     private val formatter: (T) -> String = { value -> value.toString() },
     private val parser: (CustomArgumentInfo<B>) -> T,
@@ -185,7 +185,7 @@ private fun CommandFailureException.toBrigadier(reader: StringReader): CommandSy
  * @throws CommandValidationException when [element] is a [LiteralArgument] or a
  * [SignedMessageArgument], which have no parser to repeat
  */
-open class ListArgument<T>(
+open class ListArgument<T> @Throws(CommandValidationException::class) constructor(
     nodeName: String,
     private val element: Argument<T>,
     val delimiter: Char = ',',

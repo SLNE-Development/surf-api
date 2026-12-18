@@ -4,6 +4,7 @@ package dev.slne.surf.api.paper.util
 
 import com.destroystokyo.paper.profile.PlayerProfile
 import dev.slne.surf.api.command.SurfCommandUtil
+import dev.slne.surf.api.command.exception.WrapperCommandExceptionComponent
 import dev.slne.surf.api.messages.adventure.buildText
 import net.kyori.adventure.text.TextComponent
 import java.util.*
@@ -26,9 +27,9 @@ fun PlayerProfile.idOrThrow(): UUID = id ?: error("PlayerProfile does not provid
  * error message naming the profile. Outside commands, use [idOrThrow].
  *
  * @return the profile's unique id
- * @throws dev.slne.surf.api.command.exception.WrapperCommandExceptionComponent if the profile does
- * not provide a unique id
+ * @throws WrapperCommandExceptionComponent if the profile does not provide a unique id
  */
+@Throws(WrapperCommandExceptionComponent::class)
 fun PlayerProfile.idOrFail(): UUID {
     return id ?: SurfCommandUtil.failWithMessage(missingIdMessage(name ?: "Unbekannt"))
 }

@@ -60,6 +60,7 @@ class AtomicOperations(
      * @throws AtomicOperationInProgressException if a concurrent execution held [key] longer than
      * the lock timeout, also while an expired reply is deleted
      */
+    @Throws(AtomicOperationConflictException::class, AtomicOperationInProgressException::class)
     suspend fun execute(
         key: OperationKey,
         requestFingerprint: ByteArray,

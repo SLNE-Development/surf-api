@@ -17,6 +17,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
  *
  * @param expected what the input has to be, for the message
  */
+@Throws(SerializationException::class)
 inline fun <T> decodeOrThrow(expected: String, block: () -> T): T {
     try {
         return block()
@@ -30,6 +31,7 @@ inline fun <T> decodeOrThrow(expected: String, block: () -> T): T {
 /**
  * Throws a [MissingFieldException] for the element [name] of this descriptor.
  */
+@Throws(MissingFieldException::class)
 fun SerialDescriptor.missingField(name: String): Nothing {
     throw MissingFieldException(name, serialName)
 }
@@ -37,6 +39,7 @@ fun SerialDescriptor.missingField(name: String): Nothing {
 /**
  * Throws a [SerializationException] for an element [index] that this descriptor does not declare.
  */
+@Throws(SerializationException::class)
 fun SerialDescriptor.unexpectedIndex(index: Int): Nothing {
     throw SerializationException("Unexpected element index $index in $serialName")
 }
@@ -44,6 +47,7 @@ fun SerialDescriptor.unexpectedIndex(index: Int): Nothing {
 /**
  * Throws a [SerializationException] unless a decoded array has [expected] elements.
  */
+@Throws(SerializationException::class)
 fun requireArraySize(actual: Int, expected: Int) {
     if (actual != expected) {
         throw SerializationException("Expected an array of size $expected, got $actual")

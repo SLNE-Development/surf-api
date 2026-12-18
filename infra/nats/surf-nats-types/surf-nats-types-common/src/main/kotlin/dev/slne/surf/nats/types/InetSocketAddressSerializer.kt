@@ -1,9 +1,6 @@
 package dev.slne.surf.nats.types
 
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -24,9 +21,8 @@ import java.net.InetSocketAddress
  * address without `address` decodes as an unresolved socket address. The `dev.slne.surf.nats`
  * Gradle plugin maps fields of this message type to [InetSocketAddress] with this serializer.
  *
- * Decoding throws [kotlinx.serialization.MissingFieldException] when `host` or `port` is absent and
- * [kotlinx.serialization.SerializationException] when the port is out of range or `address` is
- * invalid.
+ * Decoding throws [MissingFieldException] when `host` or `port` is absent and
+ * [SerializationException] when the port is out of range or `address` is invalid.
  */
 object InetSocketAddressSerializer : KSerializer<InetSocketAddress> {
     private const val MAX_PORT = 65535

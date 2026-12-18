@@ -1,6 +1,7 @@
 package dev.slne.surf.nats.types
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -27,8 +28,7 @@ import kotlin.time.toKotlinDuration
  * The `dev.slne.surf.nats` Gradle plugin maps fields of this message type to [Title] with this
  * serializer.
  *
- * Decoding throws [kotlinx.serialization.MissingFieldException] when `title`, `subtitle` or a field
- * of `times` is absent.
+ * Decoding throws [MissingFieldException] when `title`, `subtitle` or a field of `times` is absent.
  */
 object TitleSerializer : KSerializer<Title> {
     override val descriptor: SerialDescriptor = TitleProto.serializer().descriptor

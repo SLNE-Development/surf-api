@@ -1,9 +1,6 @@
 package dev.slne.surf.nats.types
 
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -25,9 +22,9 @@ import java.time.ZoneOffset
  * `dev.slne.surf.nats` Gradle plugin maps fields of this message type to [OffsetDateTime] with this
  * serializer.
  *
- * Decoding throws [kotlinx.serialization.MissingFieldException] when `seconds` or `offset_seconds`
- * is absent and [kotlinx.serialization.SerializationException] when `nanos` or the offset is out of
- * range or the instant lies outside the range of [OffsetDateTime].
+ * Decoding throws [MissingFieldException] when `seconds` or `offset_seconds` is absent and
+ * [SerializationException] when `nanos` or the offset is out of range or the instant lies outside
+ * the range of [OffsetDateTime].
  */
 object OffsetDateTimeSerializer : KSerializer<OffsetDateTime> {
     private const val MAX_NANOS = 999_999_999

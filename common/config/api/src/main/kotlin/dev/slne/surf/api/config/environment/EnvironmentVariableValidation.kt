@@ -15,6 +15,7 @@ class EnvironmentVariableValidation<T> internal constructor(
     /**
      * Requires [predicate] to accept the resolved value.
      */
+    @Throws(EnvironmentVariableValidationException::class)
     fun require(predicate: (T) -> Boolean) {
         require("the value did not satisfy the required condition", predicate)
     }
@@ -22,6 +23,7 @@ class EnvironmentVariableValidation<T> internal constructor(
     /**
      * Requires [predicate] to accept the resolved value and reports [message] if it does not.
      */
+    @Throws(EnvironmentVariableValidationException::class)
     fun require(message: String, predicate: (T) -> Boolean) {
         val accepted = try {
             predicate(value)
@@ -65,6 +67,7 @@ class EnvironmentVariableValidation<T> internal constructor(
 /**
  * Requires the resolved value to be inside the inclusive [range].
  */
+@Throws(EnvironmentVariableValidationException::class)
 fun <T : Comparable<T>> EnvironmentVariableValidation<T>.requireIn(range: ClosedRange<T>) {
     require("expected a value in the range $range") { it in range }
 }

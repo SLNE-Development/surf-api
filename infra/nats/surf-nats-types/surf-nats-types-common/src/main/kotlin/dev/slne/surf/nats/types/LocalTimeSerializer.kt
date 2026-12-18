@@ -19,7 +19,7 @@ import java.time.LocalTime
  * preserved. The `dev.slne.surf.nats` Gradle plugin maps fields of this message type to [LocalTime]
  * with this serializer.
  *
- * Decoding throws [kotlinx.serialization.SerializationException] when a field is out of range.
+ * Decoding throws [SerializationException] when a field is out of range.
  */
 object LocalTimeSerializer : KSerializer<LocalTime> {
     override val descriptor: SerialDescriptor = LocalTimeProto.serializer().descriptor

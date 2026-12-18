@@ -27,6 +27,7 @@ object SurfCommandUtil {
      * @param message The message to show to the command sender.
      * @throws WrapperCommandExceptionComponent Always.
      */
+    @Throws(WrapperCommandExceptionComponent::class)
     fun failWithMessage(message: ComponentLike): Nothing = throw createException(message)
 
     /**
@@ -37,6 +38,7 @@ object SurfCommandUtil {
      * @param builder The builder of the exception message.
      * @throws WrapperCommandExceptionComponent Always.
      */
+    @Throws(WrapperCommandExceptionComponent::class)
     fun failWithBuilder(builder: CommandExceptionBuilder): Nothing {
         throw createException(builder.build())
     }

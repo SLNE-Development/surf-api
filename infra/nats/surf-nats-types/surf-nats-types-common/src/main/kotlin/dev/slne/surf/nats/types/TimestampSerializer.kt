@@ -20,8 +20,8 @@ import java.time.Instant
  * to the years 1 to 9999 that the protobuf specification names. The `dev.slne.surf.nats` Gradle
  * plugin maps fields of this message type to [Instant] with this serializer.
  *
- * Decoding throws [kotlinx.serialization.SerializationException] when `nanos` is out of range or
- * `seconds` lies outside the range of [Instant].
+ * Decoding throws [SerializationException] when `nanos` is out of range or `seconds` lies outside
+ * the range of [Instant].
  */
 object TimestampSerializer : KSerializer<Instant> {
     private const val MAX_NANOS = 999_999_999

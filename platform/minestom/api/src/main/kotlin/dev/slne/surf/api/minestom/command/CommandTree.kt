@@ -42,6 +42,7 @@ class CommandTree(val name: String) : CommandExecutable<CommandTree> {
      *
      * @throws CommandValidationException when [permission] is blank
      */
+    @Throws(CommandValidationException::class)
     fun withPermission(permission: String): CommandTree {
         return apply {
             val normalized = permission.trim()
@@ -126,6 +127,7 @@ class CommandTree(val name: String) : CommandExecutable<CommandTree> {
      * @throws CommandValidationException when the command or [namespace] is invalid
      * @throws IllegalStateException when a label is already taken or the platform is not installed
      */
+    @Throws(CommandValidationException::class)
     fun register(namespace: String? = null): RegisteredCommand {
         return CommandAPI.register(toDefinition(), namespace)
     }

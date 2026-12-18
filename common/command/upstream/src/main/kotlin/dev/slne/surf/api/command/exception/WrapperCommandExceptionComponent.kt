@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException
 import net.kyori.adventure.text.Component
+import org.springframework.beans.factory.NoSuchBeanDefinitionException
 import java.io.Serial
 
 /**
@@ -16,10 +17,9 @@ import java.io.Serial
  *
  * @param component The error message to associate with the exception.
  * @throws IllegalStateException if the root context is not installed yet.
- * @throws org.springframework.beans.factory.NoSuchBeanDefinitionException if the platform provides
- * no [CommandMessageFactory].
+ * @throws NoSuchBeanDefinitionException if the platform provides no [CommandMessageFactory].
  */
-class WrapperCommandExceptionComponent(
+class WrapperCommandExceptionComponent @Throws(NoSuchBeanDefinitionException::class) constructor(
     val component: Component,
 ) : WrapperCommandSyntaxException(createSyntaxException(component)) {
 
