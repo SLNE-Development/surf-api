@@ -2368,15 +2368,6 @@ public final class dev/slne/surf/api/paper/serializer/bukkit/blockdata/BlockData
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lorg/bukkit/block/data/BlockData;)V
 }
 
-public final class dev/slne/surf/api/paper/serializer/bukkit/blockstate/BlockStateSerializer : kotlinx/serialization/KSerializer {
-	public static final field INSTANCE Ldev/slne/surf/api/paper/serializer/bukkit/blockstate/BlockStateSerializer;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lorg/bukkit/block/BlockState;
-	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lorg/bukkit/block/BlockState;)V
-}
-
 public final class dev/slne/surf/api/paper/serializer/bukkit/itemstack/ItemStackSerializer : kotlinx/serialization/KSerializer {
 	public static final field INSTANCE Ldev/slne/surf/api/paper/serializer/bukkit/itemstack/ItemStackSerializer;
 	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
@@ -2548,7 +2539,9 @@ public final class dev/slne/surf/api/paper/util/Position_utilKt {
 	public static final fun manhattanDistance (Lio/papermc/paper/math/BlockPosition;Lio/papermc/paper/math/BlockPosition;)J
 	public static final fun readableString (Lio/papermc/paper/math/BlockPosition;)Ljava/lang/String;
 	public static final fun readableString (Lio/papermc/paper/math/Position;I)Ljava/lang/String;
+	public static final fun readableString (Lorg/bukkit/Location;IZZ)Ljava/lang/String;
 	public static synthetic fun readableString$default (Lio/papermc/paper/math/Position;IILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun readableString$default (Lorg/bukkit/Location;IZZILjava/lang/Object;)Ljava/lang/String;
 	public static final fun toBlockPosition (J)Lio/papermc/paper/math/BlockPosition;
 	public static final fun unpackBlockX (J)I
 	public static final fun unpackBlockY (J)I
@@ -2559,12 +2552,11 @@ public final class dev/slne/surf/api/paper/util/Position_utilKt {
 
 public final class dev/slne/surf/api/paper/util/UtilBukkit {
 	public static final fun computeHighestYBlock (Ljava/util/Collection;Lorg/bukkit/World;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static final fun distanceSqt (Lorg/bukkit/Location;Lorg/bukkit/Location;)D
 	public static final fun doInChunkAsync (Lorg/bukkit/World;IILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun doInChunkAsync (Lorg/bukkit/World;Lorg/bukkit/Location;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun forEachPlayer (Lkotlin/jvm/functions/Function1;)V
-	public static final fun forEachPlayerInRegion (Lorg/bukkit/plugin/Plugin;Lkotlin/jvm/functions/Function2;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun forEachPlayerInRegion$default (Lorg/bukkit/plugin/Plugin;Lkotlin/jvm/functions/Function2;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun forEachPlayerInRegion (Lorg/bukkit/plugin/Plugin;ZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun forEachPlayerInRegion$default (Lorg/bukkit/plugin/Plugin;ZLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun getBlockAtAsync (Lorg/bukkit/World;Lio/papermc/paper/math/BlockPosition;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun getCallingPlugin (I)Lorg/bukkit/plugin/java/JavaPlugin;
 	public static synthetic fun getCallingPlugin$default (IILjava/lang/Object;)Lorg/bukkit/plugin/java/JavaPlugin;
@@ -2579,7 +2571,6 @@ public final class dev/slne/surf/api/paper/util/UtilBukkit {
 	public static final fun isChunkVisible (Lorg/bukkit/entity/Player;Lorg/bukkit/Location;)Z
 	public static final fun isChunkVisible (Lorg/bukkit/entity/Player;Lorg/bukkit/World;II)Z
 	public static final fun namespacedKey (Ljava/lang/String;)Lorg/bukkit/NamespacedKey;
-	public static final fun readableString (Lorg/bukkit/Location;Z)Ljava/lang/String;
 	public static final fun toOfflinePlayers (Ljava/lang/Iterable;)Ljava/util/List;
 	public static final fun toOfflinePlayers (Lkotlin/sequences/Sequence;)Lkotlin/sequences/Sequence;
 	public static final fun toPlayers (Ljava/lang/Iterable;)Ljava/util/List;

@@ -70,14 +70,14 @@ fun forEachPlayer(action: (player: Player) -> Unit) {
  * processed. Cancellation of the calling coroutine aborts the iteration.
  *
  * @param plugin The plugin whose dispatchers run the action.
- * @param action The suspendable action to perform on each player.
  * @param concurrent If `true`, actions will run concurrently; otherwise, sequentially. Default is
  * `false`.
+ * @param action The suspendable action to perform on each player.
  */
 suspend fun forEachPlayerInRegion(
     plugin: Plugin,
-    action: suspend (player: Player) -> Unit,
     concurrent: Boolean = false,
+    action: suspend (player: Player) -> Unit,
 ) {
     val dispatchers = SurfPaperPluginRuntime.get().dispatchers(plugin)
 
@@ -113,15 +113,6 @@ private suspend fun runOnPlayerThread(
         currentCoroutineContext().ensureActive()
     }
 }
-
-/**
- * Computes the squared distance between this location and another.
- *
- * @receiver The starting location.
- * @param other The target location.
- * @return The squared distance between the two locations.
- */
-infix fun Location.distanceSqt(other: Location): Double = distanceSquared(other)
 
 /**
  * Gets the chunk X coordinate of this location.
@@ -377,35 +368,6 @@ suspend fun <R> World.doInChunkAsync(
     )
 
     return deferred.await()
-}
-
-/**
- * Constructs a human-readable string representing the location, including coordinates and
- * optionally rotation data.
- *
- * @param showRotation Determines whether to include rotation values (yaw and pitch) in the output
- * string.
- */
-fun Location.readableString(showRotation: Boolean): String {
-    return buildString {
-        append(world?.name ?: "null")
-        append(":(")
-        append("%.2f".format(x))
-        append(", ")
-        append("%.2f".format(y))
-        append(", ")
-        append("%.2f".format(z))
-
-        if (showRotation) {
-            append(") [")
-            append("%.2f".format(yaw))
-            append(", ")
-            append("%.2f".format(pitch))
-            append("]")
-        } else {
-            append(")")
-        }
-    }
 }
 
 typealias BukkitSound = Sound

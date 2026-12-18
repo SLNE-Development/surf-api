@@ -4,6 +4,7 @@ package dev.slne.surf.api.paper.util
 
 import io.papermc.paper.math.BlockPosition
 import io.papermc.paper.math.Position
+import org.bukkit.Location
 import java.util.*
 import kotlin.math.abs
 import kotlin.math.max
@@ -333,15 +334,40 @@ fun BlockPosition.readableString(): String {
  * @throws IllegalArgumentException if [decimals] is negative
  */
 fun Position.readableString(decimals: Int = 2): String {
+    return formatDecimals(decimals, x(), y(), z())
+}
+
+/**
+ * Returns this location as a human-readable string.
+ *
+ * The coordinates read like [Position.readableString]: `x, y, z`, locale-independent with exactly
+ * [decimals] decimal places. [includeWorld] wraps them as `world:(x, y, z)`, where a location
+ * without a world prints `null`, and [includeRotation] appends `[yaw, pitch]`.
+ *
+ * @param decimals the number of decimal places to include for each value
+ * @param includeWorld whether to prefix the coordinates with the world name
+ * @param includeRotation whether to append the yaw and pitch
+ * @throws IllegalArgumentException if [decimals] is negative
+ */
+fun Location.readableString(
+    decimals: Int = 2,
+    includeWorld: Boolean = false,
+    includeRotation: Boolean = false,
+): String {
+    val coordinates = formatDecimals(decimals, x, y, z)
+    val position = if (includeWorld) "${world?.name}:($coordinates)" else coordinates
+
+    if (!includeRotation) return position
+
+    return "$position [${formatDecimals(decimals, yaw.toDouble(), pitch.toDouble())}]"
+}
+
+private fun formatDecimals(decimals: Int, vararg values: Double): String {
     require(decimals >= 0) { "Decimals must be non-negative" }
 
-    return String.format(
-        Locale.ROOT,
-        "%.${decimals}f, %.${decimals}f, %.${decimals}f",
-        x(),
-        y(),
-        z(),
-    )
+    return values.joinToString(separator = ", ") { value ->
+        String.format(Locale.ROOT, "%.${decimals}f", value)
+    }
 }
 
 private const val BLOCK_POSITION_XZ_MASK = 0x3FFFFFFL
