@@ -5,6 +5,7 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.sksamuel.aedile.core.expireAfterWrite
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
+import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.cache.SimpleSetRedisCacheImpl.Companion.ID_FAN_OUT_CHUNK
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.coroutineScope
@@ -142,7 +143,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private val lastVersion = AtomicLong(0L)
     private val cursorId = AtomicReference(StreamMessageId(0, 0))
 
-    private val instanceId = api.clientId
+    private val instanceId = RedisComponentProvider.instance.createOriginId()
 
     // Pre-computed per-instance constants reused on every Lua script invocation. These avoid
     // reallocating identical Strings / List<Any> wrappers on the hot path.

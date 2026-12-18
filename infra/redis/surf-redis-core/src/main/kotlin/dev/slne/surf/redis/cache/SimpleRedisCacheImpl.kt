@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.sksamuel.aedile.core.expireAfterWrite
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
+import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
@@ -85,7 +86,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private val versionKey = "$keyPrefix$VERSION_KEY_SUFFIX"
     private val idsKey = "$keyPrefix$IDS_KEY_SUFFIX"
 
-    private val instanceId = api.clientId
+    private val instanceId = RedisComponentProvider.instance.createOriginId()
 
     private val scriptExecutor = LuaScriptExecutor.getInstance(api, LuaScripts)
     private val stream: RStreamReactive<String, String> by lazy {

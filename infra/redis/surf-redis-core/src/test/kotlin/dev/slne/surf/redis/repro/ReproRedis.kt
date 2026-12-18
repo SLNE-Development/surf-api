@@ -15,15 +15,17 @@ import org.testcontainers.containers.GenericContainer
 import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.createTempDirectory
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Test harness of the FR reproduction tests: one Redis container per JVM and a root context that
  * hands surf-redis its process-wide components.
  *
  * The provider delegates to the production [RedisComponentProviderImpl] and only replaces the
- * Redisson configuration, which reads a config file through the root config beans. Its
- * [ReproComponentProvider.clientId] is settable so that one JVM can host several nodes; the origin
- * of a sync structure or cache is captured when it is constructed.
+ * Redisson configuration, which reads a config file through the root config beans. Every
+ * [RedisApi] created through [Nodes] acts as a node of its own, because each sync structure and
+ * cache draws its own origin.
  */
 internal object ReproRedis {
 
@@ -35,16 +37,13 @@ internal object ReproRedis {
             .also { it.start() }
     }
 
-    val provider: ReproComponentProvider by lazy {
-        val instance = ReproRedisInstance()
+    init {
         val provider = ReproComponentProvider(RedisComponentProviderImpl())
 
         val root = mockk<ApplicationContext>()
         every { root.getBean(RedisComponentProvider::class.java) } returns provider
-        every { root.getBean(RedisInstance::class.java) } returns instance
+        every { root.getBean(RedisInstance::class.java) } returns ReproRedisInstance()
         SurfContexts.install(root)
-
-        provider
     }
 
     val redisUri: RedisURI
@@ -56,28 +55,13 @@ internal object ReproRedis {
         private val apis = ArrayList<OwnedRedisApi>()
 
         /**
-         * Creates a [RedisApi] whose structures and caches built by [configure] carry [clientId] as
-         * their origin, then connects it.
+         * Creates a [RedisApi], builds its structures and caches with [configure], and connects it.
          */
-        fun connect(
-            pluginName: String,
-            clientId: String = ReproRedis.provider.defaultClientId,
-            configure: RedisApi.() -> Unit,
-        ): RedisApi {
-            val provider = ReproRedis.provider
+        fun connect(pluginName: String, configure: RedisApi.() -> Unit): RedisApi {
             val api = RedisApi.create(ReproRedis.redisUri, pluginName, EmptySerializersModule())
             apis += api
 
-            synchronized(provider) {
-                provider.clientId = clientId
-
-                try {
-                    api.configure()
-                } finally {
-                    provider.clientId = provider.defaultClientId
-                }
-            }
-
+            api.configure()
             api.freezeAndConnect()
 
             return api
@@ -103,11 +87,6 @@ internal class ReproRedisInstance : RedisInstance() {
 internal class ReproComponentProvider(
     private val delegate: RedisComponentProvider,
 ) : RedisComponentProvider by delegate {
-
-    val defaultClientId: String = delegate.clientId
-
-    @Volatile
-    override var clientId: String = defaultClientId
 
     override fun createRedissonConfig(details: RedissonConfigDetails): Config {
         val uri = details.redisURI
@@ -139,4 +118,21 @@ internal fun RedisApi.rawGet(key: String): String? {
  */
 internal fun RedisApi.rawSet(key: String): Set<String> {
     return redisson.getSet<String>(key, StringCodec.INSTANCE).readAll()
+}
+
+/**
+ * Polls [condition] until it holds or [timeout] elapses.
+ *
+ * @return whether the condition held
+ */
+internal fun awaitCondition(timeout: Duration = 4.seconds, condition: () -> Boolean): Boolean {
+    val deadline = System.nanoTime() + timeout.inWholeNanoseconds
+
+    while (System.nanoTime() < deadline) {
+        if (condition()) return true
+
+        Thread.sleep(50)
+    }
+
+    return condition()
 }

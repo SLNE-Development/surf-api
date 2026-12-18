@@ -27,6 +27,16 @@ interface RedisComponentProvider {
 
     val clientId: String
 
+    /**
+     * Creates the origin id that a sync structure, a cache or a wakeup bus stamps on the events it
+     * writes and uses to skip them when it reads them back.
+     *
+     * Every call returns a new id. It starts with [clientId], which keeps ids unique across
+     * processes, and ends with a process-wide sequence number. An id is never blank and contains
+     * no NUL character.
+     */
+    fun createOriginId(): String
+
     fun createRedissonConfig(details: RedissonConfigDetails): Config
 
     fun createRedissonConnectionKey(details: RedissonConfigDetails): RedissonConnectionKey {

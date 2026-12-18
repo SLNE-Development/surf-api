@@ -2,6 +2,7 @@ package dev.slne.surf.redis.sync
 
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
+import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.reactor.awaitSingle
 import org.jetbrains.annotations.MustBeInvokedByOverriders
@@ -37,7 +38,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         private const val MAX_STREAM_LENGTH = 10_000
     }
 
-    protected val instanceId: String = api.clientId
+    protected val instanceId: String = RedisComponentProvider.instance.createOriginId()
 
     private val versions = StreamVersionTracker()
 
@@ -70,7 +71,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val scriptKeys: List<Any> = listOf(dataKey, streamKey, versionKey)
 
     private val wakeupBus = SyncStreamWakeupBus.getInstance(api)
-    private val wakeupSink = wakeupBus.register(streamKey)
+    private val wakeupSink = wakeupBus.register(streamKey, instanceId)
 
     @MustBeInvokedByOverriders
     override fun init(): Mono<Void> {
@@ -300,7 +301,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             newVersion == 0L -> Unit
             else -> {
                 applyVersion(newVersion)
-                wakeupBus.publish(streamKey)
+                wakeupBus.publish(streamKey, instanceId)
             }
         }
     }
@@ -417,7 +418,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                     applyVersionRange(range.first, range.last)
 
                     if (range.last > 0L) {
-                        wakeupBus.publish(streamKey)
+                        wakeupBus.publish(streamKey, instanceId)
                     }
                 }
             }

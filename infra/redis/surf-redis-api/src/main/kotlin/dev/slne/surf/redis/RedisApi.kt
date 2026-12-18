@@ -140,6 +140,8 @@ sealed class RedisApi(
 
     /**
      * Identifier of the current client/node as provided by the component provider.
+     *
+     * Every [RedisApi] of the process returns the same value.
      */
     val clientId get() = RedisComponentProvider.instance.clientId
 

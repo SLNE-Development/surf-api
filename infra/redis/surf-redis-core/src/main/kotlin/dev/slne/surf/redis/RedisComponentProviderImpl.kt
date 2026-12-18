@@ -19,6 +19,7 @@ import org.redisson.config.Config
 import org.redisson.config.EqualJitterDelay
 import org.redisson.config.Protocol
 import java.util.*
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -32,6 +33,10 @@ class RedisComponentProviderImpl : RedisComponentProvider {
         .split("-")
         .take(2)
         .joinToString("")
+
+    private val originSequence = AtomicLong()
+
+    override fun createOriginId(): String = "$clientId-${originSequence.incrementAndGet()}"
 
     override fun createRedissonConfig(details: RedissonConfigDetails): Config {
         val redisURI = details.redisURI

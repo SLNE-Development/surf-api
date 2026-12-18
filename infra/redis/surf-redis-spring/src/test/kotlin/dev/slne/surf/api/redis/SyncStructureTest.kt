@@ -37,9 +37,9 @@ typealias Deliveries<L> = BlockingQueue<Delivery<L>>
 /**
  * Base of the tests that run several nodes of sync structures against one Redis.
  *
- * A node is a [RedisApi] view with its own client id on the connection of the standalone
- * application. A structure ignores the stream events of its own client id and applies those of
- * every other, so two nodes in one JVM behave as two JVMs would.
+ * A node is a [RedisApi] view on the connection of the standalone application. A structure ignores
+ * the stream events it wrote itself and applies those of every other structure, so two nodes in
+ * one JVM behave as two JVMs would.
  */
 @Testcontainers(disabledWithoutDocker = true)
 abstract class SyncStructureTest {
@@ -77,8 +77,7 @@ abstract class SyncStructureTest {
     }
 
     protected fun node(name: String): RedisApi {
-        val view = mockk<RedisApi>()
-        every { view.clientId } returns name
+        val view = mockk<RedisApi>(name)
         every { view.rawRedissonReactive } returns redis.rawRedissonReactive
 
         return view

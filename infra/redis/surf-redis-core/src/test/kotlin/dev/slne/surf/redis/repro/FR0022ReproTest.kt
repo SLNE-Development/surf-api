@@ -112,16 +112,8 @@ class FR0022ReproTest {
         lateinit var upserting: SimpleSetRedisCache<String>
         lateinit var reading: SimpleSetRedisCache<String>
 
-        connect(
-            pluginName = "node-b",
-            clientId = "node-b",
-            configure = { upserting = createCache(namespace) },
-        )
-        val api = connect(
-            pluginName = "node-a",
-            clientId = "node-a",
-            configure = { reading = createCache(namespace) },
-        )
+        connect(pluginName = "node-b", configure = { upserting = createCache(namespace) })
+        val api = connect(pluginName = "node-a", configure = { reading = createCache(namespace) })
 
         return TwoNodes(api, upserting, reading)
     }

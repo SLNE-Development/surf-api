@@ -32,11 +32,16 @@ internal class SyncStreamWakeupBus private constructor(
         }
     }
 
+    private class Subscriber(
+        val originId: String,
+        val sink: Sinks.Many<Unit>,
+    )
+
     private val topic by lazy {
         api.rawRedissonReactive.getTopic(CHANNEL, StringCodec.INSTANCE)
     }
 
-    private val subscribers = ConcurrentHashMap<String, CopyOnWriteArrayList<Sinks.Many<Unit>>>()
+    private val subscribers = ConcurrentHashMap<String, CopyOnWriteArrayList<Subscriber>>()
 
     private val initialization: Mono<Void> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         topic.addListener(String::class.java) { _, message ->
@@ -48,14 +53,19 @@ internal class SyncStreamWakeupBus private constructor(
 
     fun init(): Mono<Void> = initialization
 
-    fun register(streamKey: String): Sinks.Many<Unit> {
+    /**
+     * Registers a wakeup sink for [streamKey] on behalf of the structure with [originId].
+     *
+     * The sink is not woken by wakeups [publish]ed with the same [originId].
+     */
+    fun register(streamKey: String, originId: String): Sinks.Many<Unit> {
         val sink = Sinks.many()
             .multicast()
             .directBestEffort<Unit>()
 
         subscribers.computeIfAbsent(streamKey) {
             CopyOnWriteArrayList()
-        }.add(sink)
+        }.add(Subscriber(originId, sink))
 
         return sink
     }
@@ -66,7 +76,7 @@ internal class SyncStreamWakeupBus private constructor(
     ) {
         val streamSubscribers = subscribers[streamKey] ?: return
 
-        streamSubscribers.remove(sink)
+        streamSubscribers.removeIf { subscriber -> subscriber.sink === sink }
         sink.tryEmitComplete()
 
         if (streamSubscribers.isEmpty()) {
@@ -74,13 +84,16 @@ internal class SyncStreamWakeupBus private constructor(
         }
     }
 
-    fun publish(streamKey: String) {
-        val message = buildString(
-            streamKey.length + api.clientId.length + 1,
-        ) {
+    /**
+     * Wakes every subscriber of [streamKey], in this process and in others, except the one
+     * registered with [originId]: that structure already knows about its write through the Lua
+     * result.
+     */
+    fun publish(streamKey: String, originId: String) {
+        val message = buildString(streamKey.length + originId.length + 1) {
             append(streamKey)
             append(MESSAGE_DELIMITER)
-            append(api.clientId)
+            append(originId)
         }
 
         topic.publish(message)
@@ -103,16 +116,13 @@ internal class SyncStreamWakeupBus private constructor(
 
         val origin = message.substring(delimiter + 1)
 
-        // The originating RedisApi already knows about the write through the Lua result
-        if (origin == api.clientId) {
-            return
-        }
-
         val streamKey = message.substring(0, delimiter)
         val streamSubscribers = subscribers[streamKey] ?: return
 
-        for (sink in streamSubscribers) {
-            sink.tryEmitNext(Unit)
+        for (subscriber in streamSubscribers) {
+            if (subscriber.originId != origin) {
+                subscriber.sink.tryEmitNext(Unit)
+            }
         }
     }
 }
