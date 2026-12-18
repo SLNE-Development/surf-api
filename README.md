@@ -216,8 +216,8 @@ hook.
 
 To see where startup time goes, start the server with `-Dsurf.startup.jfr=true` and a Java Flight
 Recorder recording: each context build and each plugin phase appears as a `surf.*` startup step
-next to Spring's own. Debug logging of `dev.slne.surf.api.spring.context.PluginContext` prints the
-phase durations of every plugin without a recording. See
+next to Spring's own. Independently of that, every plugin logs one info line with its phase
+durations through `dev.slne.surf.api.spring.context.PluginContext`. See
 [Startup steps](docs/spring-migration.md#startup-steps).
 
 ### Plugin classes

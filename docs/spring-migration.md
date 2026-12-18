@@ -419,13 +419,15 @@ that cannot be built cancels the scope it was given. Paper's bootstrap contexts 
 The default dispatcher is `Dispatchers.Default`, not the server thread. Paper refuses to run a
 plugin's tasks before it is enabled and after it is disabled, so a scope that defaults to the
 server thread would stall or cancel every coroutine that resumes during load or disable. Code that
-has to run on the server thread asks for it explicitly. Suspending command executors and arguments
-default to the declaring plugin's scope with its main dispatcher. An executor whose sender is an
-entity, a player included, runs on `PaperDispatchers.entity(sender)` instead, because on Folia and
-SurfCanvas the global region that runs `main` owns no player. It resumes there after every
-suspension point and is cancelled at the next resumption once the entity is removed. The executors
-of other senders, such as the console, and the arguments run on `main`. A scope passed to an
-executor is used as it is.
+has to run on the server thread asks for it explicitly. On Paper, suspending command executors and
+arguments default to the declaring plugin's scope with its main dispatcher. An executor whose
+sender is an entity, a player included, runs on `PaperDispatchers.entity(sender)` instead, because
+on Folia and SurfCanvas the global region that runs `main` owns no player. It resumes there after
+every suspension point and is cancelled at the next resumption once the entity is removed. The
+executors of other senders, such as the console, and the arguments run on `main`. A scope passed to
+an executor is used as it is. On Velocity and Minestom, suspending executors and arguments default
+to a shared surf-api scope that belongs to no plugin; a `scope` argument, such as the plugin's own
+scope, replaces it.
 
 ### Paper dispatchers
 
@@ -727,10 +729,11 @@ injector starts, and close before the root's disable hooks.
 
 surf-api registers commands in the enable phase, before the `onEnable` hooks run. A command is
 either a bean that extends `CommandAPICommand` or `CommandTree`, or a `CommandRegistrar` bean that
-calls the existing DSL in `register()`. Suspending executors resolve their scope from the calling
-plugin's context. A plugin with commands declares CommandAPI as a dependency with join-classpath:
-Paper does not pass CommandAPI's classes on through surf-api, so without it the plugin cannot load
-its command classes. The Gradle plugin adds that dependency.
+calls the existing DSL in `register()`. Suspending executors run in the declaring plugin's scope on
+Paper and in the shared surf-api scope on Velocity and Minestom, unless a `scope` argument is
+passed; see [Scopes](#scopes). A plugin with commands declares CommandAPI as a dependency with
+join-classpath: Paper does not pass CommandAPI's classes on through surf-api, so without it the
+plugin cannot load its command classes. The Gradle plugin adds that dependency.
 
 ## NATS
 
@@ -767,8 +770,17 @@ class ShopFacade(private val shop: ShopRpc)
 
 surf-api registers a service proxy for every generated service interface that a bean of the context
 asks for. The proxy is created on first use, so the connection still opens only on use. Service
-proxies are registered as Spring `@Fallback` beans: when the same context also implements the service, the local
-implementation wins without ambiguity.
+proxies are registered as Spring `@Fallback` beans, so a bean of the same context that implements
+the interface wins the injection without ambiguity.
+
+A `@NatsService` bean is the exception. When a bean injects an interface that a `@NatsService` bean
+of the same context implements, the local bean and the proxy could both satisfy the injection, and
+the local call would skip other instances, JetStream and `@NatsTransactional` handling. The context
+fails to refresh instead, with a message that names the requesting bean, the interface, the
+`@NatsService` bean and the proxy. Inject the implementation class to use the local bean, or call
+`NatsClient.service<T>()` to reach the remote proxy. The check sees a `@NatsService` bean by its
+declared class: a `@Bean` method that declares the interface or another supertype as its return
+type escapes it, and the local bean then wins.
 
 The NATS connection is shared and reference-counted. It opens when the first plugin that uses NATS
 starts and closes when the last one stops. The root context never connects by itself. The platform

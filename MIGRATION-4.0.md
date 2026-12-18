@@ -342,6 +342,7 @@ These modules keep it on the **compile** classpath only, so it never reaches you
 - the three `surf-api-paper-nms-v*` modules, for `CreativeOrderComparator`: one map is keyed
   through Paper's own `ItemStackLinkedSet.TYPE_AND_TAG` hash strategy and one through reference
   identity, and the JDK has no equivalent for either.
+- `surf-api-paper-impl`, for the primitive-typed collections of the visualizer.
 - `surf-api-minestom-impl`, because a mixin `@Shadow` of a Minestom field typed
   `Int2ObjectSyncMap` has to name that exact type to match.
 - `surf-api-paper-nms-v26-1`, `-v26-2` and `-v26-3` for a second reason: `@ReflectedField` looks
@@ -613,12 +614,13 @@ from `dev.slne.surf.api.paper.inventory` or `dev.slne.surf.api.minestom.inventor
 resolve; change the import. `surf-api-paper` and `surf-api-minestom` still export every one of these
 types, so you edit `import` lines, never your build file.
 
-Everything else stayed where it was, per platform, because it names a platform type: the views
-themselves (`AbstractSurfView`, `AbstractPaginatedSurfView`, the DSL builders and contexts), the
-buttons, `ViewIcon`, `ViewFrameAccessor`, the state helpers, the container and its DSL, and the
-three settings types (`SurfViewSettings`, `SimpleViewSettings`, `PaginatedViewSettings`) with their
-defaults and builders. Those keep their `…paper.inventory…` and `…minestom.inventory…` packages, so
-an import of `AbstractSurfView` or `surfView` does not change.
+Everything else stayed where it was, per platform. The views themselves (`AbstractSurfView`,
+`AbstractPaginatedSurfView`, the DSL builders and contexts), the buttons, `ViewIcon`,
+`ViewFrameAccessor`, the state helpers and the container and its DSL name a platform type. The three
+settings types (`SurfViewSettings`, `SimpleViewSettings`, `PaginatedViewSettings`) with their
+defaults and builders name none, but they stay with the views they configure. All of these keep
+their `…paper.inventory…` and `…minestom.inventory…` packages, so an import of `AbstractSurfView`
+or `surfView` does not change.
 
 ### Registering and opening views
 
