@@ -16,8 +16,10 @@ import reactor.core.Disposable
 import reactor.core.publisher.Mono
 import reactor.util.retry.Retry
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.toJavaDuration
 
 abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.VersionedSnapshot>(
@@ -36,11 +38,30 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         private const val MESSAGE_DELIMITER = '\u0000'
         private const val MAX_STREAM_LENGTH = 10_000
+
+        private val WRITES_SETTLE_DELAY = 50.milliseconds
+        private const val SETTLE_WARNING_ATTEMPT = 100L
+        private val SETTLE_WARNING_WAIT = WRITES_SETTLE_DELAY * SETTLE_WARNING_ATTEMPT.toInt()
     }
 
     protected val instanceId: String = RedisComponentProvider.instance.createOriginId()
 
     private val versions = StreamVersionTracker()
+
+    /**
+     * Counts the own writes in flight: an optimistic write until Redis answered, a remote write
+     * until its event reached the local view.
+     *
+     * The local view may hold such a write before Redis commits it, so a resync applies a snapshot
+     * only while no own write is in flight.
+     */
+    private val pendingWrites = InFlightCounter()
+
+    /**
+     * Odd while the poll applies the event of another node, which advances the tracker before it
+     * changes the local view, and different after every such event.
+     */
+    private val foreignEventSeq = AtomicLong(0L)
 
     protected val stream: RStreamReactive<String, String> by lazy {
         api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
@@ -48,6 +69,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
     private val cursorId = AtomicReference(StreamMessageId(0, 0))
     private val resyncInFlight = AtomicBoolean(false)
+    private val resyncRequested = AtomicBoolean(false)
 
     protected val namespace: String = "$structureNamespace${this.id}:"
     protected val dataKey = "${namespace}snapshot"
@@ -144,10 +166,21 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         val payload = msg.substring(secondDelim + 1)
 
-        if (!applyVersion(version)) return
-        if (origin == instanceId) return
+        if (origin == instanceId) {
+            applyVersion(version)
 
-        onStreamEvent(type, StreamEventData(version, origin, payload))
+            return
+        }
+
+        foreignEventSeq.incrementAndGet()
+
+        try {
+            if (!applyVersion(version)) return
+
+            onStreamEvent(type, StreamEventData(version, origin, payload))
+        } finally {
+            foreignEventSeq.incrementAndGet()
+        }
     }
 
     private fun parseVersion(message: String, end: Int): Long? {
@@ -237,31 +270,99 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
     protected abstract fun onStreamEvent(type: String, data: StreamEventData)
 
+    /**
+     * The state of the local view just before an own optimistic mutation changes it.
+     *
+     * When Redis acknowledges the write, its version must follow [baseVersion] directly, no
+     * snapshot may have replaced the local view since [epoch], and [isViewCurrent] must hold.
+     * Otherwise the local order of changes may differ from the order in which Redis committed them,
+     * and the structure resyncs.
+     *
+     * [isViewCurrent] is `false` when the poll was applying an event of another node while
+     * [baseVersion] was read. The tracker may then include a change that the local view does not.
+     */
+    protected class LocalWrite internal constructor(
+        val baseVersion: Long,
+        val epoch: Long,
+        val isViewCurrent: Boolean,
+    )
+
+    /**
+     * Captures the [LocalWrite] for an optimistic mutation.
+     *
+     * Call it before the mutation changes the local view and pass the result to the
+     * `writeToRemote` or `writeBatchToRemote` variant that sends the mutation. Every event of
+     * another node that the poll applies after this call has a version above
+     * [LocalWrite.baseVersion], so a write acknowledged with the version directly after it precedes
+     * all of them in the local view as well as in Redis.
+     */
+    protected fun beginLocalWrite(): LocalWrite {
+        val eventSeq = foreignEventSeq.get()
+        val epoch = versions.epoch
+        val baseVersion = versions.current
+
+        return LocalWrite(
+            baseVersion = baseVersion,
+            epoch = epoch,
+            isViewCurrent = isForeignEventSettledSince(eventSeq),
+        )
+    }
+
+    /**
+     * Returns whether no event of another node was half applied when [eventSeq] was read from
+     * [foreignEventSeq] and none was applied since.
+     */
+    private fun isForeignEventSettledSince(eventSeq: Long): Boolean {
+        return eventSeq % 2L == 0L && foreignEventSeq.get() == eventSeq
+    }
+
+    private fun LocalWrite.isNextCommit(firstVersion: Long): Boolean {
+        return isViewCurrent && firstVersion == baseVersion + 1L && epoch == versions.epoch
+    }
+
     protected fun writeToRemote(
+        write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ) {
-        executeWrite(script, eventType, *values)
+        startWrite(write = write, script = script, eventType = eventType, values = values)
             .subscribe({}, {})
     }
 
     protected fun writeToRemoteAwait(
+        write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ): Mono<Long> {
-        return executeWrite(script, eventType, *values)
+        return startWrite(write = write, script = script, eventType = eventType, values = values)
     }
 
-    private fun executeWrite(
+    /**
+     * Returns a [Mono] that sends a mutation script and reconciles [write] with the version Redis
+     * acknowledges.
+     *
+     * The write counts as in flight from the subscription until Redis answered or the subscription
+     * ended.
+     */
+    private fun startWrite(
+        write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ): Mono<Long> {
-        return executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
-            .doOnNext(::handleWriteVersion)
-            .resyncOnScriptError(script)
+        return Mono.defer {
+            val slot = pendingWrites.begin()
+
+            executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
+                .doOnNext { version ->
+                    slot.close()
+                    handleWriteVersion(version, write)
+                }
+                .resyncOnScriptError(script)
+                .doFinally { slot.close() }
+        }
     }
 
     private fun <T : Any> executeScript(
@@ -295,13 +396,24 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         }
     }
 
-    private fun handleWriteVersion(newVersion: Long) {
+    /**
+     * Advances the tracker to [newVersion] and resyncs when [write] was not committed directly
+     * after the state it was applied to.
+     *
+     * A `null` [write] is not reconciled, and a no-op acknowledgement ([newVersion] `0`) changes
+     * nothing.
+     */
+    private fun handleWriteVersion(newVersion: Long, write: LocalWrite?) {
         when {
             newVersion < 0L -> requestResync()
             newVersion == 0L -> Unit
             else -> {
                 applyVersion(newVersion)
                 wakeupBus.publish(streamKey, instanceId)
+
+                if (write != null && !write.isNextCommit(newVersion)) {
+                    requestResync()
+                }
             }
         }
     }
@@ -315,24 +427,26 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         eventType: String,
         vararg values: String,
     ): RemoteWriteResult {
-        val raw = executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
-            .resyncOnScriptError(script)
-            .awaitSingle()
+        pendingWrites.begin().use {
+            val raw = executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
+                .resyncOnScriptError(script)
+                .awaitSingle()
 
-        val version = raw.getOrNull(0).asLongOrZero()
-        handleWriteVersion(version)
+            val version = raw.getOrNull(0).asLongOrZero()
+            handleWriteVersion(newVersion = version, write = null)
 
-        val event = if (version > 0L) {
-            StreamEventData(version, instanceId, raw.getOrNull(1)?.toString().orEmpty())
-        } else {
-            null
+            val event = if (version > 0L) {
+                StreamEventData(version, instanceId, raw.getOrNull(1)?.toString().orEmpty())
+            } else {
+                null
+            }
+
+            if (event != null) {
+                applyOwnEvent(eventType, event)
+            }
+
+            return RemoteWriteResult(event, raw.getOrNull(2)?.toString())
         }
-
-        if (event != null) {
-            applyOwnEvent(eventType, event)
-        }
-
-        return RemoteWriteResult(event, raw.getOrNull(2)?.toString())
     }
 
     /**
@@ -350,10 +464,15 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         vararg values: String,
         payload: String = values.joinToString(msgDelimiterStr),
     ): Boolean {
-        val version = executeWrite(script, eventType, *values).awaitSingle()
-        if (version <= 0L) return false
+        pendingWrites.begin().use {
+            val version = executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
+                .resyncOnScriptError(script)
+                .awaitSingle()
+            handleWriteVersion(newVersion = version, write = null)
+            if (version <= 0L) return false
 
-        applyOwnEvent(eventType, StreamEventData(version, instanceId, payload))
+            applyOwnEvent(eventType, StreamEventData(version, instanceId, payload))
+        }
 
         return true
     }
@@ -385,44 +504,74 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     protected fun writeBatchToRemote(
+        write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ) {
-        executeBatchWrite(script, eventType, *values)
+        startBatchWrite(write = write, script = script, eventType = eventType, values = values)
             .subscribe({}, {})
     }
 
     protected fun writeBatchToRemoteAwait(
+        write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ): Mono<VersionRange> {
-        return executeBatchWrite(script, eventType, *values)
+        return startBatchWrite(
+            write = write,
+            script = script,
+            eventType = eventType,
+            values = values,
+        )
     }
 
-    private fun executeBatchWrite(
+    /**
+     * Returns a [Mono] that sends a batch mutation script and reconciles [write] with the versions
+     * Redis acknowledges, with the same in-flight accounting as [startWrite].
+     */
+    private fun startBatchWrite(
+        write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ): Mono<VersionRange> {
-        return executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
-            .map { raw ->
-                VersionRange(
-                    first = raw.getOrNull(0).asLongOrZero(),
-                    last = raw.getOrNull(1).asLongOrZero(),
-                )
-            }
-            .doOnNext { range ->
-                if (range.first != 0L || range.last != 0L) {
-                    applyVersionRange(range.first, range.last)
+        return Mono.defer {
+            val slot = pendingWrites.begin()
 
-                    if (range.last > 0L) {
-                        wakeupBus.publish(streamKey, instanceId)
-                    }
+            executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
+                .map { raw ->
+                    VersionRange(
+                        first = raw.getOrNull(0).asLongOrZero(),
+                        last = raw.getOrNull(1).asLongOrZero(),
+                    )
                 }
+                .doOnNext { range ->
+                    slot.close()
+                    handleBatchVersions(range, write)
+                }
+                .resyncOnScriptError(script)
+                .doFinally { slot.close() }
+        }
+    }
+
+    /**
+     * Advances the tracker across [range] and resyncs on the same conditions as
+     * [handleWriteVersion].
+     */
+    private fun handleBatchVersions(range: VersionRange, write: LocalWrite) {
+        if (range.first == 0L && range.last == 0L) return
+
+        applyVersionRange(range.first, range.last)
+
+        if (range.last > 0L) {
+            wakeupBus.publish(streamKey, instanceId)
+
+            if (!write.isNextCommit(range.first)) {
+                requestResync()
             }
-            .resyncOnScriptError(script)
+        }
     }
 
     protected fun readAtomicSnapshot(script: String): Mono<List<Any>> {
@@ -499,10 +648,32 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         }
     }
 
+    /**
+     * Requests a resync, which replaces the local view with a fresh snapshot once no own write is
+     * in flight and no event of another node is half applied.
+     *
+     * A request that arrives while a resync runs makes it run once more afterwards, because the
+     * running snapshot may predate the reason for the request.
+     */
     protected fun requestResync() {
-        if (!resyncInFlight.compareAndSet(false, true)) return
+        resyncRequested.set(true)
+        startRequestedResync()
+    }
 
-        val disposable = loadFromRemote()
+    private fun startRequestedResync() {
+        while (resyncRequested.get() && resyncInFlight.compareAndSet(false, true)) {
+            if (resyncRequested.getAndSet(false)) {
+                runResync()
+
+                return
+            }
+
+            resyncInFlight.set(false)
+        }
+    }
+
+    private fun runResync() {
+        val disposable = loadWhenSettled()
             .retryWhen(
                 Retry.backoff(
                     Long.MAX_VALUE,
@@ -515,11 +686,80 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
                 if (!isDisposed) {
                     wakeupSink.tryEmitNext(Unit)
+                    startRequestedResync()
                 }
             }
             .subscribe()
 
         trackDisposable(disposable)
+    }
+
+    /**
+     * Reads and applies a snapshot while the structure is settled: no own write is in flight and
+     * no event of another node is half applied.
+     *
+     * A snapshot is discarded when either kind of activity overlapped its read, and activity that
+     * overlaps its application requests another resync. The completion waits until a snapshot was
+     * applied; continuous own writes postpone it indefinitely.
+     */
+    private fun loadWhenSettled(): Mono<Void> {
+        return Mono.defer {
+            val stamp = settleStamp()
+
+            if (!isSettledSince(stamp)) {
+                Mono.empty()
+            } else {
+                loadRemoteSnapshot()
+                    .filter { isSettledSince(stamp) }
+                    .doOnNext { snapshot -> applySettledSnapshot(snapshot, stamp) }
+            }
+        }
+            .repeatWhenEmpty { attempts ->
+                attempts
+                    .doOnNext(::warnOnLongSettleWait)
+                    .delayElements(WRITES_SETTLE_DELAY.toJavaDuration())
+            }
+            .then()
+    }
+
+    /**
+     * The activity of own writes and of foreign events at one instant, compared by
+     * [isSettledSince].
+     */
+    private class SettleStamp(val writes: Long, val foreignEvents: Long)
+
+    private fun settleStamp(): SettleStamp {
+        return SettleStamp(writes = pendingWrites.stamp(), foreignEvents = foreignEventSeq.get())
+    }
+
+    /**
+     * Returns whether no own write is in flight, no event of another node is half applied, and
+     * neither began or ended since [stamp] was taken.
+     */
+    private fun isSettledSince(stamp: SettleStamp): Boolean {
+        return pendingWrites.isQuietSince(stamp.writes) &&
+            isForeignEventSettledSince(stamp.foreignEvents)
+    }
+
+    private fun applySettledSnapshot(snapshot: R, stamp: SettleStamp) {
+        overrideFromRemote(snapshot)
+
+        if (!isSettledSince(stamp)) {
+            requestResync()
+        }
+    }
+
+    private fun warnOnLongSettleWait(attempt: Long) {
+        if (attempt != SETTLE_WARNING_ATTEMPT) return
+
+        log.atWarning()
+            .log(
+                "Resync of '%s' (%s) has waited %s for own writes and foreign events to settle; " +
+                    "events of other nodes are not applied until it completes",
+                id,
+                streamKey,
+                SETTLE_WARNING_WAIT,
+            )
     }
 
     override fun dispose0() {

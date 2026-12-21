@@ -434,6 +434,17 @@ Guaranteed:
 * Local operations are non-blocking
 * Eventual convergence across nodes
 
+A node applies its own optimistic write to the local view before Redis commits it. When Redis
+acknowledges the write, the node resyncs if the acknowledged version does not directly follow the
+version the local view held when the write began, if an event of another node was being applied at
+that moment, or if a snapshot replaced the local view in between. Own writes issued back to back,
+each before Redis acknowledged the previous one, resync the structure.
+
+A resync applies its snapshot only once no own write of the node is in flight and no event of
+another node is half applied. While it waits, the node applies no events of other nodes, so a node
+that writes continuously postpones its resync. A resync that has waited about five seconds logs a
+warning.
+
 Not guaranteed:
 
 * Strong consistency

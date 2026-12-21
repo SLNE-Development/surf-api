@@ -85,26 +85,29 @@ class SyncSetImpl<T : Any> internal constructor(
     override fun contains(element: T): Boolean = lock.read { set.contains(element) }
 
     override fun add(element: T): Boolean {
+        val write = beginLocalWrite()
         val added = lock.write { set.add(element) }
         if (!added) return false
 
         notifyListeners(SyncSetChange.Added(element))
-        writeToRemote(ADD_SCRIPT, EVENT_ADDED, encodeValue(element))
+        writeToRemote(write, ADD_SCRIPT, EVENT_ADDED, encodeValue(element))
 
         return true
     }
 
     override fun remove(element: T): Boolean {
+        val write = beginLocalWrite()
         val removed = lock.write { set.remove(element) }
         if (!removed) return false
 
         notifyListeners(SyncSetChange.Removed(element))
-        writeToRemote(REMOVE_SCRIPT, EVENT_REMOVED, encodeValue(element))
+        writeToRemote(write, REMOVE_SCRIPT, EVENT_REMOVED, encodeValue(element))
 
         return true
     }
 
     override fun clear() {
+        val write = beginLocalWrite()
         val hadElements = lock.write {
             val had = set.isNotEmpty()
             set.clear()
@@ -113,10 +116,11 @@ class SyncSetImpl<T : Any> internal constructor(
         if (!hadElements) return
 
         notifyListeners(SyncSetChange.Cleared)
-        writeToRemote(CLEAR_SCRIPT, EVENT_CLEARED)
+        writeToRemote(write, CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
     override fun removeIf(predicate: (T) -> Boolean): Boolean {
+        val write = beginLocalWrite()
         val removedElements = lock.write {
             val removed = HashSet<T>()
             val iterator = set.iterator()
@@ -142,12 +146,13 @@ class SyncSetImpl<T : Any> internal constructor(
         val iter = removedElements.iterator()
         val encoded = Array(removedElements.size) { encodeValue(iter.next()) }
 
-        removeRemoteMany(encoded)
+        removeRemoteMany(write, encoded)
 
         return true
     }
 
     override suspend fun addAndAwait(element: T): Boolean {
+        val write = beginLocalWrite()
         val added = lock.write {
             set.add(element)
         }
@@ -159,6 +164,7 @@ class SyncSetImpl<T : Any> internal constructor(
         notifyListeners(SyncSetChange.Added(element))
 
         writeToRemoteAwait(
+            write,
             ADD_SCRIPT,
             EVENT_ADDED,
             encodeValue(element),
@@ -168,6 +174,7 @@ class SyncSetImpl<T : Any> internal constructor(
     }
 
     override suspend fun removeAndAwait(element: T): Boolean {
+        val write = beginLocalWrite()
         val removed = lock.write {
             set.remove(element)
         }
@@ -179,6 +186,7 @@ class SyncSetImpl<T : Any> internal constructor(
         notifyListeners(SyncSetChange.Removed(element))
 
         writeToRemoteAwait(
+            write,
             REMOVE_SCRIPT,
             EVENT_REMOVED,
             encodeValue(element),
@@ -190,6 +198,7 @@ class SyncSetImpl<T : Any> internal constructor(
     override suspend fun removeIfAndAwait(
         predicate: (T) -> Boolean,
     ): Boolean {
+        val write = beginLocalWrite()
         val removedElements = lock.write {
             val removed = HashSet<T>()
             val iterator = set.iterator()
@@ -220,6 +229,7 @@ class SyncSetImpl<T : Any> internal constructor(
         }
 
         writeBatchToRemoteAwait(
+            write,
             REMOVE_MANY_SCRIPT,
             EVENT_REMOVED,
             *encoded,
@@ -229,6 +239,7 @@ class SyncSetImpl<T : Any> internal constructor(
     }
 
     override suspend fun clearAndAwait() {
+        val write = beginLocalWrite()
         val hadElements = lock.write {
             val had = set.isNotEmpty()
             set.clear()
@@ -242,6 +253,7 @@ class SyncSetImpl<T : Any> internal constructor(
         notifyListeners(SyncSetChange.Cleared)
 
         writeToRemoteAwait(
+            write,
             CLEAR_SCRIPT,
             EVENT_CLEARED,
         ).awaitSingle()
@@ -269,8 +281,8 @@ class SyncSetImpl<T : Any> internal constructor(
         writeToRemoteAndApplyAwait(CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
-    private fun removeRemoteMany(encodedValues: Array<String>) {
-        writeBatchToRemote(REMOVE_MANY_SCRIPT, EVENT_REMOVED, *encodedValues)
+    private fun removeRemoteMany(write: LocalWrite, encodedValues: Array<String>) {
+        writeBatchToRemote(write, REMOVE_MANY_SCRIPT, EVENT_REMOVED, *encodedValues)
     }
 
     override fun onStreamEvent(type: String, data: StreamEventData) {

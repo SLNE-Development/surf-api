@@ -12,8 +12,15 @@ import org.redisson.config.Protocol
 import org.redisson.misc.RedisURI
 import org.springframework.context.ApplicationContext
 import org.testcontainers.containers.GenericContainer
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.nio.file.Path
 import java.util.*
+import java.util.concurrent.*
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -51,14 +58,213 @@ internal object ReproRedis {
 
     fun uniqueId(prefix: String): String = "$prefix-${UUID.randomUUID().toString().take(8)}"
 
+    /**
+     * Appends a stream event of [version] from a node that does not exist to [streamKey] and stalls
+     * every write command for [millis] milliseconds, both in one write to the socket so that no
+     * poll can run in between.
+     *
+     * A node whose version tracker is not at `version - 1` resyncs when its poll reads the event.
+     */
+    fun appendEventThenPauseWrites(streamKey: String, version: Long, millis: Long) {
+        val message = "$version\u0000node-x\u00000\u0000\"unused\""
+        val commands = listOf(
+            listOf("XADD", streamKey, "*", "T", "A", "M", message),
+            listOf("CLIENT", "PAUSE", millis.toString(), "WRITE"),
+        )
+
+        Socket(container.host, container.getMappedPort(REDIS_PORT)).use { socket ->
+            val output = socket.getOutputStream()
+
+            for (command in commands) {
+                output.write("*${command.size}\r\n".toByteArray())
+
+                for (argument in command) {
+                    val bytes = argument.toByteArray()
+                    output.write("\$${bytes.size}\r\n".toByteArray())
+                    output.write(bytes)
+                    output.write("\r\n".toByteArray())
+                }
+            }
+
+            output.flush()
+
+            val input = socket.getInputStream().bufferedReader()
+            val streamId = input.readLine()
+            input.readLine()
+            val pauseReply = input.readLine()
+            check(streamId.startsWith("$") && pauseReply == "+OK") {
+                "XADD or CLIENT PAUSE failed: $streamId $pauseReply"
+            }
+        }
+    }
+
+    /**
+     * A TCP proxy in front of the Redis container that holds back chosen replies until the test
+     * releases them.
+     *
+     * A command whose reply is held runs on the server immediately; only its reply reaches the
+     * client late. Replies that follow on the same connection queue up behind the held one.
+     * [close] releases every hold.
+     */
+    class ReplyHoldingProxy : AutoCloseable {
+        private val server = ServerSocket(
+            ANY_FREE_PORT,
+            ACCEPT_BACKLOG,
+            InetAddress.getLoopbackAddress(),
+        )
+        private val commandHold = AtomicReference<ReplyHold?>(null)
+        private val contentHold = AtomicReference<ReplyHold?>(null)
+        private val holds = ConcurrentLinkedQueue<ReplyHold>()
+
+        val redisUri: RedisURI = RedisURI("redis://127.0.0.1:${server.localPort}")
+
+        init {
+            thread(isDaemon = true, name = "repro-proxy-acceptor") {
+                while (!server.isClosed) {
+                    val client = try {
+                        server.accept()
+                    } catch (_: IOException) {
+                        break
+                    }
+
+                    connect(client)
+                }
+            }
+        }
+
+        /**
+         * Holds the reply to the next [command] that any proxied connection sends.
+         *
+         * [ReplyHold.reached] opens as soon as the proxy has forwarded the command.
+         */
+        fun holdReplyTo(command: String): ReplyHold = arm(commandHold, command)
+
+        /**
+         * Holds the first reply on any proxied connection whose bytes contain [marker].
+         *
+         * [ReplyHold.reached] opens when that reply has arrived at the proxy.
+         */
+        fun holdReplyContaining(marker: String): ReplyHold = arm(contentHold, marker)
+
+        private fun arm(pending: AtomicReference<ReplyHold?>, marker: String): ReplyHold {
+            val hold = ReplyHold(marker)
+            holds += hold
+            pending.set(hold)
+
+            return hold
+        }
+
+        private fun connect(client: Socket) {
+            val upstream = Socket(container.host, container.getMappedPort(REDIS_PORT))
+            val nextReplyHold = AtomicReference<ReplyHold?>(null)
+
+            thread(isDaemon = true, name = "repro-proxy-request") {
+                pump(client, upstream) { chunk ->
+                    val hold = commandHold.takeIfContainedIn(chunk)
+
+                    if (hold != null) {
+                        nextReplyHold.set(hold)
+                        hold.reached.countDown()
+                    }
+                }
+            }
+            thread(isDaemon = true, name = "repro-proxy-reply") {
+                pump(upstream, client) { chunk ->
+                    val commandReplyHold = nextReplyHold.getAndSet(null)
+
+                    if (commandReplyHold != null) {
+                        commandReplyHold.awaitRelease()
+                    }
+
+                    val hold = contentHold.takeIfContainedIn(chunk)
+
+                    if (hold != null) {
+                        hold.reached.countDown()
+                        hold.awaitRelease()
+                    }
+                }
+            }
+        }
+
+        private fun AtomicReference<ReplyHold?>.takeIfContainedIn(chunk: ByteArray): ReplyHold? {
+            val hold = get() ?: return null
+            val isContained = chunk.toString(Charsets.ISO_8859_1).contains(hold.marker)
+
+            return if (isContained && compareAndSet(hold, null)) hold else null
+        }
+
+        private fun pump(from: Socket, to: Socket, beforeForward: (ByteArray) -> Unit) {
+            val buffer = ByteArray(BUFFER_SIZE)
+
+            try {
+                val input = from.getInputStream()
+                val output = to.getOutputStream()
+
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+
+                    val chunk = buffer.copyOf(read)
+                    beforeForward(chunk)
+                    output.write(chunk)
+                    output.flush()
+                }
+            } catch (_: IOException) {
+            } finally {
+                from.close()
+                to.close()
+            }
+        }
+
+        override fun close() {
+            for (hold in holds) {
+                hold.release()
+            }
+
+            server.close()
+        }
+
+        private companion object {
+            const val ANY_FREE_PORT = 0
+            const val ACCEPT_BACKLOG = 50
+            const val BUFFER_SIZE = 16 * 1024
+        }
+    }
+
+    /**
+     * A reply that [ReplyHoldingProxy] holds back until [release] is called, at most
+     * [MAX_HOLD_SECONDS] seconds.
+     */
+    class ReplyHold internal constructor(val marker: String) {
+        val reached = CountDownLatch(1)
+        private val released = CountDownLatch(1)
+
+        fun release() {
+            released.countDown()
+        }
+
+        internal fun awaitRelease() {
+            released.await(MAX_HOLD_SECONDS, TimeUnit.SECONDS)
+        }
+
+        private companion object {
+            const val MAX_HOLD_SECONDS = 10L
+        }
+    }
+
     class Nodes : AutoCloseable {
         private val apis = ArrayList<OwnedRedisApi>()
 
         /**
-         * Creates a [RedisApi], builds its structures and caches with [configure], and connects it.
+         * Creates a [RedisApi] for the Redis at [redisUri], builds its structures and caches with
+         * [configure], and connects it.
          */
-        fun connect(pluginName: String, configure: RedisApi.() -> Unit): RedisApi {
-            val api = RedisApi.create(ReproRedis.redisUri, pluginName, EmptySerializersModule())
+        fun connect(
+            pluginName: String,
+            redisUri: RedisURI = ReproRedis.redisUri,
+            configure: RedisApi.() -> Unit,
+        ): RedisApi {
+            val api = RedisApi.create(redisUri, pluginName, EmptySerializersModule())
             apis += api
 
             api.configure()
@@ -114,10 +320,56 @@ internal fun RedisApi.rawGet(key: String): String? {
 }
 
 /**
+ * Reads the raw hash field [field] stored under [key], bypassing every sync structure.
+ */
+internal fun RedisApi.rawHashGet(key: String, field: String): String? {
+    return redisson.getMap<String, String>(key, StringCodec.INSTANCE)[field]
+}
+
+/**
+ * Reads the raw list stored under [key], bypassing every sync structure.
+ */
+internal fun RedisApi.rawList(key: String): List<String> {
+    return redisson.getList<String>(key, StringCodec.INSTANCE).readAll()
+}
+
+/**
  * Reads the raw set stored under [key], bypassing every cache and sync structure.
  */
 internal fun RedisApi.rawSet(key: String): Set<String> {
     return redisson.getSet<String>(key, StringCodec.INSTANCE).readAll()
+}
+
+/**
+ * Runs [rounds] rounds in which one thread per entry of [writes] calls its write for the round at
+ * the same instant, and calls [verify] after every write of the round returned.
+ */
+internal fun raceRounds(
+    rounds: Int,
+    writes: List<(round: Int) -> Unit>,
+    verify: (round: Int) -> Unit,
+) {
+    val executor = Executors.newFixedThreadPool(writes.size)
+
+    try {
+        for (round in 1..rounds) {
+            val barrier = CyclicBarrier(writes.size)
+            val jobs = writes.map { write ->
+                executor.submit {
+                    barrier.await()
+                    write(round)
+                }
+            }
+
+            for (job in jobs) {
+                job.get(10, TimeUnit.SECONDS)
+            }
+
+            verify(round)
+        }
+    } finally {
+        executor.shutdownNow()
+    }
 }
 
 /**

@@ -891,6 +891,12 @@ and `SyncMap.replaceIfEqualsAndAwait` and `removeIfEqualsAndAwait`. `addListener
 `replaceIfEqualsRemote` and `removeIfEqualsRemote` replace them. Erasure keeps the descriptors of
 `SyncSetChange`, `SyncValueChange` and the other event classes as they were.
 
+**A resync waits for own writes.** A sync structure applies a resync snapshot only once no own write
+of the node is in flight and no event of another node is half applied, and applies no events of
+other nodes while it waits. A node that keeps writing to the structure while a resync waits delays
+that resync and the events of other nodes, and logs a warning after about five seconds. Own writes
+issued back to back, each before Redis acknowledged the previous one, resync the structure.
+
 **Plugin `SerializersModule` beans override surf-api's serializers.** The JSON of a `RedisApi`
 merges its serializers modules in a fixed precedence; a later module wins a contextual serializer
 of the same type:

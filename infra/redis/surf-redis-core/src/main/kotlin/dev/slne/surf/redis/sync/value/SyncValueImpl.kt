@@ -81,13 +81,15 @@ class SyncValueImpl<T : Any> internal constructor(
     override suspend fun getRemote(): T = decodeOrDefault(pullRemoteSnapshot().awaitSingle().value)
 
     override fun set(newValue: T) {
+        val write = beginLocalWrite()
         val old = value.getAndSet(newValue)
 
         notifyListeners(SyncValueChange.Updated(newValue, old))
-        writeToRemote(SET_SCRIPT, EVENT_SET, encodeValue(newValue))
+        writeToRemote(write, SET_SCRIPT, EVENT_SET, encodeValue(newValue))
     }
 
     override suspend fun setAndAwait(newValue: T) {
+        val write = beginLocalWrite()
         val old = value.getAndSet(newValue)
 
         notifyListeners(
@@ -98,6 +100,7 @@ class SyncValueImpl<T : Any> internal constructor(
         )
 
         writeToRemoteAwait(
+            write,
             SET_SCRIPT,
             EVENT_SET,
             encodeValue(newValue),

@@ -69,6 +69,22 @@ class StreamVersionTrackerTest {
         assertEquals(2, tracker.current)
     }
 
+    @Test
+    fun `every bootstrap advances the epoch and no other call does`() {
+        val tracker = StreamVersionTracker()
+        assertEquals(0, tracker.epoch)
+
+        tracker.bootstrap(4)
+        assertEquals(1, tracker.epoch)
+
+        tracker.apply(5)
+        tracker.applyRange(6, 7)
+        assertEquals(1, tracker.epoch)
+
+        tracker.bootstrap(2)
+        assertEquals(2, tracker.epoch)
+    }
+
     /**
      * The stream poll loop and the Redisson threads completing local mutations both advance the
      * version. With the previous get-then-set implementation two threads could observe the same

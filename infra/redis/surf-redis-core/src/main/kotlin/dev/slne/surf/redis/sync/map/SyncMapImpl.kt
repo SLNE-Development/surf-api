@@ -98,26 +98,29 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     override fun isEmpty(): Boolean = lock.read { map.isEmpty() }
 
     override fun put(key: K, value: V): V? {
+        val write = beginLocalWrite()
         val previous = lock.write {
             map.put(key, value)
         }
 
         notifyListeners(SyncMapChange.Put(key, value, previous))
-        writeToRemote(PUT_SCRIPT, EVENT_PUT, encodeKey(key), encodeValue(value))
+        writeToRemote(write, PUT_SCRIPT, EVENT_PUT, encodeKey(key), encodeValue(value))
 
         return previous
     }
 
     override fun remove(key: K): V? {
+        val write = beginLocalWrite()
         val old = lock.write { map.remove(key) } ?: return null
 
         notifyListeners(SyncMapChange.Removed(key, old))
-        writeToRemote(REMOVE_SCRIPT, EVENT_REMOVE, encodeKey(key))
+        writeToRemote(write, REMOVE_SCRIPT, EVENT_REMOVE, encodeKey(key))
 
         return old
     }
 
     override fun removeIf(predicate: (K, V) -> Boolean): Boolean {
+        val write = beginLocalWrite()
         val keysToRemove = ArrayList<K>()
         val removedLocal = ArrayList<Pair<K, V>>()
         lock.write {
@@ -139,12 +142,13 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
             notifyListeners(SyncMapChange.Removed(k, v))
         }
 
-        removeManyRemote(keysToRemove)
+        removeManyRemote(write, keysToRemove)
 
         return true
     }
 
     override fun clear() {
+        val write = beginLocalWrite()
         val had = lock.write {
             val h = map.isNotEmpty()
             map.clear()
@@ -153,7 +157,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         if (!had) return
 
         notifyListeners(SyncMapChange.Cleared)
-        writeToRemote(CLEAR_SCRIPT, EVENT_CLEAR)
+        writeToRemote(write, CLEAR_SCRIPT, EVENT_CLEAR)
     }
 
     override fun loadFromRemote0(): Mono<SimpleVersionedSnapshot<Map<String, String>>> {
@@ -190,19 +194,21 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     }
 
     override suspend fun putAndAwait(key: K, value: V): V? {
+        val write = beginLocalWrite()
         val previous = lock.write {
             map.put(key, value)
         }
 
         notifyListeners(SyncMapChange.Put(key, value, previous))
 
-        putRemoteAwait(key, value).awaitSingle()
+        putRemoteAwait(write, key, value).awaitSingle()
 
         return previous
     }
 
-    private fun putRemoteAwait(key: K, value: V): Mono<Long> {
+    private fun putRemoteAwait(write: LocalWrite, key: K, value: V): Mono<Long> {
         return writeToRemoteAwait(
+            write,
             PUT_SCRIPT,
             EVENT_PUT,
             encodeKey(key),
@@ -211,6 +217,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     }
 
     override suspend fun removeAndAwait(key: K): V? {
+        val write = beginLocalWrite()
         val old = lock.write {
             map.remove(key)
         } ?: return null
@@ -218,6 +225,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         notifyListeners(SyncMapChange.Removed(key, old))
 
         writeToRemoteAwait(
+            write,
             REMOVE_SCRIPT,
             EVENT_REMOVE,
             encodeKey(key),
@@ -229,6 +237,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     override suspend fun removeIfAndAwait(
         predicate: (K, V) -> Boolean,
     ): Boolean {
+        val write = beginLocalWrite()
         val keysToRemove = ArrayList<K>()
         val removedLocal = ArrayList<Pair<K, V>>()
 
@@ -259,6 +268,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         }
 
         writeBatchToRemoteAwait(
+            write,
             REMOVE_MANY_SCRIPT,
             EVENT_REMOVE,
             *encodedKeys,
@@ -268,6 +278,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     }
 
     override suspend fun clearAndAwait() {
+        val write = beginLocalWrite()
         val hadEntries = lock.write {
             val had = map.isNotEmpty()
             map.clear()
@@ -281,6 +292,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         notifyListeners(SyncMapChange.Cleared)
 
         writeToRemoteAwait(
+            write,
             CLEAR_SCRIPT,
             EVENT_CLEAR,
         ).awaitSingle()
@@ -426,9 +438,9 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         return decoded
     }
 
-    private fun removeManyRemote(keys: List<K>) {
+    private fun removeManyRemote(write: LocalWrite, keys: List<K>) {
         val encKeys = Array(keys.size) { i -> encodeKey(keys[i]) }
-        writeBatchToRemote(REMOVE_MANY_SCRIPT, EVENT_REMOVE, *encKeys)
+        writeBatchToRemote(write, REMOVE_MANY_SCRIPT, EVENT_REMOVE, *encKeys)
     }
 
     override fun onStreamEvent(type: String, data: StreamEventData) {

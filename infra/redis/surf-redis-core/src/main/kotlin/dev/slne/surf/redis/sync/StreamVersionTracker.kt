@@ -9,11 +9,19 @@ import java.util.concurrent.atomic.AtomicLong
 class StreamVersionTracker {
     private val lastVersion = AtomicLong(0L)
     private val bootstrapped = AtomicBoolean(false)
+    private val bootstrapCount = AtomicLong(0L)
 
     val current: Long get() = lastVersion.get()
     val isBootstrapped: Boolean get() = bootstrapped.get()
 
+    /**
+     * Number of bootstraps so far; a change between two reads means a snapshot replaced the local
+     * view.
+     */
+    val epoch: Long get() = bootstrapCount.get()
+
     fun bootstrap(version: Long) {
+        bootstrapCount.incrementAndGet()
         lastVersion.set(version)
         bootstrapped.set(true)
     }

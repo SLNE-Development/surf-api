@@ -101,6 +101,7 @@ class SyncListImpl<T : Any> internal constructor(
     override fun contains(element: T): Boolean = lock.read { list.contains(element) }
 
     override fun add(element: T) {
+        val write = beginLocalWrite()
         val encoded = encodeValue(element)
         val index = lock.write {
             list.add(element)
@@ -108,22 +109,24 @@ class SyncListImpl<T : Any> internal constructor(
         }
 
         notifyListeners(SyncListChange.Added(index, element))
-        writeToRemote(APPEND_SCRIPT, EVENT_ADDED, encoded)
+        writeToRemote(write, APPEND_SCRIPT, EVENT_ADDED, encoded)
     }
 
     override fun remove(element: T): Boolean {
+        val write = beginLocalWrite()
         val removedLocal = lock.write { list.remove(element) }
         if (!removedLocal) return false
 
         val encoded = encodeValue(element)
 
         notifyListeners(SyncListChange.Removed(element))
-        writeToRemote(REMOVE_FIRST_SCRIPT, EVENT_REMOVED, encoded)
+        writeToRemote(write, REMOVE_FIRST_SCRIPT, EVENT_REMOVED, encoded)
 
         return true
     }
 
     override fun removeAt(index: Int): T {
+        val write = beginLocalWrite()
         val old = lock.write {
             list.removeAt(index)
         }
@@ -131,6 +134,7 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.RemovedAt(index, old))
 
         writeToRemote(
+            write,
             REMOVE_AT_SCRIPT,
             EVENT_REMOVED_AT,
             index.toString(),
@@ -144,6 +148,7 @@ class SyncListImpl<T : Any> internal constructor(
     private fun newTombstone(): String = "\u0001rm@${tombstoneSeq.getAndIncrement()}-$instanceId"
 
     override fun set(index: Int, element: T): T {
+        val write = beginLocalWrite()
         val old = lock.write {
             list.set(index, element)
         }
@@ -151,6 +156,7 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.Updated(index, element, old))
 
         writeToRemote(
+            write,
             SET_AT_SCRIPT,
             EVENT_SET_AT,
             index.toString(),
@@ -162,6 +168,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override fun removeIf(predicate: (T) -> Boolean): Boolean {
+        val write = beginLocalWrite()
         val removedValues = lock.write {
             val removed = ArrayList<T>()
             val iterator = list.iterator()
@@ -191,6 +198,7 @@ class SyncListImpl<T : Any> internal constructor(
         }
 
         writeBatchToRemote(
+            write,
             REMOVE_MANY_SCRIPT,
             EVENT_REMOVED,
             *encodedValues,
@@ -200,6 +208,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override fun clear() {
+        val write = beginLocalWrite()
         val had = lock.write {
             val h = list.isNotEmpty()
             list.clear()
@@ -208,10 +217,11 @@ class SyncListImpl<T : Any> internal constructor(
         if (!had) return
 
         notifyListeners(SyncListChange.Cleared)
-        writeToRemote(CLEAR_SCRIPT, EVENT_CLEARED)
+        writeToRemote(write, CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
     override suspend fun removeAtAndAwait(index: Int): T {
+        val write = beginLocalWrite()
         val old = lock.write {
             list.removeAt(index)
         }
@@ -219,6 +229,7 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.RemovedAt(index, old))
 
         val version = writeToRemoteAwait(
+            write,
             REMOVE_AT_SCRIPT,
             EVENT_REMOVED_AT,
             index.toString(),
@@ -257,6 +268,7 @@ class SyncListImpl<T : Any> internal constructor(
         index: Int,
         element: T,
     ): T {
+        val write = beginLocalWrite()
         val old = lock.write {
             list.set(index, element)
         }
@@ -264,6 +276,7 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.Updated(index, element, old))
 
         val version = writeToRemoteAwait(
+            write,
             SET_AT_SCRIPT,
             EVENT_SET_AT,
             index.toString(),
@@ -281,6 +294,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override suspend fun addAndAwait(element: T) {
+        val write = beginLocalWrite()
         val encoded = encodeValue(element)
 
         val index = lock.write {
@@ -291,6 +305,7 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.Added(index, element))
 
         writeToRemoteAwait(
+            write,
             APPEND_SCRIPT,
             EVENT_ADDED,
             encoded,
@@ -298,6 +313,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override suspend fun removeAndAwait(element: T): Boolean {
+        val write = beginLocalWrite()
         val removed = lock.write {
             list.remove(element)
         }
@@ -309,6 +325,7 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.Removed(element))
 
         writeToRemoteAwait(
+            write,
             REMOVE_FIRST_SCRIPT,
             EVENT_REMOVED,
             encodeValue(element),
@@ -318,6 +335,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override suspend fun clearAndAwait() {
+        val write = beginLocalWrite()
         val hadElements = lock.write {
             val had = list.isNotEmpty()
             list.clear()
@@ -331,12 +349,14 @@ class SyncListImpl<T : Any> internal constructor(
         notifyListeners(SyncListChange.Cleared)
 
         writeToRemoteAwait(
+            write,
             CLEAR_SCRIPT,
             EVENT_CLEARED,
         ).awaitSingle()
     }
 
     override suspend fun removeIfAndAwait(predicate: (T) -> Boolean): Boolean {
+        val write = beginLocalWrite()
         val removedValues = lock.write {
             val removed = ArrayList<T>()
             val iterator = list.iterator()
@@ -366,6 +386,7 @@ class SyncListImpl<T : Any> internal constructor(
         }
 
         writeBatchToRemoteAwait(
+            write,
             REMOVE_MANY_SCRIPT,
             EVENT_REMOVED,
             *encodedValues,
