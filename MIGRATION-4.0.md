@@ -787,7 +787,7 @@ surf-nats replaces both. Removed are the packages `dev.slne.surf.redis.event` an
 destructuring operators from `dev.slne.surf.redis.util`. The surf-nats README maps each of them to
 its replacement under "Migrating from surf-redis and surf-rabbitmq". Apart from the lifecycle change
 below, the simple-cache changes and the sync structure listener changes after it, sync structures
-keep their API and wire format.
+keep their API and, except for the `SyncValue` SET event, their wire format.
 
 **The Redis codec helper objects are internal.** `RedisVarInt`, `RedisVarLong` and
 `RedisUtf8String` left the API; the `ByteBuf` extensions are the replacement. The wire format is
@@ -917,6 +917,18 @@ of another node's removal match elements by their encoding instead of `equals`, 
 `removeIf` and `removeIfAndAwait` still select by the predicate, but Redis removes the first
 occurrence of each encoded value, so the list resyncs when it keeps an element in front of a removed
 one that has the same encoding.
+
+**A sync structure resyncs on a change that no answer accounts for.** It does so when its poll reads
+an event of its own that Redis never reported to it, such as the commit of a write that timed out or
+of a script that Redisson sent twice, and when the version counter starts again because Redis lost
+the keys. A `SyncValue` set of another node applies only to the value it replaced: a node that holds
+another value resyncs instead, and its listeners receive no change for that event.
+
+**A `SyncValue` SET event carries the replaced value** as a second field. When the key was absent,
+a compare-and-set (`compareAndSetRemote`, `updateAndGetRemote` or `getAndUpdateRemote`) carries the
+encoded default value there, and the other sets omit the field. A 4.0 node reads a SET event without
+that field as a write to an absent key, so 3.x and 4.0 nodes must not share a `SyncValue`. The
+deletion of `surf-redis:sync:*` that section 20 requires before the first 4.0 start covers this.
 
 **Plugin `SerializersModule` beans override surf-api's serializers.** The JSON of a `RedisApi`
 merges its serializers modules in a fixed precedence; a later module wins a contextual serializer

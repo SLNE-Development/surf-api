@@ -432,7 +432,8 @@ as part of `check`; they can also be run directly:
 Guaranteed:
 
 * Local operations are non-blocking
-* Eventual convergence across nodes
+* Once writes stop, the nodes converge on what Redis holds, apart from the loss or rollback of keys
+  described below
 
 A node applies its own optimistic write to the local view before Redis commits it. When Redis
 acknowledges the write, the node resyncs if the acknowledged version does not directly follow the
@@ -465,6 +466,38 @@ A resync, like the first load of a structure, applies its snapshot only once no 
 node is in flight and no event of another node is half applied. While it waits, the node applies no
 events of other nodes, so a node that writes continuously postpones its resync and the connect of
 its `RedisApi`. A load that has waited about five seconds logs a warning.
+
+A node also resyncs on a change that no answer accounts for:
+
+* Its poll reads an event of its own that no answer reported and that no write in flight can still
+  report, such as the commit of a write that timed out or of a script that Redisson sent twice.
+* A `SyncValue` set of another node replaced another value than the node holds. Listeners receive no
+  change for that event.
+* The version counter of a structure started again because Redis lost its keys. The node notices it
+  at the first event of the new counter, provided the stream held an entry when the node connected
+  or the node has polled one since.
+
+Redisson sends a script again when its answer is later than the response timeout, although Redis may
+already have run it. The nodes converge on what Redis then holds, which may contain the write twice:
+a list `add` or `addRemote` appends two elements, a list `remove`, `removeIf`, `removeRemote` or
+`removeAt` may remove two equal elements, `removeAtRemote` may also remove the element that moved to
+the index and then returns only that one, and `updateAndGetRemote`, `getAndUpdateRemote` and
+`computeRemote` may apply their function twice.
+
+The call may then report what the second run of the script found. A conditional `*Remote` write may
+report that it changed nothing, `setRemote`, `putRemote` and `getAndSetRemote` may return the new
+value as the previous one, and `setAndAwait` or `removeAtAndAwait` of a list may throw
+`ConcurrentModificationException` although Redis applied the write. A write that Redisson gave up on
+may still commit later, although its `*AndAwait` or `*Remote` call failed.
+
+A node stays behind when Redis loses the keys of a structure and no write follows, unless a keyspace
+notification reports the loss.
+
+A node can also stay behind when Redis returns to an older state without losing the keys, for
+example after a failover to a replica that lagged or a restart from an older dump. The node skips
+the events of other nodes up to the version it holds and applies the later ones on top of its newer
+view, so its view differs from Redis until it resyncs. A failed stream poll makes it resync, as does
+a write of its own that gets a version below the one it holds.
 
 Not guaranteed:
 

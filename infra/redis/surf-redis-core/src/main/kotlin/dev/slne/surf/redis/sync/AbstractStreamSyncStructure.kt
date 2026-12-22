@@ -3,6 +3,7 @@ package dev.slne.surf.redis.sync
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
+import dev.slne.surf.redis.sync.AbstractStreamSyncStructure.Companion.FIRST_VERSION
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.reactor.awaitSingle
@@ -17,6 +18,7 @@ import org.redisson.client.codec.StringCodec
 import reactor.core.Disposable
 import reactor.core.publisher.Mono
 import reactor.util.retry.Retry
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -40,6 +42,12 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         private const val MESSAGE_DELIMITER = '\u0000'
         private const val MAX_STREAM_LENGTH = 10_000
+
+        /**
+         * The version of the first event after the version key was created.
+         */
+        private const val FIRST_VERSION = 1L
+        private val EMPTY_STREAM_ID = StreamMessageId(0, 0)
 
         private val WRITES_SETTLE_DELAY = 50.milliseconds
         private const val SETTLE_WARNING_ATTEMPT = 100L
@@ -69,6 +77,11 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val remoteApplies = InFlightCounter()
 
     /**
+     * The versions of own events that the poll tracked and no acknowledgement has claimed yet.
+     */
+    private val unclaimedOwnVersions = ConcurrentHashMap.newKeySet<Long>()
+
+    /**
      * Odd while the poll applies the event of another node, which advances the tracker before it
      * changes the local view, and different after every such event.
      */
@@ -78,7 +91,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
     }
 
-    private val cursorId = AtomicReference(StreamMessageId(0, 0))
+    private val cursorId = AtomicReference(EMPTY_STREAM_ID)
     private val resyncInFlight = AtomicBoolean(false)
     private val resyncRequested = AtomicBoolean(false)
 
@@ -177,13 +190,62 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         val payload = msg.substring(secondDelim + 1)
 
+        if (isVersionRestart(version)) {
+            requestResync()
+        }
+
         if (origin == instanceId) {
-            applyVersion(version)
+            trackOwnEvent(version)
 
             return
         }
 
         applyForeignEvent(type = type, version = version, origin = origin, payload = payload)
+    }
+
+    /**
+     * Returns whether the poll reads the first event of a version counter that started again
+     * because Redis lost the version key.
+     *
+     * Every event increments the counter, so only the first event after the loss has
+     * [FIRST_VERSION] and follows an earlier entry of the stream.
+     */
+    private fun isVersionRestart(version: Long): Boolean {
+        return version == FIRST_VERSION && cursorId.get() != EMPTY_STREAM_ID
+    }
+
+    /**
+     * Advances the tracker for an event of this node, and records the version as unclaimed when no
+     * acknowledgement had advanced the tracker to it.
+     *
+     * The version is recorded before the tracker advances, so an acknowledgement that claims it at
+     * the same time leaves nothing behind.
+     */
+    private fun trackOwnEvent(version: Long) {
+        if (version > versions.current) {
+            unclaimedOwnVersions.add(version)
+        }
+
+        if (!applyVersion(version)) {
+            unclaimedOwnVersions.remove(version)
+        }
+
+        resyncIfOwnEventUnclaimed()
+    }
+
+    /**
+     * Requests a resync when an event of this node is unclaimed and no own write is in flight that
+     * could still claim it. A write closes its slot only after it claimed its versions.
+     *
+     * Such an event stems from a commit that no answer reported: a write that timed out, or the
+     * first run of a script that Redisson sent again.
+     */
+    private fun resyncIfOwnEventUnclaimed() {
+        val stamp = pendingWrites.stamp()
+
+        if (unclaimedOwnVersions.isNotEmpty() && pendingWrites.isQuietSince(stamp)) {
+            requestResync()
+        }
     }
 
     /**
@@ -421,11 +483,27 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         return executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
             .doOnNext { version ->
-                slot.close()
-                handleWriteVersion(version, write)
+                val isResyncNeeded = claimWriteVersion(newVersion = version, write = write)
+                finishWrite(slot = slot, isResyncNeeded = isResyncNeeded)
             }
             .resyncOnScriptError(script)
             .doFinally { slot.close() }
+    }
+
+    /**
+     * Closes the [slot] of an answered write, which has claimed its versions by then, and requests
+     * a resync when the acknowledgement or an unclaimed own event calls for one.
+     *
+     * The slot closes first: a resync requested while it is open waits for it to close.
+     */
+    private fun finishWrite(slot: InFlightCounter.Slot, isResyncNeeded: Boolean) {
+        slot.close()
+
+        if (isResyncNeeded) {
+            requestResync()
+        } else {
+            resyncIfOwnEventUnclaimed()
+        }
     }
 
     /**
@@ -471,30 +549,25 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     /**
-     * Advances the tracker to [newVersion] and resyncs when [write] was not committed directly
-     * after the state it was applied to.
+     * Advances the tracker to [newVersion] and claims that version.
      *
-     * A `null` [write] is not reconciled. A no-op acknowledgement ([newVersion] `0`) resyncs when
-     * [write] changed the local view.
+     * A `null` [write] is not reconciled. A no-op acknowledgement ([newVersion] `0`) calls for a
+     * resync when [write] changed the local view.
+     *
+     * @return `true` if the caller has to request a resync: the tracker did not reach [newVersion]
+     * in order, or [write] was not committed directly after the state it was applied to
      */
-    private fun handleWriteVersion(newVersion: Long, write: LocalWrite?) {
-        when {
-            newVersion < 0L -> requestResync()
-            newVersion == 0L -> resyncIfViewChanged(write)
+    private fun claimWriteVersion(newVersion: Long, write: LocalWrite?): Boolean {
+        return when {
+            newVersion < 0L -> true
+            newVersion == 0L -> write?.hasChangedView == true
             else -> {
-                applyVersion(newVersion)
+                val isGap = versions.apply(newVersion) == StreamVersionTracker.Outcome.RESYNC
+                unclaimedOwnVersions.remove(newVersion)
                 wakeupBus.publish(streamKey, instanceId)
 
-                if (write != null && !write.isNextCommit(newVersion)) {
-                    requestResync()
-                }
+                isGap || (write != null && !write.isNextCommit(newVersion))
             }
-        }
-    }
-
-    private fun resyncIfViewChanged(write: LocalWrite?) {
-        if (write?.hasChangedView == true) {
-            requestResync()
         }
     }
 
@@ -515,7 +588,10 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 .awaitSingle()
 
             val version = raw.getOrNull(0).asLongOrZero()
-            handleWriteVersion(newVersion = version, write = null)
+
+            if (claimWriteVersion(newVersion = version, write = null)) {
+                requestResync()
+            }
 
             val event = if (version > 0L) {
                 StreamEventData(version, instanceId, raw.getOrNull(1)?.toString().orEmpty())
@@ -551,7 +627,11 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             val version = executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
                 .resyncOnScriptError(script)
                 .awaitSingle()
-            handleWriteVersion(newVersion = version, write = null)
+
+            if (claimWriteVersion(newVersion = version, write = null)) {
+                requestResync()
+            }
+
             val isMutated = version > 0L
 
             if (isMutated) {
@@ -577,11 +657,14 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      */
     private suspend fun <T> runRemoteWrite(block: suspend () -> T): T {
         return withContext(NonCancellable) {
-            pendingWrites.begin().use {
+            val result = pendingWrites.begin().use {
                 remoteApplies.begin().use {
                     resyncOnFailure { block() }
                 }
             }
+            resyncIfOwnEventUnclaimed()
+
+            result
         }
     }
 
@@ -675,33 +758,34 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 )
             }
             .doOnNext { range ->
-                slot.close()
-                handleBatchVersions(range, write)
+                val isResyncNeeded = claimBatchVersions(range = range, write = write)
+                finishWrite(slot = slot, isResyncNeeded = isResyncNeeded)
             }
             .resyncOnScriptError(script)
             .doFinally { slot.close() }
     }
 
     /**
-     * Advances the tracker across [range] and resyncs on the same conditions as
-     * [handleWriteVersion].
+     * Advances the tracker across [range] and claims its versions.
+     *
+     * @return `true` if the caller has to request a resync, on the same conditions as
+     * [claimWriteVersion]
      */
-    private fun handleBatchVersions(range: VersionRange, write: LocalWrite) {
-        if (range.first == 0L && range.last == 0L) {
-            resyncIfViewChanged(write)
+    private fun claimBatchVersions(range: VersionRange, write: LocalWrite): Boolean {
+        if (range.first == 0L && range.last == 0L) return write.hasChangedView
 
-            return
+        val outcome = versions.applyRange(range.first, range.last)
+        val isGap = outcome == StreamVersionTracker.Outcome.RESYNC
+
+        for (version in range.first..range.last) {
+            unclaimedOwnVersions.remove(version)
         }
 
-        applyVersionRange(range.first, range.last)
+        if (range.last <= 0L) return isGap
 
-        if (range.last > 0L) {
-            wakeupBus.publish(streamKey, instanceId)
+        wakeupBus.publish(streamKey, instanceId)
 
-            if (!write.isNextCommit(range.first)) {
-                requestResync()
-            }
-        }
+        return isGap || !write.isNextCommit(range.first)
     }
 
     protected fun readAtomicSnapshot(script: String): Mono<List<Any>> {
@@ -718,12 +802,6 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             is Number -> toLong()
             null -> 0L
             else -> toString().toLongOrNull() ?: 0L
-        }
-    }
-
-    private fun applyVersionRange(first: Long, last: Long) {
-        if (versions.applyRange(first, last) == StreamVersionTracker.Outcome.RESYNC) {
-            requestResync()
         }
     }
 
@@ -783,9 +861,11 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * in flight and no event of another node is half applied.
      *
      * A request that arrives while a resync runs makes it run once more afterwards, because the
-     * running snapshot may predate the reason for the request.
+     * running snapshot may predate the reason for the request. The snapshot that answers a request
+     * is read after it and so covers every unclaimed event of this node.
      */
     protected fun requestResync() {
+        unclaimedOwnVersions.clear()
         resyncRequested.set(true)
         startRequestedResync()
     }

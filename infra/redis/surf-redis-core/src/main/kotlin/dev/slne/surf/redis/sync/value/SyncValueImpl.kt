@@ -163,12 +163,35 @@ class SyncValueImpl<T : Any> internal constructor(
         }
     }
 
+    /**
+     * Applies a SET event, or requests a resync when the local value is not the one the event of
+     * another node replaced, or changes while the event is applied.
+     */
     private fun onSetEvent(data: StreamEventData) {
-        val encoded = data.payload(0)
-        val decoded = decodeValue(encoded)
+        val decoded = decodeValue(data.payload(0))
+        val previous = value.get()
 
-        val old = value.getAndSet(decoded)
-        notifyListeners(SyncValueChange.Updated(decoded, old))
+        if (data.origin != instanceId && !isReplacedValue(previous, data)) {
+            requestResync()
+
+            return
+        }
+
+        if (!value.compareAndSet(previous, decoded)) {
+            requestResync()
+
+            return
+        }
+
+        notifyListeners(SyncValueChange.Updated(new = decoded, old = previous))
+    }
+
+    /**
+     * Returns whether [local] encodes like the value the SET event [data] replaced. An event
+     * without that value replaced an absent key, which reads as the default value.
+     */
+    private fun isReplacedValue(local: T, data: StreamEventData): Boolean {
+        return encodeValue(local) == (data.payloadOrNull(1) ?: encodedDefault)
     }
 
     override fun loadFromRemote0(): Mono<SimpleVersionedSnapshot<String?>> {

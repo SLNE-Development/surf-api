@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * FR-0028: verifies that a `SyncValue.set` that Redis commits after a set of another node leaves
- * both nodes with the committed value, although the poll of the setting node applies the earlier
+ * both nodes with the committed value, although the poll of the setting node reads the earlier
  * event of the other node after the local set.
  *
  * Node A reaches Redis through a proxy that forces the interleaving: it holds the poll reply that
@@ -53,8 +53,8 @@ class FR0028ReproTest {
 
                 remoteEvent.release()
                 assertTrue(
-                    awaitCondition { nodeA.get() == REMOTE_VALUE },
-                    "control: A applies B's set after its own local set",
+                    awaitCondition { nodeA.trackedVersion() == REMOTE_SET_VERSION },
+                    "control: A reads B's set after its own local set",
                 )
                 localAck.release()
 
@@ -80,5 +80,10 @@ class FR0028ReproTest {
         const val WARM_UP_VALUE = 1
         const val REMOTE_VALUE = 987_654_321
         const val LOCAL_VALUE = 222
+
+        /**
+         * The version of the first write after the warm-up write.
+         */
+        const val REMOTE_SET_VERSION = 2L
     }
 }

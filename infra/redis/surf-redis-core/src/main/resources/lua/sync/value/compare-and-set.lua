@@ -25,8 +25,8 @@ end
 redis.call('SET', dataKey, newValue, 'KEEPTTL')
 local ver = redis.call('INCR', versionKey)
 
--- Same event as set.lua: payload is the new value
-local payload = newValue
+-- Same event as set.lua: the new value, then the replaced one, which matched the expected value
+local payload = newValue .. delim .. current
 local msg = tostring(ver) .. delim .. originId .. delim .. payload
 redis.call('XADD', streamKey, 'MAXLEN', '~', maxLen, '*', fieldType, eventType, fieldMsg, msg)
 

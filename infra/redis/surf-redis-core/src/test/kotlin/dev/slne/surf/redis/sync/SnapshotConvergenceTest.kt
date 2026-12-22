@@ -7,7 +7,6 @@ import dev.slne.surf.redis.sync.value.SyncValue
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.redisson.client.codec.StringCodec
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
@@ -231,16 +230,6 @@ class SnapshotConvergenceTest {
             redisson.getBucket<String>("surf-redis:sync:value:$id:snapshot", StringCodec.INSTANCE)
                 .set(value.toString())
         }
-    }
-
-    /**
-     * Sends a blocking read of the empty list [key], which keeps its connection out of the pool.
-     *
-     * Redisson sends the next command over the connection it used last, where its reply would queue
-     * behind a held one. With that connection taken, the next command uses another one.
-     */
-    private fun RedisApi.occupyHeldConnection(key: String) {
-        redisson.getBlockingQueue<String>(key, StringCodec.INSTANCE).pollAsync(3, TimeUnit.SECONDS)
     }
 
     private companion object {

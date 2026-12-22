@@ -50,7 +50,7 @@ class HalfAppliedForeignEventTest {
                 type = EVENT_VALUE_SET,
                 version = foreignVersion,
                 origin = "another-node",
-                payload = OTHER_VALUE.toString(),
+                payload = "$OTHER_VALUE\u0000$WARM_UP_VALUE",
             )
 
             assertEquals(

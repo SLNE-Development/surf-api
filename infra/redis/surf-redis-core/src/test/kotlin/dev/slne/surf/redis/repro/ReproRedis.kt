@@ -48,9 +48,9 @@ internal object ReproRedis {
             .also { it.start() }
     }
 
-    init {
-        val provider = ReproComponentProvider(RedisComponentProviderImpl())
+    private val provider = ReproComponentProvider(RedisComponentProviderImpl())
 
+    init {
         val root = mockk<ApplicationContext>()
         every { root.getBean(RedisComponentProvider::class.java) } returns provider
         every { root.getBean(RedisInstance::class.java) } returns ReproRedisInstance()
@@ -103,12 +103,12 @@ internal object ReproRedis {
     }
 
     /**
-     * A TCP proxy in front of the Redis container that holds back chosen replies until the test
-     * releases them.
+     * A TCP proxy in front of the Redis container that holds back chosen requests and replies
+     * until the test releases them.
      *
      * A command whose reply is held runs on the server immediately; only its reply reaches the
-     * client late. Replies that follow on the same connection queue up behind the held one.
-     * [close] releases every hold.
+     * client late. A held request reaches the server late. Traffic that follows on the same
+     * connection queues up behind a held request or reply. [close] releases every hold.
      */
     class ReplyHoldingProxy : AutoCloseable {
         private val server = ServerSocket(
@@ -118,6 +118,7 @@ internal object ReproRedis {
         )
         private val commandHold = AtomicReference<ReplyHold?>(null)
         private val contentHold = AtomicReference<ReplyHold?>(null)
+        private val requestHold = AtomicReference<ReplyHold?>(null)
         private val holds = ConcurrentLinkedQueue<ReplyHold>()
 
         val redisUri: RedisURI = RedisURI("redis://127.0.0.1:${server.localPort}")
@@ -150,6 +151,13 @@ internal object ReproRedis {
          */
         fun holdReplyContaining(marker: String): ReplyHold = arm(contentHold, marker)
 
+        /**
+         * Holds back the first request on any proxied connection whose bytes contain [marker].
+         *
+         * [ReplyHold.reached] opens when that request has arrived at the proxy.
+         */
+        fun holdRequestContaining(marker: String): ReplyHold = arm(requestHold, marker)
+
         private fun arm(pending: AtomicReference<ReplyHold?>, marker: String): ReplyHold {
             val hold = ReplyHold(marker)
             holds += hold
@@ -164,6 +172,13 @@ internal object ReproRedis {
 
             thread(isDaemon = true, name = "repro-proxy-request") {
                 pump(client, upstream) { chunk ->
+                    val heldRequest = requestHold.takeIfContainedIn(chunk)
+
+                    if (heldRequest != null) {
+                        heldRequest.reached.countDown()
+                        heldRequest.awaitRelease()
+                    }
+
                     val hold = commandHold.takeIfContainedIn(chunk)
 
                     if (hold != null) {
@@ -236,7 +251,7 @@ internal object ReproRedis {
     }
 
     /**
-     * A reply that [ReplyHoldingProxy] holds back until [release] is called, at most
+     * A request or reply that [ReplyHoldingProxy] holds back until [release] is called, at most
      * [MAX_HOLD_SECONDS] seconds.
      */
     class ReplyHold internal constructor(val marker: String) {
@@ -262,13 +277,19 @@ internal object ReproRedis {
         /**
          * Creates a [RedisApi] for the Redis at [redisUri], builds its structures and caches with
          * [configure], and connects it.
+         *
+         * @param retryAttempts how often Redisson resends a command of this node, or `null` for
+         * the Redisson default
          */
         fun connect(
             pluginName: String,
             redisUri: RedisURI = ReproRedis.redisUri,
+            retryAttempts: Int? = null,
             configure: RedisApi.() -> Unit,
         ): RedisApi {
-            val api = RedisApi.create(redisUri, pluginName, EmptySerializersModule())
+            val api = provider.withRetryAttempts(retryAttempts) {
+                RedisApi.create(redisUri, pluginName, EmptySerializersModule())
+            }
             apis += api
 
             api.configure()
@@ -297,6 +318,21 @@ internal class ReproRedisInstance : RedisInstance() {
 internal class ReproComponentProvider(
     private val delegate: RedisComponentProvider,
 ) : RedisComponentProvider by delegate {
+    private val retryAttemptsOverride = ThreadLocal<Int>()
+
+    /**
+     * Runs [block], whose Redisson configurations resend a command [retryAttempts] times unless
+     * that is `null`.
+     */
+    fun <T> withRetryAttempts(retryAttempts: Int?, block: () -> T): T {
+        retryAttemptsOverride.set(retryAttempts)
+
+        try {
+            return block()
+        } finally {
+            retryAttemptsOverride.remove()
+        }
+    }
 
     override fun createRedissonConfig(details: RedissonConfigDetails): Config {
         val uri = details.redisURI
@@ -312,8 +348,24 @@ internal class ReproComponentProvider(
                     .setConnectionPoolSize(8)
                     .setClientName("surf-redis-repro")
                     .setAddress("${uri.scheme}://${uri.host}:${uri.port}")
+
+                val retryAttempts = retryAttemptsOverride.get()
+
+                if (retryAttempts != null) {
+                    useSingleServer().setRetryAttempts(retryAttempts)
+                }
             }
     }
+}
+
+/**
+ * Sends a blocking read of the empty list [key], which keeps its connection out of the pool.
+ *
+ * Redisson sends the next command over the connection it used last, where it would queue behind a
+ * held request or reply. With that connection taken, the next command uses another one.
+ */
+internal fun RedisApi.occupyHeldConnection(key: String) {
+    redisson.getBlockingQueue<String>(key, StringCodec.INSTANCE).pollAsync(3, TimeUnit.SECONDS)
 }
 
 /**
