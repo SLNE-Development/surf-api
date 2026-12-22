@@ -899,6 +899,11 @@ issued back to back, each before Redis acknowledged the previous one, resync the
 `SyncMap` value type an `equals` that compares content: without it, a put of a new instance with the
 same content resyncs the map.
 
+**Cancelling a `*Remote` call no longer abandons the write.** The call returns, or throws its
+cancellation, only after Redisson received the answer or gave up on it. Its event is applied once
+the dispatcher of the caller resumes the call; if the dispatcher rejects the resumption, a resync
+replaces the local view. Do not block that dispatcher.
+
 **`SyncList` removals match by encoding.** `SyncList.remove`, `removeAndAwait` and the application
 of another node's removal match elements by their encoding instead of `equals`, as Redis does.
 `removeIf` and `removeIfAndAwait` still select by the predicate, but Redis removes the first

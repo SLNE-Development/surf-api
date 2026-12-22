@@ -436,15 +436,26 @@ Guaranteed:
 
 A node applies its own optimistic write to the local view before Redis commits it. When Redis
 acknowledges the write, the node resyncs if the acknowledged version does not directly follow the
-version the local view held when the write began, if an event of another node was being applied at
-that moment, or if a snapshot replaced the local view in between. Own writes issued back to back,
-each before Redis acknowledged the previous one, resync the structure.
+version the local view held when the write began, if at that moment an event of another node was
+being applied or a `*Remote` write of the node had not finished applying its event, including its
+listeners, or if a snapshot replaced the local view in between. Own writes issued back to back, each
+before Redis acknowledged the previous one, resync the structure.
 
 The node also resyncs when a write changed the local view but Redis answers it as a no-op, when
 `removeIf` or `removeIfAndAwait` fails before it sends its write, and when either of them keeps an
 element of a list in front of a removed one that has the same encoding. A `SyncMap` value type
 should implement `equals` by content: without it, a put of a new instance with the same content
 resyncs the map.
+
+A `*Remote` write changes the local view only after Redis committed it. The node resyncs if an
+event that Redis committed later reached the local view first, if an event of another node is being
+applied at the same time, or if the write throws after its script was sent.
+
+Cancelling the caller of a write does not cancel the write. An `*AndAwait` write still reconciles
+its acknowledgement. A `*Remote` write returns, or throws its cancellation, only after Redisson
+received the answer or gave up on it, and its event reaches the local view once the dispatcher of
+the caller resumes the write. If that dispatcher rejects the resumption, a resync replaces the
+local view. Do not block that dispatcher.
 
 A resync applies its snapshot only once no own write of the node is in flight and no event of
 another node is half applied. While it waits, the node applies no events of other nodes, so a node

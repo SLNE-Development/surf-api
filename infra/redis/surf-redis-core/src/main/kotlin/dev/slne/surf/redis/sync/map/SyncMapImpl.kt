@@ -236,7 +236,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
 
         notifyListeners(SyncMapChange.Put(key, value, previous))
 
-        writeToRemoteAwait(putWrite, PUT_SCRIPT, EVENT_PUT, encodedKey, encodedValue).awaitSingle()
+        writeToRemoteAwait(putWrite, PUT_SCRIPT, EVENT_PUT, encodedKey, encodedValue)
 
         return previous
     }
@@ -250,7 +250,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
 
         notifyListeners(SyncMapChange.Removed(key, old))
 
-        writeToRemoteAwait(write, REMOVE_SCRIPT, EVENT_REMOVE, encodedKey).awaitSingle()
+        writeToRemoteAwait(write, REMOVE_SCRIPT, EVENT_REMOVE, encodedKey)
 
         return old
     }
@@ -261,7 +261,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         val write = beginLocalWrite()
         val encodedKeys = resyncOnFailure { removeLocally(predicate) } ?: return false
 
-        writeBatchToRemoteAwait(write, REMOVE_MANY_SCRIPT, EVENT_REMOVE, *encodedKeys).awaitSingle()
+        writeBatchToRemoteAwait(write, REMOVE_MANY_SCRIPT, EVENT_REMOVE, *encodedKeys)
 
         return true
     }
@@ -280,11 +280,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
 
         notifyListeners(SyncMapChange.Cleared)
 
-        writeToRemoteAwait(
-            write,
-            CLEAR_SCRIPT,
-            EVENT_CLEAR,
-        ).awaitSingle()
+        writeToRemoteAwait(write, CLEAR_SCRIPT, EVENT_CLEAR)
     }
 
     override suspend fun replaceIfEqualsRemote(key: K, expectedValue: V, newValue: V): Boolean {

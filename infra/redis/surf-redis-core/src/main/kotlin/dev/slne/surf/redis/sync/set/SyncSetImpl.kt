@@ -176,7 +176,7 @@ class SyncSetImpl<T : Any> internal constructor(
 
         notifyListeners(SyncSetChange.Added(element))
 
-        writeToRemoteAwait(write, ADD_SCRIPT, EVENT_ADDED, encoded).awaitSingle()
+        writeToRemoteAwait(write, ADD_SCRIPT, EVENT_ADDED, encoded)
 
         return true
     }
@@ -194,7 +194,7 @@ class SyncSetImpl<T : Any> internal constructor(
 
         notifyListeners(SyncSetChange.Removed(element))
 
-        writeToRemoteAwait(write, REMOVE_SCRIPT, EVENT_REMOVED, encoded).awaitSingle()
+        writeToRemoteAwait(write, REMOVE_SCRIPT, EVENT_REMOVED, encoded)
 
         return true
     }
@@ -205,12 +205,7 @@ class SyncSetImpl<T : Any> internal constructor(
         val write = beginLocalWrite()
         val encodedElements = resyncOnFailure { removeLocally(predicate) } ?: return false
 
-        writeBatchToRemoteAwait(
-            write,
-            REMOVE_MANY_SCRIPT,
-            EVENT_REMOVED,
-            *encodedElements,
-        ).awaitSingle()
+        writeBatchToRemoteAwait(write, REMOVE_MANY_SCRIPT, EVENT_REMOVED, *encodedElements)
 
         return true
     }
@@ -229,11 +224,7 @@ class SyncSetImpl<T : Any> internal constructor(
 
         notifyListeners(SyncSetChange.Cleared)
 
-        writeToRemoteAwait(
-            write,
-            CLEAR_SCRIPT,
-            EVENT_CLEARED,
-        ).awaitSingle()
+        writeToRemoteAwait(write, CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
     override suspend fun containsRemote(element: T): Boolean {

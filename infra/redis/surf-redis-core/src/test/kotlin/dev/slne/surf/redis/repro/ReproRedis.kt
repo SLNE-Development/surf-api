@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -351,6 +352,13 @@ internal fun Any.resyncEpoch(): Long {
 }
 
 /**
+ * Returns the stream version a sync structure has tracked.
+ */
+internal fun Any.trackedVersion(): Long {
+    return (readSyncStructureField("versions") as StreamVersionTracker).current
+}
+
+/**
  * Returns whether a sync structure has requested a resync that has not finished.
  */
 internal fun Any.isResyncPending(): Boolean {
@@ -395,6 +403,13 @@ internal fun raceRounds(
     } finally {
         executor.shutdownNow()
     }
+}
+
+/**
+ * Asserts that the proxy reaches [hold] within three seconds.
+ */
+internal fun assertReached(hold: ReproRedis.ReplyHold, message: String) {
+    assertTrue(hold.reached.await(3, TimeUnit.SECONDS), message)
 }
 
 /**

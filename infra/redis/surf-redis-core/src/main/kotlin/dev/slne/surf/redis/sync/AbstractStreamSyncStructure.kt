@@ -4,7 +4,9 @@ import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.util.*
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.redisson.api.RAtomicLongReactive
 import org.redisson.api.RBucketReactive
@@ -56,6 +58,15 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * only while no own write is in flight.
      */
     private val pendingWrites = InFlightCounter()
+
+    /**
+     * Counts the `*Remote` writes of this node whose event is not applied to the local view yet.
+     *
+     * The tracker may include such a write before the view does, because the poll read its own
+     * event first or because the awaiting coroutine has advanced the tracker and not applied the
+     * event yet.
+     */
+    private val remoteApplies = InFlightCounter()
 
     /**
      * Odd while the poll applies the event of another node, which advances the tracker before it
@@ -172,6 +183,17 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             return
         }
 
+        applyForeignEvent(type = type, version = version, origin = origin, payload = payload)
+    }
+
+    /**
+     * Advances the tracker to [version] and applies the event of another node to the local view,
+     * unless the tracker skips it or reports a gap.
+     *
+     * [foreignEventSeq] is odd from before the tracker advances until the local view holds the
+     * event.
+     */
+    internal fun applyForeignEvent(type: String, version: Long, origin: String, payload: String) {
         foreignEventSeq.incrementAndGet()
 
         try {
@@ -278,8 +300,9 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * Otherwise the local order of changes may differ from the order in which Redis committed them,
      * and the structure resyncs.
      *
-     * [isViewCurrent] is `false` when the poll was applying an event of another node while
-     * [baseVersion] was read. The tracker may then include a change that the local view does not.
+     * [isViewCurrent] is `false` when, while [baseVersion] was read, the poll was applying an event
+     * of another node or a `*Remote` write of this node had not applied its event yet. The tracker
+     * may then include a change that the local view does not.
      *
      * [hasChangedView] is `false` for a mutation that leaves the local view as it was. Only such a
      * write may be answered as a no-op without a resync; a no-op answer to any other write shows
@@ -308,31 +331,30 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * Captures the [LocalWrite] for an optimistic mutation.
      *
      * Call it before the mutation changes the local view and pass the result to the
-     * `writeToRemote` or `writeBatchToRemote` variant that sends the mutation. Every event of
+     * [writeToRemote] or [writeBatchToRemote] call that sends the mutation. Every event of
      * another node that the poll applies after this call has a version above
      * [LocalWrite.baseVersion], so a write acknowledged with the version directly after it precedes
      * all of them in the local view as well as in Redis.
      */
     protected fun beginLocalWrite(): LocalWrite {
+        val remoteApplyStamp = remoteApplies.stamp()
         val eventSeq = foreignEventSeq.get()
         val epoch = versions.epoch
         val baseVersion = versions.current
+        val isViewCurrent = isForeignEventSettledSince(eventSeq) &&
+            remoteApplies.isQuietSince(remoteApplyStamp)
 
-        return LocalWrite(
-            baseVersion = baseVersion,
-            epoch = epoch,
-            isViewCurrent = isForeignEventSettledSince(eventSeq),
-        )
+        return LocalWrite(baseVersion = baseVersion, epoch = epoch, isViewCurrent = isViewCurrent)
     }
 
     /**
-     * Runs [mutation], which changes the local view ahead of its write, and requests a resync when
-     * it throws.
+     * Runs [mutation], which changes the local view ahead of its write or applies a sent write to
+     * it, and requests a resync when it throws.
      *
-     * A write that fails between the local change and the send never reaches Redis, so only a
-     * resync restores the committed state.
+     * A failure between the local change and the send, or between the send and the application,
+     * leaves the local view different from Redis, so only a resync restores the committed state.
      */
-    protected fun <T> resyncOnFailure(mutation: () -> T): T {
+    protected inline fun <T> resyncOnFailure(mutation: () -> T): T {
         try {
             return mutation()
         } catch (t: Throwable) {
@@ -353,49 +375,68 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         return isViewCurrent && firstVersion == baseVersion + 1L && epoch == versions.epoch
     }
 
+    /**
+     * Sends a mutation script and reconciles [write] with the version Redis acknowledges.
+     *
+     * The write runs to its end without the caller and counts as in flight until Redis answered or
+     * the script failed. A failed script is logged and requests a resync.
+     */
     protected fun writeToRemote(
         write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ) {
-        startWrite(write = write, script = script, eventType = eventType, values = values)
-            .subscribe({}, {})
-    }
-
-    protected fun writeToRemoteAwait(
-        write: LocalWrite,
-        script: String,
-        eventType: String,
-        vararg values: String,
-    ): Mono<Long> {
-        return startWrite(write = write, script = script, eventType = eventType, values = values)
+        prepareWrite(write, script, eventType, *values).subscribe({}, {})
     }
 
     /**
-     * Returns a [Mono] that sends a mutation script and reconciles [write] with the version Redis
-     * acknowledges.
+     * Sends a mutation script like [writeToRemote] and awaits the committed version.
      *
-     * The write counts as in flight from the subscription until Redis answered or the subscription
-     * ended.
+     * Cancelling the caller ends only the wait: the write and its reconcile still run to their end.
      */
-    private fun startWrite(
+    protected suspend fun writeToRemoteAwait(
+        write: LocalWrite,
+        script: String,
+        eventType: String,
+        vararg values: String,
+    ): Long {
+        return prepareWrite(write, script, eventType, *values)
+            .runDetached()
+            .awaitSingle()
+    }
+
+    /**
+     * Counts [write] as in flight and returns the [Mono] that sends and reconciles it.
+     *
+     * The caller must subscribe to it, because every resync waits for the write to end.
+     */
+    private fun prepareWrite(
         write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ): Mono<Long> {
-        return Mono.defer {
-            val slot = pendingWrites.begin()
+        val slot = pendingWrites.begin()
 
-            executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
-                .doOnNext { version ->
-                    slot.close()
-                    handleWriteVersion(version, write)
-                }
-                .resyncOnScriptError(script)
-                .doFinally { slot.close() }
-        }
+        return executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
+            .doOnNext { version ->
+                slot.close()
+                handleWriteVersion(version, write)
+            }
+            .resyncOnScriptError(script)
+            .doFinally { slot.close() }
+    }
+
+    /**
+     * Subscribes to this [Mono] at once and returns a [Mono] that replays its result.
+     */
+    @Suppress("CallingSubscribeInNonBlockingScope") // must outlive a cancelled caller
+    private fun <T : Any> Mono<T>.runDetached(): Mono<T> {
+        val result = cache()
+        result.subscribe({}, {})
+
+        return result
     }
 
     private fun <T : Any> executeScript(
@@ -460,13 +501,15 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     /**
      * Executes a mutation script that returns `{version, payload, extra?}` and applies the appended
      * event to the local view as this node's own event.
+     *
+     * A cancelled caller does not stop the write.
      */
     protected suspend fun writeToRemoteWithPayloadAwait(
         script: String,
         eventType: String,
         vararg values: String,
     ): RemoteWriteResult {
-        pendingWrites.begin().use {
+        return runRemoteWrite {
             val raw = executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
                 .resyncOnScriptError(script)
                 .awaitSingle()
@@ -484,7 +527,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 applyOwnEvent(eventType, event)
             }
 
-            return RemoteWriteResult(event, raw.getOrNull(2)?.toString())
+            RemoteWriteResult(event, raw.getOrNull(2)?.toString())
         }
     }
 
@@ -493,7 +536,8 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * view as this node's own event.
      *
      * [payload] defaults to [values] joined with the message delimiter, which is the event payload
-     * of every script whose event carries exactly its arguments.
+     * of every script whose event carries exactly its arguments. A cancelled caller does not stop
+     * the write.
      *
      * @return `true` if the script mutated Redis
      */
@@ -503,28 +547,68 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         vararg values: String,
         payload: String = values.joinToString(msgDelimiterStr),
     ): Boolean {
-        pendingWrites.begin().use {
+        return runRemoteWrite {
             val version = executeScript<Long>(script, RScript.ReturnType.LONG, eventType, *values)
                 .resyncOnScriptError(script)
                 .awaitSingle()
             handleWriteVersion(newVersion = version, write = null)
-            if (version <= 0L) return false
+            val isMutated = version > 0L
 
-            applyOwnEvent(eventType, StreamEventData(version, instanceId, payload))
+            if (isMutated) {
+                applyOwnEvent(eventType, StreamEventData(version, instanceId, payload))
+            }
+
+            isMutated
         }
+    }
 
-        return true
+    /**
+     * Runs the `*Remote` write [block] to its end and counts it as in flight and as not yet applied
+     * to the local view until [block] returned.
+     *
+     * Redis commits a sent script regardless of the caller, and only [block] applies it to the
+     * local view, so [block] ignores the cancellation of the caller. The caller resumes once
+     * Redisson received the answer or gave up on it and the dispatcher of the caller ran the rest
+     * of [block]. A blocked dispatcher therefore delays the caller and every resync of this
+     * structure.
+     *
+     * A [block] that throws, for example because the dispatcher rejected its resumption, may leave
+     * a committed write unapplied and requests a resync.
+     */
+    private suspend fun <T> runRemoteWrite(block: suspend () -> T): T {
+        return withContext(NonCancellable) {
+            pendingWrites.begin().use {
+                remoteApplies.begin().use {
+                    resyncOnFailure { block() }
+                }
+            }
+        }
     }
 
     protected fun joinPayload(vararg parts: String): String = parts.joinToString(msgDelimiterStr)
 
+    /**
+     * Applies the event of a `*Remote` write of this node to the local view, and requests a resync
+     * when the view may not hold the changes in the order in which Redis committed them.
+     *
+     * The tracker has passed [event] when an event that Redis committed later reached the view
+     * first. An event of another node that is half applied, or applied meanwhile, may land on
+     * either side of [event]. The tracker is read after [event] is applied, so an event that the
+     * poll begins later lands after it.
+     */
     private fun applyOwnEvent(eventType: String, event: StreamEventData) {
+        val eventSeq = foreignEventSeq.get()
+
         try {
             onStreamEvent(eventType, event)
         } catch (t: Throwable) {
             log.atWarning()
                 .withCause(t)
                 .log("Error applying own remote mutation '$eventType' for '$id' ($streamKey)")
+            requestResync()
+        }
+
+        if (!isForeignEventSettledSince(eventSeq) || versions.current > event.version) {
             requestResync()
         }
     }
@@ -542,57 +626,58 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             }
     }
 
+    /**
+     * Sends a batch mutation script and reconciles [write] with the versions Redis acknowledges,
+     * with the same guarantees as [writeToRemote].
+     */
     protected fun writeBatchToRemote(
         write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ) {
-        startBatchWrite(write = write, script = script, eventType = eventType, values = values)
-            .subscribe({}, {})
-    }
-
-    protected fun writeBatchToRemoteAwait(
-        write: LocalWrite,
-        script: String,
-        eventType: String,
-        vararg values: String,
-    ): Mono<VersionRange> {
-        return startBatchWrite(
-            write = write,
-            script = script,
-            eventType = eventType,
-            values = values,
-        )
+        prepareBatchWrite(write, script, eventType, *values).subscribe({}, {})
     }
 
     /**
-     * Returns a [Mono] that sends a batch mutation script and reconciles [write] with the versions
-     * Redis acknowledges, with the same in-flight accounting as [startWrite].
+     * Sends a batch mutation script like [writeBatchToRemote] and awaits its commit, with the same
+     * guarantees as [writeToRemoteAwait].
      */
-    private fun startBatchWrite(
+    protected suspend fun writeBatchToRemoteAwait(
+        write: LocalWrite,
+        script: String,
+        eventType: String,
+        vararg values: String,
+    ) {
+        prepareBatchWrite(write, script, eventType, *values)
+            .runDetached()
+            .awaitSingle()
+    }
+
+    /**
+     * Batch counterpart of [prepareWrite].
+     */
+    private fun prepareBatchWrite(
         write: LocalWrite,
         script: String,
         eventType: String,
         vararg values: String,
     ): Mono<VersionRange> {
-        return Mono.defer {
-            val slot = pendingWrites.begin()
+        val slot = pendingWrites.begin()
 
-            executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
-                .map { raw ->
-                    VersionRange(
-                        first = raw.getOrNull(0).asLongOrZero(),
-                        last = raw.getOrNull(1).asLongOrZero(),
-                    )
-                }
-                .doOnNext { range ->
-                    slot.close()
-                    handleBatchVersions(range, write)
-                }
-                .resyncOnScriptError(script)
-                .doFinally { slot.close() }
-        }
+        return executeScript<List<Any>>(script, RScript.ReturnType.LIST, eventType, *values)
+            .map { raw ->
+                VersionRange(
+                    first = raw.getOrNull(0).asLongOrZero(),
+                    last = raw.getOrNull(1).asLongOrZero(),
+                )
+            }
+            .doOnNext { range ->
+                slot.close()
+                handleBatchVersions(range, write)
+            }
+            .resyncOnScriptError(script)
+            .doFinally { slot.close() }
     }
 
     /**

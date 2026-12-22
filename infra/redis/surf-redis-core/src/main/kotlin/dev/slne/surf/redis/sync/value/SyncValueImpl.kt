@@ -101,7 +101,7 @@ class SyncValueImpl<T : Any> internal constructor(
             ),
         )
 
-        writeToRemoteAwait(write, SET_SCRIPT, EVENT_SET, encoded).awaitSingle()
+        writeToRemoteAwait(write, SET_SCRIPT, EVENT_SET, encoded)
     }
 
     override suspend fun compareAndSetRemote(expectedValue: T, newValue: T): Boolean {

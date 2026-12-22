@@ -183,12 +183,18 @@ class SyncListImpl<T : Any> internal constructor(
         val removal = resyncOnFailure { removeLocally(predicate) } ?: return false
 
         writeBatchToRemote(write, REMOVE_MANY_SCRIPT, EVENT_REMOVED, *removal.encodedValues)
+        resyncOnKeptDuplicate(removal)
 
+        return true
+    }
+
+    /**
+     * Requests a resync when Redis may have removed another occurrence than the local view did.
+     */
+    private fun resyncOnKeptDuplicate(removal: Removal) {
         if (removal.hasKeptDuplicateInFront) {
             requestResync()
         }
-
-        return true
     }
 
     /**
@@ -272,7 +278,7 @@ class SyncListImpl<T : Any> internal constructor(
             index.toString(),
             encodeValue(old),
             newTombstone(),
-        ).awaitSingle()
+        )
 
         if (version < 0L) {
             throw ConcurrentModificationException(
@@ -320,7 +326,7 @@ class SyncListImpl<T : Any> internal constructor(
             index.toString(),
             encodeValue(old),
             encoded,
-        ).awaitSingle()
+        )
 
         if (version < 0L) {
             throw ConcurrentModificationException(
@@ -342,12 +348,7 @@ class SyncListImpl<T : Any> internal constructor(
 
         notifyListeners(SyncListChange.Added(index, element))
 
-        writeToRemoteAwait(
-            write,
-            APPEND_SCRIPT,
-            EVENT_ADDED,
-            encoded,
-        ).awaitSingle()
+        writeToRemoteAwait(write, APPEND_SCRIPT, EVENT_ADDED, encoded)
     }
 
     override suspend fun removeAndAwait(element: T): Boolean {
@@ -357,7 +358,7 @@ class SyncListImpl<T : Any> internal constructor(
 
         notifyListeners(SyncListChange.Removed(removed))
 
-        writeToRemoteAwait(write, REMOVE_FIRST_SCRIPT, EVENT_REMOVED, encoded).awaitSingle()
+        writeToRemoteAwait(write, REMOVE_FIRST_SCRIPT, EVENT_REMOVED, encoded)
 
         return true
     }
@@ -376,26 +377,22 @@ class SyncListImpl<T : Any> internal constructor(
 
         notifyListeners(SyncListChange.Cleared)
 
-        writeToRemoteAwait(
-            write,
-            CLEAR_SCRIPT,
-            EVENT_CLEARED,
-        ).awaitSingle()
+        writeToRemoteAwait(write, CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
     override suspend fun removeIfAndAwait(predicate: (T) -> Boolean): Boolean {
         val write = beginLocalWrite()
         val removal = resyncOnFailure { removeLocally(predicate) } ?: return false
 
-        writeBatchToRemoteAwait(
-            write,
-            REMOVE_MANY_SCRIPT,
-            EVENT_REMOVED,
-            *removal.encodedValues,
-        ).awaitSingle()
-
-        if (removal.hasKeptDuplicateInFront) {
-            requestResync()
+        try {
+            writeBatchToRemoteAwait(
+                write,
+                REMOVE_MANY_SCRIPT,
+                EVENT_REMOVED,
+                *removal.encodedValues,
+            )
+        } finally {
+            resyncOnKeptDuplicate(removal)
         }
 
         return true
