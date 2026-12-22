@@ -51,6 +51,8 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
   groups resolve from that repository only, so neither Maven Central nor the Plugin Portal, which
   also serves Maven Central's artifacts, can supply them. The SLNE repository serves no other
   group to that build, so a third-party module that only it hosts needs a place in the filter.
+  The `pluginManagement` block of the root `settings.gradle.kts` declares it the same way, ahead
+  of `mavenLocal()`.
 - Resolution rule: `org.geysermc.configurate` wins the capability `org.spongepowered:configurate-*`
   over the upstream modules that a Paper dev bundle brings.
 - `compileOnlyApi("org.jetbrains:annotations:...")`.

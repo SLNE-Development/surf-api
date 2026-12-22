@@ -1,9 +1,13 @@
 pluginManagement {
     repositories {
+        exclusiveContent {
+            forRepository {
+                maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
+            }
+            filter { includeGroupAndSubgroups("dev.slne") }
+        }
         mavenLocal()
         gradlePluginPortal()
-        // The surf-nats part of the Gradle plugin depends on the weaver plugin published there.
-        maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
     }
     includeBuild("tooling/nms-module-generator")
     // An included build rather than a module, so the infra modules of this build can apply the surf
