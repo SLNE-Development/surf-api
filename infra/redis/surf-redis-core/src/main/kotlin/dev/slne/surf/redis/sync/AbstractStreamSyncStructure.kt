@@ -126,10 +126,14 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val scriptKeys: List<Any> = listOf(dataKey, streamKey, versionKey)
 
     private val wakeupBus = SyncStreamWakeupBus.getInstance(api)
-    private val wakeupSink = wakeupBus.register(streamKey, instanceId)
+    private val wakeupSink = wakeupBus.createSink()
 
     @MustBeInvokedByOverriders
     override fun init(): Mono<Void> {
+        if (isDisposed) return Mono.empty()
+
+        wakeupBus.register(streamKey, instanceId, wakeupSink)
+
         return wakeupBus.init()
             .then(validateCodecConfiguration())
             .then(stream.fetchLatestStreamId())
@@ -896,8 +900,12 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * A request that arrives while a resync runs makes it run once more afterwards, because the
      * running snapshot may predate the reason for the request. The snapshot that answers a request
      * is read after it and so covers every unclaimed event of this node.
+     *
+     * A request for a disposed structure does nothing.
      */
     protected fun requestResync() {
+        if (isDisposed) return
+
         unclaimedOwnVersions.clear()
         resyncRequested.set(true)
         startRequestedResync()
@@ -931,7 +939,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 resyncInFlight.set(false)
 
                 if (!isDisposed) {
-                    wakeupSink.tryEmitNext(Unit)
+                    wakeupBus.wake(wakeupSink)
                     startRequestedResync()
                 }
             }
@@ -1061,8 +1069,12 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
     override fun dispose0() {
         resyncSubscription.getAndSet(null)?.dispose()
-        wakeupBus.unregister(streamKey, wakeupSink)
-        super.dispose0()
+
+        try {
+            wakeupBus.unregister(streamKey, wakeupSink).block()
+        } finally {
+            super.dispose0()
+        }
     }
 
     protected data class StreamEventData(

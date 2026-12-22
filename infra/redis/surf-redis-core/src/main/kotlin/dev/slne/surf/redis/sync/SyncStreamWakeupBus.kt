@@ -43,44 +43,75 @@ internal class SyncStreamWakeupBus private constructor(
 
     private val subscribers = ConcurrentHashMap<String, CopyOnWriteArrayList<Subscriber>>()
 
-    private val initialization: Mono<Void> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    private val listenerId: Mono<Int> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         topic.addListener(String::class.java) { _, message ->
             handleWakeup(message)
         }
-            .then()
             .cache()
     }
 
-    fun init(): Mono<Void> = initialization
+    fun init(): Mono<Void> = listenerId.then()
 
     /**
-     * Registers a wakeup sink for [streamKey] on behalf of the structure with [originId].
+     * Creates a wakeup sink, which receives wakeups after [register].
+     */
+    fun createSink(): Sinks.Many<Unit> {
+        return Sinks.many()
+            .multicast()
+            .directBestEffort()
+    }
+
+    /**
+     * Registers [sink] for [streamKey] on behalf of the structure with [originId].
      *
      * The sink is not woken by wakeups [publish]ed with the same [originId].
+     *
+     * The topic listener stays while any sink is registered, so a structure registers its sink
+     * only when it is initialized. Until then the [RedisApi] holds the structure weakly, and a
+     * collected structure never unregisters its sink.
      */
-    fun register(streamKey: String, originId: String): Sinks.Many<Unit> {
-        val sink = Sinks.many()
-            .multicast()
-            .directBestEffort<Unit>()
-
+    fun register(streamKey: String, originId: String, sink: Sinks.Many<Unit>) {
         subscribers.computeIfAbsent(streamKey) {
             CopyOnWriteArrayList()
         }.add(Subscriber(originId, sink))
-
-        return sink
     }
 
-    fun unregister(
-        streamKey: String,
-        sink: Sinks.Many<Unit>,
-    ) {
-        val streamSubscribers = subscribers[streamKey] ?: return
+    /**
+     * Completes [sink] and, with the last sink of this bus, removes the topic listener, through
+     * which the shared client would keep the [RedisApi] reachable.
+     *
+     * The bus receives no wakeups afterwards. Sinks are only unregistered when their [RedisApi]
+     * disconnects. A failed subscription added no listener and leaves nothing to remove.
+     *
+     * @return the removal of the topic listener, which runs on subscription
+     */
+    fun unregister(streamKey: String, sink: Sinks.Many<Unit>): Mono<Void> {
+        val streamSubscribers = subscribers[streamKey] ?: return Mono.empty()
 
         streamSubscribers.removeIf { subscriber -> subscriber.sink === sink }
         sink.tryEmitComplete()
 
         if (streamSubscribers.isEmpty()) {
             subscribers.remove(streamKey, streamSubscribers)
+        }
+
+        if (subscribers.isNotEmpty()) return Mono.empty()
+
+        return listenerId
+            .onErrorComplete()
+            .flatMap { id -> topic.removeListener(id) }
+    }
+
+    /**
+     * Wakes the poll that reads [sink].
+     *
+     * A sink rejects a wakeup while another thread emits on it. The wakeup is retried until the
+     * sink accepts it, because the poll that the other emission starts may read the stream before
+     * the write behind this wakeup.
+     */
+    fun wake(sink: Sinks.Many<Unit>) {
+        while (sink.tryEmitNext(Unit) == Sinks.EmitResult.FAIL_NON_SERIALIZED) {
+            Thread.yield()
         }
     }
 
@@ -121,7 +152,7 @@ internal class SyncStreamWakeupBus private constructor(
 
         for (subscriber in streamSubscribers) {
             if (subscriber.originId != origin) {
-                subscriber.sink.tryEmitNext(Unit)
+                wake(subscriber.sink)
             }
         }
     }

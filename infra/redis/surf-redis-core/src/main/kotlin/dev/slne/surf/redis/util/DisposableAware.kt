@@ -16,23 +16,34 @@ abstract class DisposableAware : Disposable {
         try {
             dispose0()
         } finally {
-            disposables.forEach(Disposable::dispose)
-            disposables.clear()
+            for (disposable in disposables) {
+                disposeIfTracked(disposable)
+            }
         }
     }
 
     protected abstract fun dispose0()
 
+    /**
+     * Disposes [disposable] together with this component, or at once if the component is already
+     * disposed.
+     */
     protected fun trackDisposable(disposable: Disposable) {
-        if (disposed.get()) {
-            disposable.dispose()
-
-            return
-        }
-
         disposables.add(disposable)
 
-        if (disposed.get() && disposables.remove(disposable)) {
+        if (disposed.get()) {
+            disposeIfTracked(disposable)
+        }
+    }
+
+    /**
+     * Disposes [disposable] if it is still tracked.
+     *
+     * Removing the handle claims it, so it is disposed once when [dispose] and [trackDisposable]
+     * reach it at the same time.
+     */
+    private fun disposeIfTracked(disposable: Disposable) {
+        if (disposables.remove(disposable)) {
             disposable.dispose()
         }
     }
