@@ -477,6 +477,14 @@ To react to a duplicate key of a plain insert, check the failure with
 violations only, unlike `isDataIntegrityViolation()`. On PostgreSQL the failed statement aborts the
 transaction, so retry in a new one.
 
+The MariaDB driver logs a warning for every error the server reports, before the exception reaches
+the caller. The `log4j2.xml` of the microservice runtime turns that warning off, because the
+exception carries the same message. A service with a `log4j2.xml` of its own adds the logger:
+
+```xml
+<Logger name="dev.slne.surf.database.libs.org.mariadb.r2dbc.message.server.ErrorPacket" level="ERROR"/>
+```
+
 ### Classifying failures
 
 `dev.slne.surf.database.util` holds one family of predicates on `Throwable`. Each walks the cause

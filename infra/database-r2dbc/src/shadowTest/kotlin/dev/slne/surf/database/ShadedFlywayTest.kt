@@ -141,6 +141,14 @@ class ShadedFlywayTest {
         Class.forName("dev.slne.surf.database.libs.org.mariadb.jdbc.Driver")
     }
 
+    /**
+     * The `log4j2.xml` of the microservice runtime configures the logger of this class by name.
+     */
+    @Test
+    fun errorPacketOfTheMariaDbDriverKeepsItsRelocatedName() {
+        Class.forName("dev.slne.surf.database.libs.org.mariadb.r2dbc.message.server.ErrorPacket")
+    }
+
     private object RoundTripTable : Table("shaded_round_trip") {
         val createdAt = datetime("created_at")
     }
