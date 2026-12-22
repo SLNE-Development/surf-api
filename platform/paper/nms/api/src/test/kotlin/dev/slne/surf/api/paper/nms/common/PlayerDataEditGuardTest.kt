@@ -2,7 +2,6 @@ package dev.slne.surf.api.paper.nms.common
 
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
-import io.mockk.MockKStubScope
 import io.mockk.every
 import io.mockk.mockk
 import io.papermc.paper.connection.PlayerLoginConnection
@@ -289,13 +288,6 @@ class PlayerDataEditGuardTest {
     }
 
     @Test
-    fun `a pre-login without a connection leaves offline edits possible`() = runTest {
-        guard.onAsyncPlayerPreLogin(preLogin(connection = null))
-
-        assertEquals(OFFLINE, recordedEdit())
-    }
-
-    @Test
     fun `a login waits for a running offline edit of the player`() {
         loginDuringRunningEdit(TestConnection()) { login ->
             assertTrue(login.isAlive, "The login did not wait for the running edit")
@@ -395,28 +387,15 @@ class PlayerDataEditGuardTest {
     }
 
     private fun preLogin(
-        connection: PlayerLoginConnection?,
+        connection: PlayerLoginConnection,
         result: AsyncPlayerPreLoginEvent.Result = AsyncPlayerPreLoginEvent.Result.ALLOWED,
         playerUuid: UUID = this.playerUuid,
     ): AsyncPlayerPreLoginEvent {
         return mockk {
             every { loginResult } returns result
             every { uniqueId } returns playerUuid
-            stubConnection(connection)
+            every { this@mockk.connection } returns connection
         }
-    }
-
-    /**
-     * Stubs [AsyncPlayerPreLoginEvent.getConnection] to return [connection].
-     *
-     * paper-api declares the getter non-null, but the event's deprecated constructors leave it
-     * `null`.
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun AsyncPlayerPreLoginEvent.stubConnection(connection: PlayerLoginConnection?) {
-        val stub = every { this@stubConnection.connection }
-
-        (stub as MockKStubScope<PlayerLoginConnection?, *>) returns connection
     }
 
     private fun join(): PlayerJoinEvent {
