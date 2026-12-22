@@ -638,26 +638,28 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         @Suppress("UNCHECKED_CAST")
-        val result = scriptExecutor.execute<List<Any>>(
+        val (wasNew) = scriptExecutor.execute<List<Any>>(
             UPSERT_SCRIPT,
             RScript.Mode.READ_WRITE,
             RScript.ReturnType.LIST,
             scriptKeys,
             *(argv as Array<Any>),
-        ).awaitSingle()
+        ).map(::parseLuaFlagAndTouched).awaitAndApply(
+            apply = { (wasNew, touchedIndices) ->
+                nearValues.put(id, CacheEntry.Value(element))
 
-        val (wasNew, touchedIndices) = parseLuaFlagAndTouched(result)
-        nearValues.put(id, CacheEntry.Value(element))
+                if (wasNew) {
+                    nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
+                }
 
-        if (wasNew) {
-            nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
-        }
-
-        for ((idxName, idxValue) in touchedIndices) {
-            val cacheKey = indexCacheKey(idxName, idxValue)
-            nearIndexIds.invalidate(cacheKey)
-            invalidateAbsence(cacheKey)
-        }
+                for ((idxName, idxValue) in touchedIndices) {
+                    val cacheKey = indexCacheKey(idxName, idxValue)
+                    nearIndexIds.invalidate(cacheKey)
+                    invalidateAbsence(cacheKey)
+                }
+            },
+            discard = ::clearNearCacheOnly,
+        )
 
         return wasNew
     }
@@ -795,27 +797,28 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         @Suppress("UNCHECKED_CAST")
-        val result = scriptExecutor.execute<List<Any>>(
+        val (wasRemoved) = scriptExecutor.execute<List<Any>>(
             REMOVE_ID_SCRIPT,
             RScript.Mode.READ_WRITE,
             RScript.ReturnType.LIST,
             scriptKeys,
             *(argv as Array<Any>),
-        ).awaitSingle()
+        ).map(::parseLuaFlagAndTouched).awaitAndApply(
+            apply = { (removed, touched) ->
+                if (removed) {
+                    nearValues.invalidate(normId)
+                    nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
+                    refreshGate.invalidate(refreshKeyVal(normId))
 
-        val (removed, touched) = parseLuaFlagAndTouched(result)
+                    for ((idxName, idxValue) in touched) {
+                        nearIndexIds.invalidate(indexCacheKey(idxName, idxValue))
+                    }
+                }
+            },
+            discard = ::clearNearCacheOnly,
+        )
 
-        if (!removed) return false
-
-        nearValues.invalidate(normId)
-        nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
-        refreshGate.invalidate(refreshKeyVal(normId))
-
-        for ((idxName, idxValue) in touched) {
-            nearIndexIds.invalidate(indexCacheKey(idxName, idxValue))
-        }
-
-        return true
+        return wasRemoved
     }
 
     override suspend fun <V : Any> removeByIndex(index: RedisSetIndex<T, V>, value: V): Boolean {
@@ -844,13 +847,16 @@ class SimpleSetRedisCacheImpl<T : Any>(
             RScript.ReturnType.LONG,
             scriptKeys,
             *(argv as Array<Any>),
-        ).awaitSingle()
+        ).awaitAndApply(
+            apply = { removed ->
+                if (removed > 0L) {
+                    clearNearCacheOnly()
+                }
+            },
+            discard = ::clearNearCacheOnly,
+        )
 
-        if (removedCount <= 0L) return false
-
-        clearNearCacheOnly()
-
-        return true
+        return removedCount > 0L
     }
 
     override suspend fun invalidateAll(): Long {
@@ -870,17 +876,16 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         @Suppress("UNCHECKED_CAST")
-        val deletedCount = scriptExecutor.execute<Long>(
+        return scriptExecutor.execute<Long>(
             CLEAR_SCRIPT,
             RScript.Mode.READ_WRITE,
             RScript.ReturnType.LONG,
             scriptKeys,
             *(argv as Array<Any>),
-        ).awaitSingle()
-
-        clearNearCacheOnly()
-
-        return deletedCount
+        ).awaitAndApply(
+            apply = { clearNearCacheOnly() },
+            discard = ::clearNearCacheOnly,
+        )
     }
 
     private suspend fun getAllIdsCached(): Set<String> {

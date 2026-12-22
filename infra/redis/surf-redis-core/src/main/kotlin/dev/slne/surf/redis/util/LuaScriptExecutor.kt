@@ -37,13 +37,12 @@ class LuaScriptExecutor private constructor(
         vararg values: Any,
         tries: Int = 3,
     ): Mono<R> {
-        return Mono.defer { getSha(id) }
-            .flatMap { sha -> script.evalSha<R>(mode, sha, returnType, keys, *values) }
-            .doOnError(RedisNoScriptException::class.java) { scriptShas.remove(id) }
-            .retryWhen(
-                Retry.max(tries.toLong())
-                    .filter { it is RedisNoScriptException },
-            )
+        return Mono.defer {
+            val load = getSha(id)
+
+            load.flatMap { sha -> script.evalSha<R>(mode, sha, returnType, keys, *values) }
+                .doOnError(RedisNoScriptException::class.java) { scriptShas.remove(id, load) }
+        }.retryWhen(Retry.max(tries.toLong()).filter { it is RedisNoScriptException })
     }
 
     companion object {

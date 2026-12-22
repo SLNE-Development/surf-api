@@ -6,7 +6,6 @@ import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.util.*
-import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.serialization.KSerializer
 import org.redisson.api.RAtomicLongReactive
@@ -241,8 +240,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
 
             OP_VAL -> {
                 if (payload.isNotEmpty()) {
-                    nearCache.invalidate(payload)
-                    refreshGate.invalidate(payload)
+                    discardNearEntry(payload)
                 }
             }
 
@@ -321,9 +319,10 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             localKey,
             raw,
             keyPrefix,
-        ).awaitSingle()
-
-        nearCache.put(localKey, CacheEntry.Value(value))
+        ).awaitAndApply(
+            apply = { nearCache.put(localKey, CacheEntry.Value(value)) },
+            discard = { discardNearEntry(localKey) },
+        )
     }
 
     override suspend fun cachedOrLoad(key: K, loader: suspend () -> V): V {
@@ -372,15 +371,17 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             localKey,
             keyPrefix,
             negativeTtlMillis,
-        ).awaitSingle()
-        nearCache.put(localKey, CacheEntry.Null)
+        ).awaitAndApply(
+            apply = { nearCache.put(localKey, CacheEntry.Null) },
+            discard = { discardNearEntry(localKey) },
+        )
     }
 
     override suspend fun invalidate(key: K): Long {
         val localKey = localKey(key)
         requireNoNul(localKey, "key")
 
-        val removed: Long = scriptExecutor.execute<Long>(
+        return scriptExecutor.execute<Long>(
             REMOVE_SCRIPT,
             RScript.Mode.READ_WRITE,
             RScript.ReturnType.LONG,
@@ -394,18 +395,18 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             OP_VAL,
             localKey,
             keyPrefix,
-        ).awaitSingle()
-
-        if (removed > 0) {
-            nearCache.invalidate(localKey)
-            refreshGate.invalidate(localKey)
-        }
-
-        return removed
+        ).awaitAndApply(
+            apply = { removed ->
+                if (removed > 0) {
+                    discardNearEntry(localKey)
+                }
+            },
+            discard = { discardNearEntry(localKey) },
+        )
     }
 
     override suspend fun invalidateAll(): Long {
-        val deleted: Long = scriptExecutor.execute<Long>(
+        return scriptExecutor.execute<Long>(
             CLEAR_SCRIPT,
             RScript.Mode.READ_WRITE,
             RScript.ReturnType.LONG,
@@ -418,10 +419,10 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             STREAM_FIELD_MSG,
             OP_ALL,
             keyPrefix,
-        ).awaitSingle()
-        clearNearCacheOnly()
-
-        return deleted
+        ).awaitAndApply(
+            apply = { clearNearCacheOnly() },
+            discard = ::clearNearCacheOnly,
+        )
     }
 
     /**
@@ -452,6 +453,11 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         )
 
         return true
+    }
+
+    private fun discardNearEntry(localKey: String) {
+        nearCache.invalidate(localKey)
+        refreshGate.invalidate(localKey)
     }
 
     private fun clearNearCacheOnly() {

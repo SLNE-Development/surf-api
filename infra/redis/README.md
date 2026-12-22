@@ -500,6 +500,12 @@ received the answer or gave up on it, and its event reaches the local view once 
 the caller resumes the write. If that dispatcher rejects the resumption, a resync replaces the
 local view. Do not block that dispatcher.
 
+A write of a cache changes the near cache when Redis answers. A caller that is already cancelled
+sends no write. A sent write that fails, or whose caller is cancelled, drops the near cache entries
+that it affects, so that the cache does not serve a value that Redis may have replaced. Redis may
+answer a write even after its caller was cancelled. That answer drops the entries again and stores
+no value. A `SimpleSetRedisCache` clears its whole near cache instead of single entries.
+
 A remote read never replaces the local view. When `SyncValue.getRemote` or `snapshotRemote` reads a
 state that is ahead of it, the node resyncs, so `get` or `snapshot` right after the call may still
 return the older state.
