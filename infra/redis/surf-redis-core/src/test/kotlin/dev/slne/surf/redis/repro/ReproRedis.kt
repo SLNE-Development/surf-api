@@ -418,7 +418,11 @@ internal fun Any.isResyncPending(): Boolean {
         (readSyncStructureField("resyncInFlight") as AtomicBoolean).get()
 }
 
-private fun Any.readSyncStructureField(name: String): Any? {
+/**
+ * Returns the value of the private field [name] that a sync structure inherits from
+ * [AbstractStreamSyncStructure].
+ */
+internal fun Any.readSyncStructureField(name: String): Any? {
     val field = AbstractStreamSyncStructure::class.java.getDeclaredField(name)
     field.isAccessible = true
 

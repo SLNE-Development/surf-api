@@ -13,9 +13,12 @@ abstract class DisposableAware : Disposable {
     final override fun dispose() {
         if (!disposed.compareAndSet(false, true)) return
 
-        dispose0()
-        disposables.forEach(Disposable::dispose)
-        disposables.clear()
+        try {
+            dispose0()
+        } finally {
+            disposables.forEach(Disposable::dispose)
+            disposables.clear()
+        }
     }
 
     protected abstract fun dispose0()

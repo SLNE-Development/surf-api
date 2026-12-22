@@ -78,6 +78,7 @@ abstract class SyncStructureTest {
 
     protected fun node(name: String): RedisApi {
         val view = mockk<RedisApi>(name)
+        every { view.rawRedisson } returns redis.rawRedisson
         every { view.rawRedissonReactive } returns redis.rawRedissonReactive
 
         return view

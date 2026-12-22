@@ -89,8 +89,6 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         )
     }
 
-    override fun unregisterListener(id: Int): Mono<*> = remoteMap.removeListener(id)
-
     override fun snapshot(): HashMap<K, V> = lock.read { HashMap(map) }
     override fun size(): Int = lock.read { map.size }
     override fun containsKey(key: K): Boolean = lock.read { map.containsKey(key) }

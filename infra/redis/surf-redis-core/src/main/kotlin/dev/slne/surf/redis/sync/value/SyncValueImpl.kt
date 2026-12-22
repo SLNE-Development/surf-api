@@ -74,8 +74,6 @@ class SyncValueImpl<T : Any> internal constructor(
         )
     }
 
-    override fun unregisterListener(id: Int): Mono<*> = bucket.removeListener(id)
-
     override fun get(): T = value.get()
 
     override suspend fun getRemote(): T {

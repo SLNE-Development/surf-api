@@ -129,6 +129,15 @@ sealed class RedisApi(
     )
 
     /**
+     * The shared client without the guard, for calls that [rawRedissonReactive] does not support.
+     *
+     * @throws IllegalStateException if this instance holds no connection
+     */
+    @InternalRedisAPI
+    val rawRedisson: RedissonClient
+        get() = sharedClient.redisson
+
+    /**
      * The shared reactive client without the guard, for components that also run while this
      * instance connects and disconnects.
      *

@@ -16,6 +16,7 @@ import org.redisson.api.RStreamReactive
 import org.redisson.api.stream.StreamMessageId
 import org.redisson.client.codec.StringCodec
 import reactor.core.Disposable
+import reactor.core.Disposables
 import reactor.core.publisher.Mono
 import reactor.util.retry.Retry
 import java.util.concurrent.ConcurrentHashMap
@@ -94,6 +95,14 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val cursorId = AtomicReference(EMPTY_STREAM_ID)
     private val resyncInFlight = AtomicBoolean(false)
     private val resyncRequested = AtomicBoolean(false)
+
+    /**
+     * The subscription of the latest resync; [resyncInFlight] admits one at a time.
+     *
+     * Each resync publishes its holder before it subscribes, so a resync that finishes and starts
+     * the next one before its own subscription is stored cannot replace the newer holder.
+     */
+    private val resyncSubscription = AtomicReference<Disposable?>(null)
 
     protected val namespace: String = "$structureNamespace${this.id}:"
     protected val dataKey = "${namespace}snapshot"
@@ -883,7 +892,10 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     private fun runResync() {
-        val disposable = loadFromRemote()
+        val subscription = Disposables.swap()
+        resyncSubscription.set(subscription)
+
+        val resync = loadFromRemote()
             .retryWhen(
                 Retry.backoff(
                     Long.MAX_VALUE,
@@ -899,9 +911,12 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                     startRequestedResync()
                 }
             }
-            .subscribe()
 
-        trackDisposable(disposable)
+        subscription.update(resync.subscribe())
+
+        if (isDisposed) {
+            subscription.dispose()
+        }
     }
 
     /**
@@ -992,6 +1007,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     override fun dispose0() {
+        resyncSubscription.getAndSet(null)?.dispose()
         wakeupBus.unregister(streamKey, wakeupSink)
         super.dispose0()
     }

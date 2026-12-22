@@ -78,8 +78,6 @@ class SyncSetImpl<T : Any> internal constructor(
         )
     }
 
-    override fun unregisterListener(id: Int): Mono<*> = remoteSet.removeListener(id)
-
     override fun snapshot(): HashSet<T> = lock.read { HashSet(set) }
     override fun size(): Int = lock.read { set.size }
     override fun contains(element: T): Boolean = lock.read { set.contains(element) }

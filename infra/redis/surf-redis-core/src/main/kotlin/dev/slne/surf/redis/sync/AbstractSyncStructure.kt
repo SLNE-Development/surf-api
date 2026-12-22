@@ -5,6 +5,7 @@ import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.util.DisposableAware
 import dev.slne.surf.redis.util.ManagedRedisComponent
 import org.jetbrains.annotations.MustBeInvokedByOverriders
+import org.redisson.client.codec.StringCodec
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.util.function.Tuple2
@@ -21,6 +22,12 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
     companion object {
         const val NAMESPACE = "surf-redis:sync:"
         private val log = logger()
+
+        /**
+         * The patterns on which Redisson subscribes a `DeletedObjectListener` and an
+         * `ExpiredObjectListener`.
+         */
+        private val KEYSPACE_EVENT_PATTERNS = listOf("__keyevent@*:del", "__keyevent@*:expired")
     }
 
     override val id = id.replace(":", "_")
@@ -64,8 +71,32 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
             .then()
     }
 
+    /**
+     * Subscribes the `DeletedObjectListener` and the `ExpiredObjectListener` of the structure.
+     *
+     * Disposal removes the returned listener ids from those two keyspace-event patterns only.
+     */
     protected abstract fun registerListeners0(): List<Mono<Int>>
-    protected abstract fun unregisterListener(id: Int): Mono<*>
+
+    /**
+     * Removes the listener [id] from the underlying keyspace-event topics.
+     *
+     * Works around two defects of Redisson 4.8.0. `removeListener` of a bucket, map, set or list
+     * removes the listener only from the channels of the object's own listener types, so the shared
+     * client would keep every disposed structure reachable through the listeners that remain.
+     * `removeListener` of a reactive pattern topic throws [NoSuchMethodException].
+     */
+    private fun unregisterListener(id: Int): Mono<Void> {
+        return Flux.fromIterable(KEYSPACE_EVENT_PATTERNS)
+            .concatMap { pattern ->
+                Mono.fromCompletionStage {
+                    api.rawRedisson
+                        .getPatternTopic(pattern, StringCodec.INSTANCE)
+                        .removeListenerAsync(id)
+                }
+            }
+            .then()
+    }
 
     @MustBeInvokedByOverriders
     override fun dispose0() {

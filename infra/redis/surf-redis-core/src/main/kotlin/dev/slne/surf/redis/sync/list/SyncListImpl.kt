@@ -93,8 +93,6 @@ class SyncListImpl<T : Any> internal constructor(
         )
     }
 
-    override fun unregisterListener(id: Int): Mono<*> = remoteList.removeListener(id)
-
     override fun snapshot(): ArrayList<T> = lock.read { ArrayList(list) }
     override fun size(): Int = lock.read { list.size }
     override fun get(index: Int): T = lock.read { list[index] }
