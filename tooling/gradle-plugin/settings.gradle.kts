@@ -2,6 +2,12 @@ import java.util.*
 
 pluginManagement {
     repositories {
+        exclusiveContent {
+            forRepository {
+                maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
+            }
+            filter { includeGroupAndSubgroups("dev.slne") }
+        }
         gradlePluginPortal()
     }
 }

@@ -45,6 +45,12 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
 
   A dependency from a group that Maven Central lacks fails to resolve until the repository that
   hosts it lists the group.
+- The included build `tooling/gradle-plugin` declares its own repositories twice, in its
+  `build.gradle.kts` and in the `pluginManagement` block of its `settings.gradle.kts`. Both declare
+  `slne-repository-public` first, as `exclusiveContent` for `dev.slne` and its subgroups: these
+  groups resolve from that repository only, so neither Maven Central nor the Plugin Portal, which
+  also serves Maven Central's artifacts, can supply them. The SLNE repository serves no other
+  group to that build, so a third-party module that only it hosts needs a place in the filter.
 - Resolution rule: `org.geysermc.configurate` wins the capability `org.spongepowered:configurate-*`
   over the upstream modules that a Paper dev bundle brings.
 - `compileOnlyApi("org.jetbrains:annotations:...")`.

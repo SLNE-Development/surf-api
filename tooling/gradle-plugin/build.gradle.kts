@@ -37,9 +37,14 @@ kotlin {
 }
 
 repositories {
+    exclusiveContent {
+        forRepository {
+            maven("https://reposilite.slne.dev/public/") { name = "slne-repository-public" }
+        }
+        filter { includeGroupAndSubgroups("dev.slne") }
+    }
     mavenCentral()
     gradlePluginPortal()
-    maven("https://reposilite.slne.dev/public/") { name = "public" }
 }
 
 val pluginDependencies = listOf(
