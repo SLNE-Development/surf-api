@@ -939,6 +939,15 @@ notifies nobody.
 - A mutation that another thread makes while a resync delivers its events can notify first. A
   listener that needs the current state reads the structure.
 
+**An unreadable Redis value no longer fails the connect.** One value of a sync structure that could
+not be decoded, such as a left-over 3.x value, failed the load of the structure and with it the
+connect of its `RedisApi`. The structure now logs the value with its key and leaves it out of the
+local view, and a `SyncValue` reads as its default value. `getCached` of a `SimpleRedisCache` and
+`getCachedById` of a `SimpleSetRedisCache` return `null` instead of throwing, without refreshing the
+TTL of the key. The value stays in Redis, so delete the 3.x keys all the same. A `SyncList` index
+now counts the readable elements only; `getRemote`, `setRemote` and `removeAtRemote` take the Redis
+index.
+
 **A `SyncValue` SET event carries the replaced value** as a second field. When the key was absent,
 a compare-and-set (`compareAndSetRemote`, `updateAndGetRemote` or `getAndUpdateRemote`) carries the
 encoded default value there, and the other sets omit the field. A 4.0 node reads a SET event without
@@ -2811,8 +2820,8 @@ redis-cli --scan --pattern 'players:{players}:*' |
 
 The second command is the example for a cache namespace `players`; run one such command per
 affected namespace. The loop reads one key per line, so a key that contains a space, a quote or a
-backslash is deleted as a whole; `xargs` would split or reject such a key, leave its 3.x value in
-place and let the first 4.0 start fail again. Each `DEL` takes a single key: the keys of one sync
+backslash is deleted as a whole; `xargs` would split or reject such a key and leave its 3.x value in
+place, where 4.0 cannot read it. Each `DEL` takes a single key: the keys of one sync
 structure carry no common hash tag, so on a Redis Cluster a `DEL` of several keys fails with
 `CROSSSLOT`. `--scan` reads one node only, so on a Redis Cluster run the commands against every
 primary, and give the `redis-cli` that runs `DEL` the same `-h`, `-p` and authentication options

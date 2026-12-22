@@ -71,6 +71,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     private val list = ArrayList<T>()
+    private val unreadable = UnreadableIndices()
 
     // Counter for unique removal tombstones.
     private val tombstoneSeq = AtomicLong(0L)
@@ -130,14 +131,27 @@ class SyncListImpl<T : Any> internal constructor(
     private fun removeFirstEncoded(encoded: String): T? {
         val index = list.indexOfFirst { element -> encodeValue(element) == encoded }
 
-        return if (index < 0) null else list.removeAt(index)
+        return if (index < 0) null else removeFromView(index).value
+    }
+
+    /**
+     * Removes the element at [viewIndex], which Redis removes as well, from the local view.
+     *
+     * The caller holds the write lock.
+     *
+     * @return the removed element with its Redis index
+     */
+    private fun removeFromView(viewIndex: Int): IndexedValue<T> {
+        val removed = list.removeAt(viewIndex)
+        val redisIndex = unreadable.toRedisIndex(viewIndex)
+        unreadable.onRemoved(redisIndex)
+
+        return IndexedValue(index = redisIndex, value = removed)
     }
 
     override fun removeAt(index: Int): T {
         val write = beginLocalWrite()
-        val old = lock.write {
-            list.removeAt(index)
-        }
+        val (redisIndex, old) = lock.write { removeFromView(index) }
 
         notifyListeners(SyncListChange.RemovedAt(index, old))
 
@@ -145,7 +159,7 @@ class SyncListImpl<T : Any> internal constructor(
             write,
             REMOVE_AT_SCRIPT,
             EVENT_REMOVED_AT,
-            index.toString(),
+            redisIndex.toString(),
             encodeValue(old),
             newTombstone(),
         )
@@ -158,9 +172,7 @@ class SyncListImpl<T : Any> internal constructor(
     override fun set(index: Int, element: T): T {
         val encoded = encodeValue(element)
         val write = beginLocalWrite()
-        val old = lock.write {
-            list.set(index, element)
-        }
+        val (redisIndex, old) = lock.write { setInView(index, element) }
 
         notifyListeners(SyncListChange.Updated(index, element, old))
 
@@ -168,12 +180,25 @@ class SyncListImpl<T : Any> internal constructor(
             write,
             SET_AT_SCRIPT,
             EVENT_SET_AT,
-            index.toString(),
+            redisIndex.toString(),
             encodeValue(old),
             encoded,
         )
 
         return old
+    }
+
+    /**
+     * Replaces the element at [viewIndex] in the local view.
+     *
+     * The caller holds the write lock.
+     *
+     * @return the replaced element with its Redis index
+     */
+    private fun setInView(viewIndex: Int, element: T): IndexedValue<T> {
+        val old = list.set(viewIndex, element)
+
+        return IndexedValue(index = unreadable.toRedisIndex(viewIndex), value = old)
     }
 
     override fun removeIf(predicate: (T) -> Boolean): Boolean {
@@ -213,6 +238,7 @@ class SyncListImpl<T : Any> internal constructor(
 
                 if (predicate(element)) {
                     iterator.remove()
+                    unreadable.onRemoved(unreadable.toRedisIndex(keptCount))
                     removedElements.add(element)
                     keptBeforeLastRemoved = keptCount
                 } else {
@@ -250,22 +276,33 @@ class SyncListImpl<T : Any> internal constructor(
 
     override fun clear() {
         val write = beginLocalWrite()
-        val had = lock.write {
-            val h = list.isNotEmpty()
-            list.clear()
-            h
-        }
+        val had = lock.write { clearView() }
         if (!had) return
 
         notifyListeners(SyncListChange.Cleared)
         writeToRemote(write, CLEAR_SCRIPT, EVENT_CLEARED)
     }
 
+    /**
+     * Empties the local view ahead of a write that deletes the Redis list. A view without elements
+     * stays as it is, because the caller then sends no write.
+     *
+     * The caller holds the write lock.
+     *
+     * @return whether the view held an element
+     */
+    private fun clearView(): Boolean {
+        if (list.isEmpty()) return false
+
+        list.clear()
+        unreadable.clear()
+
+        return true
+    }
+
     override suspend fun removeAtAndAwait(index: Int): T {
         val write = beginLocalWrite()
-        val old = lock.write {
-            list.removeAt(index)
-        }
+        val (redisIndex, old) = lock.write { removeFromView(index) }
 
         notifyListeners(SyncListChange.RemovedAt(index, old))
 
@@ -273,7 +310,7 @@ class SyncListImpl<T : Any> internal constructor(
             write,
             REMOVE_AT_SCRIPT,
             EVENT_REMOVED_AT,
-            index.toString(),
+            redisIndex.toString(),
             encodeValue(old),
             newTombstone(),
         )
@@ -311,9 +348,7 @@ class SyncListImpl<T : Any> internal constructor(
     ): T {
         val encoded = encodeValue(element)
         val write = beginLocalWrite()
-        val old = lock.write {
-            list.set(index, element)
-        }
+        val (redisIndex, old) = lock.write { setInView(index, element) }
 
         notifyListeners(SyncListChange.Updated(index, element, old))
 
@@ -321,7 +356,7 @@ class SyncListImpl<T : Any> internal constructor(
             write,
             SET_AT_SCRIPT,
             EVENT_SET_AT,
-            index.toString(),
+            redisIndex.toString(),
             encodeValue(old),
             encoded,
         )
@@ -363,11 +398,7 @@ class SyncListImpl<T : Any> internal constructor(
 
     override suspend fun clearAndAwait() {
         val write = beginLocalWrite()
-        val hadElements = lock.write {
-            val had = list.isNotEmpty()
-            list.clear()
-            had
-        }
+        val hadElements = lock.write { clearView() }
 
         if (!hadElements) {
             return
@@ -399,19 +430,43 @@ class SyncListImpl<T : Any> internal constructor(
     override fun overrideFromRemote(
         raw: SimpleVersionedSnapshot<List<String>>,
     ): Sequence<SyncListChange<T>> {
-        val current = decodeSnapshot(raw.value)
+        val unreadableIndices = ArrayList<Int>()
+        val current = decodeSnapshot(raw.value, onUnreadable = unreadableIndices::add)
         val previous = lock.write {
             val previous = ArrayList(list)
             list.clear()
             list.addAll(current)
+            unreadable.replaceWith(unreadableIndices)
             previous
         }
 
         return syncListChanges(previous = previous, current = current, encode = ::encodeValue)
     }
 
-    private fun decodeSnapshot(raw: List<String>): ArrayList<T> {
-        return raw.mapTo(ArrayList(raw.size), ::decodeValue)
+    /**
+     * Returns the readable elements of [raw] and calls [onUnreadable] with the index of every other
+     * one, in ascending order.
+     */
+    private fun decodeSnapshot(
+        raw: List<String>,
+        onUnreadable: (index: Int) -> Unit = {},
+    ): ArrayList<T> {
+        val decoded = ArrayList<T>(raw.size)
+
+        for ((index, encoded) in raw.withIndex()) {
+            val element = decodeReadable(
+                entry = { "element at index $index" },
+                decode = { decodeValue(encoded) },
+            )
+
+            if (element == null) {
+                onUnreadable(index)
+            } else {
+                decoded.add(element)
+            }
+        }
+
+        return decoded
     }
 
     override suspend fun getRemote(index: Int): T? {
@@ -490,16 +545,43 @@ class SyncListImpl<T : Any> internal constructor(
         val encoded = data.payload(1)
 
         val element = decodeValue(encoded)
-        val ok = lock.write {
-            if (idx < 0 || idx > list.size) return@write false
+        val viewIndex = lock.write { insertIntoView(idx, element) } ?: return requestResync()
 
-            list.add(idx, element)
-            true
-        }
+        notifyListeners(SyncListChange.Added(viewIndex, element))
+    }
 
-        if (!ok) return requestResync()
+    /**
+     * Inserts [element], which Redis holds at [redisIndex], into the local view.
+     *
+     * The caller holds the write lock.
+     *
+     * @return the view index of the element, or `null` when the view cannot hold it there
+     */
+    private fun insertIntoView(redisIndex: Int, element: T): Int? {
+        if (redisIndex < 0) return null
 
-        notifyListeners(SyncListChange.Added(idx, element))
+        val viewIndex = unreadable.toViewIndex(redisIndex)
+        if (viewIndex > list.size) return null
+
+        list.add(viewIndex, element)
+        unreadable.onInserted(redisIndex)
+
+        return viewIndex
+    }
+
+    /**
+     * Returns the view index of the element that Redis holds at [redisIndex] when it equals
+     * [expected], and `null` otherwise.
+     *
+     * The caller holds the write lock.
+     */
+    private fun findInView(redisIndex: Int, expected: T): Int? {
+        if (redisIndex < 0 || redisIndex in unreadable) return null
+
+        val viewIndex = unreadable.toViewIndex(redisIndex)
+        if (viewIndex >= list.size || list[viewIndex] != expected) return null
+
+        return viewIndex
     }
 
     private fun onRemoved(data: StreamEventData) {
@@ -515,19 +597,17 @@ class SyncListImpl<T : Any> internal constructor(
         val oldEncoded = data.payload(1)
 
         val old = decodeValue(oldEncoded)
-        val ok = lock.write {
-            if (idx < 0 || idx >= list.size) return@write false
-
-            val cur = list[idx]
-            if (cur != old) return@write false
-
-            list.removeAt(idx)
-            true
+        val viewIndex = lock.write {
+            val found = findInView(redisIndex = idx, expected = old)
+            if (found != null) {
+                removeFromView(found)
+            }
+            found
         }
 
-        if (!ok) return requestResync()
+        if (viewIndex == null) return requestResync()
 
-        notifyListeners(SyncListChange.RemovedAt(idx, old))
+        notifyListeners(SyncListChange.RemovedAt(viewIndex, old))
     }
 
     private fun onSetAt(data: StreamEventData) {
@@ -539,19 +619,17 @@ class SyncListImpl<T : Any> internal constructor(
         val newVal = decodeValue(newEnc)
         val oldVal = decodeValue(oldEnc)
 
-        val ok = lock.write {
-            if (idx < 0 || idx >= list.size) return@write false
-
-            val cur = list[idx]
-            if (cur != oldVal) return@write false
-
-            list[idx] = newVal
-            true
+        val viewIndex = lock.write {
+            val found = findInView(redisIndex = idx, expected = oldVal)
+            if (found != null) {
+                list[found] = newVal
+            }
+            found
         }
 
-        if (!ok) return requestResync()
+        if (viewIndex == null) return requestResync()
 
-        notifyListeners(SyncListChange.Updated(idx, newVal, oldVal))
+        notifyListeners(SyncListChange.Updated(viewIndex, newVal, oldVal))
     }
 
     @Suppress("UNUSED_PARAMETER")
@@ -559,6 +637,7 @@ class SyncListImpl<T : Any> internal constructor(
         val had = lock.write {
             val h = list.isNotEmpty()
             list.clear()
+            unreadable.clear()
             h
         }
 

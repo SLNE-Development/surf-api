@@ -435,6 +435,30 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     /**
+     * Returns the result of [decode], or `null` when a stored value cannot be decoded, which is
+     * logged.
+     *
+     * Snapshots decode with it, so that one unreadable entry neither fails the first load of the
+     * structure nor repeats a resync forever.
+     *
+     * @param entry names the value within [dataKey] in the log
+     */
+    protected inline fun <T : Any> decodeReadable(entry: () -> String, decode: () -> T): T? {
+        return try {
+            decode()
+        } catch (e: Exception) {
+            logUnreadableEntry(entry(), e)
+            null
+        }
+    }
+
+    protected fun logUnreadableEntry(entry: String, cause: Exception) {
+        log.atWarning()
+            .withCause(cause)
+            .log("Skipping unreadable %s of '%s' (%s)", entry, id, dataKey)
+    }
+
+    /**
      * Returns whether no event of another node was half applied when [eventSeq] was read from
      * [foreignEventSeq] and none was applied since.
      */

@@ -263,9 +263,9 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
      * Reads the near cache, then Redis.
      *
      * A value refreshes its TTL; a remembered `null` does not, so it ends [negativeTtl] after it
-     * was written.
+     * was written. A value that cannot be decoded does not either.
      *
-     * @return the entry, or `null` if neither holds one
+     * @return the entry, or `null` if neither holds a readable one
      */
     private suspend fun lookup(localKey: String): CacheEntry<V>? {
         when (val entry = nearCache.getIfPresent(localKey)) {
@@ -279,7 +279,8 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             null -> Unit
         }
 
-        val bucket = api.rawRedissonReactive.getBucket<String>(redisKeyOf(localKey), StringCodec)
+        val redisKey = redisKeyOf(localKey)
+        val bucket = api.rawRedissonReactive.getBucket<String>(redisKey, StringCodec)
         val raw = bucket.get().awaitSingleOrNull() ?: return null
 
         if (raw == NULL_MARKER) {
@@ -288,11 +289,13 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             return CacheEntry.Null
         }
 
+        val value = api.json.decodeCachedValue(serializer, raw, redisKey) ?: return null
+
         if (!refreshTtl(localKey)) {
             bucket.expire(ttl.toJavaDuration()).awaitSingleOrNull()
         }
 
-        val entry = CacheEntry.Value(api.json.decodeFromString(serializer, raw))
+        val entry = CacheEntry.Value(value)
         nearCache.put(localKey, entry)
 
         return entry

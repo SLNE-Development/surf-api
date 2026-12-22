@@ -11,6 +11,9 @@ import org.jetbrains.annotations.ApiStatus
  * configurable TTL (time-to-live) is applied to each entry. A `null` loader result is remembered
  * for the negative TTL with a sentinel marker; without a negative TTL it is not remembered.
  *
+ * A stored value that cannot be decoded is a miss. It is logged and its TTL is not refreshed, so
+ * the key expires unless a write replaces it.
+ *
  * This class uses the reactive Redis commands exposed by [RedisApi] and is intended
  * for coroutine-based usage (suspending methods).
  *

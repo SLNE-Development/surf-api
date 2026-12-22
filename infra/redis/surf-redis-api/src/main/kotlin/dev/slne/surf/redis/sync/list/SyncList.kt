@@ -18,6 +18,8 @@ import kotlin.time.Duration.Companion.minutes
  * - [get], [contains], [size] operate on the local view.
  * - [add], [remove], [removeAt], [set], [removeIf] and [clear] mutate the local view and propagate
  *   changes via Redis.
+ * - An index of the local view counts readable elements only, while [getRemote], [setRemote] and
+ *   [removeAtRemote] take the Redis index, which counts every element.
  *
  * ## Remote access
  * The `*Remote` methods bypass the eventually consistent local view and operate on the committed

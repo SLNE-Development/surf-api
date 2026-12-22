@@ -31,6 +31,19 @@ import kotlin.time.Duration
  * - Each removed element or entry is reported on its own, never as `Cleared`.
  *
  * The first load of a structure, while its `RedisApi` connects, delivers no events.
+ *
+ * ## Unreadable values
+ * A stored value that cannot be decoded, for example one written by another version of its class,
+ * does not fail the structure: the first load and every resync log it and leave it out of the local
+ * view, and a [dev.slne.surf.redis.sync.value.SyncValue] reads as its default value, also through
+ * `getRemote`. The value stays in Redis. An unreadable value of a
+ * [dev.slne.surf.redis.sync.value.SyncValue] matches no expected value of `compareAndSetRemote`,
+ * not even the default value; `set`, `setAndAwait` and `getAndSetRemote` replace it.
+ *
+ * Every other `*Remote` method that returns one stored value throws when it cannot decode it.
+ * `putRemote`, `setRemote`, `removeRemote`, `removeAtRemote` and `getAndSetRemote` have committed
+ * their write by then, whereas `putIfAbsentRemote`, `computeRemote`, `updateAndGetRemote` and
+ * `getAndUpdateRemote` throw without writing.
  */
 @ApiStatus.NonExtendable
 interface SyncStructure<L> {

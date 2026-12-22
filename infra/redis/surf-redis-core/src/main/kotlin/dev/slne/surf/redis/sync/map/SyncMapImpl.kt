@@ -442,8 +442,17 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     private fun decodeSnapshot(raw: Map<String, String>): HashMap<K, V> {
         val decoded = HashMap<K, V>(raw.size)
 
-        for ((k, v) in raw) {
-            decoded[decodeKey(k)] = decodeValue(v)
+        for ((encodedKey, encodedValue) in raw) {
+            val key = decodeReadable(
+                entry = { "key of field '$encodedKey'" },
+                decode = { decodeKey(encodedKey) },
+            ) ?: continue
+            val value = decodeReadable(
+                entry = { "value of field '$encodedKey'" },
+                decode = { decodeValue(encodedValue) },
+            ) ?: continue
+
+            decoded[key] = value
         }
 
         return decoded

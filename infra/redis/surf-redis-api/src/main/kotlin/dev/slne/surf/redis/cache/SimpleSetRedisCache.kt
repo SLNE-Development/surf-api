@@ -17,6 +17,8 @@ import org.jetbrains.annotations.ApiStatus
  * - A `null` loader result of an index lookup is remembered per index value for the negative TTL of
  *   the cache, by the node that ran the loader only. Storing an element with that index value on
  *   any node makes every node forget it. A cache without a negative TTL remembers none.
+ * - A stored element that cannot be decoded is a miss. Lookups log and skip it and do not refresh
+ *   its TTL, so it expires unless a write replaces it.
  */
 @ApiStatus.NonExtendable
 interface SimpleSetRedisCache<T : Any> {

@@ -320,6 +320,27 @@ retain, release, or store it.
 > an in-place configuration change. Use a new structure ID or deliberately remove/migrate the old
 > Redis keys while every client is stopped.
 
+### Unreadable values
+
+A stored value that the serializer or codec cannot decode, for example one written by another
+version of its class, does not fail the structure. The first load and every resync log a warning
+with the Redis key and leave the value out of the local view:
+
+* A `SyncMap` leaves out the entry, a `SyncSet` or `SyncList` the element. A `SyncList` index counts
+  the readable elements only, except in `getRemote`, `setRemote` and `removeAtRemote`, which take
+  the Redis index.
+* A `SyncValue` reads as its default value, also through `getRemote`. Its unreadable value matches
+  no expected value of `compareAndSetRemote`, not even the default value; `set`, `setAndAwait` and
+  `getAndSetRemote` replace it.
+
+The value stays in Redis until a write replaces or removes it. `clear` sends nothing while the local
+view is empty, whereas `clearRemote` removes unreadable values as well. Except for
+`SyncValue.getRemote`, a `*Remote` method that returns one stored value, such as `SyncMap.getRemote`
+or `removeRemote`, throws when it cannot decode it, after its write was committed if it wrote.
+`putIfAbsentRemote`, `computeRemote`, `updateAndGetRemote` and `getAndUpdateRemote` throw without
+writing. An event of another node that carries an unreadable value makes the node resync, which
+reads the whole structure.
+
 ---
 
 ## Listeners
@@ -418,6 +439,10 @@ early. A lookup by condition has no key to remember a `null` under and always ru
 
 Both factories use the namespace verbatim: `players:eu` and `players_eu` are different caches. An
 index name must not contain `:`.
+
+A cached value that the serializer cannot decode is a miss. The cache logs a warning with its key
+and does not refresh its TTL, so the key expires unless a write, such as the one after the loader of
+`cachedOrLoad`, replaces it.
 
 ---
 

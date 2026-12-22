@@ -77,7 +77,7 @@ class SyncValueImpl<T : Any> internal constructor(
     override fun get(): T = value.get()
 
     override suspend fun getRemote(): T {
-        return decodeOrDefault(readRemoteSnapshot().awaitSingle().value)
+        return decodeSnapshot(readRemoteSnapshot().awaitSingle().value)
     }
 
     override fun set(newValue: T) {
@@ -153,6 +153,18 @@ class SyncValueImpl<T : Any> internal constructor(
 
     private fun decodeOrDefault(encoded: String?): T = encoded?.let(::decodeValue) ?: defaultValue
 
+    /**
+     * Returns the value of a snapshot, in which an unreadable value reads as an absent one.
+     */
+    private fun decodeSnapshot(encoded: String?): T {
+        if (encoded == null) return defaultValue
+
+        return decodeReadable(
+            entry = { "value" },
+            decode = { decodeValue(encoded) },
+        ) ?: defaultValue
+    }
+
     override fun onStreamEvent(type: String, data: StreamEventData) {
         when (type) {
             EVENT_SET -> onSetEvent(data)
@@ -225,7 +237,7 @@ class SyncValueImpl<T : Any> internal constructor(
     override fun overrideFromRemote(
         raw: SimpleVersionedSnapshot<String?>,
     ): Sequence<SyncValueChange<T>> {
-        val current = decodeOrDefault(raw.value)
+        val current = decodeSnapshot(raw.value)
         val previous = value.getAndSet(current)
 
         return sequence {

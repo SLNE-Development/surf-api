@@ -423,8 +423,20 @@ class SimpleSetRedisCacheImpl<T : Any>(
     }
 
     override suspend fun getCachedById(id: String): T? {
+        val entry = lookup(id)
+
+        return (entry as? CacheEntry.Value)?.value
+    }
+
+    /**
+     * Reads the near cache, then Redis, and refreshes the TTL of the element it finds.
+     *
+     * @return the element, [CacheEntry.Null] when there is none, or `null` when the stored value
+     * cannot be decoded, which leaves its TTL unchanged
+     */
+    private suspend fun lookup(id: String): CacheEntry<T>? {
         val normId = id.trim()
-        if (normId.isEmpty()) return null
+        if (normId.isEmpty()) return CacheEntry.Null
 
         requireNoNul(normId, "id")
 
@@ -432,43 +444,40 @@ class SimpleSetRedisCacheImpl<T : Any>(
             is CacheEntry.Value -> {
                 refreshValueTtl(normId)
 
-                return entry.value
+                return entry
             }
 
             CacheEntry.Null -> {
                 refreshValueTtl(normId)
 
-                return null
+                return entry
             }
 
             null -> Unit
         }
 
-        val bucket = api.rawRedissonReactive.getBucket<String>(
-            valueRedisKey(normId),
-            StringCodec.INSTANCE,
-        )
+        val redisKey = valueRedisKey(normId)
+        val bucket = api.rawRedissonReactive.getBucket<String>(redisKey, StringCodec.INSTANCE)
         val raw = bucket.get().awaitSingleOrNull() ?: run {
             nearValues.put(normId, CacheEntry.Null)
 
-            return null
+            return CacheEntry.Null
+        }
+
+        val entry = if (raw == NULL_MARKER) {
+            CacheEntry.Null
+        } else {
+            val value = api.json.decodeCachedValue(serializer, raw, redisKey) ?: return null
+            CacheEntry.Value(value)
         }
 
         if (!refreshValueTtl(normId)) {
             bucket.expire(ttl.toJavaDuration()).awaitSingleOrNull()
         }
 
-        val obj = if (raw == NULL_MARKER) null else api.json.decodeFromString(serializer, raw)
+        nearValues.put(normId, entry)
 
-        if (obj == null) {
-            nearValues.put(normId, CacheEntry.Null)
-
-            return null
-        }
-
-        nearValues.put(normId, CacheEntry.Value(obj))
-
-        return obj
+        return entry
     }
 
     /**
@@ -663,13 +672,17 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
         forEachIdChunked(ids) { id ->
             semaphore.withPermit {
-                val value = getCachedById(id)
+                when (val entry = lookup(id)) {
+                    is CacheEntry.Value -> if (condition(entry.value)) {
+                        result.add(entry.value)
+                    }
 
-                if (value == null) {
-                    idsRedis.remove(id).awaitSingleOrNull() // stale
-                    nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
-                } else if (condition(value)) {
-                    result.add(value)
+                    CacheEntry.Null -> {
+                        idsRedis.remove(id).awaitSingleOrNull()
+                        nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
+                    }
+
+                    null -> Unit
                 }
             }
         }

@@ -348,7 +348,9 @@ class SyncSetImpl<T : Any> internal constructor(
     }
 
     private fun decodeSnapshot(raw: Set<String>): HashSet<T> {
-        return raw.mapTo(HashSet(raw.size), ::decodeValue)
+        return raw.mapNotNullTo(HashSet(raw.size)) { encoded ->
+            decodeReadable(entry = { "member '$encoded'" }, decode = { decodeValue(encoded) })
+        }
     }
 
     private fun encodeValue(value: T) = elementCodec.encode(value)
