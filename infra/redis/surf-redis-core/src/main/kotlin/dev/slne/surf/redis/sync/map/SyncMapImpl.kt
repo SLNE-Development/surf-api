@@ -400,15 +400,43 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         )
     }
 
-    override fun overrideFromRemote(raw: SimpleVersionedSnapshot<Map<String, String>>) {
-        val decoded = decodeSnapshot(raw.value)
-
-        lock.write {
+    override fun overrideFromRemote(
+        raw: SimpleVersionedSnapshot<Map<String, String>>,
+    ): Sequence<SyncMapChange<K, V>> {
+        val current = decodeSnapshot(raw.value)
+        val previous = lock.write {
+            val previous = HashMap(map)
             map.clear()
-            map.putAll(decoded)
+            map.putAll(current)
+            previous
         }
 
-        super.overrideFromRemote(raw)
+        return changesBetween(previous = previous, current = current)
+    }
+
+    /**
+     * Returns a removal for every key that only [previous] holds, and a put for every entry of
+     * [current] whose key [previous] lacks or maps to a value with another encoding.
+     */
+    private fun changesBetween(
+        previous: Map<K, V>,
+        current: Map<K, V>,
+    ): Sequence<SyncMapChange<K, V>> {
+        return sequence {
+            for ((key, value) in previous) {
+                if (key !in current) {
+                    yield(SyncMapChange.Removed(key, value))
+                }
+            }
+
+            for ((key, value) in current) {
+                val old = previous[key]
+
+                if (old == null || encodeValue(old) != encodeValue(value)) {
+                    yield(SyncMapChange.Put(key, new = value, old = old))
+                }
+            }
+        }
     }
 
     private fun decodeSnapshot(raw: Map<String, String>): HashMap<K, V> {

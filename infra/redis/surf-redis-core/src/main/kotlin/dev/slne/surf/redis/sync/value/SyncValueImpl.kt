@@ -222,9 +222,17 @@ class SyncValueImpl<T : Any> internal constructor(
             }
     }
 
-    override fun overrideFromRemote(raw: SimpleVersionedSnapshot<String?>) {
-        value.set(decodeOrDefault(raw.value))
-        super.overrideFromRemote(raw)
+    override fun overrideFromRemote(
+        raw: SimpleVersionedSnapshot<String?>,
+    ): Sequence<SyncValueChange<T>> {
+        val current = decodeOrDefault(raw.value)
+        val previous = value.getAndSet(current)
+
+        return sequence {
+            if (encodeValue(previous) != encodeValue(current)) {
+                yield(SyncValueChange.Updated(new = current, old = previous))
+            }
+        }
     }
 
     private fun decodeValue(value: String): T = valueCodec.decode(value)

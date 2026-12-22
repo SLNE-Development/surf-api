@@ -310,13 +310,41 @@ class SyncSetImpl<T : Any> internal constructor(
             }
     }
 
-    override fun overrideFromRemote(raw: SimpleVersionedSnapshot<Set<String>>) {
-        val decoded = decodeSnapshot(raw.value)
-        lock.write {
+    override fun overrideFromRemote(
+        raw: SimpleVersionedSnapshot<Set<String>>,
+    ): Sequence<SyncSetChange<T>> {
+        val current = decodeSnapshot(raw.value)
+        val previous = lock.write {
+            val previous = HashSet(set)
             set.clear()
-            set.addAll(decoded)
+            set.addAll(current)
+            previous
         }
-        super.overrideFromRemote(raw)
+
+        return changesBetween(previous = previous, current = current)
+    }
+
+    /**
+     * Returns the removals and then the additions between [previous] and [current], whose elements
+     * match by their encoding.
+     */
+    private fun changesBetween(previous: Set<T>, current: Set<T>): Sequence<SyncSetChange<T>> {
+        return sequence {
+            val previousByEncoding = previous.associateBy(::encodeValue)
+            val currentByEncoding = current.associateBy(::encodeValue)
+
+            for ((encoded, element) in previousByEncoding) {
+                if (encoded !in currentByEncoding) {
+                    yield(SyncSetChange.Removed(element))
+                }
+            }
+
+            for ((encoded, element) in currentByEncoding) {
+                if (encoded !in previousByEncoding) {
+                    yield(SyncSetChange.Added(element))
+                }
+            }
+        }
     }
 
     private fun decodeSnapshot(raw: Set<String>): HashSet<T> {

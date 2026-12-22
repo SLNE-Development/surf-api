@@ -216,15 +216,6 @@ class SnapshotConvergenceTest {
         check(result.exitCode == 0) { "Redis rejected the keyspace event flags '$flags'." }
     }
 
-    /**
-     * Runs [write], which changes the data of a sync structure, and advances the version under
-     * [versionKey] without appending a stream event.
-     */
-    private fun RedisApi.commitWithoutEvent(versionKey: String, write: RedisApi.() -> Unit) {
-        write()
-        redisson.getAtomicLong(versionKey).incrementAndGet()
-    }
-
     private fun RedisApi.commitValueWithoutEvent(id: String, value: Int) {
         commitWithoutEvent("surf-redis:sync:value:$id:version") {
             redisson.getBucket<String>("surf-redis:sync:value:$id:snapshot", StringCodec.INSTANCE)

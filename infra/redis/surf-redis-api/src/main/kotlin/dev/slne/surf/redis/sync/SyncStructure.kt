@@ -20,6 +20,17 @@ import kotlin.time.Duration
  * ## Listeners
  * Structures deliver change events of type [L] to listeners registered with [addListener]. A
  * mutation yields the same type of event on the node that made it and on every other node.
+ *
+ * ## Resync
+ * A structure resyncs when its local view may differ from Redis: it replaces the view with a fresh
+ * snapshot and then delivers the difference between the two to its listeners, as events of type
+ * [L]. The events describe how the view changed, not which mutations Redis ran:
+ *
+ * - A change that was undone between the two states yields no event.
+ * - A value or element whose encoding did not change yields no event.
+ * - Each removed element or entry is reported on its own, never as `Cleared`.
+ *
+ * The first load of a structure, while its `RedisApi` connects, delivers no events.
  */
 @ApiStatus.NonExtendable
 interface SyncStructure<L> {
@@ -50,12 +61,16 @@ interface SyncStructure<L> {
      *   committed the write.
      * - A change made by another node notifies on a Redisson thread, in the order Redis recorded
      *   the changes.
+     * - A resync notifies on a Redisson thread.
+     *
+     * Events of a mutation on this node and events that another thread delivers at the same time,
+     * those of a resync included, have no guaranteed order relative to each other, so a listener
+     * that needs the current state reads the structure.
      *
      * A listener must not block, and must hand the event over to the owning thread or dispatcher
      * before it touches state that belongs to one, such as the main thread of a server. An
      * exception thrown by a listener is logged; it reaches neither the mutating caller nor the
-     * other listeners. A resynchronization that replaces the local view wholesale emits no
-     * events.
+     * other listeners.
      *
      * @return the handle that unregisters [listener] when closed
      */

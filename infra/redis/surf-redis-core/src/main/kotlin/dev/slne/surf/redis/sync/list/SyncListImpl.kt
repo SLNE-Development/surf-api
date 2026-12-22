@@ -396,13 +396,18 @@ class SyncListImpl<T : Any> internal constructor(
         return true
     }
 
-    override fun overrideFromRemote(raw: SimpleVersionedSnapshot<List<String>>) {
-        val elements = decodeSnapshot(raw.value)
-        lock.write {
+    override fun overrideFromRemote(
+        raw: SimpleVersionedSnapshot<List<String>>,
+    ): Sequence<SyncListChange<T>> {
+        val current = decodeSnapshot(raw.value)
+        val previous = lock.write {
+            val previous = ArrayList(list)
             list.clear()
-            list.addAll(elements)
+            list.addAll(current)
+            previous
         }
-        super.overrideFromRemote(raw)
+
+        return syncListChanges(previous = previous, current = current, encode = ::encodeValue)
     }
 
     private fun decodeSnapshot(raw: List<String>): ArrayList<T> {

@@ -8,6 +8,8 @@ sealed interface SyncListChange<out E> {
     /**
      * Emitted when an element is appended to the list at [index], on every node and for every kind
      * of append.
+     *
+     * A resync also emits it for an element it inserts, whose [index] then need not be the last.
      */
     data class Added<out E>(val index: Int, val element: E) : SyncListChange<E>
 

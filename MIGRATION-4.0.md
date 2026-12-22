@@ -922,7 +922,22 @@ one that has the same encoding.
 an event of its own that Redis never reported to it, such as the commit of a write that timed out or
 of a script that Redisson sent twice, and when the version counter starts again because Redis lost
 the keys. A `SyncValue` set of another node applies only to the value it replaced: a node that holds
-another value resyncs instead, and its listeners receive no change for that event.
+another value resyncs instead, and its listeners hear about the change from that resync.
+
+**A resync notifies the listeners.** A resync replaced the local view of a sync structure without
+events, so a listener never heard about the changes it brought, such as the write of another node
+that arrived together with an own write. It now delivers the difference between the old and the new
+view in the change types of a mutation, on a Redisson thread. The first load of a structure still
+notifies nobody.
+
+- A listener can now run where it did not run before, also for an own write that Redis rejected:
+  the resync reports how the view changes back.
+- The events describe the difference, not the mutations. A `SyncList` can report `Updated`,
+  `RemovedAt` or an `Added` in front of other elements, and no structure reports `Cleared` from a
+  resync.
+- A value or element counts as changed when its encoding changed.
+- A mutation that another thread makes while a resync delivers its events can notify first. A
+  listener that needs the current state reads the structure.
 
 **A `SyncValue` SET event carries the replaced value** as a second field. When the key was absent,
 a compare-and-set (`compareAndSetRemote`, `updateAndGetRemote` or `getAndUpdateRemote`) carries the

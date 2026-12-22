@@ -928,6 +928,9 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * another snapshot, overlapped its read. Activity that overlaps its application requests a
      * resync. The completion waits until a snapshot was applied; continuous own writes postpone it
      * indefinitely.
+     *
+     * Every snapshot after the first applied one notifies the listeners of its changes to the local
+     * view, so the first load of the structure notifies nobody.
      */
     final override fun loadFromRemote(): Mono<Void> {
         return Mono.defer {
@@ -976,21 +979,47 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * snapshot replaced the local view since [stamp] was taken.
      *
      * The monitor of [versions] makes the check and the application one step for concurrent loads.
+     * The listeners run outside it, after the check for activity that overlapped the application,
+     * so a write of a listener does not count as such.
      *
      * @return whether the snapshot was applied
      */
     private fun applyIfSettled(snapshot: R, stamp: SettleStamp): Boolean {
-        synchronized(versions) {
+        val changes = synchronized(versions) {
             if (!isSettledSince(stamp) || versions.epoch != stamp.epoch) return false
 
-            overrideFromRemote(snapshot)
+            val isFirstSnapshot = !versions.isBootstrapped
+            val changes = overrideFromRemote(snapshot)
+            versions.bootstrap(snapshot.version)
+
+            if (isFirstSnapshot) emptySequence() else changes
         }
 
         if (!isSettledSince(stamp)) {
             requestResync()
         }
 
+        notifyResyncChanges(changes)
+
         return true
+    }
+
+    /**
+     * Notifies the listeners of [changes], which are computed while they are iterated.
+     *
+     * A failure to compute them is logged and not thrown: the view already holds the snapshot, so a
+     * retried load could not report them again.
+     */
+    private fun notifyResyncChanges(changes: Sequence<L>) {
+        try {
+            for (change in changes) {
+                notifyListeners(change)
+            }
+        } catch (t: Throwable) {
+            log.atWarning()
+                .withCause(t)
+                .log("Error computing resync changes of '$id' ($streamKey), listeners miss them")
+        }
     }
 
     private fun warnOnLongSettleWait(attempt: Long) {
@@ -1010,11 +1039,6 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         resyncSubscription.getAndSet(null)?.dispose()
         wakeupBus.unregister(streamKey, wakeupSink)
         super.dispose0()
-    }
-
-    @MustBeInvokedByOverriders
-    override fun overrideFromRemote(raw: R) {
-        versions.bootstrap(raw.version)
     }
 
     protected data class StreamEventData(

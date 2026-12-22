@@ -351,10 +351,27 @@ The thread that invokes a listener depends on where the change was made:
 | A mutation on this node, such as `put` or `addAndAwait` | Synchronously on the calling thread, after the local view changed and before the write to Redis is issued |
 | A `*Remote` mutation on this node | On the thread that resumes the calling coroutine after Redis committed the write |
 | A change made by another node | On a Redisson thread |
+| A change that a resync finds | On a Redisson thread |
+
+Events of a mutation on this node and events that another thread delivers at the same time, those of
+a resync included, have no guaranteed order relative to each other. A listener that needs the
+current state reads the structure.
 
 A listener must not block. Hand the event over to the owning thread or dispatcher before touching
 state that belongs to one, such as a Paper server's main thread. A listener that throws is logged
 and does not affect the caller or the other listeners.
+
+A structure resyncs when its local view may differ from Redis, as described under
+[Guarantees & Non-Guarantees](#guarantees--non-guarantees). It then replaces the view with a fresh
+snapshot and delivers the difference to its listeners in the change types above:
+
+* The events describe how the view changed, not which mutations Redis ran. A change that was undone
+  between the two states, or that left the encoding of a value the same, yields no event.
+* A resync never emits `Cleared`; it reports each removed element or entry.
+* A `SyncList` reports `Updated`, `RemovedAt` and `Added`. Each index refers to the list as the
+  earlier events of the same resync left it, so `Added` need not be at the end.
+
+The first load of a structure, while its `RedisApi` connects, notifies nobody.
 
 ---
 
@@ -471,8 +488,8 @@ A node also resyncs on a change that no answer accounts for:
 
 * Its poll reads an event of its own that no answer reported and that no write in flight can still
   report, such as the commit of a write that timed out or of a script that Redisson sent twice.
-* A `SyncValue` set of another node replaced another value than the node holds. Listeners receive no
-  change for that event.
+* A `SyncValue` set of another node replaced another value than the node holds. The listeners hear
+  about it from the resync, not from the event.
 * The version counter of a structure started again because Redis lost its keys. The node notices it
   at the first event of the new counter, provided the stream held an entry when the node connected
   or the node has polled one since.

@@ -30,6 +30,11 @@ import kotlin.time.Duration.Companion.minutes
  * Listeners registered via [SyncStructure.addListener] receive [SyncListChange] events for changes.
  * [SyncStructure.addListener] lists the threads that invoke them. Every append, whichever method
  * and node made it, is delivered as [SyncListChange.Added].
+ *
+ * A resync reports the difference between two states instead, as [SyncListChange.Updated],
+ * [SyncListChange.RemovedAt] and [SyncListChange.Added] events. Each index refers to the list as
+ * the earlier events of the same resync left it, so applying them in their order turns the old view
+ * into the new one.
  */
 @ApiStatus.NonExtendable
 interface SyncList<T : Any> : SyncStructure<SyncListChange<T>> {

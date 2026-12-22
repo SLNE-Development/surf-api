@@ -359,6 +359,16 @@ internal class ReproComponentProvider(
 }
 
 /**
+ * Runs [write], which changes the data of a sync structure, and advances the version under
+ * [versionKey] without appending a stream event, so that only a snapshot can bring the change to
+ * a local view.
+ */
+internal fun RedisApi.commitWithoutEvent(versionKey: String, write: RedisApi.() -> Unit) {
+    write()
+    redisson.getAtomicLong(versionKey).incrementAndGet()
+}
+
+/**
  * Sends a blocking read of the empty list [key], which keeps its connection out of the pool.
  *
  * Redisson sends the next command over the connection it used last, where it would queue behind a

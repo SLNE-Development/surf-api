@@ -142,7 +142,13 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
     }
 
     protected abstract fun loadFromRemote0(): Mono<R>
-    protected abstract fun overrideFromRemote(raw: R)
+
+    /**
+     * Replaces the local view with [raw] without notifying the listeners.
+     *
+     * @return the changes from the replaced view to the new one, to be iterated outside [lock]
+     */
+    protected abstract fun overrideFromRemote(raw: R): Sequence<L>
 
     private inner class ListenerRegistration(val listener: (L) -> Unit) : AutoCloseable {
         override fun close() {
