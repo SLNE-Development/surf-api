@@ -21,10 +21,8 @@ import kotlin.time.Duration.Companion.seconds
  * Verifies that a node converges to the state Redis committed while an event of another node is
  * half applied: the version tracker has advanced past it but the local view has not changed yet.
  *
- * A real stall of the poll in that window would block a Netty thread of the node and with it every
- * Redis command under test. The test therefore commits the foreign write directly in Redis,
- * without a stream event, and applies its event itself. The window is the decoding of the foreign
- * value.
+ * The test commits the foreign write directly in Redis, without a stream event, and applies its
+ * event itself, so that it controls the window. The window is the decoding of the foreign value.
  */
 class HalfAppliedForeignEventTest {
 

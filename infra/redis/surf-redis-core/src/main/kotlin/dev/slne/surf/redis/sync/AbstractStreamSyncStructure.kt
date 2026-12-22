@@ -3,6 +3,7 @@ package dev.slne.surf.redis.sync
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
+import dev.slne.surf.redis.RedisInstance
 import dev.slne.surf.redis.sync.AbstractStreamSyncStructure.Companion.FIRST_VERSION
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.NonCancellable
@@ -972,6 +973,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 Mono.empty()
             } else {
                 loadRemoteSnapshot()
+                    .publishOn(RedisInstance.instance.listenerScheduler)
                     .filter { snapshot -> applyIfSettled(snapshot, stamp) }
             }
         }
@@ -1021,7 +1023,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             if (!isSettledSince(stamp) || versions.epoch != stamp.epoch) return false
 
             val isFirstSnapshot = !versions.isBootstrapped
-            val changes = overrideFromRemote(snapshot)
+            val changes = decodeAndOverride(snapshot)
             versions.bootstrap(snapshot.version)
 
             if (isFirstSnapshot) emptySequence() else changes
@@ -1034,6 +1036,22 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         notifyResyncChanges(changes)
 
         return true
+    }
+
+    /**
+     * Replaces the local view with [snapshot] like [overrideFromRemote].
+     *
+     * Reactor treats a [LinkageError], which a codec or serializer of an outdated plugin throws, as
+     * fatal and would leave the load, and with it the connect, pending forever.
+     *
+     * @throws IllegalStateException if a codec or serializer throws a [LinkageError]
+     */
+    private fun decodeAndOverride(snapshot: R): Sequence<L> {
+        try {
+            return overrideFromRemote(snapshot)
+        } catch (e: LinkageError) {
+            throw IllegalStateException("Cannot decode the snapshot of '$id' ($dataKey).", e)
+        }
     }
 
     /**

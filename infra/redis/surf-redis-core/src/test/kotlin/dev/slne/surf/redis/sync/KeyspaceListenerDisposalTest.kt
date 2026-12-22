@@ -2,11 +2,16 @@ package dev.slne.surf.redis.sync
 
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.repro.ReproRedis
+import dev.slne.surf.redis.repro.assertReached
+import dev.slne.surf.redis.repro.awaitCondition
+import dev.slne.surf.redis.util.ManagedRedisComponent
 import kotlinx.serialization.builtins.serializer
 import org.junit.jupiter.api.Test
 import org.redisson.client.codec.StringCodec
 import reactor.core.Disposable
+import kotlin.concurrent.thread
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -46,6 +51,65 @@ class KeyspaceListenerDisposalTest {
                 keyspaceListenerCounts(api),
                 "keyspace-event listeners after disposing ${structures.size} structures",
             )
+        }
+    }
+
+    @Test
+    fun `a structure disposed while its listeners register leaves none behind`() {
+        assertDisposalDuringConnectLeavesNoListener(
+            reachedMessage = "control: node a subscribes the keyspace events",
+            pause = { holdReplyContaining("__keyevent@*:") },
+        )
+    }
+
+    @Test
+    fun `a structure disposed before its listeners register leaves none behind`() {
+        assertDisposalDuringConnectLeavesNoListener(
+            reachedMessage = "control: node a reads its stream cursor",
+            pause = { holdReplyTo("XREVRANGE") },
+        )
+    }
+
+    /**
+     * Disposes a set of node a while its connect is held at [pause] and asserts that none of its
+     * keyspace-event listeners remains.
+     *
+     * Node b listens on the wakeup channel only, so node a subscribes the keyspace events itself
+     * and the client stays open.
+     */
+    private fun assertDisposalDuringConnectLeavesNoListener(
+        reachedMessage: String,
+        pause: ReproRedis.ReplyHoldingProxy.() -> ReproRedis.ReplyHold,
+    ) {
+        ReproRedis.ReplyHoldingProxy().use { proxy ->
+            ReproRedis.Nodes().use { nodes ->
+                val id = ReproRedis.uniqueId("keyspace")
+                val peer = nodes.connect("node-b", proxy.redisUri) {}
+                peer.redisson
+                    .getTopic("surf-redis:sync:wakeup", StringCodec.INSTANCE)
+                    .addListener(String::class.java) { _, _ -> }
+                val before = keyspaceListenerCounts(peer)
+                lateinit var set: Any
+                val hold = proxy.pause()
+                val connect = thread {
+                    nodes.connect("node-a", proxy.redisUri) { set = createSyncSet<Int>(id) }
+                }
+                assertReached(hold, reachedMessage)
+
+                val disposal = thread { (set as ManagedRedisComponent).dispose() }
+                disposal.join(500)
+                hold.release()
+                disposal.join(5_000)
+                connect.join(5_000)
+
+                assertFalse(disposal.isAlive, "control: the disposal ended")
+                assertFalse(connect.isAlive, "control: the connect ended")
+                assertTrue(
+                    awaitCondition { keyspaceListenerCounts(peer) == before },
+                    "keyspace-event listeners are ${keyspaceListenerCounts(peer)} instead of " +
+                        "$before",
+                )
+            }
         }
     }
 

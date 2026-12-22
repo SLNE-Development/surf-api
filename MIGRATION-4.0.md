@@ -878,10 +878,11 @@ made it and as `Added(index)` on every other node.
 The threads that run a listener are now part of the contract, stated on `SyncStructure.addListener`:
 a mutation without the `Remote` suffix notifies synchronously on the calling thread, a `*Remote`
 mutation on the thread that resumes the calling coroutine, and a change of another node on a
-Redisson thread. A listener must not block and hands the event to the owning thread before it
-touches state that belongs to one. `SyncSet.add`, `remove`, `clear` and `removeIf`, and
-`SyncMap.remove`, `removeIf` and `clear`, notified after they issued the Redis write; every local
-mutation of every structure now notifies before it issues the write.
+Redisson thread. That thread belongs to the Redisson executor, no longer to a Netty event loop. A
+listener must not block and hands the event to the owning thread before it touches state that
+belongs to one. `SyncSet.add`, `remove`, `clear` and `removeIf`, and `SyncMap.remove`, `removeIf`
+and `clear`, notified after they issued the Redis write; every local mutation of every structure
+now notifies before it issues the write.
 
 The ABI dump of `surf-api-redis-api` loses `SyncStructure.removeListener`, the `Unit` form of
 `addListener`, `SyncListChange$Appended` with its constructor, `component1`, `copy`, `copy$default`

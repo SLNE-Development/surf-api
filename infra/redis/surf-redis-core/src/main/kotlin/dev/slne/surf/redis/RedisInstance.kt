@@ -92,6 +92,14 @@ abstract class RedisInstance {
 
     val ttlRefreshScheduler: Scheduler = Schedulers.newParallel("surf-redis-ttl-refresh", 2)
 
+    /**
+     * Handles stream batches and snapshots, which invokes listeners, on [redissonExecutorService].
+     *
+     * A listener must not run on a Netty event loop: one that disconnects its `RedisApi` there
+     * waits for replies that only that event loop can read.
+     */
+    val listenerScheduler: Scheduler = Schedulers.fromExecutor(redissonExecutorService)
+
     abstract val dataPath: Path
 
     /**

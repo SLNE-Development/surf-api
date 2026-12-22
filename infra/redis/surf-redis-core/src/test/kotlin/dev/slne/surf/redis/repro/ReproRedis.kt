@@ -7,6 +7,7 @@ import dev.slne.surf.redis.sync.AbstractStreamSyncStructure
 import dev.slne.surf.redis.sync.StreamVersionTracker
 import io.mockk.every
 import io.mockk.mockk
+import io.netty.channel.EventLoopGroup
 import kotlinx.serialization.modules.EmptySerializersModule
 import org.redisson.client.codec.StringCodec
 import org.redisson.config.Config
@@ -120,6 +121,7 @@ internal object ReproRedis {
         private val contentHold = AtomicReference<ReplyHold?>(null)
         private val requestHold = AtomicReference<ReplyHold?>(null)
         private val holds = ConcurrentLinkedQueue<ReplyHold>()
+        private val requests = ConcurrentLinkedQueue<StringBuffer>()
 
         val redisUri: RedisURI = RedisURI("redis://127.0.0.1:${server.localPort}")
 
@@ -158,6 +160,13 @@ internal object ReproRedis {
          */
         fun holdRequestContaining(marker: String): ReplyHold = arm(requestHold, marker)
 
+        /**
+         * Returns how often [marker] occurs in the requests that have reached the proxy.
+         */
+        fun countRequestsContaining(marker: String): Int {
+            return requests.sumOf { sent -> sent.toString().split(marker).size - 1 }
+        }
+
         private fun arm(pending: AtomicReference<ReplyHold?>, marker: String): ReplyHold {
             val hold = ReplyHold(marker)
             holds += hold
@@ -169,9 +178,13 @@ internal object ReproRedis {
         private fun connect(client: Socket) {
             val upstream = Socket(container.host, container.getMappedPort(REDIS_PORT))
             val nextReplyHold = AtomicReference<ReplyHold?>(null)
+            val sent = StringBuffer()
+            requests += sent
 
             thread(isDaemon = true, name = "repro-proxy-request") {
                 pump(client, upstream) { chunk ->
+                    sent.append(chunk.toString(Charsets.ISO_8859_1))
+
                     val heldRequest = requestHold.takeIfContainedIn(chunk)
 
                     if (heldRequest != null) {
@@ -280,14 +293,17 @@ internal object ReproRedis {
          *
          * @param retryAttempts how often Redisson resends a command of this node, or `null` for
          * the Redisson default
+         * @param eventLoopGroup the event loops of the client of this node, or `null` for those of
+         * the process; it only takes effect when the node creates the client of its [redisUri]
          */
         fun connect(
             pluginName: String,
             redisUri: RedisURI = ReproRedis.redisUri,
             retryAttempts: Int? = null,
+            eventLoopGroup: EventLoopGroup? = null,
             configure: RedisApi.() -> Unit,
         ): RedisApi {
-            val api = provider.withRetryAttempts(retryAttempts) {
+            val api = provider.withOverrides(retryAttempts, eventLoopGroup) {
                 RedisApi.create(redisUri, pluginName, EmptySerializersModule())
             }
             apis += api
@@ -319,18 +335,21 @@ internal class ReproComponentProvider(
     private val delegate: RedisComponentProvider,
 ) : RedisComponentProvider by delegate {
     private val retryAttemptsOverride = ThreadLocal<Int>()
+    private val eventLoopGroupOverride = ThreadLocal<EventLoopGroup>()
 
     /**
-     * Runs [block], whose Redisson configurations resend a command [retryAttempts] times unless
-     * that is `null`.
+     * Runs [block], whose Redisson configurations resend a command [retryAttempts] times and use
+     * [eventLoopGroup], each unless it is `null`.
      */
-    fun <T> withRetryAttempts(retryAttempts: Int?, block: () -> T): T {
+    fun <T> withOverrides(retryAttempts: Int?, eventLoopGroup: EventLoopGroup?, block: () -> T): T {
         retryAttemptsOverride.set(retryAttempts)
+        eventLoopGroupOverride.set(eventLoopGroup)
 
         try {
             return block()
         } finally {
             retryAttemptsOverride.remove()
+            eventLoopGroupOverride.remove()
         }
     }
 
@@ -340,7 +359,7 @@ internal class ReproComponentProvider(
         return Config()
             .setExecutor(redissonExecutorService)
             .setTransportMode(TransportInfo.instance.redissonTransportMode)
-            .setEventLoopGroup(eventLoopGroup)
+            .setEventLoopGroup(eventLoopGroupOverride.get() ?: eventLoopGroup)
             .setProtocol(Protocol.RESP3)
             .apply {
                 useSingleServer()

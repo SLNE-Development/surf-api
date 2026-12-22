@@ -9,7 +9,7 @@ import org.redisson.client.codec.StringCodec
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.util.function.Tuple2
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.time.Duration
@@ -35,7 +35,14 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
     private val listeners = CopyOnWriteArrayList<ListenerRegistration>()
     protected val lock = ReentrantReadWriteLock()
 
-    private val listenerIds = ConcurrentHashMap.newKeySet<Int>()
+    /**
+     * The keyspace-event listener registrations, each of which replays the id of its listener.
+     *
+     * A disposal that overlaps a registration, as after a failed connect, waits for the id and
+     * removes the listener. A registration adds here before it checks [isDisposed], so either the
+     * disposal finds it or it subscribes nothing.
+     */
+    private val listenerRegistrations = ConcurrentLinkedQueue<Mono<Int>>()
 
     @MustBeInvokedByOverriders
     override fun init(): Mono<Void> {
@@ -49,25 +56,33 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
     }
 
     private fun registerListeners(): Mono<Void> {
-        return Flux.merge(registerListeners0())
-            .doOnError { e ->
-                log.atSevere()
-                    .withCause(e)
-                    .log("Failed to register listeners for $id")
-            }
-            .doOnNext { listenerIds.add(it) }
-            .then()
+        return Mono.defer {
+            val registrations = registerListeners0().map { registration -> registration.cache() }
+            listenerRegistrations.addAll(registrations)
+            if (isDisposed) return@defer Mono.empty()
+
+            Flux.merge(registrations)
+                .doOnError { e ->
+                    log.atSevere()
+                        .withCause(e)
+                        .log("Failed to register listeners for $id")
+                }
+                .then()
+        }
     }
 
     private fun unregisterListeners(): Mono<Void> {
-        return Flux.fromIterable(listenerIds)
-            .concatMap { unregisterListener(it).thenReturn(it) }
+        return Flux.fromIterable(listenerRegistrations)
+            .concatMap { registration ->
+                registration
+                    .onErrorComplete()
+                    .flatMap { listenerId -> unregisterListener(listenerId) }
+            }
             .doOnError { e ->
                 log.atSevere()
                     .withCause(e)
                     .log("Failed to unregister listeners for $id")
             }
-            .doOnNext { listenerIds.remove(it) }
             .then()
     }
 

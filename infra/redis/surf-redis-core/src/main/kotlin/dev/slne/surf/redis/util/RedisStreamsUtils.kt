@@ -33,6 +33,7 @@ fun <K : Any, V : Any> RStreamReactive<K, V>.pollContinuously(
     handler: Result<Map<StreamMessageId, Map<K, V>>>.() -> Unit,
 ): Disposable {
     val scheduler = RedisInstance.instance.streamPollScheduler
+    val handlerScheduler = RedisInstance.instance.listenerScheduler
 
     val fallback = Flux.interval(
         pollInterval.toJavaDuration(),
@@ -52,6 +53,7 @@ fun <K : Any, V : Any> RStreamReactive<K, V>.pollContinuously(
                             .count(count)
 
                         read(args)
+                            .publishOn(handlerScheduler)
                             .doOnNext { batch ->
                                 if (batch.isNotEmpty()) {
                                     handler(Result.success(batch))
