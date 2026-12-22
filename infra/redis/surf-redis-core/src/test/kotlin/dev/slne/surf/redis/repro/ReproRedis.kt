@@ -3,6 +3,8 @@ package dev.slne.surf.redis.repro
 import dev.slne.surf.api.spring.SurfContexts
 import dev.slne.surf.redis.*
 import dev.slne.surf.redis.internal.RedissonConfigDetails
+import dev.slne.surf.redis.sync.AbstractStreamSyncStructure
+import dev.slne.surf.redis.sync.StreamVersionTracker
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.modules.EmptySerializersModule
@@ -19,6 +21,7 @@ import java.net.Socket
 import java.nio.file.Path
 import java.util.*
 import java.util.concurrent.*
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
@@ -338,6 +341,28 @@ internal fun RedisApi.rawList(key: String): List<String> {
  */
 internal fun RedisApi.rawSet(key: String): Set<String> {
     return redisson.getSet<String>(key, StringCodec.INSTANCE).readAll()
+}
+
+/**
+ * Returns the number of snapshots a sync structure has applied, which changes with every resync.
+ */
+internal fun Any.resyncEpoch(): Long {
+    return (readSyncStructureField("versions") as StreamVersionTracker).epoch
+}
+
+/**
+ * Returns whether a sync structure has requested a resync that has not finished.
+ */
+internal fun Any.isResyncPending(): Boolean {
+    return (readSyncStructureField("resyncRequested") as AtomicBoolean).get() ||
+        (readSyncStructureField("resyncInFlight") as AtomicBoolean).get()
+}
+
+private fun Any.readSyncStructureField(name: String): Any? {
+    val field = AbstractStreamSyncStructure::class.java.getDeclaredField(name)
+    field.isAccessible = true
+
+    return field.get(this)
 }
 
 /**

@@ -895,7 +895,15 @@ and `SyncMap.replaceIfEqualsAndAwait` and `removeIfEqualsAndAwait`. `addListener
 of the node is in flight and no event of another node is half applied, and applies no events of
 other nodes while it waits. A node that keeps writing to the structure while a resync waits delays
 that resync and the events of other nodes, and logs a warning after about five seconds. Own writes
-issued back to back, each before Redis acknowledged the previous one, resync the structure.
+issued back to back, each before Redis acknowledged the previous one, resync the structure. Give a
+`SyncMap` value type an `equals` that compares content: without it, a put of a new instance with the
+same content resyncs the map.
+
+**`SyncList` removals match by encoding.** `SyncList.remove`, `removeAndAwait` and the application
+of another node's removal match elements by their encoding instead of `equals`, as Redis does.
+`removeIf` and `removeIfAndAwait` still select by the predicate, but Redis removes the first
+occurrence of each encoded value, so the list resyncs when it keeps an element in front of a removed
+one that has the same encoding.
 
 **Plugin `SerializersModule` beans override surf-api's serializers.** The JSON of a `RedisApi`
 merges its serializers modules in a fixed precedence; a later module wins a contextual serializer

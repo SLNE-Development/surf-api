@@ -85,23 +85,25 @@ class SyncSetImpl<T : Any> internal constructor(
     override fun contains(element: T): Boolean = lock.read { set.contains(element) }
 
     override fun add(element: T): Boolean {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
         val added = lock.write { set.add(element) }
         if (!added) return false
 
         notifyListeners(SyncSetChange.Added(element))
-        writeToRemote(write, ADD_SCRIPT, EVENT_ADDED, encodeValue(element))
+        writeToRemote(write, ADD_SCRIPT, EVENT_ADDED, encoded)
 
         return true
     }
 
     override fun remove(element: T): Boolean {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
         val removed = lock.write { set.remove(element) }
         if (!removed) return false
 
         notifyListeners(SyncSetChange.Removed(element))
-        writeToRemote(write, REMOVE_SCRIPT, EVENT_REMOVED, encodeValue(element))
+        writeToRemote(write, REMOVE_SCRIPT, EVENT_REMOVED, encoded)
 
         return true
     }
@@ -121,8 +123,23 @@ class SyncSetImpl<T : Any> internal constructor(
 
     override fun removeIf(predicate: (T) -> Boolean): Boolean {
         val write = beginLocalWrite()
-        val removedElements = lock.write {
-            val removed = HashSet<T>()
+        val encodedElements = resyncOnFailure { removeLocally(predicate) } ?: return false
+
+        writeBatchToRemote(write, REMOVE_MANY_SCRIPT, EVENT_REMOVED, *encodedElements)
+
+        return true
+    }
+
+    /**
+     * Removes every element that matches [predicate] from the local view and notifies the
+     * listeners of each removal.
+     *
+     * @return the encoded values of the removed elements, or `null` when no element matched
+     */
+    private fun removeLocally(predicate: (T) -> Boolean): Array<String>? {
+        val removed = ArrayList<T>()
+
+        lock.write {
             val iterator = set.iterator()
 
             while (iterator.hasNext()) {
@@ -133,25 +150,21 @@ class SyncSetImpl<T : Any> internal constructor(
                     removed.add(element)
                 }
             }
-
-            removed
         }
 
-        if (removedElements.isEmpty()) return false
+        if (removed.isEmpty()) return null
 
-        for (element in removedElements) {
+        val encodedElements = Array(removed.size) { index -> encodeValue(removed[index]) }
+
+        for (element in removed) {
             notifyListeners(SyncSetChange.Removed(element))
         }
 
-        val iter = removedElements.iterator()
-        val encoded = Array(removedElements.size) { encodeValue(iter.next()) }
-
-        removeRemoteMany(write, encoded)
-
-        return true
+        return encodedElements
     }
 
     override suspend fun addAndAwait(element: T): Boolean {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
         val added = lock.write {
             set.add(element)
@@ -163,17 +176,13 @@ class SyncSetImpl<T : Any> internal constructor(
 
         notifyListeners(SyncSetChange.Added(element))
 
-        writeToRemoteAwait(
-            write,
-            ADD_SCRIPT,
-            EVENT_ADDED,
-            encodeValue(element),
-        ).awaitSingle()
+        writeToRemoteAwait(write, ADD_SCRIPT, EVENT_ADDED, encoded).awaitSingle()
 
         return true
     }
 
     override suspend fun removeAndAwait(element: T): Boolean {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
         val removed = lock.write {
             set.remove(element)
@@ -185,12 +194,7 @@ class SyncSetImpl<T : Any> internal constructor(
 
         notifyListeners(SyncSetChange.Removed(element))
 
-        writeToRemoteAwait(
-            write,
-            REMOVE_SCRIPT,
-            EVENT_REMOVED,
-            encodeValue(element),
-        ).awaitSingle()
+        writeToRemoteAwait(write, REMOVE_SCRIPT, EVENT_REMOVED, encoded).awaitSingle()
 
         return true
     }
@@ -199,40 +203,13 @@ class SyncSetImpl<T : Any> internal constructor(
         predicate: (T) -> Boolean,
     ): Boolean {
         val write = beginLocalWrite()
-        val removedElements = lock.write {
-            val removed = HashSet<T>()
-            val iterator = set.iterator()
-
-            while (iterator.hasNext()) {
-                val element = iterator.next()
-
-                if (predicate(element)) {
-                    iterator.remove()
-                    removed.add(element)
-                }
-            }
-
-            removed
-        }
-
-        if (removedElements.isEmpty()) {
-            return false
-        }
-
-        for (element in removedElements) {
-            notifyListeners(SyncSetChange.Removed(element))
-        }
-
-        val iterator = removedElements.iterator()
-        val encoded = Array(removedElements.size) {
-            encodeValue(iterator.next())
-        }
+        val encodedElements = resyncOnFailure { removeLocally(predicate) } ?: return false
 
         writeBatchToRemoteAwait(
             write,
             REMOVE_MANY_SCRIPT,
             EVENT_REMOVED,
-            *encoded,
+            *encodedElements,
         ).awaitSingle()
 
         return true
@@ -279,10 +256,6 @@ class SyncSetImpl<T : Any> internal constructor(
 
     override suspend fun clearRemote() {
         writeToRemoteAndApplyAwait(CLEAR_SCRIPT, EVENT_CLEARED)
-    }
-
-    private fun removeRemoteMany(write: LocalWrite, encodedValues: Array<String>) {
-        writeBatchToRemote(write, REMOVE_MANY_SCRIPT, EVENT_REMOVED, *encodedValues)
     }
 
     override fun onStreamEvent(type: String, data: StreamEventData) {

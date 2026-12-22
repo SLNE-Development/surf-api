@@ -280,12 +280,29 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      *
      * [isViewCurrent] is `false` when the poll was applying an event of another node while
      * [baseVersion] was read. The tracker may then include a change that the local view does not.
+     *
+     * [hasChangedView] is `false` for a mutation that leaves the local view as it was. Only such a
+     * write may be answered as a no-op without a resync; a no-op answer to any other write shows
+     * that Redis held a different state than the local view.
      */
     protected class LocalWrite internal constructor(
         val baseVersion: Long,
         val epoch: Long,
         val isViewCurrent: Boolean,
-    )
+        val hasChangedView: Boolean = true,
+    ) {
+        /**
+         * Returns this write for a mutation that leaves the local view as it was.
+         */
+        fun withUnchangedView(): LocalWrite {
+            return LocalWrite(
+                baseVersion = baseVersion,
+                epoch = epoch,
+                isViewCurrent = isViewCurrent,
+                hasChangedView = false,
+            )
+        }
+    }
 
     /**
      * Captures the [LocalWrite] for an optimistic mutation.
@@ -306,6 +323,22 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             epoch = epoch,
             isViewCurrent = isForeignEventSettledSince(eventSeq),
         )
+    }
+
+    /**
+     * Runs [mutation], which changes the local view ahead of its write, and requests a resync when
+     * it throws.
+     *
+     * A write that fails between the local change and the send never reaches Redis, so only a
+     * resync restores the committed state.
+     */
+    protected fun <T> resyncOnFailure(mutation: () -> T): T {
+        try {
+            return mutation()
+        } catch (t: Throwable) {
+            requestResync()
+            throw t
+        }
     }
 
     /**
@@ -400,13 +433,13 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * Advances the tracker to [newVersion] and resyncs when [write] was not committed directly
      * after the state it was applied to.
      *
-     * A `null` [write] is not reconciled, and a no-op acknowledgement ([newVersion] `0`) changes
-     * nothing.
+     * A `null` [write] is not reconciled. A no-op acknowledgement ([newVersion] `0`) resyncs when
+     * [write] changed the local view.
      */
     private fun handleWriteVersion(newVersion: Long, write: LocalWrite?) {
         when {
             newVersion < 0L -> requestResync()
-            newVersion == 0L -> Unit
+            newVersion == 0L -> resyncIfViewChanged(write)
             else -> {
                 applyVersion(newVersion)
                 wakeupBus.publish(streamKey, instanceId)
@@ -415,6 +448,12 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                     requestResync()
                 }
             }
+        }
+    }
+
+    private fun resyncIfViewChanged(write: LocalWrite?) {
+        if (write?.hasChangedView == true) {
+            requestResync()
         }
     }
 
@@ -561,7 +600,11 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * [handleWriteVersion].
      */
     private fun handleBatchVersions(range: VersionRange, write: LocalWrite) {
-        if (range.first == 0L && range.last == 0L) return
+        if (range.first == 0L && range.last == 0L) {
+            resyncIfViewChanged(write)
+
+            return
+        }
 
         applyVersionRange(range.first, range.last)
 

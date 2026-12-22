@@ -440,6 +440,12 @@ version the local view held when the write began, if an event of another node wa
 that moment, or if a snapshot replaced the local view in between. Own writes issued back to back,
 each before Redis acknowledged the previous one, resync the structure.
 
+The node also resyncs when a write changed the local view but Redis answers it as a no-op, when
+`removeIf` or `removeIfAndAwait` fails before it sends its write, and when either of them keeps an
+element of a list in front of a removed one that has the same encoding. A `SyncMap` value type
+should implement `equals` by content: without it, a put of a new instance with the same content
+resyncs the map.
+
 A resync applies its snapshot only once no own write of the node is in flight and no event of
 another node is half applied. While it waits, the node applies no events of other nodes, so a node
 that writes continuously postpones its resync. A resync that has waited about five seconds logs a

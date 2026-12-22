@@ -113,16 +113,26 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override fun remove(element: T): Boolean {
-        val write = beginLocalWrite()
-        val removedLocal = lock.write { list.remove(element) }
-        if (!removedLocal) return false
-
         val encoded = encodeValue(element)
+        val write = beginLocalWrite()
+        val removed = lock.write { removeFirstEncoded(encoded) } ?: return false
 
-        notifyListeners(SyncListChange.Removed(element))
+        notifyListeners(SyncListChange.Removed(removed))
         writeToRemote(write, REMOVE_FIRST_SCRIPT, EVENT_REMOVED, encoded)
 
         return true
+    }
+
+    /**
+     * Removes and returns the first element that encodes to [encoded], which is the occurrence
+     * Redis removes, or returns `null` when no element does.
+     *
+     * The caller holds the write lock.
+     */
+    private fun removeFirstEncoded(encoded: String): T? {
+        val index = list.indexOfFirst { element -> encodeValue(element) == encoded }
+
+        return if (index < 0) null else list.removeAt(index)
     }
 
     override fun removeAt(index: Int): T {
@@ -148,6 +158,7 @@ class SyncListImpl<T : Any> internal constructor(
     private fun newTombstone(): String = "\u0001rm@${tombstoneSeq.getAndIncrement()}-$instanceId"
 
     override fun set(index: Int, element: T): T {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
         val old = lock.write {
             list.set(index, element)
@@ -161,7 +172,7 @@ class SyncListImpl<T : Any> internal constructor(
             EVENT_SET_AT,
             index.toString(),
             encodeValue(old),
-            encodeValue(element),
+            encoded,
         )
 
         return old
@@ -169,42 +180,68 @@ class SyncListImpl<T : Any> internal constructor(
 
     override fun removeIf(predicate: (T) -> Boolean): Boolean {
         val write = beginLocalWrite()
-        val removedValues = lock.write {
-            val removed = ArrayList<T>()
+        val removal = resyncOnFailure { removeLocally(predicate) } ?: return false
+
+        writeBatchToRemote(write, REMOVE_MANY_SCRIPT, EVENT_REMOVED, *removal.encodedValues)
+
+        if (removal.hasKeptDuplicateInFront) {
+            requestResync()
+        }
+
+        return true
+    }
+
+    /**
+     * Removes every element that matches [predicate] from the local view and notifies the
+     * listeners of each removal.
+     *
+     * @return the removal to repeat in Redis, or `null` when no element matched
+     */
+    private fun removeLocally(predicate: (T) -> Boolean): Removal? {
+        val removedElements = ArrayList<T>()
+        val keptInFront = lock.write {
             val iterator = list.iterator()
+            var keptCount = 0
+            var keptBeforeLastRemoved = 0
 
             while (iterator.hasNext()) {
-                val value = iterator.next()
+                val element = iterator.next()
 
-                if (predicate(value)) {
+                if (predicate(element)) {
                     iterator.remove()
-                    removed.add(value)
+                    removedElements.add(element)
+                    keptBeforeLastRemoved = keptCount
+                } else {
+                    keptCount++
                 }
             }
 
-            removed
+            ArrayList(list.subList(0, keptBeforeLastRemoved))
         }
 
-        if (removedValues.isEmpty()) {
-            return false
-        }
+        if (removedElements.isEmpty()) return null
 
-        for (value in removedValues) {
-            notifyListeners(SyncListChange.Removed(value))
+        val encodedValues = Array(removedElements.size) { index ->
+            encodeValue(removedElements[index])
         }
-
-        val encodedValues = Array(removedValues.size) { index ->
-            encodeValue(removedValues[index])
-        }
-
-        writeBatchToRemote(
-            write,
-            REMOVE_MANY_SCRIPT,
-            EVENT_REMOVED,
-            *encodedValues,
+        val removal = Removal(
+            encodedValues = encodedValues,
+            hasKeptDuplicateInFront = hasRemovedEncoding(keptInFront, encodedValues),
         )
 
-        return true
+        for (element in removedElements) {
+            notifyListeners(SyncListChange.Removed(element))
+        }
+
+        return removal
+    }
+
+    private fun hasRemovedEncoding(keptElements: List<T>, encodedRemoved: Array<String>): Boolean {
+        if (keptElements.isEmpty()) return false
+
+        val removedEncodings = HashSet(encodedRemoved.asList())
+
+        return keptElements.any { element -> encodeValue(element) in removedEncodings }
     }
 
     override fun clear() {
@@ -268,6 +305,7 @@ class SyncListImpl<T : Any> internal constructor(
         index: Int,
         element: T,
     ): T {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
         val old = lock.write {
             list.set(index, element)
@@ -281,7 +319,7 @@ class SyncListImpl<T : Any> internal constructor(
             EVENT_SET_AT,
             index.toString(),
             encodeValue(old),
-            encodeValue(element),
+            encoded,
         ).awaitSingle()
 
         if (version < 0L) {
@@ -313,23 +351,13 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override suspend fun removeAndAwait(element: T): Boolean {
+        val encoded = encodeValue(element)
         val write = beginLocalWrite()
-        val removed = lock.write {
-            list.remove(element)
-        }
+        val removed = lock.write { removeFirstEncoded(encoded) } ?: return false
 
-        if (!removed) {
-            return false
-        }
+        notifyListeners(SyncListChange.Removed(removed))
 
-        notifyListeners(SyncListChange.Removed(element))
-
-        writeToRemoteAwait(
-            write,
-            REMOVE_FIRST_SCRIPT,
-            EVENT_REMOVED,
-            encodeValue(element),
-        ).awaitSingle()
+        writeToRemoteAwait(write, REMOVE_FIRST_SCRIPT, EVENT_REMOVED, encoded).awaitSingle()
 
         return true
     }
@@ -357,40 +385,18 @@ class SyncListImpl<T : Any> internal constructor(
 
     override suspend fun removeIfAndAwait(predicate: (T) -> Boolean): Boolean {
         val write = beginLocalWrite()
-        val removedValues = lock.write {
-            val removed = ArrayList<T>()
-            val iterator = list.iterator()
-
-            while (iterator.hasNext()) {
-                val value = iterator.next()
-
-                if (predicate(value)) {
-                    iterator.remove()
-                    removed.add(value)
-                }
-            }
-
-            removed
-        }
-
-        if (removedValues.isEmpty()) {
-            return false
-        }
-
-        for (value in removedValues) {
-            notifyListeners(SyncListChange.Removed(value))
-        }
-
-        val encodedValues = Array(removedValues.size) { index ->
-            encodeValue(removedValues[index])
-        }
+        val removal = resyncOnFailure { removeLocally(predicate) } ?: return false
 
         writeBatchToRemoteAwait(
             write,
             REMOVE_MANY_SCRIPT,
             EVENT_REMOVED,
-            *encodedValues,
+            *removal.encodedValues,
         ).awaitSingle()
+
+        if (removal.hasKeptDuplicateInFront) {
+            requestResync()
+        }
 
         return true
     }
@@ -498,13 +504,9 @@ class SyncListImpl<T : Any> internal constructor(
 
     private fun onRemoved(data: StreamEventData) {
         val encoded = data.payload(0)
+        val removed = lock.write { removeFirstEncoded(encoded) } ?: return requestResync()
 
-        val element = decodeValue(encoded)
-        val removed = lock.write { list.remove(element) }
-
-        if (!removed) return requestResync()
-
-        notifyListeners(SyncListChange.Removed(element))
+        notifyListeners(SyncListChange.Removed(removed))
     }
 
     private fun onRemovedAt(data: StreamEventData) {
@@ -567,4 +569,13 @@ class SyncListImpl<T : Any> internal constructor(
 
     private fun encodeValue(value: T) = elementCodec.encode(value)
     private fun decodeValue(value: String) = elementCodec.decode(value)
+
+    /**
+     * The encoded values of a local removal, in removal order.
+     *
+     * [hasKeptDuplicateInFront] is `true` when a kept element in front of the last removed one
+     * encodes like a removed element. Redis removes the first occurrence of every value, so it may
+     * then remove another occurrence than the local view did.
+     */
+    private class Removal(val encodedValues: Array<String>, val hasKeptDuplicateInFront: Boolean)
 }

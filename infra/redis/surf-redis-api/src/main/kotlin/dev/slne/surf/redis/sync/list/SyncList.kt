@@ -81,18 +81,18 @@ interface SyncList<T : Any> : SyncStructure<SyncListChange<T>> {
     }
 
     /**
-     * Removes one occurrence of [element] from the local list and propagates the change through
-     * Redis.
+     * Removes the first element that encodes like [element] from the local list and propagates the
+     * change through Redis.
      *
-     * @return `true` if an element was removed locally, `false` otherwise
+     * @return `true` if such an element was removed locally, `false` otherwise
      */
     fun remove(element: T): Boolean
 
     /**
-     * Removes one occurrence of [element] locally and waits until the mutation has been committed
-     * to Redis.
+     * Removes the first element that encodes like [element] locally and waits until the mutation
+     * has been committed to Redis.
      *
-     * @return `true` if an element was removed locally, `false` otherwise
+     * @return `true` if such an element was removed locally, `false` otherwise
      */
     suspend fun removeAndAwait(element: T): Boolean
 
