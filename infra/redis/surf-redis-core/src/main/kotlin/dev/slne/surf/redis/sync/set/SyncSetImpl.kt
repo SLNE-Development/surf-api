@@ -234,7 +234,7 @@ class SyncSetImpl<T : Any> internal constructor(
     override suspend fun sizeRemote(): Int = remoteSet.size().awaitSingle()
 
     override suspend fun snapshotRemote(): HashSet<T> {
-        return decodeSnapshot(pullRemoteSnapshot().awaitSingle().value)
+        return decodeSnapshot(readRemoteSnapshot().awaitSingle().value)
     }
 
     override suspend fun addRemote(element: T): Boolean {

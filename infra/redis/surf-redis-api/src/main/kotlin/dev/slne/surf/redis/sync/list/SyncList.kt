@@ -22,7 +22,7 @@ import kotlin.time.Duration.Companion.minutes
  * ## Remote access
  * The `*Remote` methods bypass the eventually consistent local view and operate on the committed
  * Redis state. Point reads leave the local view untouched.
- * [snapshotRemote] refreshes the local view when Redis is ahead of it. Mutations are applied
+ * [snapshotRemote] requests a resync when Redis is ahead of the local view. Mutations are applied
  * atomically in Redis first and report what Redis observed; the local view is updated afterward
  * and listeners are notified as for any other change.
  *
@@ -181,7 +181,9 @@ interface SyncList<T : Any> : SyncStructure<SyncListChange<T>> {
     /**
      * Returns a copy of the committed Redis contents.
      *
-     * When the remote state is ahead of the local view, the local view is replaced by the result.
+     * The local view is left unchanged. When Redis is ahead of it, a resync is requested, which
+     * replaces the view later, so [snapshot] right after this function may still return the older
+     * contents.
      */
     suspend fun snapshotRemote(): ArrayList<T>
 

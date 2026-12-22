@@ -54,8 +54,8 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * Counts the own writes in flight: an optimistic write until Redis answered, a remote write
      * until its event reached the local view.
      *
-     * The local view may hold such a write before Redis commits it, so a resync applies a snapshot
-     * only while no own write is in flight.
+     * The local view may hold such a write before Redis commits it, so a snapshot is applied only
+     * while no own write is in flight.
      */
     private val pendingWrites = InFlightCounter()
 
@@ -614,14 +614,16 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     /**
-     * Reads the remote snapshot and replaces the local view when the snapshot is ahead of the
-     * locally applied stream version.
+     * Reads the remote snapshot and requests a resync when it is ahead of the locally applied
+     * stream version.
+     *
+     * The local view is left unchanged: it may hold an own write that the snapshot predates.
      */
-    protected fun pullRemoteSnapshot(): Mono<R> {
+    protected fun readRemoteSnapshot(): Mono<R> {
         return loadRemoteSnapshot()
             .doOnNext { snapshot ->
                 if (snapshot.version > versions.current) {
-                    overrideFromRemote(snapshot)
+                    requestResync()
                 }
             }
     }
@@ -801,7 +803,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     private fun runResync() {
-        val disposable = loadWhenSettled()
+        val disposable = loadFromRemote()
             .retryWhen(
                 Retry.backoff(
                     Long.MAX_VALUE,
@@ -826,11 +828,13 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * Reads and applies a snapshot while the structure is settled: no own write is in flight and
      * no event of another node is half applied.
      *
-     * A snapshot is discarded when either kind of activity overlapped its read, and activity that
-     * overlaps its application requests another resync. The completion waits until a snapshot was
-     * applied; continuous own writes postpone it indefinitely.
+     * The first load of [init] and every resync apply their snapshot here, and the two may run at
+     * the same time. A snapshot is discarded when either kind of activity, or the application of
+     * another snapshot, overlapped its read. Activity that overlaps its application requests a
+     * resync. The completion waits until a snapshot was applied; continuous own writes postpone it
+     * indefinitely.
      */
-    private fun loadWhenSettled(): Mono<Void> {
+    final override fun loadFromRemote(): Mono<Void> {
         return Mono.defer {
             val stamp = settleStamp()
 
@@ -838,8 +842,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 Mono.empty()
             } else {
                 loadRemoteSnapshot()
-                    .filter { isSettledSince(stamp) }
-                    .doOnNext { snapshot -> applySettledSnapshot(snapshot, stamp) }
+                    .filter { snapshot -> applyIfSettled(snapshot, stamp) }
             }
         }
             .repeatWhenEmpty { attempts ->
@@ -851,13 +854,17 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     /**
-     * The activity of own writes and of foreign events at one instant, compared by
-     * [isSettledSince].
+     * The activity of own writes and of foreign events, and the [StreamVersionTracker.epoch], at
+     * one instant.
      */
-    private class SettleStamp(val writes: Long, val foreignEvents: Long)
+    private class SettleStamp(val writes: Long, val foreignEvents: Long, val epoch: Long)
 
     private fun settleStamp(): SettleStamp {
-        return SettleStamp(writes = pendingWrites.stamp(), foreignEvents = foreignEventSeq.get())
+        return SettleStamp(
+            writes = pendingWrites.stamp(),
+            foreignEvents = foreignEventSeq.get(),
+            epoch = versions.epoch,
+        )
     }
 
     /**
@@ -869,12 +876,26 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             isForeignEventSettledSince(stamp.foreignEvents)
     }
 
-    private fun applySettledSnapshot(snapshot: R, stamp: SettleStamp) {
-        overrideFromRemote(snapshot)
+    /**
+     * Applies [snapshot] unless own writes or foreign events overlapped its read, or another
+     * snapshot replaced the local view since [stamp] was taken.
+     *
+     * The monitor of [versions] makes the check and the application one step for concurrent loads.
+     *
+     * @return whether the snapshot was applied
+     */
+    private fun applyIfSettled(snapshot: R, stamp: SettleStamp): Boolean {
+        synchronized(versions) {
+            if (!isSettledSince(stamp) || versions.epoch != stamp.epoch) return false
+
+            overrideFromRemote(snapshot)
+        }
 
         if (!isSettledSince(stamp)) {
             requestResync()
         }
+
+        return true
     }
 
     private fun warnOnLongSettleWait(attempt: Long) {
@@ -882,8 +903,8 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         log.atWarning()
             .log(
-                "Resync of '%s' (%s) has waited %s for own writes and foreign events to settle; " +
-                    "events of other nodes are not applied until it completes",
+                "Snapshot load of '%s' (%s) has waited %s for own writes and foreign events to " +
+                    "settle; events of other nodes are not applied until it completes",
                 id,
                 streamKey,
                 SETTLE_WARNING_WAIT,

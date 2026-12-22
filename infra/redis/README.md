@@ -457,10 +457,14 @@ received the answer or gave up on it, and its event reaches the local view once 
 the caller resumes the write. If that dispatcher rejects the resumption, a resync replaces the
 local view. Do not block that dispatcher.
 
-A resync applies its snapshot only once no own write of the node is in flight and no event of
-another node is half applied. While it waits, the node applies no events of other nodes, so a node
-that writes continuously postpones its resync. A resync that has waited about five seconds logs a
-warning.
+A remote read never replaces the local view. When `SyncValue.getRemote` or `snapshotRemote` reads a
+state that is ahead of it, the node resyncs, so `get` or `snapshot` right after the call may still
+return the older state.
+
+A resync, like the first load of a structure, applies its snapshot only once no own write of the
+node is in flight and no event of another node is half applied. While it waits, the node applies no
+events of other nodes, so a node that writes continuously postpones its resync and the connect of
+its `RedisApi`. A load that has waited about five seconds logs a warning.
 
 Not guaranteed:
 

@@ -302,7 +302,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     override suspend fun sizeRemote(): Int = remoteMap.size().awaitSingle()
 
     override suspend fun snapshotRemote(): HashMap<K, V> {
-        return decodeSnapshot(pullRemoteSnapshot().awaitSingle().value)
+        return decodeSnapshot(readRemoteSnapshot().awaitSingle().value)
     }
 
     override suspend fun putRemote(key: K, value: V): V? {

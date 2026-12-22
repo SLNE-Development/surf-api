@@ -46,7 +46,8 @@ interface SyncValue<T : Any> : SyncStructure<SyncValueChange<T>> {
     /**
      * Reads the committed value directly from Redis.
      *
-     * When the remote state is ahead of the local view, the local value is replaced by the result.
+     * The local value is left unchanged. When Redis is ahead of it, a resync is requested, which
+     * replaces the value later, so [get] right after this function may still return the older one.
      */
     suspend fun getRemote(): T
 

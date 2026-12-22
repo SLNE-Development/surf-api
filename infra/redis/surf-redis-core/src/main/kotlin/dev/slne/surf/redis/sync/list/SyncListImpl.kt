@@ -426,7 +426,7 @@ class SyncListImpl<T : Any> internal constructor(
     }
 
     override suspend fun snapshotRemote(): ArrayList<T> {
-        return decodeSnapshot(pullRemoteSnapshot().awaitSingle().value)
+        return decodeSnapshot(readRemoteSnapshot().awaitSingle().value)
     }
 
     override suspend fun addRemote(element: T) {

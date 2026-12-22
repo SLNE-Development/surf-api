@@ -899,6 +899,14 @@ issued back to back, each before Redis acknowledged the previous one, resync the
 `SyncMap` value type an `equals` that compares content: without it, a put of a new instance with the
 same content resyncs the map.
 
+**Remote reads leave the local view to a resync.** `SyncValue.getRemote()` and `snapshotRemote()` of
+`SyncList`, `SyncMap` and `SyncSet` replaced the local view with the snapshot they read when it was
+ahead. They now leave the local view unchanged and request a resync when the snapshot is ahead of
+it, so `get()` or `snapshot()` right after them may still return the older state; use the returned
+value where the committed state matters. The first load of a structure waits for own writes like a
+resync, so a node that keeps writing to a structure while its `RedisApi` connects delays the
+connect.
+
 **Cancelling a `*Remote` call no longer abandons the write.** The call returns, or throws its
 cancellation, only after Redisson received the answer or gave up on it. Its event is applied once
 the dispatcher of the caller resumes the call; if the dispatcher rejects the resumption, a resync

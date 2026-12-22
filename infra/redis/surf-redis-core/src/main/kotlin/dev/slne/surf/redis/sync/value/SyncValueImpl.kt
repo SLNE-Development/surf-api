@@ -78,7 +78,9 @@ class SyncValueImpl<T : Any> internal constructor(
 
     override fun get(): T = value.get()
 
-    override suspend fun getRemote(): T = decodeOrDefault(pullRemoteSnapshot().awaitSingle().value)
+    override suspend fun getRemote(): T {
+        return decodeOrDefault(readRemoteSnapshot().awaitSingle().value)
+    }
 
     override fun set(newValue: T) {
         val encoded = encodeValue(newValue)

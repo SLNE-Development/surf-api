@@ -91,11 +91,10 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
         }
     }
 
-    protected fun loadFromRemote(): Mono<Void> {
-        return loadRemoteSnapshot()
-            .doOnNext(::overrideFromRemote)
-            .then()
-    }
+    /**
+     * Replaces the local view with a remote snapshot and completes when it has.
+     */
+    protected abstract fun loadFromRemote(): Mono<Void>
 
     /**
      * Reads the current remote snapshot without applying it locally.
