@@ -18,7 +18,10 @@ import dev.slne.surf.redis.sync.set.SyncSet
 import dev.slne.surf.redis.sync.value.SyncValue
 import dev.slne.surf.redis.util.InternalRedisAPI
 import dev.slne.surf.redis.util.ManagedRedisComponent
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
@@ -56,9 +59,9 @@ import kotlin.time.Duration
  * Every `RedisApi` in the process whose connection configuration is equivalent (same endpoint,
  * transport and credentials, see [RedissonConnectionKey]) shares one physical Redisson client and
  * connection pool. The client is created by the first instance that connects and shut down when the
- * last instance using it disconnects. Sharing is limited to the connection: sync structures, caches
- * and coroutine scopes belong to the individual instance, and
- * connecting or disconnecting one instance never affects another.
+ * last instance using it disconnects. Sharing is limited to the connection: sync structures and
+ * caches belong to the individual instance, and connecting or disconnecting one instance never
+ * affects another.
  *
  * ## Usage in a surf-api plugin
  * Every plugin context holds a managed `RedisApi`. A bean injects it and creates its sync
@@ -129,7 +132,8 @@ sealed class RedisApi(
     )
 
     /**
-     * The shared client without the guard, for calls that [rawRedissonReactive] does not support.
+     * The shared client without the guard, for components that also run while this instance
+     * connects and disconnects.
      *
      * @throws IllegalStateException if this instance holds no connection
      */
@@ -138,8 +142,7 @@ sealed class RedisApi(
         get() = sharedClient.redisson
 
     /**
-     * The shared reactive client without the guard, for components that also run while this
-     * instance connects and disconnects.
+     * The reactive view of [rawRedisson].
      *
      * @throws IllegalStateException if this instance holds no connection
      */
@@ -153,21 +156,6 @@ sealed class RedisApi(
      * Every [RedisApi] of the process returns the same value.
      */
     val clientId get() = RedisComponentProvider.instance.clientId
-
-    private val syncStructureScope = CoroutineScope(
-        Dispatchers.Default
-            + SupervisorJob()
-            + CoroutineName("surf-redis-sync-structures-$ownerName")
-            + CoroutineExceptionHandler { context, throwable ->
-            log.atSevere()
-                .withCause(throwable)
-                .log(
-                    "Uncaught exception in Redis sync structure coroutine (context: ${
-                        context.toString().replace("{", "[").replace("}", "]")
-                    })",
-                )
-        },
-    )
 
     private val components = Caffeine.newBuilder().weakKeys().build<ManagedRedisComponent, Unit>()
 
@@ -462,8 +450,6 @@ sealed class RedisApi(
         }
 
         components.clear()
-
-        cleanup { syncStructureScope.cancel("RedisApi disconnected") }
 
         cleanupFailure?.let { throw it }
     }

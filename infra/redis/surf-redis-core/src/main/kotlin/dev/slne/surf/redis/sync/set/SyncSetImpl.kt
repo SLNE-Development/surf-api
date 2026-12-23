@@ -8,6 +8,7 @@ import dev.slne.surf.redis.sync.AbstractSyncStructure.SimpleVersionedSnapshot
 import dev.slne.surf.redis.sync.SyncValueCodec
 import dev.slne.surf.redis.util.LuaScriptRegistry
 import dev.slne.surf.redis.util.RedisExpirableUtils
+import dev.slne.surf.redis.util.awaitPresentReply
 import kotlinx.coroutines.reactor.awaitSingle
 import org.redisson.api.DeletedObjectListener
 import org.redisson.api.ExpiredObjectListener
@@ -61,6 +62,9 @@ class SyncSetImpl<T : Any> internal constructor(
 
     private val remoteSet by lazy {
         api.rawRedissonReactive.getSet<String>(dataKey, StringCodec.INSTANCE)
+    }
+    private val asyncSet by lazy {
+        api.rawRedisson.getSet<String>(dataKey, StringCodec.INSTANCE)
     }
 
     override fun init(): Mono<Void> {
@@ -226,10 +230,10 @@ class SyncSetImpl<T : Any> internal constructor(
     }
 
     override suspend fun containsRemote(element: T): Boolean {
-        return remoteSet.contains(encodeValue(element)).awaitSingle()
+        return asyncSet.containsAsync(encodeValue(element)).awaitPresentReply()
     }
 
-    override suspend fun sizeRemote(): Int = remoteSet.size().awaitSingle()
+    override suspend fun sizeRemote(): Int = asyncSet.sizeAsync().awaitPresentReply()
 
     override suspend fun snapshotRemote(): HashSet<T> {
         return decodeSnapshot(readRemoteSnapshot().awaitSingle().value)

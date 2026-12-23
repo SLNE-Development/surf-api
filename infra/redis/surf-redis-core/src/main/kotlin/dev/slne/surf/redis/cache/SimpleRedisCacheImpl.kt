@@ -6,7 +6,6 @@ import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.util.*
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.serialization.KSerializer
 import org.redisson.api.RAtomicLongReactive
 import org.redisson.api.RScript
@@ -278,8 +277,8 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         }
 
         val redisKey = redisKeyOf(localKey)
-        val bucket = api.rawRedissonReactive.getBucket<String>(redisKey, StringCodec)
-        val raw = bucket.get().awaitSingleOrNull() ?: return null
+        val bucket = api.rawRedisson.getBucket<String>(redisKey, StringCodec)
+        val raw = bucket.getAsync().awaitReply() ?: return null
 
         if (raw == NULL_MARKER) {
             nearCache.put(localKey, CacheEntry.Null)
@@ -290,7 +289,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         val value = api.json.decodeCachedValue(serializer, raw, redisKey) ?: return null
 
         if (!refreshTtl(localKey)) {
-            bucket.expire(ttl.toJavaDuration()).awaitSingleOrNull()
+            bucket.expireAsync(ttl.toJavaDuration()).awaitReply()
         }
 
         val entry = CacheEntry.Value(value)

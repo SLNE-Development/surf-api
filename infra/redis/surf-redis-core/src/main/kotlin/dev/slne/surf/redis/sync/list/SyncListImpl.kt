@@ -8,8 +8,9 @@ import dev.slne.surf.redis.sync.AbstractSyncStructure.SimpleVersionedSnapshot
 import dev.slne.surf.redis.sync.SyncValueCodec
 import dev.slne.surf.redis.util.LuaScriptRegistry
 import dev.slne.surf.redis.util.RedisExpirableUtils
+import dev.slne.surf.redis.util.awaitPresentReply
+import dev.slne.surf.redis.util.awaitReply
 import kotlinx.coroutines.reactor.awaitSingle
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.redisson.api.DeletedObjectListener
 import org.redisson.api.ExpiredObjectListener
 import org.redisson.client.codec.StringCodec
@@ -77,6 +78,9 @@ class SyncListImpl<T : Any> internal constructor(
     private val tombstoneSeq = AtomicLong(0L)
     private val remoteList by lazy {
         api.rawRedissonReactive.getList<String>(dataKey, StringCodec.INSTANCE)
+    }
+    private val asyncList by lazy {
+        api.rawRedisson.getList<String>(dataKey, StringCodec.INSTANCE)
     }
 
     override fun init(): Mono<Void> {
@@ -472,15 +476,15 @@ class SyncListImpl<T : Any> internal constructor(
     override suspend fun getRemote(index: Int): T? {
         requireNonNegative(index)
 
-        return remoteList.get(index).awaitSingleOrNull()?.let(::decodeValue)
+        return asyncList.getAsync(index).awaitReply()?.let(::decodeValue)
     }
 
     override suspend fun containsRemote(element: T): Boolean {
-        return remoteList.contains(encodeValue(element)).awaitSingle()
+        return asyncList.containsAsync(encodeValue(element)).awaitPresentReply()
     }
 
     override suspend fun sizeRemote(): Int {
-        return remoteList.size().awaitSingle()
+        return asyncList.sizeAsync().awaitPresentReply()
     }
 
     override suspend fun snapshotRemote(): ArrayList<T> {

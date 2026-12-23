@@ -805,6 +805,10 @@ unchanged.
 stay public. The ABI dump of `surf-api-redis-api` loses the three classes with their `INSTANCE`
 fields, constants and members.
 
+**Unused surf-redis declarations are gone.** `surf-redis-core` no longer has the enum
+`SimpleSetRedisCacheLuaScripts` and the function `SimpleVersionedSnapshot.fromTuple`. surf-redis
+used neither.
+
 **`RedisApi` is a consumer view; the lifecycle moved to `OwnedRedisApi`.** `RedisApi` is a sealed
 class without lifecycle members. `OwnedRedisApi` extends it, implements `AutoCloseable` and adds
 `freeze`, `connect`, `freezeAndConnect`, `disconnect` and `close`; it is what `RedisApi.create`

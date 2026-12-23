@@ -8,8 +8,8 @@ import dev.slne.surf.redis.sync.AbstractSyncStructure.SimpleVersionedSnapshot
 import dev.slne.surf.redis.sync.SyncValueCodec
 import dev.slne.surf.redis.util.LuaScriptRegistry
 import dev.slne.surf.redis.util.RedisExpirableUtils
+import dev.slne.surf.redis.util.awaitReply
 import kotlinx.coroutines.reactor.awaitSingle
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.redisson.api.DeletedObjectListener
 import org.redisson.api.ExpiredObjectListener
 import org.redisson.client.codec.StringCodec
@@ -55,6 +55,9 @@ class SyncValueImpl<T : Any> internal constructor(
 
     private val bucket by lazy {
         api.rawRedissonReactive.getBucket<String>(dataKey, StringCodec.INSTANCE)
+    }
+    private val asyncBucket by lazy {
+        api.rawRedisson.getBucket<String>(dataKey, StringCodec.INSTANCE)
     }
     private val value = AtomicReference(defaultValue)
     private val encodedDefault = encodeValue(defaultValue)
@@ -128,7 +131,7 @@ class SyncValueImpl<T : Any> internal constructor(
 
     private suspend fun updateRemote(transform: (T) -> T): RemoteUpdate<T> {
         while (true) {
-            val encodedCurrent = bucket.get().awaitSingleOrNull()
+            val encodedCurrent = asyncBucket.getAsync().awaitReply()
             val current = decodeOrDefault(encodedCurrent)
             val next = transform(current)
 

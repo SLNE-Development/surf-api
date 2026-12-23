@@ -457,8 +457,8 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         val redisKey = valueRedisKey(normId)
-        val bucket = api.rawRedissonReactive.getBucket<String>(redisKey, StringCodec.INSTANCE)
-        val raw = bucket.get().awaitSingleOrNull() ?: run {
+        val bucket = api.rawRedisson.getBucket<String>(redisKey, StringCodec.INSTANCE)
+        val raw = bucket.getAsync().awaitReply() ?: run {
             nearValues.put(normId, CacheEntry.Null)
 
             return CacheEntry.Null
@@ -472,7 +472,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
 
         if (!refreshValueTtl(normId)) {
-            bucket.expire(ttl.toJavaDuration()).awaitSingleOrNull()
+            bucket.expireAsync(ttl.toJavaDuration()).awaitReply()
         }
 
         nearValues.put(normId, entry)
@@ -510,9 +510,9 @@ class SimpleSetRedisCacheImpl<T : Any>(
             CacheEntry.Null -> emptySet()
             else -> {
                 val redisKey = indexRedisKey(index.name, queryValue)
-                val set = api.rawRedissonReactive.getSet<String>(redisKey, StringCodec.INSTANCE)
-                val ids = set.readAll().awaitSingleOrNull().orEmpty()
-                set.expire(ttl.toJavaDuration()).awaitSingleOrNull()
+                val set = api.rawRedisson.getSet<String>(redisKey, StringCodec.INSTANCE)
+                val ids = set.readAllAsync().awaitReply().orEmpty()
+                set.expireAsync(ttl.toJavaDuration()).awaitReply()
 
                 nearIndexIds.put(
                     cacheKey,
@@ -901,9 +901,9 @@ class SimpleSetRedisCacheImpl<T : Any>(
             }
 
             null -> {
-                val set = api.rawRedissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
-                val ids = set.readAll().awaitSingleOrNull().orEmpty()
-                set.expire(ttl.toJavaDuration()).awaitSingleOrNull()
+                val set = api.rawRedisson.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
+                val ids = set.readAllAsync().awaitReply().orEmpty()
+                set.expireAsync(ttl.toJavaDuration()).awaitReply()
                 nearIds.put(
                     LOCAL_IDS_CACHE_KEY,
                     if (ids.isEmpty()) CacheEntry.Null else CacheEntry.Value(ids),

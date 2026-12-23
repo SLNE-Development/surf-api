@@ -36,7 +36,7 @@ class OwnedRedisApi internal constructor(
      * Acquires the Redis connection and starts all registered features.
      *
      * A successful connect cannot be repeated; a disconnected instance cannot reconnect because its
-     * managed structures and coroutine scopes have been disposed. Create a new instance for a later
+     * managed structures and caches have been disposed. Create a new instance for a later
      * connection lifecycle.
      * The API must be [freeze]d before connecting to ensure registrations are complete.
      *
@@ -94,7 +94,6 @@ class OwnedRedisApi internal constructor(
      *
      * On disconnect:
      * - all sync structures are disposed
-     * - the internal sync structure coroutine scope is cancelled
      * - the shared Redisson client is released; it is shut down only if no other [RedisApi] still
      *   uses it
      */

@@ -8,7 +8,6 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.redisson.client.codec.StringCodec
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
-import reactor.util.function.Tuple2
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -178,13 +177,5 @@ abstract class AbstractSyncStructure<L, R : AbstractSyncStructure.VersionedSnaps
     data class SimpleVersionedSnapshot<V>(
         val value: V,
         override val version: Long,
-    ) : VersionedSnapshot {
-        companion object {
-            fun <V : Any> fromTuple(
-                tuple: Tuple2<V, Long>,
-            ): SimpleVersionedSnapshot<V> {
-                return SimpleVersionedSnapshot(tuple.t1, tuple.t2)
-            }
-        }
-    }
+    ) : VersionedSnapshot
 }

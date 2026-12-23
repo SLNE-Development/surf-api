@@ -91,8 +91,8 @@ TLS/Unix-socket transport and credentials — shares **one** physical Redisson c
 pool. Ten plugins on one server therefore use a single pool instead of ten. Connections that differ in
 any of these settings stay isolated.
 
-Only the connection is shared. Each `RedisApi` keeps its own sync structures, caches and coroutine
-scopes. Connecting or disconnecting one instance does not affect another:
+Only the connection is shared. Each `RedisApi` keeps its own sync structures and caches. Connecting
+or disconnecting one instance does not affect another:
 
 * the first instance to connect creates the shared client, later ones join it
 * `disconnect()` releases the instance's share; the client is shut down once the last instance using

@@ -8,8 +8,9 @@ import dev.slne.surf.redis.sync.AbstractSyncStructure.SimpleVersionedSnapshot
 import dev.slne.surf.redis.sync.SyncValueCodec
 import dev.slne.surf.redis.util.LuaScriptRegistry
 import dev.slne.surf.redis.util.RedisExpirableUtils
+import dev.slne.surf.redis.util.awaitPresentReply
+import dev.slne.surf.redis.util.awaitReply
 import kotlinx.coroutines.reactor.awaitSingle
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.redisson.api.DeletedObjectListener
 import org.redisson.api.ExpiredObjectListener
 import org.redisson.client.codec.StringCodec
@@ -72,6 +73,9 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     private val map = HashMap<K, V>()
     private val remoteMap by lazy {
         api.rawRedissonReactive.getMap<String, String>(dataKey, StringCodec.INSTANCE)
+    }
+    private val asyncMap by lazy {
+        api.rawRedisson.getMap<String, String>(dataKey, StringCodec.INSTANCE)
     }
 
     override fun init(): Mono<Void> {
@@ -217,9 +221,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     }
 
     override suspend fun getRemote(key: K): V? {
-        return remoteMap.get(encodeKey(key))
-            .awaitSingleOrNull()
-            ?.let(::decodeValue)
+        return asyncMap.getAsync(encodeKey(key)).awaitReply()?.let(::decodeValue)
     }
 
     override suspend fun putAndAwait(key: K, value: V): V? {
@@ -294,10 +296,10 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     }
 
     override suspend fun containsKeyRemote(key: K): Boolean {
-        return remoteMap.containsKey(encodeKey(key)).awaitSingle()
+        return asyncMap.containsKeyAsync(encodeKey(key)).awaitPresentReply()
     }
 
-    override suspend fun sizeRemote(): Int = remoteMap.size().awaitSingle()
+    override suspend fun sizeRemote(): Int = asyncMap.sizeAsync().awaitPresentReply()
 
     override suspend fun snapshotRemote(): HashMap<K, V> {
         return decodeSnapshot(readRemoteSnapshot().awaitSingle().value)
@@ -338,7 +340,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
         val encodedKey = encodeKey(key)
 
         while (true) {
-            val encodedCurrent = remoteMap.get(encodedKey).awaitSingleOrNull()
+            val encodedCurrent = asyncMap.getAsync(encodedKey).awaitReply()
             val next = remapping(key, encodedCurrent?.let(::decodeValue))
             val encodedNext = next?.let(::encodeValue)
 
