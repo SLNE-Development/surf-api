@@ -21,6 +21,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTimedValue
 
 @Testcontainers(disabledWithoutDocker = true)
 class AtomicOperationsIT {
@@ -185,9 +186,60 @@ class AtomicOperationsIT {
 
     @ParameterizedTest
     @EnumSource(ReliabilityVendor::class)
+    fun aClaimTakesOneStatementOnMariaDbAndTwoOnPostgreSql(
+        vendor: ReliabilityVendor,
+    ) = vendor.withTwoProcesses { first, _ ->
+        var claimStatements = 0
+
+        AtomicOperations(first.database).execute(key, fingerprint) {
+            claimStatements = transaction.statementCount
+            reply("counted")
+        }
+
+        val expected = when (vendor) {
+            ReliabilityVendor.MARIADB -> 1
+            ReliabilityVendor.POSTGRESQL -> 2
+        }
+        assertEquals(expected, claimStatements)
+    }
+
+    @ParameterizedTest
+    @EnumSource(ReliabilityVendor::class)
+    fun aClaimThatWaitedForARolledBackOneLeavesTheSessionLockTimeoutToItsBlock(
+        vendor: ReliabilityVendor,
+    ) = vendor.withTwoProcesses(sessionLockTimeout = true) { first, second ->
+        val claimed = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+
+        coroutineScope {
+            val holder = async {
+                runCatching {
+                    AtomicOperations(first.database).execute(key, fingerprint) {
+                        claimed.complete(Unit)
+                        finish.await()
+                        error("holder failed")
+                    }
+                }
+            }
+            claimed.await()
+            val waiter = async {
+                AtomicOperations(second.database).execute(key, fingerprint) {
+                    with(vendor) { reply(transaction.lockTimeout()) }
+                }
+            }
+            vendor.awaitLockWaiters(first, 1)
+            finish.complete(Unit)
+
+            assertEquals(reply(vendor.sessionLockTimeout), waiter.await())
+            assertTrue(holder.await().isFailure, "the holder must roll back")
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ReliabilityVendor::class)
     fun aWaitLongerThanTheLockTimeoutFailsWithoutRunningTheBlock(
         vendor: ReliabilityVendor,
-    ) = vendor.withTwoProcesses { first, second ->
+    ) = vendor.withTwoProcesses(sessionLockTimeout = true) { first, second ->
         val claimed = CompletableDeferred<Unit>()
         val finish = CompletableDeferred<Unit>()
 
@@ -205,11 +257,14 @@ class AtomicOperationsIT {
                 second.database,
                 AtomicOperationsConfig(lockTimeout = 1.seconds),
             )
-            val failure = assertFailsWith<AtomicOperationInProgressException> {
-                impatient.execute(key, fingerprint) { error("must not run without the claim") }
+            val (failure, waited) = measureTimedValue {
+                assertFailsWith<AtomicOperationInProgressException> {
+                    impatient.execute(key, fingerprint) { error("must not run without the claim") }
+                }
             }
             finish.complete(Unit)
 
+            assertTrue(waited < SESSION_LOCK_TIMEOUT, "waited $waited for the claim")
             assertEquals(key, failure.key)
             assertEquals(reply("holder"), holder.await())
         }
@@ -219,9 +274,7 @@ class AtomicOperationsIT {
     @EnumSource(ReliabilityVendor::class)
     fun theBlockKeepsTheSessionLockTimeoutAfterTheBoundedClaim(
         vendor: ReliabilityVendor,
-    ) = vendor.withTwoProcesses(
-        sessionLockTimeout = true,
-    ) { first, _ ->
+    ) = vendor.withTwoProcesses(sessionLockTimeout = true) { first, _ ->
         val operations = AtomicOperations(
             first.database,
             AtomicOperationsConfig(lockTimeout = 1.seconds),
@@ -282,7 +335,7 @@ class AtomicOperationsIT {
     @Timeout(LOCKED_DELETE_DEADLINE_SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     fun deletingALockedExpiredReplyWaitsAtMostTheLockTimeout(
         vendor: ReliabilityVendor,
-    ) = vendor.withTwoProcesses { first, second ->
+    ) = vendor.withTwoProcesses(sessionLockTimeout = true) { first, second ->
         val clock = MutableClock()
         val config = AtomicOperationsConfig(
             retention = 1.hours,
@@ -293,15 +346,18 @@ class AtomicOperationsIT {
         clock.advance(2.hours)
         val operations = AtomicOperations(second.database, config)
 
-        val failure = vendor.holdShareLock(first, key).use {
-            assertFailsWith<AtomicOperationInProgressException> {
-                operations.execute(
-                    key,
-                    fingerprint,
-                ) { error("must not run while the expired row is locked") }
+        val (failure, waited) = vendor.holdShareLock(first, key).use {
+            measureTimedValue {
+                assertFailsWith<AtomicOperationInProgressException> {
+                    operations.execute(
+                        key,
+                        fingerprint,
+                    ) { error("must not run while the expired row is locked") }
+                }
             }
         }
 
+        assertTrue(waited < SESSION_LOCK_TIMEOUT, "waited $waited for the expired row")
         assertEquals(key, failure.key)
         assertEquals(reply("new"), operations.execute(key, fingerprint) { reply("new") })
     }
@@ -387,5 +443,11 @@ class AtomicOperationsIT {
          * a separate thread, since a delete waiting on the server does not react to cancellation.
          */
         const val LOCKED_DELETE_DEADLINE_SECONDS = 20L
+
+        /**
+         * The session lock timeout of [ReliabilityVendor.sessionLockTimeout]; a wait bounded by
+         * the claim ends before it.
+         */
+        val SESSION_LOCK_TIMEOUT = 7.seconds
     }
 }

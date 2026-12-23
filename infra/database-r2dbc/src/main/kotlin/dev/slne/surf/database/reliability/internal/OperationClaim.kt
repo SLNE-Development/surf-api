@@ -19,15 +19,19 @@ import kotlin.time.Duration
  * execution of the same key.
  *
  * The wait is bounded per statement: `SET STATEMENT … FOR` on MariaDB; on PostgreSQL a
- * transaction-local `lock_timeout` around the statement, after which the previous value is
- * restored. Statements of the operation itself keep the lock timeout that was in effect before the
- * claim. On both vendors, a wait longer than [lockTimeout] fails with
+ * transaction-local `lock_timeout` set before the statement. [insert] restores the previous value
+ * in its `RETURNING` clause, so statements of the operation itself keep the lock timeout that was
+ * in effect before the claim. On both vendors, a wait longer than [lockTimeout] fails with
  * [AtomicOperationInProgressException].
  *
+ * PostgreSQL takes one statement to set the bound and one for the insert. The order inside both is
+ * part of the contract: a materialized CTE reads the previous value before the bound replaces it,
+ * and `RETURNING` is evaluated after the insert has waited for a concurrent claim of the key.
+ *
  * Every exception of a claim statement requires the caller to roll back the whole transaction.
- * PostgreSQL aborts the transaction on any error, so the previous lock timeout is only restored
- * after a successful statement; MariaDB rolls back only the failed statement, and committing the
- * rest would persist work without a claim.
+ * PostgreSQL aborts the transaction on any error, so the previous lock timeout is only restored by
+ * a successful [insert]; MariaDB rolls back only the failed statement, and committing the rest
+ * would persist work without a claim.
  */
 internal class OperationClaim(
     private val databaseType: DatabaseType,
@@ -61,6 +65,7 @@ internal class OperationClaim(
                 sql = INSERT,
                 statementType = StatementType.INSERT,
                 arguments = arguments,
+                restoresLockTimeout = true,
             )
         } catch (e: R2dbcException) {
             if (e.isDuplicateKeyViolation()) throw ClaimTakenException()
@@ -72,6 +77,9 @@ internal class OperationClaim(
     /**
      * Deletes the row of [key] if it expired at [now].
      *
+     * Must be the last statement of [transaction]: on PostgreSQL the bounded lock timeout stays in
+     * effect until the transaction ends.
+     *
      * @throws AtomicOperationInProgressException if the key stayed locked for [lockTimeout]
      */
     suspend fun deleteIfExpired(transaction: R2dbcTransaction, key: OperationKey, now: Instant) {
@@ -81,15 +89,24 @@ internal class OperationClaim(
             sql = DELETE_EXPIRED,
             statementType = StatementType.DELETE,
             arguments = key.arguments() + (UtcInstantColumnType() to now),
+            restoresLockTimeout = false,
         )
     }
 
+    /**
+     * Executes [sql] with a lock wait of at most [lockTimeout].
+     *
+     * @param restoresLockTimeout Whether to append a `RETURNING` clause to [sql] that restores the
+     * previous PostgreSQL lock timeout; [sql] must then insert exactly one row and have no
+     * `RETURNING` clause of its own.
+     */
     private suspend fun execBounded(
         transaction: R2dbcTransaction,
         key: OperationKey,
         sql: String,
         statementType: StatementType,
         arguments: List<Pair<IColumnType<*>, Any?>>,
+        restoresLockTimeout: Boolean,
     ) {
         try {
             when (databaseType) {
@@ -103,14 +120,21 @@ internal class OperationClaim(
                 }
 
                 DatabaseType.POSTGRESQL -> {
-                    val previousLockTimeout = transaction.currentLockTimeout()
-                    transaction.setLocalLockTimeout("${lockTimeout.inWholeMilliseconds}ms")
-                    transaction.exec(
-                        stmt = sql,
-                        args = arguments,
-                        explicitStatementType = statementType,
-                    )
-                    transaction.setLocalLockTimeout(previousLockTimeout)
+                    val previousLockTimeout = transaction.replaceLockTimeout()
+
+                    if (restoresLockTimeout) {
+                        transaction.exec(
+                            stmt = "$sql $RETURNING_LOCK_TIMEOUT",
+                            args = arguments + (TextColumnType() to previousLockTimeout),
+                            explicitStatementType = statementType,
+                        )
+                    } else {
+                        transaction.exec(
+                            stmt = sql,
+                            args = arguments,
+                            explicitStatementType = statementType,
+                        )
+                    }
                 }
             }
         } catch (e: R2dbcException) {
@@ -122,16 +146,18 @@ internal class OperationClaim(
         }
     }
 
-    private suspend fun R2dbcTransaction.currentLockTimeout(): String {
-        val timeout = exec(CURRENT_LOCK_TIMEOUT) { row ->
-            row.get(0, String::class.java)
-        }
+    /**
+     * Sets the transaction-local `lock_timeout` to [lockTimeout] and returns the previous value.
+     */
+    private suspend fun R2dbcTransaction.replaceLockTimeout(): String {
+        val previous = exec(
+            stmt = REPLACE_LOCK_TIMEOUT,
+            args = listOf(TextColumnType() to "${lockTimeout.inWholeMilliseconds}ms"),
+            explicitStatementType = StatementType.SELECT,
+            transform = { row -> row.get(0, String::class.java) },
+        )
 
-        return checkNotNull(timeout).single() ?: error("PostgreSQL returned no lock_timeout")
-    }
-
-    private suspend fun R2dbcTransaction.setLocalLockTimeout(value: String) {
-        exec(SET_LOCAL_LOCK_TIMEOUT, listOf(TextColumnType() to value))
+        return checkNotNull(previous).single() ?: error("PostgreSQL returned no lock_timeout")
     }
 
     private fun OperationKey.arguments(): List<Pair<IColumnType<*>, Any?>> {
@@ -158,8 +184,10 @@ internal class OperationClaim(
         const val INSERT = "INSERT INTO surf_atomic_operations " +
             "(owner, operation, idempotency_key, request_fingerprint, created_at, expires_at) " +
             "VALUES (?, ?, ?, ?, ?, ?)"
-        const val CURRENT_LOCK_TIMEOUT = "SELECT current_setting('lock_timeout')"
-        const val SET_LOCAL_LOCK_TIMEOUT = "SELECT set_config('lock_timeout', ?, true)"
+        const val REPLACE_LOCK_TIMEOUT = "WITH previous AS MATERIALIZED " +
+            "(SELECT current_setting('lock_timeout') AS value) " +
+            "SELECT value, set_config('lock_timeout', ?, true) FROM previous"
+        const val RETURNING_LOCK_TIMEOUT = "RETURNING set_config('lock_timeout', ?, true)"
         const val DELETE_EXPIRED = "DELETE FROM surf_atomic_operations " +
             "WHERE owner = ? AND operation = ? AND idempotency_key = ? AND expires_at <= ?"
     }
