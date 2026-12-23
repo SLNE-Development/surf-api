@@ -26,10 +26,9 @@ dispatched:
 | `SurfAsyncEvent` | `callAsync`, a `suspend` function | yes |
 
 ```kotlin
-class PlayerAfkStateChangeEvent(
+class ShopOpenEvent(
     val playerUuid: UUID,
-    val fromState: Boolean,
-    val toState: Boolean,
+    val shopId: String,
 ) : SurfSyncEvent()
 
 data class ShopRestockEvent(
@@ -40,9 +39,9 @@ data class ShopRestockEvent(
 Make it cancellable by also implementing `SurfCancellableEvent`, which needs one override:
 
 ```kotlin
-class PlayerJoinMessageEvent(
+class ShopPurchaseEvent(
     val player: Player,
-    var message: Component,
+    var price: Int,
 ) : SurfSyncEvent(), SurfCancellableEvent {
     override var isCancelled = false
 }
@@ -57,9 +56,9 @@ The base classes carry the convenient form; `call()` returns **`false` when the 
 cancelled**, `true` otherwise (always `true` for a non-cancellable event):
 
 ```kotlin
-val event = PlayerJoinMessageEvent(player, message)
+val event = ShopPurchaseEvent(player, price)
 if (event.call()) {              // SurfSyncEvent.call(), plain function
-    broadcast(event.message)
+    charge(player, event.price)
 }
 
 val restock = ShopRestockEvent(shopId)
@@ -84,7 +83,7 @@ reaches the bus only that way; the companion accessor `SurfEventBus.instance` is
 @Component
 class ShopListener {
     @SurfEventHandler
-    private fun onAfk(event: PlayerAfkStateChangeEvent) { … }
+    private fun onOpen(event: ShopOpenEvent) { … }
 
     @SurfEventHandler(priority = SurfEventPriority.HIGH, ignoreCancelled = false)
     private suspend fun onRestock(event: ShopRestockEvent) {
@@ -120,11 +119,11 @@ auto-registered bean, the plugin's enable fails):
 
 ```kotlin
 @Service
-class AfkAudit(private val eventBus: SurfEventBus) : SurfLifecycle {
+class ShopAudit(private val eventBus: SurfEventBus) : SurfLifecycle {
     private val subscriptions = ArrayList<SurfEventSubscription>()
 
     override suspend fun onEnable() {
-        subscriptions += eventBus.on<PlayerAfkStateChangeEvent> { event -> … }
+        subscriptions += eventBus.on<ShopOpenEvent> { event -> … }
         subscriptions += eventBus.onAsync<ShopRestockEvent>(
             priority = SurfEventPriority.MONITOR,
         ) { event ->
@@ -168,15 +167,17 @@ Handlers always run **sequentially**, one after another, never in parallel, for 
 | A surf-api or cross-plugin signal that other surf plugins should be able to observe or veto | `SurfSyncEvent` / `SurfAsyncEvent` on the surf bus |
 | You need listeners that suspend or do I/O | `SurfAsyncEvent` |
 
+surf-api declares an event only if surf-api fires it itself. An event of a plugin's feature belongs
+in the API of the plugin that fires it.
+
 A plugin's platform listeners are beans too: surf-api registers Paper `Listener` beans, Velocity
 beans with `@Subscribe` methods and Minestom `EventNode` beans in the enable phase. On Paper,
 `platform/paper/api/.../paper/event/listener-extension.kt` gives you Bukkit registration helpers for
 listeners that are not beans (`Listener.register()`, `Listener.unregister()`,
-`plugin.listen<T> { }`, `SingleListener<T>`), and `platform/paper/api/.../paper/event/common/` holds
-the surf-bus events Paper declares. On Minestom, an `EventRegistrar` bean registers on a child node
-of its plugin's event node, an `EventRegistrar` passed to `surfMinestomServer { }` contributes to
-the server's node, and `AsyncPlayerChatEvent` is a `SurfAsyncEvent` whose listeners are
-`@SurfEventHandler` beans. `@ManualListenerRegistration` skips a Minestom `EventNode` or
+`plugin.listen<T> { }`, `SingleListener<T>`). On Minestom, an `EventRegistrar` bean registers on a
+child node of its plugin's event node, an `EventRegistrar` passed to `surfMinestomServer { }`
+contributes to the server's node, and `AsyncPlayerChatEvent` is a `SurfAsyncEvent` whose listeners
+are `@SurfEventHandler` beans. `@ManualListenerRegistration` skips a Minestom `EventNode` or
 `EventRegistrar` bean. Details: `references/platform-events.md`.
 
 ## Traps

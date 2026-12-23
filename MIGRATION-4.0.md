@@ -2347,11 +2347,6 @@ class JoinGreeter : SingleListener<PlayerJoinEvent>() {
 }
 ```
 
-`PlayerAfkStateChangeEvent`, `PlayerJoinMessageEvent`, `PlayerQuitMessageEvent` and
-`PlayerDeathMessageEvent` are plain classes now. They lost the generated `copy`, `componentN`,
-`equals`, `hashCode` and `toString`; `copy` also dropped the cancellation state of a copied event.
-Read the properties instead of destructuring, and compare events by identity.
-
 ### PlaceholderAPI expansions
 
 On Paper, a class annotated with `@PapiExpansion` (`dev.slne.surf.api.paper.hook.papi`) is a
@@ -2760,6 +2755,7 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | Velocity: `anyExecutorSuspend`, `playerExecutorSuspend` and `consoleExecutorSuspend` took `scope: CoroutineScope = defaultScope`; Paper: the eight `*ExecutorSuspend` functions took only a `scope: CoroutineScopeProvider` | Every platform takes `scope: () -> CoroutineScope` with the default scope of the platform (Paper: the declaring plugin's scope; Velocity and Minestom: surf-api's shared scope) and has an overload that takes a `scope: CoroutineScope` without a default. Calls compile as before, so only the bytecode changes: recompile. The failure handling of a Paper or Velocity executor is no longer inlined into the plugin, which calls the public `handleCommandFailure` of surf-api instead. The ABI dump of `surf-api-velocity-api` loses the three `$default` synthetics that took a `CoroutineScope`, and gains the three `() -> CoroutineScope` overloads, their `$default` synthetics and `handleCommandFailure`; the dump of `surf-api-paper-api` gains the eight `CoroutineScope` overloads and `handleCommandFailure`, and loses nothing. |
 | Minestom: `minestomScope`, `minestomAsyncScope` and `minestomBlockingScope` (`dev.slne.surf.api.minestom.coroutine`) | `@InternalSurfApi`. The scopes belong to no plugin and nothing cancels them, so work started there outlives the plugin's beans and class loader. Launch in the plugin's injected `CoroutineScope` (`SurfMinestomPlugin.scope`), which ends with the plugin. The executor, suggestion and parser defaults keep using `minestomAsyncScope`: pass the injected scope as `scope` to tie one to the plugin. The ABI dump of `surf-api-minestom-api` loses the three getters and with them the class `MinestomScopeProviderKt`. |
 | Minestom: `ServerProcess.launch` (`dev.slne.surf.api.minestom.coroutine`), which launched into `minestomScope` | Launch in the plugin's injected `CoroutineScope` (`SurfMinestomPlugin.scope`), which ends with the plugin. The ABI dump of `surf-api-minestom-api` loses `launch` and its `$default` synthetic. |
+| Paper: the surf-bus events `PlayerAfkStateChangeEvent` (`dev.slne.surf.api.paper.event.common`), `PlayerJoinMessageEvent` and `PlayerQuitMessageEvent` (`dev.slne.surf.api.paper.event.common.connection`) and `PlayerDeathMessageEvent` (`dev.slne.surf.api.paper.event.common.death`), which surf-api never fired | Nothing in surf-api, which declares only events that it fires itself. surf-core's Paper plugin fires the three message events, and they move into surf-core's Paper API when it migrates to 4.0. For AFK changes, surf-core has its own `AfkStateChangeEvent` (`playerUuid`, `isAfk`). The ABI dump of `surf-api-paper-api` loses the four classes. |
 
 ### `@NmsUseWithCaution` declarations carry no binary guarantee
 
@@ -3363,3 +3359,5 @@ Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSen
 28. On Paper, replace every packet listener with a `@PacketHandler` method or a lambda on the
     injected `SurfPaperPacketListeners`, and guard the `null` player of a packet that arrives
     before the join (section 20).
+29. On Paper, search for `dev.slne.surf.api.paper.event.common` and replace every use with
+    surf-core's events: surf-api declares no event in this package any more (section 20).

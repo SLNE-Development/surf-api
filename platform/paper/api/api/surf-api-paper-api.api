@@ -709,41 +709,6 @@ public abstract class dev/slne/surf/api/paper/event/SingleListener : org/bukkit/
 	public abstract fun onEvent (Lorg/bukkit/event/Event;)V
 }
 
-public final class dev/slne/surf/api/paper/event/common/PlayerAfkStateChangeEvent : dev/slne/surf/api/event/SurfSyncEvent {
-	public fun <init> (Ljava/util/UUID;ZZ)V
-	public final fun getFromState ()Z
-	public final fun getPlayerUuid ()Ljava/util/UUID;
-	public final fun getToState ()Z
-}
-
-public final class dev/slne/surf/api/paper/event/common/connection/PlayerJoinMessageEvent : dev/slne/surf/api/event/SurfSyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
-	public fun <init> (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;)V
-	public final fun getMessage ()Lnet/kyori/adventure/text/Component;
-	public final fun getPlayer ()Lorg/bukkit/entity/Player;
-	public fun isCancelled ()Z
-	public fun setCancelled (Z)V
-	public final fun setMessage (Lnet/kyori/adventure/text/Component;)V
-}
-
-public final class dev/slne/surf/api/paper/event/common/connection/PlayerQuitMessageEvent : dev/slne/surf/api/event/SurfSyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
-	public fun <init> (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;)V
-	public final fun getMessage ()Lnet/kyori/adventure/text/Component;
-	public final fun getPlayer ()Lorg/bukkit/entity/Player;
-	public fun isCancelled ()Z
-	public fun setCancelled (Z)V
-	public final fun setMessage (Lnet/kyori/adventure/text/Component;)V
-}
-
-public final class dev/slne/surf/api/paper/event/common/death/PlayerDeathMessageEvent : dev/slne/surf/api/event/SurfSyncEvent, dev/slne/surf/api/event/SurfCancellableEvent {
-	public fun <init> (Lorg/bukkit/entity/Player;Lnet/kyori/adventure/text/Component;Lorg/bukkit/event/entity/EntityDamageEvent$DamageCause;)V
-	public final fun getLastDamageCause ()Lorg/bukkit/event/entity/EntityDamageEvent$DamageCause;
-	public final fun getMessage ()Lnet/kyori/adventure/text/Component;
-	public final fun getPlayer ()Lorg/bukkit/entity/Player;
-	public fun isCancelled ()Z
-	public fun setCancelled (Z)V
-	public final fun setMessage (Lnet/kyori/adventure/text/Component;)V
-}
-
 public final class dev/slne/surf/api/paper/extensions/Org_bukkit_ServerExtensionsKt {
 	public static final fun getServer ()Lorg/bukkit/Server;
 }

@@ -69,23 +69,11 @@ listener.unregister()                // HandlerList.unregisterAll(this)
 
 Note that Bukkit's `ignoreCancelled` default here is `false`, unlike `@SurfEventHandler`'s `true`.
 
-### Surf-bus events Paper declares
+### Surf-bus events on Paper
 
-All in `event/common/`, all plain `SurfSyncEvent` classes without `copy` or `componentN`:
-
-| Event | Payload | Cancellable |
-| --- | --- | --- |
-| `PlayerAfkStateChangeEvent` | `playerUuid: UUID`, `fromState: Boolean`, `toState: Boolean` | no |
-| `PlayerJoinMessageEvent` | `player: Player`, `var message: Component` | yes |
-| `PlayerQuitMessageEvent` | `player: Player`, `var message: Component` | yes |
-| `PlayerDeathMessageEvent` | `player: Player`, `var message: Component`, `lastDamageCause: EntityDamageEvent.DamageCause` | yes |
-
-The three message events follow one pattern: mutate `message` to rewrite the broadcast, cancel to
-suppress it. Listen with `@SurfEventHandler` or `eventBus.on<…>`, not with a Bukkit `Listener`.
-
-These are declarations only - **nothing in this repository fires them**. The publishers live in the
-downstream plugins that own join/quit/death messaging and AFK tracking, so a change to their shape
-is a breaking change outside this repo.
+`TemporaryInventoryEndEvent` (`inventory/temporary/`) is a `SurfSyncEvent` that surf-api fires when
+a temporary inventory session ends. Listen with `@SurfEventHandler` or `eventBus.on<…>`, not with a
+Bukkit `Listener`.
 
 ## Minestom
 
@@ -160,4 +148,4 @@ processed in order, so a slow listener delays that player's next message but not
 | react to vanilla/server behaviour | the platform's events (Bukkit `Listener`, Minestom `EventNode`) |
 | expose a signal other surf plugins can observe or veto, on any platform | `SurfSyncEvent` / `SurfAsyncEvent` |
 | let listeners suspend | `SurfAsyncEvent` |
-| rewrite a surf-managed chat/join/quit/death message | the surf-bus event for it |
+| rewrite a chat message of Minestom's signed chat | `AsyncPlayerChatEvent` on the surf bus |

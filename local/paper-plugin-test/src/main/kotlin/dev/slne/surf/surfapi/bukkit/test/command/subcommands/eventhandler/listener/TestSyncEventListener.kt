@@ -2,10 +2,10 @@ package dev.slne.surf.surfapi.bukkit.test.command.subcommands.eventhandler.liste
 
 import dev.slne.surf.api.event.SurfEventBus
 import dev.slne.surf.api.event.SurfEventHandler
-import dev.slne.surf.api.paper.event.common.PlayerAfkStateChangeEvent
+import dev.slne.surf.surfapi.bukkit.test.command.subcommands.eventhandler.event.TestSyncEvent
 
-object PlayerAfkStateChangeEventListener {
-    private var lastEvent: PlayerAfkStateChangeEvent? = null
+object TestSyncEventListener {
+    private var lastEvent: TestSyncEvent? = null
 
     fun register() {
         SurfEventBus.instance.registerListeners(this)
@@ -15,15 +15,14 @@ object PlayerAfkStateChangeEventListener {
         SurfEventBus.instance.unregisterListeners(this)
     }
 
-    fun getLastEvent(): PlayerAfkStateChangeEvent? = lastEvent
+    fun getLastEvent(): TestSyncEvent? = lastEvent
 
     fun clearLastEvent() {
         lastEvent = null
     }
 
     @SurfEventHandler
-    private fun onPlayerAfkStateChange(event: PlayerAfkStateChangeEvent) {
+    private fun onTestSyncEvent(event: TestSyncEvent) {
         lastEvent = event
     }
 }
-
