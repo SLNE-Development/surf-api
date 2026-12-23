@@ -1,0 +1,391 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dirk Haase <dkjink-github@account.dirk-haase.eu>
+Date: Tue, 22 Dec 2026 21:31:16 +0100
+Subject: [PATCH] Track the transaction state across failed and cancelled calls
+
+A failed begin, commit or rollback keeps the rollback on release armed. After a cancelled begin,
+commit, rollback or setAutoCommit the state of the connection is unknown, so close() destroys it.
+Before, the connection could return to the pool with its transaction open.
+
+Port of upstream pull request 235, open when it was ported. Fixes gaps 1 and 2 of upstream issue 233.
+
+diff --git a/src/main/java/io/r2dbc/pool/PooledConnection.java b/src/main/java/io/r2dbc/pool/PooledConnection.java
+index aff2c09aa0ff1911db1417646483d61b8b8cdc5e..38e2ac102089f1dc07d807b6211aa967a1aa6933 100644
+--- a/src/main/java/io/r2dbc/pool/PooledConnection.java
++++ b/src/main/java/io/r2dbc/pool/PooledConnection.java
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by surf-api.
+  */
+ 
+ package io.r2dbc.pool;
+@@ -53,6 +55,13 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+ 
+     private volatile boolean closed = false;
+ 
++    /**
++     * Set when a call that changes the transaction state was cancelled before it completed. A driver may still run such
++     * a call, and may decide whether to send a rollback before the call has taken effect, so the state of the
++     * connection is unknown and a rollback on release cannot be trusted.
++     */
++    private volatile boolean stateUnknown = false;
++
+     private volatile boolean inTransaction = false;
+ 
+     PooledConnection(PooledRef<Connection> ref) {
+@@ -96,13 +105,15 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+     @Override
+     public Mono<Void> beginTransaction() {
+         assertNotClosed();
+-        return Mono.from(this.connection.beginTransaction()).doOnSubscribe(ignore -> this.inTransaction = true).doOnError(e -> this.inTransaction = false);
++        // Kept set after a failed or cancelled begin, so that close() rolls back: the driver may have completed part of it.
++        return Mono.from(this.connection.beginTransaction()).doOnSubscribe(ignore -> this.inTransaction = true).doOnCancel(this::markStateUnknown);
+     }
+ 
+     @Override
+     public Mono<Void> beginTransaction(TransactionDefinition definition) {
+         assertNotClosed();
+-        return Mono.from(this.connection.beginTransaction(definition)).doOnSubscribe(ignore -> this.inTransaction = true).doOnError(e -> this.inTransaction = false);
++        // Kept set after a failed or cancelled begin, see beginTransaction().
++        return Mono.from(this.connection.beginTransaction(definition)).doOnSubscribe(ignore -> this.inTransaction = true).doOnCancel(this::markStateUnknown);
+     }
+ 
+     @Override
+@@ -114,7 +125,7 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+     @Override
+     public Mono<Void> commitTransaction() {
+         assertNotClosed();
+-        return Mono.from(this.connection.commitTransaction()).doOnSubscribe(ignore -> this.inTransaction = false);
++        return Mono.from(this.connection.commitTransaction()).doOnSuccess(ignore -> this.inTransaction = false).doOnCancel(this::markStateUnknown);
+     }
+ 
+     @Override
+@@ -161,7 +172,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+ 
+     @Override
+     public Mono<Void> rollbackTransaction() {
+-        return Mono.from(this.connection.rollbackTransaction()).doOnSubscribe(ignore -> this.inTransaction = false);
++        // Cleared only after a successful rollback: after a failed one the transaction may still be open.
++        return Mono.from(this.connection.rollbackTransaction()).doOnSuccess(ignore -> this.inTransaction = false).doOnCancel(this::markStateUnknown);
+     }
+ 
+     @Override
+@@ -172,7 +184,7 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+     @Override
+     public Mono<Void> setAutoCommit(boolean autoCommit) {
+         assertNotClosed();
+-        return Mono.from(this.connection.setAutoCommit(autoCommit));
++        return Mono.from(this.connection.setAutoCommit(autoCommit)).doOnCancel(this::markStateUnknown);
+     }
+ 
+     @Override
+@@ -198,11 +210,26 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+         return this.connection;
+     }
+ 
++    /**
++     * Validate the connection. After a call that changes the transaction state was cancelled before it completed, the
++     * connection reports itself invalid without asking the driver: its state is unknown. The local validation on
++     * {@link #close()} then invalidates the connection instead of returning it to the pool.
++     */
+     @Override
+     public Publisher<Boolean> validate(ValidationDepth validationDepth) {
++
++        if (this.stateUnknown) {
++            return Mono.just(false);
++        }
++
+         return this.connection.validate(validationDepth);
+     }
+ 
++    private void markStateUnknown() {
++        logger.debug("A call that changes the transaction state was cancelled; the connection is invalidated on close");
++        this.stateUnknown = true;
++    }
++
+     private void assertNotClosed() {
+         if (this.closed) {
+             throw new IllegalStateException("The connection is closed");
+diff --git a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+index 8e99ed6f9288c9e5e1056bbb50d625fc11ad04f9..5a8246670597ff7b4976eb812df484464ce24659 100644
+--- a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by surf-api.
+  */
+ 
+ package io.r2dbc.pool;
+@@ -31,12 +33,14 @@ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ import java.util.concurrent.atomic.AtomicInteger;
++import java.util.function.Consumer;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
+ import static org.mockito.ArgumentMatchers.any;
+ import static org.mockito.Mockito.mock;
+ import static org.mockito.Mockito.never;
+ import static org.mockito.Mockito.reset;
++import static org.mockito.Mockito.times;
+ import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ 
+@@ -123,6 +127,251 @@ class PooledConnectionUnitTests {
+         verify(connectionMock, never()).rollbackTransaction();
+     }
+ 
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} rolls back after {@code commitTransaction()} failed.
++     * <p>
++     * How will the test case be deemed successful and why: {@code rollbackTransaction()} of the driver connection is
++     * called and subscribed. A failed commit leaves the transaction open on the server, and only the rollback ends it
++     * before the connection goes back into the pool.
++     * <p>
++     * Why is it important to test this test case: when the commit cleared the flag on subscription, a failed commit,
++     * for example a serialization failure or a deadlock, returned the connection with its transaction open. The next
++     * borrower's statements then ran inside it, and its commit or rollback also decided the failed borrower's work
++     * (#228, #233).
++     */
++    @Test
++    void failedCommitShouldRollbackOnClose() {
++
++        AtomicBoolean rollbackCalled = new AtomicBoolean();
++        when(connectionMock.commitTransaction()).thenReturn(Mono.error(new RuntimeException("commit failed")));
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.<Void>empty().doOnSuccess(o -> rollbackCalled.set(true)));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++        connection.commitTransaction().as(StepVerifier::create).verifyError();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        verify(connectionMock).rollbackTransaction();
++        assertThat(rollbackCalled).isTrue();
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} rolls back after {@code beginTransaction()} failed.
++     * <p>
++     * How will the test case be deemed successful and why: {@code rollbackTransaction()} of the driver connection is
++     * called and subscribed. Only then is whatever part of the begin the driver completed ended before the connection
++     * goes back into the pool.
++     * <p>
++     * Why is it important to test this test case: a driver may complete part of a begin before it fails. oracle-r2dbc
++     * switches auto-commit off and then sends {@code SET TRANSACTION}. Without the rollback the connection returns in
++     * manual-commit mode, and on Oracle every further begin on it fails with {@code ORA-01453} (#233).
++     */
++    @Test
++    void failedBeginShouldRollbackOnClose() {
++
++        AtomicBoolean rollbackCalled = new AtomicBoolean();
++        when(connectionMock.beginTransaction()).thenReturn(Mono.error(new RuntimeException("begin failed")));
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.<Void>empty().doOnSuccess(o -> rollbackCalled.set(true)));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction().as(StepVerifier::create).verifyError();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        verify(connectionMock).rollbackTransaction();
++        assertThat(rollbackCalled).isTrue();
++    }
++
++    /**
++     * What is to be tested: the same as {@link #failedBeginShouldRollbackOnClose()} for
++     * {@code beginTransaction(TransactionDefinition)}.
++     * <p>
++     * How will the test case be deemed successful and why: {@code rollbackTransaction()} of the driver connection is
++     * called and subscribed, so the failed begin is ended before the connection goes back into the pool.
++     * <p>
++     * Why is it important to test this test case: this overload has its own implementation, and it is the one Spring's
++     * {@code R2dbcTransactionManager} uses.
++     */
++    @Test
++    void failedExtendedBeginShouldRollbackOnClose() {
++
++        AtomicBoolean rollbackCalled = new AtomicBoolean();
++        when(connectionMock.beginTransaction(any())).thenReturn(Mono.error(new RuntimeException("begin failed")));
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.<Void>empty().doOnSuccess(o -> rollbackCalled.set(true)));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction(mock(TransactionDefinition.class)).as(StepVerifier::create).verifyError();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        verify(connectionMock).rollbackTransaction();
++        assertThat(rollbackCalled).isTrue();
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} invalidates the connection after the subscriber of
++     * {@code beginTransaction()} cancelled before the begin completed.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is invalidated, neither rolled back nor
++     * released. A driver may run the begin to its end after the cancel, and may decide on a rollback before the begin
++     * has taken effect: r2dbc-postgresql reads the transaction status when the rollback is subscribed, and that status
++     * changes only when the server answers the {@code BEGIN}. A rollback cannot be trusted, so the connection must not
++     * return to the pool.
++     * <p>
++     * Why is it important to test this test case: a timeout that cancels a begin in flight is how a connection is left
++     * with an open transaction in the first place (#233, #211).
++     */
++    @Test
++    void cancelledBeginShouldInvalidateOnClose() {
++        assertInvalidatedOnCloseAfterCancel(connection -> {
++            when(connectionMock.beginTransaction()).thenReturn(Mono.never());
++            connection.beginTransaction().as(StepVerifier::create).thenCancel().verify();
++        });
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} invalidates the connection after the subscriber of
++     * {@code beginTransaction(TransactionDefinition)} cancelled before the begin completed.
++     * <p>
++     * How will the test case be deemed successful and why: as for {@code beginTransaction()}, the connection is
++     * invalidated, neither rolled back nor released.
++     * <p>
++     * Why is it important to test this test case: Spring's {@code R2dbcTransactionManager} begins with a definition.
++     */
++    @Test
++    void cancelledExtendedBeginShouldInvalidateOnClose() {
++        assertInvalidatedOnCloseAfterCancel(connection -> {
++            when(connectionMock.beginTransaction(any())).thenReturn(Mono.never());
++            connection.beginTransaction(mock(TransactionDefinition.class)).as(StepVerifier::create).thenCancel().verify();
++        });
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} invalidates the connection after the subscriber of
++     * {@code commitTransaction()} cancelled before the commit completed.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is invalidated, neither rolled back nor
++     * released. The outcome of a cancelled commit is unknown, and a rollback queued behind it may run before or after
++     * it.
++     * <p>
++     * Why is it important to test this test case: a timeout around the commit is common. It complements
++     * {@code failedCommitShouldRollbackOnClose()} from #228.
++     */
++    @Test
++    void cancelledCommitShouldInvalidateOnClose() {
++        assertInvalidatedOnCloseAfterCancel(connection -> {
++            when(connectionMock.commitTransaction()).thenReturn(Mono.never());
++            connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++            connection.commitTransaction().as(StepVerifier::create).thenCancel().verify();
++        });
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} invalidates the connection after the subscriber of
++     * {@code rollbackTransaction()} cancelled before the rollback completed.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is invalidated, not released. Whether the
++     * transaction ended is unknown.
++     * <p>
++     * Why is it important to test this test case: the cleanup of a transaction manager can be cancelled as well.
++     */
++    @Test
++    void cancelledRollbackShouldInvalidateOnClose() {
++        assertInvalidatedOnCloseAfterCancel(connection -> {
++            when(connectionMock.rollbackTransaction()).thenReturn(Mono.never());
++            connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++            connection.rollbackTransaction().as(StepVerifier::create).thenCancel().verify();
++        });
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} invalidates the connection after the subscriber of
++     * {@code setAutoCommit(boolean)} cancelled before the call completed.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is invalidated, not released. Switching
++     * auto-commit off may begin a transaction, switching it on may commit one; whether either happened is unknown.
++     * <p>
++     * Why is it important to test this test case: r2dbc-postgresql sends {@code BEGIN} for {@code setAutoCommit(false)}.
++     */
++    @Test
++    void cancelledSetAutoCommitShouldInvalidateOnClose() {
++        assertInvalidatedOnCloseAfterCancel(connection -> {
++            when(connectionMock.setAutoCommit(false)).thenReturn(Mono.never());
++            connection.setAutoCommit(false).as(StepVerifier::create).thenCancel().verify();
++        });
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#validate(ValidationDepth)} reports the connection invalid after
++     * a cancelled begin, without asking the driver.
++     * <p>
++     * How will the test case be deemed successful and why: {@code validate(LOCAL)} emits {@code false}, and the driver's
++     * {@code validate} is not called. The local validation is the first step of the release, so this is how the
++     * release skips its cleanup.
++     * <p>
++     * Why is it important to test this test case: it pins the mechanism that the close tests above rely on.
++     */
++    @Test
++    void cancelledBeginShouldReportTheConnectionInvalid() {
++
++        when(connectionMock.beginTransaction()).thenReturn(Mono.never());
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction().as(StepVerifier::create).thenCancel().verify();
++
++        Mono.from(connection.validate(ValidationDepth.LOCAL)).as(StepVerifier::create).expectNext(false).verifyComplete();
++        verify(connectionMock, never()).validate(any());
++    }
++
++    private void assertInvalidatedOnCloseAfterCancel(Consumer<PooledConnection> cancelledCall) {
++
++        AtomicBoolean invalidated = new AtomicBoolean();
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.empty());
++        when(pooledRefMock.invalidate()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> invalidated.set(true)));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        cancelledCall.accept(connection);
++        reset(connectionMock);
++        setup(connectionMock);
++        AtomicBoolean released = new AtomicBoolean();
++        when(pooledRefMock.release()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> released.set(true)));
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(invalidated).isTrue();
++        assertThat(released).as("released into the pool").isFalse();
++        verify(connectionMock, never()).rollbackTransaction();
++    }
++
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} rolls back after a {@code rollbackTransaction()} of the
++     * borrower failed.
++     * <p>
++     * How will the test case be deemed successful and why: the driver's {@code rollbackTransaction()} is called a
++     * second time by the release. A failed rollback says nothing about whether the transaction ended, so the flag has to
++     * stay set.
++     * <p>
++     * Why is it important to test this test case: the rollback cleared the flag on subscription, as the commit did
++     * before #228, so a failed rollback returned the connection with its transaction open.
++     */
++    @Test
++    void failedRollbackShouldRollbackOnClose() {
++
++        AtomicInteger rollbacks = new AtomicInteger();
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.error(new RuntimeException("rollback failed")),
++            Mono.<Void>empty().doOnSuccess(o -> rollbacks.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++        connection.rollbackTransaction().as(StepVerifier::create).verifyError();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        verify(connectionMock, times(2)).rollbackTransaction();
++        assertThat(rollbacks).hasValue(1);
++    }
++
+     @Test
+     void rolledBackTransactionLeavesTransactionalStateAsIs() {
+ 

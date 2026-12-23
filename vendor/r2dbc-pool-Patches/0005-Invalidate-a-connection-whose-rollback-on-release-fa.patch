@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: twisti-dev <76837088+twisti-dev@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 21:31:17 +0100
+Subject: [PATCH] Invalidate a connection whose rollback on release failed
+
+Before, the failure was swallowed and the connection returned to the pool with its transaction open.
+
+Part of upstream pull request 236.
+
+diff --git a/src/main/java/io/r2dbc/pool/PooledConnection.java b/src/main/java/io/r2dbc/pool/PooledConnection.java
+index d11e2aa6387bbefb94a32fa18bef50928574eaf3..a9de75cfa212238c6cf7ec8f881b81649f9e0fa6 100644
+--- a/src/main/java/io/r2dbc/pool/PooledConnection.java
++++ b/src/main/java/io/r2dbc/pool/PooledConnection.java
+@@ -86,7 +86,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+                 }
+ 
+                 if (this.inTransaction) {
+-                    Mono<Void> rollback = rollbackTransaction().onErrorResume(throwable -> Mono.empty());
++                    // A failed rollback invalidates the connection: its transaction may still be open.
++                    Mono<Void> rollback = rollbackTransaction();
+                     cleanup = cleanup == null ? rollback : cleanup.then(rollback);
+                 }
+ 
+diff --git a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+index 3d2fbcc417aa2fdb7217e8fa33071ed681e45225..4d573e7dcd73f770626da1d68d3bd4b761dfb2f8 100644
+--- a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+@@ -570,6 +570,33 @@ class PooledConnectionUnitTests {
+         assertThat(releases).hasValue(0);
+     }
+ 
++    /**
++     * What is to be tested: a rollback that fails while the connection is released.
++     * <p>
++     * How will the test case be deemed successful and why: {@code close()} completes, and the connection is
++     * invalidated, not released. After a failed rollback the transaction may still be open.
++     * <p>
++     * Why is it important to test this test case: until now the failure was swallowed and the next borrower got the
++     * connection with the transaction of this one (#233, #236).
++     */
++    @Test
++    void failedRollbackOnCloseShouldInvalidate() {
++
++        AtomicInteger invalidations = new AtomicInteger();
++        AtomicInteger releases = new AtomicInteger();
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.error(new RuntimeException("rollback failed")));
++        when(pooledRefMock.invalidate()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> invalidations.incrementAndGet()));
++        when(pooledRefMock.release()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> releases.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(invalidations).hasValue(1);
++        assertThat(releases).hasValue(0);
++    }
++
+     interface ConnectionWithLifecycle extends Connection, Lifecycle {
+ 
+     }

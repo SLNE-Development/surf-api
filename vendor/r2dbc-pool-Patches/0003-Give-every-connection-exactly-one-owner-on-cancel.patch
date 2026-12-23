@@ -1,0 +1,2136 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dirk Haase <dkjink-github@account.dirk-haase.eu>
+Date: Tue, 22 Dec 2026 21:31:16 +0100
+Subject: [PATCH] Give every connection exactly one owner on cancel
+
+A cancel before the connection is delivered destroys it. A cancel from inside onNext on the
+delivering thread leaves it with the subscriber. Any later cancel destroys it. close() releases once
+and completes on every later call. Before, a cancel could return a connection that was still in use,
+and two borrowers then shared it.
+
+Port of upstream pull request 237, open when it was ported, without its README section. Fixes
+upstream issues 211 and 221 and part 1 of 232.
+
+diff --git a/src/main/java/io/r2dbc/pool/ConnectionPool.java b/src/main/java/io/r2dbc/pool/ConnectionPool.java
+index 90d32d09987c8f29d8695e52679e972d80a9fbe5..79d7a523499dbc7d1be41daa5fc08dfcc89fc539 100644
+--- a/src/main/java/io/r2dbc/pool/ConnectionPool.java
++++ b/src/main/java/io/r2dbc/pool/ConnectionPool.java
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by surf-api.
+  */
+ 
+ package io.r2dbc.pool;
+@@ -122,10 +124,11 @@ public class ConnectionPool implements ConnectionFactory, Disposable, Closeable,
+                             conn = prepareConnection(configuration, ref, connection, allocateValidation);
+                         }
+ 
+-                        return Operators.discardOnCancel(conn, () -> {
+-                            ref.release().subscribe();
+-                            return false;
+-                        });
++                        // A cancel before the connection is delivered: its state is unknown while the preparation runs. A cancel
++                        // after it, from a subscriber that gave the connection up: one of its calls may still run in the driver.
++                        // Either way the connection is destroyed. The permit comes back when the destroy starts.
++                        return Operators.discardOnCancel(conn, () -> ref.invalidate().subscribe(null, e -> logger.warn("Invalidation after cancellation failed", e)),
++                                abandoned -> ((PooledConnection) abandoned).invalidate().subscribe(null, e -> logger.warn("Invalidation after cancellation failed", e)));
+                     })
+                     .name(acqName);
+ 
+diff --git a/src/main/java/io/r2dbc/pool/MonoDiscardOnCancel.java b/src/main/java/io/r2dbc/pool/MonoDiscardOnCancel.java
+index 916b5b150cc9012f33e2e9c3dd188c08dccbf712..e36472d908447a31b43fc8afe29e9d8469883fc3 100644
+--- a/src/main/java/io/r2dbc/pool/MonoDiscardOnCancel.java
++++ b/src/main/java/io/r2dbc/pool/MonoDiscardOnCancel.java
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by surf-api.
+  */
+ 
+ package io.r2dbc.pool;
+@@ -24,47 +26,104 @@ import reactor.core.publisher.MonoOperator;
+ import reactor.core.publisher.Operators;
+ import reactor.util.Logger;
+ import reactor.util.Loggers;
++import reactor.util.annotation.Nullable;
+ import reactor.util.context.Context;
+ 
+-import java.util.concurrent.atomic.AtomicBoolean;
+-import java.util.function.BooleanSupplier;
++import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
++import java.util.function.Consumer;
+ 
+ /**
+- * A decorating operator that replays signals from its source to a {@link Subscriber} and drains the source upon {@link Subscription#cancel() cancel} and drops data signals until termination.
+- * Draining data is required to complete a particular request/response window and clear the protocol state as client code expects to start a request/response conversation without any previous
+- * response state.
++ * A decorating operator that replays signals from its source to a {@link Subscriber} and decides, on
++ * {@link Subscription#cancel() cancel}, who owns the value:
++ * <ul>
++ * <li>A cancel before the value: nobody has it. The source is cancelled, {@code onCancel} runs, and a value the source
++ * emits anyway is dropped: {@code onCancel} has taken care of it.</li>
++ * <li>A cancel from inside {@code onNext}, on the thread that delivers the value: the subscriber has taken the value and
++ * asked for no more, as {@code Flux.next()} does. The value is the subscriber's.</li>
++ * <li>Any other cancel after the value was delivered, or during the delivery from another thread: the subscriber gave
++ * the value up. {@code onAbandoned} runs with it.</li>
++ * </ul>
++ * Each callback runs at most once per subscription, and never both.
+  */
+ class MonoDiscardOnCancel<T> extends MonoOperator<T, T> {
+ 
+     private static final Logger logger = Loggers.getLogger(MonoDiscardOnCancel.class);
+ 
+-    private final BooleanSupplier cancelConsumer;
++    private final Runnable onCancel;
++
++    private final Consumer<? super T> onAbandoned;
+ 
+-    MonoDiscardOnCancel(Mono<? extends T> source, BooleanSupplier cancelConsumer) {
++    MonoDiscardOnCancel(Mono<? extends T> source, Runnable onCancel, Consumer<? super T> onAbandoned) {
+         super(source);
+-        this.cancelConsumer = cancelConsumer;
++        this.onCancel = onCancel;
++        this.onAbandoned = onAbandoned;
+     }
+ 
+     @Override
+     public void subscribe(CoreSubscriber<? super T> actual) {
+-        this.source.subscribe(new MonoDiscardOnCancelSubscriber<>(actual, this.cancelConsumer));
++        this.source.subscribe(new MonoDiscardOnCancelSubscriber<>(actual, this.onCancel, this.onAbandoned));
+     }
+ 
+-    static class MonoDiscardOnCancelSubscriber<T> extends AtomicBoolean implements CoreSubscriber<T>, Subscription {
++    static class MonoDiscardOnCancelSubscriber<T> implements CoreSubscriber<T>, Subscription {
++
++        /**
++         * No value yet.
++         */
++        static final int ACTIVE = 0;
++
++        /**
++         * {@code actual.onNext} is running.
++         */
++        static final int EMITTING = 1;
++
++        /**
++         * The delivery has returned.
++         */
++        static final int EMITTED = 2;
++
++        /**
++         * The subscriber cancelled from inside the delivery and keeps the value.
++         */
++        static final int KEPT = 3;
++
++        /**
++         * Cancelled before the value.
++         */
++        static final int CANCELLED = 4;
++
++        /**
++         * Cancelled after the delivery; the value was handed to {@code onAbandoned}.
++         */
++        static final int RECLAIMED = 5;
++
++        @SuppressWarnings("rawtypes")
++        static final AtomicIntegerFieldUpdater<MonoDiscardOnCancelSubscriber> STATE = AtomicIntegerFieldUpdater.newUpdater(MonoDiscardOnCancelSubscriber.class, "state");
+ 
+-        final CoreSubscriber<T> actual;
++        final CoreSubscriber<? super T> actual;
+ 
+         final Context ctx;
+ 
+-        final BooleanSupplier cancelConsumer;
++        final Runnable onCancel;
++
++        final Consumer<? super T> onAbandoned;
+ 
+         Subscription s;
+ 
+-        MonoDiscardOnCancelSubscriber(CoreSubscriber<T> actual, BooleanSupplier cancelConsumer) {
++        volatile int state;
++
++        // Written before the transition to EMITTING, read after it.
++        @Nullable
++        T value;
++
++        @Nullable
++        Thread deliveringThread;
++
++        MonoDiscardOnCancelSubscriber(CoreSubscriber<? super T> actual, Runnable onCancel, Consumer<? super T> onAbandoned) {
+ 
+             this.actual = actual;
+             this.ctx = actual.currentContext();
+-            this.cancelConsumer = cancelConsumer;
++            this.onCancel = onCancel;
++            this.onAbandoned = onAbandoned;
+         }
+ 
+         @Override
+@@ -84,24 +143,32 @@ class MonoDiscardOnCancel<T> extends MonoOperator<T, T> {
+         @Override
+         public void onNext(T t) {
+ 
+-            if (this.get()) {
+-                Operators.onDiscard(t, this.ctx);
++            if (this.state == CANCELLED) {
++                return;
++            }
++
++            this.value = t;
++            this.deliveringThread = Thread.currentThread();
++
++            if (!STATE.compareAndSet(this, ACTIVE, EMITTING)) {
++                // A cancel won the race; onCancel has taken care of the value.
+                 return;
+             }
+ 
+             this.actual.onNext(t);
++            STATE.compareAndSet(this, EMITTING, EMITTED);
+         }
+ 
+         @Override
+         public void onError(Throwable t) {
+-            if (!this.get()) {
++            if (this.state != CANCELLED) {
+                 this.actual.onError(t);
+             }
+         }
+ 
+         @Override
+         public void onComplete() {
+-            if (!this.get()) {
++            if (this.state != CANCELLED) {
+                 this.actual.onComplete();
+             }
+         }
+@@ -114,20 +181,55 @@ class MonoDiscardOnCancel<T> extends MonoOperator<T, T> {
+         @Override
+         public void cancel() {
+ 
+-            if (compareAndSet(false, true)) {
+-                if (logger.isTraceEnabled()) {
+-                    logger.trace("received cancel signal");
+-                }
+-                try {
+-                    boolean mayCancelUpstream = this.cancelConsumer.getAsBoolean();
+-                    if (mayCancelUpstream) {
++            for (; ; ) {
++
++                int state = this.state;
++
++                if (state == ACTIVE) {
++                    if (STATE.compareAndSet(this, ACTIVE, CANCELLED)) {
++                        if (logger.isTraceEnabled()) {
++                            logger.trace("received cancel signal before the value");
++                        }
++                        this.s.cancel();
++                        run(this.onCancel);
++                        return;
++                    }
++                } else if (state == EMITTING) {
++                    boolean fromDelivery = Thread.currentThread() == this.deliveringThread;
++                    if (STATE.compareAndSet(this, EMITTING, fromDelivery ? KEPT : RECLAIMED)) {
++                        if (!fromDelivery) {
++                            abandon();
++                        }
++                        this.s.cancel();
++                        return;
++                    }
++                } else if (state == EMITTED) {
++                    if (STATE.compareAndSet(this, EMITTED, RECLAIMED)) {
++                        abandon();
+                         this.s.cancel();
+                         return;
+                     }
+-                } catch (Exception e) {
+-                    Operators.onErrorDropped(e, this.ctx);
++                } else {
++                    return;
+                 }
+-                this.s.request(Long.MAX_VALUE);
++            }
++        }
++
++        private void abandon() {
++
++            if (logger.isTraceEnabled()) {
++                logger.trace("received cancel signal after the value was delivered");
++            }
++
++            T value = this.value;
++            run(() -> this.onAbandoned.accept(value));
++        }
++
++        private void run(Runnable callback) {
++            try {
++                callback.run();
++            } catch (Exception e) {
++                Operators.onErrorDropped(e, this.ctx);
+             }
+         }
+ 
+diff --git a/src/main/java/io/r2dbc/pool/Operators.java b/src/main/java/io/r2dbc/pool/Operators.java
+index 140716acaa63d99a633af6827315f5addf7b8bb7..a191268fbac3cc4ad21fc70c1bdf947cb1e6720d 100644
+--- a/src/main/java/io/r2dbc/pool/Operators.java
++++ b/src/main/java/io/r2dbc/pool/Operators.java
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by surf-api.
+  */
+ 
+ package io.r2dbc.pool;
+@@ -19,7 +21,7 @@ package io.r2dbc.pool;
+ import org.reactivestreams.Subscription;
+ import reactor.core.publisher.Mono;
+ 
+-import java.util.function.BooleanSupplier;
++import java.util.function.Consumer;
+ 
+ /**
+  * Operator utility.
+@@ -32,34 +34,22 @@ final class Operators {
+     }
+ 
+     /**
+-     * Replay signals from {@link Mono the source} until cancellation. Drains the source for data signals if the subscriber cancels the subscription.
+-     * <p>
+-     * Draining data is required to complete a particular request/response window and clear the protocol state as client code expects to start a request/response conversation without leaving
+-     * previous frames on the stack.
+-     *
+-     * @param source the source to decorate.
+-     * @param <T>    The type of values in both source and output sequences.
+-     * @return decorated {@link Mono}.
+-     */
+-    public static <T> Mono<T> discardOnCancel(Mono<? extends T> source) {
+-        return new MonoDiscardOnCancel<>(source, () -> false);
+-    }
+-
+-    /**
+-     * Replay signals from {@link Mono the source} until cancellation. Drains the source for data signals if the subscriber cancels the subscription.
++     * Replay signals from {@link Mono the source} until cancellation, and decide on {@link Subscription#cancel() cancel}
++     * who owns the value.
+      * <p>
+-     * Draining data is required to complete a particular request/response window and clear the protocol state as client code expects to start a request/response conversation without leaving
+-     * previous frames on the stack.
+-     * <p>Propagate the {@link Subscription#cancel()}  signal to a {@link Runnable consumer}.
++     * A cancel before the value cancels the source, runs {@code onCancel} and drops a late value. A cancel from inside
++     * the delivery, on the delivering thread, leaves the value with the subscriber. Any other cancel after the value was
++     * delivered passes the value to {@code onAbandoned}. Each callback runs at most once per subscription, and never
++     * both; an exception from a callback is dropped through {@code Operators.onErrorDropped}.
+      *
+-     * @param source   the source to decorate.
+-     * @param onCancel {@link BooleanSupplier} notified when the resulting {@link Mono} receives a {@link Subscription#cancel() cancel} signal. Expects the callback to return a boolean flag whether
+-     *                 to propagate the cancellation signal upstream via {@code true} or {@code false} to drain the items and suppress upstream cancellation.
+-     * @param <T>      The type of values in both source and output sequences.
++     * @param source      the source to decorate.
++     * @param onCancel    called on a cancel before the value
++     * @param onAbandoned called with the value on a cancel after the subscriber has given it up
++     * @param <T>         The type of values in both source and output sequences.
+      * @return decorated {@link Mono}.
+      */
+-    public static <T> Mono<T> discardOnCancel(Mono<? extends T> source, BooleanSupplier onCancel) {
+-        return new MonoDiscardOnCancel<>(source, onCancel);
++    public static <T> Mono<T> discardOnCancel(Mono<? extends T> source, Runnable onCancel, Consumer<? super T> onAbandoned) {
++        return new MonoDiscardOnCancel<>(source, onCancel, onAbandoned);
+     }
+ 
+ }
+diff --git a/src/main/java/io/r2dbc/pool/PooledConnection.java b/src/main/java/io/r2dbc/pool/PooledConnection.java
+index 38e2ac102089f1dc07d807b6211aa967a1aa6933..98cada2a89445d010fcc010783c9d200b401e72d 100644
+--- a/src/main/java/io/r2dbc/pool/PooledConnection.java
++++ b/src/main/java/io/r2dbc/pool/PooledConnection.java
+@@ -35,6 +35,7 @@ import reactor.util.Loggers;
+ import reactor.util.annotation.Nullable;
+ 
+ import java.time.Duration;
++import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+ import java.util.function.Function;
+ 
+ /**
+@@ -47,6 +48,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+ 
+     private static final Logger logger = Loggers.getLogger(PooledConnection.class);
+ 
++    private static final AtomicIntegerFieldUpdater<PooledConnection> RELEASING = AtomicIntegerFieldUpdater.newUpdater(PooledConnection.class, "releasing");
++
+     private final PooledRef<Connection> ref;
+ 
+     private final Connection connection;
+@@ -64,6 +67,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+ 
+     private volatile boolean inTransaction = false;
+ 
++    private volatile int releasing;
++
+     PooledConnection(PooledRef<Connection> ref) {
+         this(ref, null);
+     }
+@@ -116,10 +121,36 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+         return Mono.from(this.connection.beginTransaction(definition)).doOnSubscribe(ignore -> this.inTransaction = true).doOnCancel(this::markStateUnknown);
+     }
+ 
++    /**
++     * Release the connection into the pool. Only the first subscription runs the release; every later subscription,
++     * also one of another call, completes at once without waiting for the first, as {@link io.r2dbc.spi.Closeable}
++     * asks. The connection rejects further use as soon as the release has started.
++     */
+     @Override
+     public Mono<Void> close() {
+-        assertNotClosed();
+-        return this.release;
++        return Mono.defer(() -> {
++            if (RELEASING.compareAndSet(this, 0, 1)) {
++                this.closed = true;
++                return this.release;
++            }
++            return Mono.empty();
++        });
++    }
++
++    /**
++     * Destroy the connection instead of releasing it into the pool, for a connection that its subscriber gave up. A call
++     * of that subscriber may still run in the driver, so neither a rollback nor any other cleanup can be trusted: a
++     * driver may decide on the rollback before the call has taken effect. Only the first of {@link #close()} and this
++     * method has an effect, and the connection rejects further use.
++     */
++    Mono<Void> invalidate() {
++        return Mono.defer(() -> {
++            if (RELEASING.compareAndSet(this, 0, 1)) {
++                this.closed = true;
++                return this.ref.invalidate();
++            }
++            return Mono.empty();
++        });
+     }
+ 
+     @Override
+diff --git a/src/test/java/io/r2dbc/pool/ConnectionPoolCancellationUnitTests.java b/src/test/java/io/r2dbc/pool/ConnectionPoolCancellationUnitTests.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7581808238704bc87ce274134a647e6e503ccfc
+--- /dev/null
++++ b/src/test/java/io/r2dbc/pool/ConnectionPoolCancellationUnitTests.java
+@@ -0,0 +1,220 @@
++/*
++ * Copyright 2026 the original author or authors.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package io.r2dbc.pool;
++
++import io.r2dbc.spi.Connection;
++import io.r2dbc.spi.ConnectionFactory;
++import io.r2dbc.spi.ConnectionFactoryMetadata;
++import io.r2dbc.spi.IsolationLevel;
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.Test;
++import org.reactivestreams.Publisher;
++import reactor.core.Disposable;
++import reactor.core.publisher.Flux;
++import reactor.core.publisher.Mono;
++
++import java.time.Duration;
++import java.util.List;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicReference;
++import java.util.function.Function;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatCode;
++import static org.awaitility.Awaitility.await;
++
++/**
++ * Regression tests for a cancel that reaches the pool after the connection was handed over, while the subscriber that
++ * abandoned it still has a call in flight. They run a pool of one connection against
++ * {@link TransactionalStateConnection}, in both of its {@link TransactionalStateConnection.Semantics semantics}.
++ */
++class ConnectionPoolCancellationUnitTests {
++
++    static final Duration TIMEOUT = Duration.ofSeconds(5);
++
++    final List<TransactionalStateConnection> created = new CopyOnWriteArrayList<>();
++
++    ConnectionPool pool;
++
++    @AfterEach
++    void tearDown() {
++        if (this.pool != null) {
++            this.pool.dispose();
++        }
++    }
++
++    /**
++     * What is to be tested: the shape of Spring's {@code R2dbcTransactionManager.doBegin}, which consumes the
++     * connection with {@code flatMap} and has no cancel handling, cancelled while the begin is in flight, on a driver
++     * that runs its calls strictly one after the other.
++     * <p>
++     * How will the test case be deemed successful and why: see {@link #assertCancelDuringBeginDoesNotPoison}.
++     * <p>
++     * Why is it important to test this test case: this is the cancel that leaves a connection with an open
++     * transaction in the first place (#211, spring-framework #36344). The subscriber never closes the connection, so
++     * the pool's reaction to the cancel is the only cleanup there is.
++     */
++    @Test
++    void cancelDuringBeginShouldNotPoisonASerialDriver() {
++        assertCancelDuringBeginDoesNotPoison(TransactionalStateConnection.Semantics.SERIAL);
++    }
++
++    /**
++     * What is to be tested: the same as {@link #cancelDuringBeginShouldNotPoisonASerialDriver()}, on a driver that
++     * decides on a rollback when it is subscribed, as r2dbc-postgresql does.
++     * <p>
++     * How will the test case be deemed successful and why: see {@link #assertCancelDuringBeginDoesNotPoison}.
++     * <p>
++     * Why is it important to test this test case: on such a driver a rollback subscribed while the begin is in flight
++     * sees no transaction and does nothing, and the begin opens one after it. A pool that cleans up and returns the
++     * connection hands that transaction to the next borrower; only destroying the connection avoids it.
++     */
++    @Test
++    void cancelDuringBeginShouldNotPoisonADriverThatDecidesOnSubscription() {
++        assertCancelDuringBeginDoesNotPoison(TransactionalStateConnection.Semantics.STATUS_AT_SUBSCRIPTION);
++    }
++
++    /**
++     * What is to be tested: that the slot of a connection abandoned by a cancelled begin comes back into the pool.
++     * <p>
++     * How will the test case be deemed successful and why: after the begin has run to its end, no connection is
++     * acquired, and the next acquisition gets a connection. The pool has then taken the slot back instead of leaving
++     * it with a subscriber that will never close the connection.
++     * <p>
++     * Why is it important to test this test case: the opposite fix, ignoring every cancel after the connection was
++     * handed over (#210), keeps such a slot acquired for good, and after {@code maxSize} cancels the pool is empty.
++     */
++    @Test
++    void cancelDuringBeginShouldNotLeakTheSlot() {
++
++        TransactionalStateConnection connection = warmup(TransactionalStateConnection.Semantics.SERIAL);
++        PoolMetrics metrics = this.pool.getMetrics().get();
++
++        cancelDuringBegin(connection).release();
++
++        await().atMost(TIMEOUT).until(() -> connection.calls().contains("beginTransaction"));
++        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(metrics.acquiredSize()).as("acquired").isZero());
++        assertThatCode(this::transaction).doesNotThrowAnyException();
++    }
++
++    /**
++     * Cancel a begin in flight, let the begin run to its end, and check that
++     * <ul>
++     * <li>the abandoned connection is closed and was neither rolled back nor returned: a cleanup cannot be trusted
++     * while a call of the former owner still runs,</li>
++     * <li>no connection is acquired,</li>
++     * <li>ten transactions after it succeed, each on a connection that has no transaction open when it is handed
++     * out, and none on the abandoned connection.</li>
++     * </ul>
++     */
++    private void assertCancelDuringBeginDoesNotPoison(TransactionalStateConnection.Semantics semantics) {
++
++        TransactionalStateConnection connection = warmup(semantics);
++        PoolMetrics metrics = this.pool.getMetrics().get();
++
++        cancelDuringBegin(connection).release();
++
++        await().atMost(TIMEOUT).until(connection::isClosed);
++        assertThat(connection.calls()).as("calls of the abandoned connection").containsExactly("beginTransaction", "close");
++        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(metrics.acquiredSize()).as("acquired").isZero());
++
++        for (int i = 1; i <= 10; i++) {
++
++            AtomicBoolean openWhenHandedOut = new AtomicBoolean();
++            AtomicReference<Connection> used = new AtomicReference<>();
++
++            assertThatCode(() -> borrow(c -> {
++                TransactionalStateConnection raw = (TransactionalStateConnection) ((PooledConnection) c).unwrap();
++                used.set(raw);
++                openWhenHandedOut.set(raw.isTransactionOpen());
++                return Mono.from(c.beginTransaction()).then(Mono.from(c.commitTransaction()));
++            })).as("transaction %d", i).doesNotThrowAnyException();
++
++            assertThat(openWhenHandedOut).as("transaction open when connection %d was handed out", i).isFalse();
++            assertThat(used.get()).as("connection of transaction %d", i).isNotSameAs(connection);
++        }
++    }
++
++    /**
++     * Create a pool of one connection of the given semantics, create the connection and return it while it is idle.
++     */
++    private TransactionalStateConnection warmup(TransactionalStateConnection.Semantics semantics) {
++
++        ConnectionFactory connectionFactory = new ConnectionFactory() {
++
++            @Override
++            public Publisher<? extends Connection> create() {
++                return Mono.fromSupplier(() -> {
++                    TransactionalStateConnection connection = new TransactionalStateConnection(semantics);
++                    ConnectionPoolCancellationUnitTests.this.created.add(connection);
++                    return connection;
++                });
++            }
++
++            @Override
++            public ConnectionFactoryMetadata getMetadata() {
++                return () -> "TransactionalStateConnection";
++            }
++        };
++
++        this.pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactory).maxSize(1).build());
++        this.pool.warmup().block(TIMEOUT);
++
++        assertThat(this.created).hasSize(1);
++        return this.created.get(0);
++    }
++
++    /**
++     * Acquire a connection, run {@code work} on it and close it, also when {@code work} fails, and wait for the release.
++     */
++    private void borrow(Function<Connection, Publisher<?>> work) {
++        Mono.usingWhen(this.pool.create(), c -> Flux.from(work.apply(c)).then(), Connection::close, (c, e) -> c.close(), Connection::close).block(TIMEOUT);
++    }
++
++    /**
++     * Begin and commit a transaction, close the connection, and return the driver connection that was used.
++     */
++    private TransactionalStateConnection transaction() {
++
++        AtomicReference<TransactionalStateConnection> used = new AtomicReference<>();
++
++        borrow(c -> {
++            used.set((TransactionalStateConnection) ((PooledConnection) c).unwrap());
++            return Mono.from(c.beginTransaction()).then(Mono.from(c.commitTransaction()));
++        });
++
++        return used.get();
++    }
++
++    /**
++     * The shape of Spring's {@code R2dbcTransactionManager.doBegin}: the connection is consumed with {@code flatMap}
++     * and nothing handles a cancel. The queued part of the begin is held; the subscriber is disposed once the begin is
++     * next in the driver's queue, and the begin goes on when the returned hold is released.
++     */
++    private TransactionalStateConnection.Hold cancelDuringBegin(TransactionalStateConnection connection) {
++
++        TransactionalStateConnection.Hold begin = connection.hold("beginTransaction");
++
++        Disposable subscription = this.pool.create().flatMap(c -> Mono.from(c.beginTransaction(IsolationLevel.READ_COMMITTED))).subscribe();
++        begin.awaitReached(TIMEOUT);
++
++        subscription.dispose();
++        return begin;
++    }
++
++}
+diff --git a/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java b/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
+index 004ce27b23ed8e43e6d0e9517e21ad0cc713c557..764ad31b4027903066101d6789fed435f7e42804 100644
+--- a/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
+@@ -12,6 +12,8 @@
+  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  * See the License for the specific language governing permissions and
+  * limitations under the License.
++ *
++ * Modified by surf-api.
+  */
+ 
+ package io.r2dbc.pool;
+@@ -25,10 +27,13 @@ import org.reactivestreams.Subscriber;
+ import org.reactivestreams.Subscription;
+ import org.springframework.util.ReflectionUtils;
+ import reactor.core.Disposable;
++import reactor.core.publisher.Flux;
+ import reactor.core.publisher.Mono;
+ import reactor.core.scheduler.Scheduler;
+ import reactor.core.scheduler.Schedulers;
+ import reactor.test.StepVerifier;
++import reactor.test.publisher.TestPublisher;
++import reactor.test.util.RaceTestUtils;
+ 
+ import javax.management.MBeanServer;
+ import javax.management.ObjectName;
+@@ -38,6 +43,7 @@ import java.time.*;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.List;
++import java.util.Set;
+ import java.util.concurrent.*;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ import java.util.concurrent.atomic.AtomicInteger;
+@@ -1052,52 +1058,73 @@ final class ConnectionPoolUnitTests {
+         assertThat(order).containsExactly("Lifecycle.postAllocate", "Lifecycle.postAllocate.subscribe", "postAllocate", "postAllocate.subscribe");
+     }
+ 
++    /**
++     * What is to be tested: a cancel while the pool prepares a connection, after {@code Lifecycle.postAllocate()} and
++     * during the validation.
++     * <p>
++     * How will the test case be deemed successful and why: the validation is cancelled, the connection is closed once,
++     * and no connection stays acquired. The connection's state is unknown in the middle of its preparation, so the pool
++     * destroys it instead of returning it.
++     * <p>
++     * Why is it important to test this test case: this test pinned the opposite until #232 (it let the preparation
++     * finish and returned the connection, since #140). The drain kept the protocol state consistent for a connection
++     * that went back into the pool; a destroyed connection has no next borrower, and a validation that hangs no longer
++     * keeps the connection in rotation.
++     */
+     @Test
+-    void cancelDuringAllocationShouldCompleteAtomically() throws InterruptedException {
++    void cancelDuringAllocationShouldCancelPreparation() throws InterruptedException {
+ 
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         ConnectionWithLifecycle connectionMock = mock(ConnectionWithLifecycle.class);
+ 
+         CountDownLatch prepareLatch = new CountDownLatch(1);
+-        CountDownLatch validateLatch = new CountDownLatch(1);
+-        AtomicBoolean seenCancel = new AtomicBoolean();
+-        Mono<Void> prepare = Mono.<Void>empty().delayElement(Duration.ofMillis(100)).doOnSuccess(s -> prepareLatch.countDown()).doOnCancel(() -> {
+-            seenCancel.set(true);
+-        });
+-        Mono<Boolean> validate = Mono.just(true).delayElement(Duration.ofMillis(250)).doOnSuccess(s -> validateLatch.countDown()).doOnCancel(() -> {
+-            seenCancel.set(true);
+-        });
++        AtomicBoolean validationCancelled = new AtomicBoolean();
++        AtomicInteger closes = new AtomicInteger();
++        Mono<Void> prepare = Mono.<Void>empty().delayElement(Duration.ofMillis(100)).doOnSuccess(s -> prepareLatch.countDown());
++        Mono<Boolean> validate = Mono.just(true).delayElement(Duration.ofMillis(250)).doOnCancel(() -> validationCancelled.set(true));
+ 
+         when(connectionFactoryMock.create()).thenAnswer(it -> Mono.just(connectionMock));
+         when(connectionMock.validate(any())).thenReturn(validate);
+         when(connectionMock.postAllocate()).thenReturn(prepare);
++        when(connectionMock.close()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> closes.incrementAndGet()));
+ 
+         ConnectionPoolConfiguration configuration = ConnectionPoolConfiguration.builder(connectionFactoryMock)
+                 .build();
+ 
+         ConnectionPool pool = new ConnectionPool(configuration);
+         Disposable subscribe = pool.create().subscribe();
+-        prepareLatch.await();
++        assertThat(prepareLatch.await(2, TimeUnit.SECONDS)).isTrue();
+         subscribe.dispose();
+-        validateLatch.await();
+ 
+         PoolMetrics poolMetrics = pool.getMetrics().get();
+-        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.idleSize() == 10);
++        await().atMost(Duration.ofSeconds(2)).until(() -> closes.get() == 1);
+ 
+-        assertThat(seenCancel).isFalse();
++        assertThat(validationCancelled).isTrue();
+         assertThat(poolMetrics.pendingAcquireSize()).isEqualTo(0);
+-        assertThat(poolMetrics.allocatedSize()).isEqualTo(10);
+-        assertThat(poolMetrics.idleSize()).isEqualTo(10);
++        assertThat(poolMetrics.acquiredSize()).isEqualTo(0);
++        assertThat(closes).hasValue(1);
+     }
+ 
++    /**
++     * What is to be tested: a cancel by {@code maxAcquireTime} while the validation of a new connection has not
++     * answered, followed by a late answer of that validation.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is closed, nothing stays allocated, and the
++     * late answer changes nothing. The pool destroyed the connection at the cancel instead of returning it after the
++     * validation, so nobody can pick it while the validation still runs.
++     * <p>
++     * Why is it important to test this test case: until now the connection went back into the pool at once while its
++     * validation was still running, and MRU order picked the unresponsive connection again (#232).
++     */
+     @Test
+-    void cancelDuringAllocationShouldReleaseConnection() {
++    void cancelDuringAllocationShouldInvalidateConnection() {
+ 
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         Connection connectionMock = mock(Connection.class);
++        AtomicInteger closes = new AtomicInteger();
+ 
+         when(connectionFactoryMock.create()).thenReturn((Publisher) Mono.just(connectionMock));
+-        when(connectionMock.validate(any())).thenReturn(Mono.just(true));
++        when(connectionMock.close()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> closes.incrementAndGet()));
+ 
+         AtomicReference<Subscriber<? super Boolean>> subRef = new AtomicReference<>();
+         Subscription subscription = new Subscription() {
+@@ -1126,15 +1153,15 @@ final class ConnectionPoolUnitTests {
+ 
+         assertThatExceptionOfType(CompletionException.class).isThrownBy(future::join);
+ 
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++        await().atMost(Duration.ofSeconds(2)).until(() -> closes.get() == 1 && poolMetrics.allocatedSize() == 0);
++
+         subRef.get().onNext(true);
+         subRef.get().onComplete();
+ 
+-        PoolMetrics poolMetrics = pool.getMetrics().get();
+-        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.idleSize() == 1);
+-
+-        assertThat(poolMetrics.pendingAcquireSize()).isEqualTo(0);
+-        assertThat(poolMetrics.allocatedSize()).isEqualTo(1);
+-        assertThat(poolMetrics.idleSize()).isEqualTo(1);
++        assertThat(poolMetrics.allocatedSize()).isEqualTo(0);
++        assertThat(poolMetrics.idleSize()).isEqualTo(0);
++        assertThat(closes).hasValue(1);
+     }
+ 
+     @Test
+@@ -1180,6 +1207,383 @@ final class ConnectionPoolUnitTests {
+         assertThat(closed).isTrue();
+     }
+ 
++    /**
++     * What is to be tested: a subscriber that consumes the connection with {@code flatMap}, never closes it and is
++     * cancelled after the hand-over, as Spring's {@code R2dbcTransactionManager.doBegin} is.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is destroyed, its slot is free, and neither
++     * the custom {@code preRelease} function nor {@code Lifecycle.preRelease()} ran. A call of the subscriber may still
++     * run in the driver, so the pool neither cleans the connection up nor puts it back.
++     * <p>
++     * Why is it important to test this test case: until now the cancel returned the connection without cleanup, so a
++     * transaction the subscriber had begun went to the next borrower (#211, spring-framework #36344). A cleanup
++     * subscribed while the begin is in flight does not help on every driver.
++     */
++    @Test
++    void cancelAfterHandOverShouldInvalidate() {
++
++        AtomicInteger preReleases = new AtomicInteger();
++        AtomicInteger lifecyclePreReleases = new AtomicInteger();
++        ConnectionPool pool = createPoolForCancelTest(preReleases, lifecyclePreReleases);
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++
++        Disposable subscription = pool.create().flatMap(connection -> Mono.never()).subscribe();
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.acquiredSize() == 1);
++
++        subscription.dispose();
++
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.allocatedSize() == 0);
++        assertThat(preReleases).hasValue(0);
++        assertThat(lifecyclePreReleases).hasValue(0);
++    }
++
++    /**
++     * What is to be tested: a subscriber that closes the connection after the pool has taken it back on a cancel.
++     * <p>
++     * How will the test case be deemed successful and why: the late {@code close()} completes, the
++     * {@code preRelease} function never ran, and the destroyed connection is not released. The cancel destroyed the
++     * connection; the close after it has no effect.
++     * <p>
++     * Why is it important to test this test case: a subscriber may close in its own cleanup after the cancel. That
++     * must neither fail nor release the connection a second time while another borrower may already have it.
++     */
++    @Test
++    void closeAfterCancelShouldBeNoOp() {
++
++        AtomicInteger preReleases = new AtomicInteger();
++        ConnectionPool pool = createPoolForCancelTest(preReleases, new AtomicInteger());
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++        AtomicReference<Connection> abandoned = new AtomicReference<>();
++
++        Disposable subscription = pool.create().flatMap(connection -> {
++            abandoned.set(connection);
++            return Mono.never();
++        }).subscribe();
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.acquiredSize() == 1);
++
++        subscription.dispose();
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.allocatedSize() == 0);
++
++        Mono.from(abandoned.get().close()).as(StepVerifier::create).verifyComplete();
++        assertThat(preReleases).hasValue(0);
++        assertThat(poolMetrics.allocatedSize()).isZero();
++    }
++
++    /**
++     * What is to be tested: a subscriber that closes the connection itself and is cancelled afterwards.
++     * <p>
++     * How will the test case be deemed successful and why: the {@code preRelease} function ran once, and the
++     * connection is idle. The cancel after the close finds the connection released and does nothing.
++     * <p>
++     * Why is it important to test this test case: a cancel after the subscriber's own close must not release the
++     * connection again; until now it called {@code ref.release()} a second time.
++     */
++    @Test
++    void cancelAfterCloseShouldBeNoOp() {
++
++        AtomicInteger preReleases = new AtomicInteger();
++        ConnectionPool pool = createPoolForCancelTest(preReleases, new AtomicInteger());
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++
++        Disposable subscription = pool.create().flatMap(connection -> Mono.from(connection.close()).then(Mono.never())).subscribe();
++        await().atMost(Duration.ofSeconds(2)).until(() -> preReleases.get() == 1 && poolMetrics.idleSize() == 1);
++
++        subscription.dispose();
++
++        assertThat(preReleases).hasValue(1);
++        assertThat(poolMetrics.idleSize()).isEqualTo(1);
++    }
++
++    /**
++     * What is to be tested: a subscriber that takes the first element and cancels from inside {@code onNext}, as
++     * {@code Flux.next()}, {@code take(1)} and {@code awaitFirst()} do, and keeps the connection.
++     * <p>
++     * How will the test case be deemed successful and why: the connection stays acquired and usable, a second
++     * {@code create()} on a pool of one does not get it, and it is idle once its subscriber closed it. The pool has
++     * then left the connection with the subscriber that owns it.
++     * <p>
++     * Why is it important to test this test case: until now the cancel of such a subscriber returned the connection
++     * while it was in use, and the next {@code create()} handed out the same database connection (#211).
++     */
++    @Test
++    void firstElementSubscriberKeepsTheConnection() {
++
++        ConnectionPool pool = createPoolForCancelTest(new AtomicInteger(), new AtomicInteger());
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++
++        Connection connection = Flux.from(pool.create()).next().block(Duration.ofSeconds(2));
++
++        assertThat(poolMetrics.acquiredSize()).isEqualTo(1);
++        assertThatCode(() -> connection.createStatement("SELECT 1")).doesNotThrowAnyException();
++        pool.create().as(StepVerifier::create).expectSubscription().expectNoEvent(Duration.ofMillis(100)).thenCancel().verify();
++
++        Mono.from(connection.close()).as(StepVerifier::create).verifyComplete();
++        assertThat(poolMetrics.idleSize()).isEqualTo(1);
++    }
++
++    /**
++     * What is to be tested: many concurrent subscribers that consume the pool with {@code Mono.usingWhen} over a
++     * {@code Flux}, which cancels the resource from inside its delivery. The scenario follows the test of #210.
++     * <p>
++     * How will the test case be deemed successful and why: no database connection is in use by two subscribers at
++     * once. Every subscriber kept its connection until its own close.
++     * <p>
++     * Why is it important to test this test case: it is the defect of #211 as users meet it, with RxJava types, a
++     * {@code Mono} made from a {@code Flux}, or {@code take}: two borrowers sharing one database connection.
++     */
++    @Test
++    void shouldNotHandOutAConnectionTwice() {
++
++        Set<Connection> inUse = ConcurrentHashMap.newKeySet();
++        AtomicInteger duplicates = new AtomicInteger();
++        ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++
++        when(connectionFactoryMock.create()).thenAnswer(it -> Mono.fromCallable(() -> {
++            ConnectionWithLifecycle connectionMock = mock(ConnectionWithLifecycle.class);
++            when(connectionMock.validate(any())).thenReturn(Mono.just(true));
++            when(connectionMock.isAutoCommit()).thenReturn(true);
++            when(connectionMock.postAllocate()).thenReturn(Mono.empty());
++            when(connectionMock.preRelease()).thenReturn(Mono.empty());
++            return connectionMock;
++        }));
++
++        ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).build());
++
++        Flux.range(0, 256)
++            .flatMap(i -> Mono.usingWhen(Flux.defer(pool::create), connection -> {
++                if (!inUse.add(((PooledConnection) connection).unwrap())) {
++                    duplicates.incrementAndGet();
++                }
++                return Mono.delay(Duration.ofMillis(1));
++            }, connection -> Mono.defer(() -> {
++                inUse.remove(((PooledConnection) connection).unwrap());
++                return Mono.from(connection.close());
++            })), 32)
++            .then()
++            .as(StepVerifier::create)
++            .expectComplete()
++            .verify(Duration.ofSeconds(10));
++
++        assertThat(duplicates).hasValue(0);
++    }
++
++    /**
++     * What is to be tested: a {@code flatMap} whose mapper throws synchronously when it receives the connection.
++     * <p>
++     * How will the test case be deemed successful and why: the slot stays acquired. The mapper's failure cancels from
++     * inside the delivery, which the pool cannot tell from a subscriber that keeps the connection, and nobody closes
++     * it. This pins a known limit; it is not the behaviour one wants.
++     * <p>
++     * Why is it important to test this test case: the limit is a deliberate trade-off, see the pull request for #211.
++     * The test makes any change to it visible, and it is to be changed together with that decision. Consuming
++     * {@code create()} with {@code usingWhen}, as the README shows, avoids the case.
++     */
++    @Test
++    void synchronousFailureInMapperKeepsTheSlot() {
++
++        ConnectionPool pool = createPoolForCancelTest(new AtomicInteger(), new AtomicInteger());
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++
++        pool.create().<Void>flatMap(connection -> {
++            throw new IllegalStateException("mapper failed");
++        }).as(StepVerifier::create).verifyError(IllegalStateException.class);
++
++        assertThat(poolMetrics.acquiredSize()).isEqualTo(1);
++    }
++
++    /**
++     * What is to be tested: a subscriber that is cancelled while {@code Lifecycle.postAllocate()} runs.
++     * <p>
++     * How will the test case be deemed successful and why: {@code postAllocate} is cancelled, the connection is closed,
++     * nothing stays acquired or allocated, and neither the custom {@code preRelease} function nor
++     * {@code Lifecycle.preRelease()} runs. The connection is destroyed, not released, so there is nothing to prepare
++     * for a next borrower.
++     * <p>
++     * Why is it important to test this test case: until now the connection went back into the pool at once while its
++     * preparation still ran on it, and another subscriber could acquire it in the meantime.
++     */
++    @Test
++    void cancelDuringPostAllocateShouldInvalidate() {
++
++        AtomicInteger preReleases = new AtomicInteger();
++        AtomicInteger lifecyclePreReleases = new AtomicInteger();
++        AtomicBoolean postAllocateCancelled = new AtomicBoolean();
++        AtomicInteger closes = new AtomicInteger();
++
++        ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++        ConnectionWithLifecycle connectionMock = mock(ConnectionWithLifecycle.class);
++
++        when(connectionFactoryMock.create()).thenAnswer(it -> Mono.just(connectionMock));
++        when(connectionMock.validate(any())).thenReturn(Mono.just(true));
++        when(connectionMock.postAllocate()).thenReturn(Mono.<Void>never().doOnCancel(() -> postAllocateCancelled.set(true)));
++        when(connectionMock.preRelease()).thenReturn(Mono.fromRunnable(lifecyclePreReleases::incrementAndGet));
++        when(connectionMock.close()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> closes.incrementAndGet()));
++
++        ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).initialSize(0).maxSize(1)
++                .preRelease(connection -> Mono.fromRunnable(preReleases::incrementAndGet))
++                .build());
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++
++        Disposable subscription = pool.create().subscribe();
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.acquiredSize() == 1);
++
++        subscription.dispose();
++
++        await().atMost(Duration.ofSeconds(2)).until(() -> closes.get() == 1);
++        assertThat(postAllocateCancelled).isTrue();
++        assertThat(poolMetrics.acquiredSize()).isEqualTo(0);
++        assertThat(poolMetrics.allocatedSize()).isEqualTo(0);
++        assertThat(preReleases).hasValue(0);
++        assertThat(lifecyclePreReleases).hasValue(0);
++    }
++
++    /**
++     * What is to be tested: a cancel that arrives while {@code postAllocate} fails, from two threads at once, 100 times.
++     * <p>
++     * How will the test case be deemed successful and why: in every round the connection is closed exactly once. The
++     * cancel and the failed preparation both invalidate the connection, and the pool destroys a connection once.
++     * <p>
++     * Why is it important to test this test case: two paths now invalidate a connection that is being prepared. Two
++     * destroys would close the connection twice and could count the permit back twice.
++     */
++    @Test
++    void cancelRacingPreparationFailureShouldDestroyOnce() {
++
++        for (int i = 0; i < 100; i++) {
++
++            AtomicInteger closes = new AtomicInteger();
++            TestPublisher<Void> postAllocate = TestPublisher.createNoncompliant(TestPublisher.Violation.DEFER_CANCELLATION);
++
++            ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++            ConnectionWithLifecycle connectionMock = mock(ConnectionWithLifecycle.class);
++
++            when(connectionFactoryMock.create()).thenAnswer(it -> Mono.just(connectionMock));
++            when(connectionMock.validate(any())).thenReturn(Mono.just(true));
++            when(connectionMock.postAllocate()).thenReturn(postAllocate);
++            when(connectionMock.close()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> closes.incrementAndGet()));
++
++            ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).initialSize(0).maxSize(1).acquireRetry(0).build());
++            PoolMetrics poolMetrics = pool.getMetrics().get();
++
++            Disposable subscription = pool.create().subscribe(ignore -> {
++            }, ignore -> {
++            });
++            await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.acquiredSize() == 1);
++
++            RaceTestUtils.race(() -> postAllocate.error(new IllegalStateException("postAllocate failed")), subscription::dispose);
++
++            await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.allocatedSize() == 0);
++            assertThat(closes).as("closes in round %d", i).hasValue(1);
++
++            pool.dispose();
++        }
++    }
++
++    /**
++     * What is to be tested: a subscriber that gives up while the validation of its connection never answers, with no
++     * {@code maxAcquireTime} and a driver whose {@code close()} never completes either.
++     * <p>
++     * How will the test case be deemed successful and why: the slot is free after the cancel, and on a pool of one a
++     * second {@code create()} gets a new connection. The pool destroyed the hanging connection at the cancel, and the
++     * permit comes back when the destroy starts, not when {@code close()} completes.
++     * <p>
++     * Why is it important to test this test case: without a timeout configured, nothing else bounds the preparation.
++     * Had the pool waited for it, the slot would have stayed acquired for good.
++     */
++    @Test
++    void hangingValidationShouldFreeTheSlotOnCancel() {
++
++        Connection stalled = mock(Connection.class);
++        when(stalled.validate(any())).thenReturn(Mono.never());
++        when(stalled.isAutoCommit()).thenReturn(true);
++        when(stalled.close()).thenReturn(Mono.never());
++
++        Connection healthy = mock(Connection.class);
++        when(healthy.validate(any())).thenReturn(Mono.just(true));
++        when(healthy.isAutoCommit()).thenReturn(true);
++
++        ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++        // The pool subscribes to the publisher of create() once per new connection.
++        AtomicInteger created = new AtomicInteger();
++        when(connectionFactoryMock.create()).thenAnswer(it -> Mono.fromSupplier(() -> created.getAndIncrement() == 0 ? stalled : healthy));
++
++        ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).initialSize(0).maxSize(1).build());
++        PoolMetrics poolMetrics = pool.getMetrics().get();
++
++        Disposable subscription = pool.create().subscribe();
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.acquiredSize() == 1);
++
++        subscription.dispose();
++
++        await().atMost(Duration.ofSeconds(2)).until(() -> poolMetrics.acquiredSize() == 0);
++        verify(stalled).close();
++        Mono.usingWhen(pool.create(), connection -> Mono.just(((PooledConnection) connection).unwrap()), Connection::close)
++            .as(StepVerifier::create)
++            .expectNext(healthy)
++            .expectComplete()
++            .verify(Duration.ofSeconds(2));
++    }
++
++    /**
++     * What is to be tested: the scenario of #232: {@code maxAcquireTime} elapses while the validation of the
++     * connection does not answer.
++     * <p>
++     * How will the test case be deemed successful and why: the first acquisition fails with the timeout, the
++     * connection is closed, and the next acquisition gets another connection. The unresponsive connection is not
++     * picked again.
++     * <p>
++     * Why is it important to test this test case: until now the timeout returned the unresponsive connection into the
++     * pool, MRU order picked it for the next acquisition, and every acquisition timed out on the same connection while
++     * a healthy one was never tried.
++     */
++    @Test
++    void hangingValidationShouldNotBePickedAgain() {
++
++        Connection stalled = mock(Connection.class);
++        when(stalled.validate(any())).thenReturn(Mono.never());
++        when(stalled.isAutoCommit()).thenReturn(true);
++        when(stalled.close()).thenReturn(Mono.empty());
++
++        Connection healthy = mock(Connection.class);
++        when(healthy.validate(any())).thenReturn(Mono.just(true));
++        when(healthy.isAutoCommit()).thenReturn(true);
++
++        ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++        // The pool subscribes to the publisher of create() once per new connection.
++        AtomicInteger created = new AtomicInteger();
++        when(connectionFactoryMock.create()).thenAnswer(it -> Mono.fromSupplier(() -> created.getAndIncrement() == 0 ? stalled : healthy));
++
++        ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).initialSize(0).maxSize(1)
++                .maxAcquireTime(Duration.ofMillis(100)).acquireRetry(0)
++                .build());
++
++        pool.create().as(StepVerifier::create).expectError(R2dbcTimeoutException.class).verify(Duration.ofSeconds(2));
++
++        await().atMost(Duration.ofSeconds(2)).untilAsserted(() -> verify(stalled).close());
++        Mono.usingWhen(pool.create(), connection -> Mono.just(((PooledConnection) connection).unwrap()), Connection::close)
++            .as(StepVerifier::create)
++            .expectNext(healthy)
++            .expectComplete()
++            .verify(Duration.ofSeconds(2));
++    }
++
++    private ConnectionPool createPoolForCancelTest(AtomicInteger preReleases, AtomicInteger lifecyclePreReleases) {
++
++        ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++        ConnectionWithLifecycle connectionMock = mock(ConnectionWithLifecycle.class);
++
++        when(connectionFactoryMock.create()).thenAnswer(it -> Mono.just(connectionMock));
++        when(connectionMock.validate(any())).thenReturn(Mono.just(true));
++        when(connectionMock.isAutoCommit()).thenReturn(true);
++        when(connectionMock.postAllocate()).thenReturn(Mono.empty());
++        when(connectionMock.preRelease()).thenReturn(Mono.fromRunnable(lifecyclePreReleases::incrementAndGet));
++        when(connectionMock.close()).thenReturn(Mono.empty());
++
++        return new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).initialSize(0).maxSize(1)
++                .preRelease(connection -> Mono.fromRunnable(preReleases::incrementAndGet))
++                .build());
++    }
++
+     interface ConnectionWithLifecycle extends Connection, Lifecycle {
+ 
+     }
+diff --git a/src/test/java/io/r2dbc/pool/MonoDiscardOnCancelUnitTests.java b/src/test/java/io/r2dbc/pool/MonoDiscardOnCancelUnitTests.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab2432f666463da08c5c0ce786f3c94b77dd21c7
+--- /dev/null
++++ b/src/test/java/io/r2dbc/pool/MonoDiscardOnCancelUnitTests.java
+@@ -0,0 +1,366 @@
++/*
++ * Copyright 2026 the original author or authors.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package io.r2dbc.pool;
++
++import org.junit.jupiter.api.Test;
++import org.reactivestreams.Subscription;
++import reactor.core.CoreSubscriber;
++import reactor.core.publisher.Mono;
++import reactor.test.publisher.TestPublisher;
++import reactor.test.util.RaceTestUtils;
++import reactor.util.context.Context;
++
++import java.util.Collections;
++import java.util.List;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.function.Consumer;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++/**
++ * Unit tests for {@link MonoDiscardOnCancel}.
++ */
++class MonoDiscardOnCancelUnitTests {
++
++    final AtomicInteger cancels = new AtomicInteger();
++
++    final List<String> abandoned = new CopyOnWriteArrayList<>();
++
++    final List<Object> discarded = new CopyOnWriteArrayList<>();
++
++    final List<Throwable> droppedErrors = new CopyOnWriteArrayList<>();
++
++    /**
++     * What is to be tested: a value that is delivered without any cancel.
++     * <p>
++     * How will the test case be deemed successful and why: the subscriber receives the value and the completion, and
++     * neither callback runs. Without a cancel the operator must be invisible.
++     * <p>
++     * Why is it important to test this test case: it is the path of every acquisition.
++     */
++    @Test
++    void valueWithoutCancelShouldBeDelivered() {
++
++        TestPublisher<String> source = TestPublisher.create();
++        RecordingSubscriber subscriber = subscribe(source);
++
++        source.next("connection");
++        source.complete();
++
++        assertThat(subscriber.values).containsExactly("connection");
++        assertThat(subscriber.completed).isTrue();
++        assertThat(this.cancels).hasValue(0);
++        assertThat(this.abandoned).isEmpty();
++    }
++
++    /**
++     * What is to be tested: a cancel before the source emitted its value.
++     * <p>
++     * How will the test case be deemed successful and why: {@code onCancel} runs once, the source is cancelled, and a
++     * value the source emits anyway reaches neither the subscriber, nor {@code onAbandoned}, nor a discard hook.
++     * Nobody owns the value at that point, and {@code onCancel} has already taken care of it; any further reaction
++     * would act on a connection that is being destroyed.
++     * <p>
++     * Why is it important to test this test case: this is a cancel during the preparation of a connection. The pool
++     * destroys the connection instead of letting the preparation run on (#232).
++     */
++    @Test
++    void cancelBeforeValueShouldRunOnCancel() {
++
++        TestPublisher<String> source = TestPublisher.createNoncompliant(TestPublisher.Violation.DEFER_CANCELLATION);
++        RecordingSubscriber subscriber = subscribe(source);
++
++        subscriber.cancel();
++        source.next("connection");
++
++        assertThat(this.cancels).hasValue(1);
++        assertThat(source.wasCancelled()).as("source cancelled").isTrue();
++        assertThat(subscriber.values).isEmpty();
++        assertThat(this.abandoned).isEmpty();
++        assertThat(this.discarded).isEmpty();
++    }
++
++    /**
++     * What is to be tested: a subscriber that cancels from inside {@code onNext}, on the delivering thread, as
++     * {@code Flux.next()} does.
++     * <p>
++     * How will the test case be deemed successful and why: the subscriber has the value, and no callback runs, also not
++     * on a later cancel. A subscriber that cancels while it receives the value has asked for one element and has it.
++     * <p>
++     * Why is it important to test this test case: this is the subscriber of #211 whose connection the pool released
++     * while it was in use.
++     */
++    @Test
++    void cancelFromInsideDeliveryShouldKeepTheValue() {
++
++        TestPublisher<String> source = TestPublisher.create();
++        RecordingSubscriber subscriber = subscribe(source);
++        subscriber.onNextAction = value -> subscriber.cancel();
++
++        source.next("connection");
++        subscriber.cancel();
++
++        assertThat(subscriber.values).containsExactly("connection");
++        assertThat(this.cancels).hasValue(0);
++        assertThat(this.abandoned).isEmpty();
++    }
++
++    /**
++     * What is to be tested: a cancel from another thread while {@code onNext} is still running.
++     * <p>
++     * How will the test case be deemed successful and why: {@code onAbandoned} runs once with the value. The cancel
++     * does not come from the subscriber's own handling of the value, so the subscriber has given it up.
++     * <p>
++     * Why is it important to test this test case: a timeout or a client that went away can cancel at any moment, also
++     * during the delivery. Such a cancel must not be mistaken for a subscriber that keeps the value.
++     */
++    @Test
++    void cancelDuringDeliveryFromAnotherThreadShouldAbandon() {
++
++        TestPublisher<String> source = TestPublisher.create();
++        RecordingSubscriber subscriber = subscribe(source);
++        subscriber.onNextAction = value -> {
++            Thread other = new Thread(subscriber::cancel);
++            other.start();
++            try {
++                other.join();
++            } catch (InterruptedException e) {
++                Thread.currentThread().interrupt();
++                throw new IllegalStateException(e);
++            }
++        };
++
++        source.next("connection");
++
++        assertThat(this.abandoned).containsExactly("connection");
++        assertThat(this.cancels).hasValue(0);
++    }
++
++    /**
++     * What is to be tested: a cancel after {@code onNext} has returned, before the completion.
++     * <p>
++     * How will the test case be deemed successful and why: {@code onAbandoned} runs once with that value, and the
++     * source is cancelled. The subscriber gave the value up after it had received it.
++     * <p>
++     * Why is it important to test this test case: this is Spring's {@code doBegin} cancelled while the begin is in
++     * flight: the connection was handed over, and the subscriber will never close it.
++     */
++    @Test
++    void cancelAfterDeliveryShouldAbandon() {
++
++        TestPublisher<String> source = TestPublisher.create();
++        RecordingSubscriber subscriber = subscribe(source);
++
++        source.next("connection");
++        subscriber.cancel();
++
++        assertThat(this.abandoned).containsExactly("connection");
++        assertThat(source.wasCancelled()).as("source cancelled").isTrue();
++        assertThat(this.cancels).hasValue(0);
++    }
++
++    /**
++     * What is to be tested: a cancel after the source has completed.
++     * <p>
++     * How will the test case be deemed successful and why: {@code onAbandoned} runs once with the value. Reactor's
++     * {@code flatMap} cancels its completed source, so a cancel after the completion still means that the subscriber
++     * gave the value up.
++     * <p>
++     * Why is it important to test this test case: Reactive Streams makes such a cancel a no-op, but the pool relies on
++     * it to take back a connection that its subscriber abandoned.
++     */
++    @Test
++    void cancelAfterCompleteShouldAbandon() {
++
++        TestPublisher<String> source = TestPublisher.create();
++        RecordingSubscriber subscriber = subscribe(source);
++
++        source.next("connection");
++        source.complete();
++        subscriber.cancel();
++
++        assertThat(subscriber.completed).isTrue();
++        assertThat(this.abandoned).containsExactly("connection");
++    }
++
++    /**
++     * What is to be tested: a second cancel, before and after the value.
++     * <p>
++     * How will the test case be deemed successful and why: each callback ran at most once. The first cancel decides
++     * the owner; every later one has nothing left to decide.
++     * <p>
++     * Why is it important to test this test case: a connection released twice can be handed to two borrowers.
++     */
++    @Test
++    void secondCancelShouldBeNoOp() {
++
++        TestPublisher<String> before = TestPublisher.create();
++        RecordingSubscriber cancelledBefore = subscribe(before);
++        cancelledBefore.cancel();
++        cancelledBefore.cancel();
++
++        TestPublisher<String> after = TestPublisher.create();
++        RecordingSubscriber cancelledAfter = subscribe(after);
++        after.next("connection");
++        cancelledAfter.cancel();
++        cancelledAfter.cancel();
++
++        assertThat(this.cancels).hasValue(1);
++        assertThat(this.abandoned).containsExactly("connection");
++    }
++
++    /**
++     * What is to be tested: an error of the source after a cancel before the value.
++     * <p>
++     * How will the test case be deemed successful and why: the error does not reach the subscriber, and
++     * {@code onAbandoned} does not run. The subscriber is gone, and there is no value to give back.
++     * <p>
++     * Why is it important to test this test case: a preparation that fails after the cancel is cleaned up by the pool
++     * itself; the operator must not add a second reaction.
++     */
++    @Test
++    void cancelThenErrorShouldBeDropped() {
++
++        TestPublisher<String> source = TestPublisher.createNoncompliant(TestPublisher.Violation.DEFER_CANCELLATION);
++        RecordingSubscriber subscriber = subscribe(source);
++
++        subscriber.cancel();
++        source.error(new IllegalStateException("preparation failed"));
++
++        assertThat(subscriber.error).isNull();
++        assertThat(this.abandoned).isEmpty();
++        assertThat(this.cancels).hasValue(1);
++    }
++
++    /**
++     * What is to be tested: callbacks that throw.
++     * <p>
++     * How will the test case be deemed successful and why: both exceptions go to the {@code onErrorDropped} hook of the
++     * subscriber's context, and {@code cancel()} returns normally. A cancel has no channel for an error.
++     * <p>
++     * Why is it important to test this test case: an exception thrown out of {@code cancel()} would break the operator
++     * that cancels, and the failure would be lost.
++     */
++    @Test
++    void callbackExceptionShouldBeDropped() {
++
++        TestPublisher<String> before = TestPublisher.create();
++        RecordingSubscriber cancelledBefore = new RecordingSubscriber();
++        Mono.fromDirect(before).as(mono -> Operators.discardOnCancel(mono, () -> {
++            throw new IllegalStateException("onCancel failed");
++        }, value -> {
++        })).subscribe(cancelledBefore);
++        cancelledBefore.cancel();
++
++        TestPublisher<String> after = TestPublisher.create();
++        RecordingSubscriber cancelledAfter = new RecordingSubscriber();
++        Mono.fromDirect(after).as(mono -> Operators.discardOnCancel(mono, () -> {
++        }, value -> {
++            throw new IllegalStateException("onAbandoned failed");
++        })).subscribe(cancelledAfter);
++        after.next("connection");
++        cancelledAfter.cancel();
++
++        assertThat(this.droppedErrors).extracting(Throwable::getMessage).containsExactly("onCancel failed", "onAbandoned failed");
++    }
++
++    /**
++     * What is to be tested: the value and a cancel arriving at the same time, from two threads, 10 000 times.
++     * <p>
++     * How will the test case be deemed successful and why: in every round either {@code onCancel} ran and the value
++     * reached nobody, or the value reached the subscriber and {@code onAbandoned} ran exactly once with it; never both
++     * callbacks. The cancel always comes from the other thread and always runs, so a delivered value must always be
++     * abandoned. Whatever the order, the value has exactly one owner.
++     * <p>
++     * Why is it important to test this test case: a cancel by a timeout races with the delivery of the connection. A
++     * lost value leaks a slot; a value with two owners is a connection shared by two borrowers.
++     */
++    @Test
++    void valueAndCancelShouldRace() {
++
++        for (int i = 0; i < 10_000; i++) {
++
++            this.cancels.set(0);
++            this.abandoned.clear();
++
++            TestPublisher<String> source = TestPublisher.createNoncompliant(TestPublisher.Violation.DEFER_CANCELLATION);
++            RecordingSubscriber subscriber = subscribe(source);
++
++            RaceTestUtils.race(() -> source.next("connection"), subscriber::cancel);
++
++            boolean cancelledBefore = this.cancels.get() == 1 && subscriber.values.isEmpty() && this.abandoned.isEmpty();
++            boolean delivered = this.cancels.get() == 0 && subscriber.values.size() == 1 && this.abandoned.equals(Collections.singletonList("connection"));
++
++            assertThat(cancelledBefore || delivered).as("round %d: cancels=%s, values=%s, abandoned=%s", i, this.cancels, subscriber.values, this.abandoned)
++                .isTrue();
++        }
++    }
++
++    private RecordingSubscriber subscribe(TestPublisher<String> source) {
++
++        RecordingSubscriber subscriber = new RecordingSubscriber();
++        Operators.discardOnCancel(Mono.fromDirect(source), this.cancels::incrementAndGet, this.abandoned::add).subscribe(subscriber);
++        return subscriber;
++    }
++
++    final class RecordingSubscriber implements CoreSubscriber<String> {
++
++        final List<String> values = new CopyOnWriteArrayList<>();
++
++        volatile boolean completed;
++
++        volatile Throwable error;
++
++        volatile Consumer<String> onNextAction = value -> {
++        };
++
++        volatile Subscription subscription;
++
++        @Override
++        public Context currentContext() {
++            return Context.of("reactor.onDiscard.local", (Consumer<Object>) MonoDiscardOnCancelUnitTests.this.discarded::add,
++                "reactor.onErrorDropped.local", (Consumer<Throwable>) MonoDiscardOnCancelUnitTests.this.droppedErrors::add);
++        }
++
++        @Override
++        public void onSubscribe(Subscription s) {
++            this.subscription = s;
++            s.request(Long.MAX_VALUE);
++        }
++
++        @Override
++        public void onNext(String value) {
++            this.values.add(value);
++            this.onNextAction.accept(value);
++        }
++
++        @Override
++        public void onError(Throwable t) {
++            this.error = t;
++        }
++
++        @Override
++        public void onComplete() {
++            this.completed = true;
++        }
++
++        void cancel() {
++            this.subscription.cancel();
++        }
++    }
++}
+diff --git a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+index 5a8246670597ff7b4976eb812df484464ce24659..c6666ed2a598238473d86eb6174847b484368066 100644
+--- a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+@@ -36,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.function.Consumer;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
+ import static org.mockito.ArgumentMatchers.any;
+ import static org.mockito.Mockito.mock;
+ import static org.mockito.Mockito.never;
+@@ -492,6 +493,56 @@ class PooledConnectionUnitTests {
+         assertThat(order).containsExactly("preRelease", "preRelease.subscribe", "Lifecycle.preRelease", "Lifecycle.preRelease.subscribe");
+     }
+ 
++    /**
++     * What is to be tested: a connection that is closed twice.
++     * <p>
++     * How will the test case be deemed successful and why: both {@code close()} publishers complete, and the
++     * {@code preRelease} function, the rollback and the release into the pool each ran once. {@code Closeable} asks
++     * that a second close completes and has no effect.
++     * <p>
++     * Why is it important to test this test case: until now a second {@code close()} threw, and each subscription ran
++     * the whole release again (#221). The pool has to be able to close a connection that its subscriber closes as well
++     * (#211).
++     */
++    @Test
++    void closeTwiceShouldReleaseOnce() {
++
++        AtomicInteger preReleases = new AtomicInteger();
++        AtomicInteger rollbacks = new AtomicInteger();
++        AtomicInteger releases = new AtomicInteger();
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> rollbacks.incrementAndGet()));
++        when(pooledRefMock.release()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> releases.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock, c -> Mono.fromRunnable(preReleases::incrementAndGet));
++        connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(preReleases).hasValue(1);
++        assertThat(rollbacks).hasValue(1);
++        assertThat(releases).hasValue(1);
++    }
++
++    /**
++     * What is to be tested: using a connection after {@code close()} was subscribed.
++     * <p>
++     * How will the test case be deemed successful and why: {@code createStatement(…)} throws
++     * {@link IllegalStateException}. The connection belongs to the pool once its release has started.
++     * <p>
++     * Why is it important to test this test case: the connection is marked closed when the release starts, no longer
++     * when its cleanup is subscribed. Code that still holds it must fail fast instead of working on a connection that
++     * another borrower may already have.
++     */
++    @Test
++    void closedConnectionShouldRejectFurtherUse() {
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThatThrownBy(() -> connection.createStatement("SELECT 1")).isInstanceOf(IllegalStateException.class);
++    }
++
+     interface ConnectionWithLifecycle extends Connection, Lifecycle {
+ 
+     }
+diff --git a/src/test/java/io/r2dbc/pool/TransactionalStateConnection.java b/src/test/java/io/r2dbc/pool/TransactionalStateConnection.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..c63732a858c9e798d6d92d2a9a2b93985786a08a
+--- /dev/null
++++ b/src/test/java/io/r2dbc/pool/TransactionalStateConnection.java
+@@ -0,0 +1,516 @@
++/*
++ * Copyright 2026 the original author or authors.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package io.r2dbc.pool;
++
++import io.r2dbc.spi.Batch;
++import io.r2dbc.spi.Connection;
++import io.r2dbc.spi.ConnectionMetadata;
++import io.r2dbc.spi.IsolationLevel;
++import io.r2dbc.spi.R2dbcNonTransientResourceException;
++import io.r2dbc.spi.Result;
++import io.r2dbc.spi.Statement;
++import io.r2dbc.spi.TransactionDefinition;
++import io.r2dbc.spi.ValidationDepth;
++import org.reactivestreams.Publisher;
++import reactor.core.publisher.Flux;
++import reactor.core.publisher.Mono;
++import reactor.core.scheduler.Schedulers;
++
++import java.time.Duration;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ConcurrentLinkedQueue;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.TimeoutException;
++
++/**
++ * A stateful fake {@link Connection} that models the transactional behaviour of a driver. In both {@link Semantics}
++ * it
++ * <ul>
++ * <li>runs every call after the previous one has finished (one queue per connection),</li>
++ * <li>runs a call that was subscribed to its end even if its subscriber cancels.</li>
++ * </ul>
++ * Queries and validations never open a transaction. Calls can be delayed, held until a test lets them go on, and
++ * armed to fail or to hang once.
++ */
++final class TransactionalStateConnection implements Connection {
++
++    enum Behaviour {
++        FAIL, HANG
++    }
++
++    /**
++     * How the driver decides on transactional calls.
++     */
++    enum Semantics {
++
++        /**
++         * Like oracle-r2dbc: a begin takes two steps, auto-commit is switched off on subscription, then a queued step
++         * fails if a transaction is already open. Switching auto-commit on commits an open transaction, and a DML
++         * statement in manual-commit mode opens a transaction implicitly.
++         */
++        SERIAL,
++
++        /**
++         * Like r2dbc-postgresql: a begin, commit or rollback reads the transaction status when it is subscribed and
++         * does nothing if the status does not call for it; the status changes only when the queued call has run.
++         * {@code isAutoCommit()} reports {@code false} while a transaction is open, and {@code setAutoCommit(…)}
++         * begins or commits one.
++         */
++        STATUS_AT_SUBSCRIPTION
++    }
++
++    /**
++     * A call of one operation held before its queued part runs.
++     */
++    static final class Hold {
++
++        private final CompletableFuture<Void> reached = new CompletableFuture<>();
++
++        private final CompletableFuture<Void> released = new CompletableFuture<>();
++
++        /**
++         * Wait until the held call is next in the queue, all calls before it having run.
++         */
++        void awaitReached(Duration timeout) {
++            try {
++                this.reached.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
++            } catch (InterruptedException e) {
++                Thread.currentThread().interrupt();
++                throw new IllegalStateException(e);
++            } catch (ExecutionException | TimeoutException e) {
++                throw new IllegalStateException("The held call was not reached", e);
++            }
++        }
++
++        /**
++         * Let the held call run.
++         */
++        void release() {
++            this.released.complete(null);
++        }
++    }
++
++    private final Semantics semantics;
++
++    private final Object lock = new Object();
++
++    private final List<String> calls = new CopyOnWriteArrayList<>();
++
++    private final Map<String, Duration> delays = new ConcurrentHashMap<>();
++
++    private final Map<String, ConcurrentLinkedQueue<Behaviour>> armed = new ConcurrentHashMap<>();
++
++    private final Map<String, ConcurrentLinkedQueue<Hold>> holds = new ConcurrentHashMap<>();
++
++    private CompletableFuture<Void> tail = CompletableFuture.completedFuture(null);
++
++    private volatile boolean autoCommit = true;
++
++    private volatile boolean transactionOpen = false;
++
++    private volatile boolean closed = false;
++
++    private volatile boolean closedWithOpenTransaction = false;
++
++    TransactionalStateConnection() {
++        this(Semantics.SERIAL);
++    }
++
++    TransactionalStateConnection(Semantics semantics) {
++        this.semantics = semantics;
++    }
++
++    /**
++     * Delay the queued part of every following call of {@code operation} by {@code delay}.
++     */
++    TransactionalStateConnection delay(String operation, Duration delay) {
++        this.delays.put(operation, delay);
++        return this;
++    }
++
++    /**
++     * Hold the queued part of the next call of {@code operation} until {@link Hold#release()}. Calls behind it wait in
++     * the queue.
++     */
++    Hold hold(String operation) {
++        Hold hold = new Hold();
++        this.holds.computeIfAbsent(operation, it -> new ConcurrentLinkedQueue<>()).add(hold);
++        return hold;
++    }
++
++    /**
++     * Let the next call of {@code operation} fail without changing any state.
++     */
++    TransactionalStateConnection failNext(String operation) {
++        this.armed.computeIfAbsent(operation, it -> new ConcurrentLinkedQueue<>()).add(Behaviour.FAIL);
++        return this;
++    }
++
++    /**
++     * Let the next call of {@code operation} never complete. Like the driver it models, the connection then runs no
++     * further call.
++     */
++    TransactionalStateConnection hangNext(String operation) {
++        this.armed.computeIfAbsent(operation, it -> new ConcurrentLinkedQueue<>()).add(Behaviour.HANG);
++        return this;
++    }
++
++    /**
++     * Put the connection into a state directly, as a failure outside the pool's view would leave it.
++     */
++    void forceState(boolean autoCommit, boolean transactionOpen) {
++        synchronized (this.lock) {
++            this.autoCommit = autoCommit;
++            this.transactionOpen = transactionOpen;
++        }
++    }
++
++    boolean isTransactionOpen() {
++        return this.transactionOpen;
++    }
++
++    boolean isClosed() {
++        return this.closed;
++    }
++
++    boolean wasClosedWithOpenTransaction() {
++        return this.closedWithOpenTransaction;
++    }
++
++    /**
++     * The calls in the order they ran to their end, a failed call with the suffix {@code :failed}.
++     */
++    List<String> calls() {
++        return new ArrayList<>(this.calls);
++    }
++
++    @Override
++    public Publisher<Void> beginTransaction() {
++        return begin();
++    }
++
++    @Override
++    public Publisher<Void> beginTransaction(TransactionDefinition definition) {
++        return begin();
++    }
++
++    private Mono<Void> begin() {
++        return Mono.defer(() -> {
++
++            if (this.semantics == Semantics.STATUS_AT_SUBSCRIPTION) {
++                return unlessStatusSays("beginTransaction", this.transactionOpen, () -> this.transactionOpen = true);
++            }
++
++            // Step 1 runs on subscription.
++            synchronized (this.lock) {
++                this.autoCommit = false;
++            }
++
++            // Step 2 is queued.
++            return enqueue("beginTransaction", () -> {
++                if (this.transactionOpen) {
++                    throw new R2dbcNonTransientResourceException("ORA-01453: SET TRANSACTION must be first statement of transaction");
++                }
++                this.transactionOpen = true;
++            });
++        });
++    }
++
++    @Override
++    public Publisher<Void> commitTransaction() {
++
++        if (this.semantics == Semantics.STATUS_AT_SUBSCRIPTION) {
++            return Mono.defer(() -> unlessStatusSays("commitTransaction", !this.transactionOpen, () -> this.transactionOpen = false));
++        }
++
++        return enqueue("commitTransaction", () -> {
++            if (!this.autoCommit) {
++                this.transactionOpen = false;
++            }
++        });
++    }
++
++    @Override
++    public Publisher<Void> rollbackTransaction() {
++
++        if (this.semantics == Semantics.STATUS_AT_SUBSCRIPTION) {
++            return Mono.defer(() -> unlessStatusSays("rollbackTransaction", !this.transactionOpen, () -> this.transactionOpen = false));
++        }
++
++        return enqueue("rollbackTransaction", () -> {
++            if (!this.autoCommit) {
++                this.transactionOpen = false;
++            }
++        });
++    }
++
++    @Override
++    public Publisher<Void> setAutoCommit(boolean autoCommit) {
++
++        if (this.semantics == Semantics.STATUS_AT_SUBSCRIPTION) {
++            return Mono.defer(() -> {
++                if (autoCommit != isAutoCommit()) {
++                    return autoCommit ? Mono.from(commitTransaction()) : begin();
++                }
++                return Mono.empty();
++            });
++        }
++
++        return enqueue("setAutoCommit", "setAutoCommit(" + autoCommit + ")", () -> {
++            if (autoCommit && !this.autoCommit) {
++                // Switching auto-commit on commits an open transaction first.
++                this.transactionOpen = false;
++            }
++            this.autoCommit = autoCommit;
++        });
++    }
++
++    @Override
++    public boolean isAutoCommit() {
++        return this.semantics == Semantics.STATUS_AT_SUBSCRIPTION ? !this.transactionOpen : this.autoCommit;
++    }
++
++    @Override
++    public Statement createStatement(String sql) {
++        return new FakeStatement(sql);
++    }
++
++    @Override
++    public Publisher<Boolean> validate(ValidationDepth depth) {
++
++        if (depth == ValidationDepth.LOCAL) {
++            return Mono.fromSupplier(() -> !this.closed);
++        }
++
++        return enqueue("validate", () -> {
++        }).then(Mono.fromSupplier(() -> !this.closed));
++    }
++
++    @Override
++    public Publisher<Void> close() {
++        return enqueue("close", () -> {
++            this.closedWithOpenTransaction = this.transactionOpen;
++            this.closed = true;
++        });
++    }
++
++    @Override
++    public Batch createBatch() {
++        throw new UnsupportedOperationException();
++    }
++
++    @Override
++    public Publisher<Void> createSavepoint(String name) {
++        throw new UnsupportedOperationException();
++    }
++
++    @Override
++    public Publisher<Void> releaseSavepoint(String name) {
++        throw new UnsupportedOperationException();
++    }
++
++    @Override
++    public Publisher<Void> rollbackTransactionToSavepoint(String name) {
++        throw new UnsupportedOperationException();
++    }
++
++    @Override
++    public ConnectionMetadata getMetadata() {
++        return new ConnectionMetadata() {
++
++            @Override
++            public String getDatabaseProductName() {
++                return "TransactionalStateConnection";
++            }
++
++            @Override
++            public String getDatabaseVersion() {
++                return "1";
++            }
++        };
++    }
++
++    @Override
++    public IsolationLevel getTransactionIsolationLevel() {
++        return IsolationLevel.READ_COMMITTED;
++    }
++
++    @Override
++    public Publisher<Void> setLockWaitTimeout(Duration timeout) {
++        return Mono.empty();
++    }
++
++    @Override
++    public Publisher<Void> setStatementTimeout(Duration timeout) {
++        return Mono.empty();
++    }
++
++    @Override
++    public Publisher<Void> setTransactionIsolationLevel(IsolationLevel isolationLevel) {
++        return Mono.empty();
++    }
++
++    @Override
++    public String toString() {
++        return "TransactionalStateConnection[autoCommit=" + this.autoCommit + ", transactionOpen=" + this.transactionOpen + ", closed=" + this.closed + "]";
++    }
++
++    private Mono<Void> enqueue(String operation, Runnable action) {
++        return enqueue(operation, operation, action);
++    }
++
++    /**
++     * Queue {@code action} unless the status read now, on subscription, says that there is nothing to do; then record
++     * the call as skipped.
++     */
++    private Mono<Void> unlessStatusSays(String operation, boolean nothingToDo, Runnable action) {
++
++        if (nothingToDo) {
++            this.calls.add(operation + ":skipped");
++            return Mono.empty();
++        }
++
++        return enqueue(operation, action);
++    }
++
++    /**
++     * Queue {@code action} behind the previous call. The returned {@link Mono} completes when the action has run;
++     * cancelling it does not stop the action.
++     */
++    private Mono<Void> enqueue(String operation, String label, Runnable action) {
++        return Mono.defer(() -> {
++
++            CompletableFuture<Void> done = new CompletableFuture<>();
++            CompletableFuture<Void> previous;
++
++            synchronized (this.lock) {
++                previous = this.tail;
++                this.tail = done;
++            }
++
++            ConcurrentLinkedQueue<Hold> holds = this.holds.get(operation);
++            Hold hold = holds != null ? holds.poll() : null;
++
++            previous.whenComplete((ignore, previousError) -> {
++
++                Runnable step = () -> run(operation, label, action, done);
++                Duration delay = this.delays.getOrDefault(operation, Duration.ZERO);
++
++                if (hold != null) {
++                    hold.released.thenRun(step);
++                    hold.reached.complete(null);
++                } else if (delay.isZero()) {
++                    step.run();
++                } else {
++                    Schedulers.parallel().schedule(step, delay.toMillis(), TimeUnit.MILLISECONDS);
++                }
++            });
++
++            // A future of its own, so that a cancel of the subscriber does not reach the queued call.
++            CompletableFuture<Void> result = new CompletableFuture<>();
++            done.whenComplete((ignore, error) -> {
++                if (error != null) {
++                    result.completeExceptionally(error);
++                } else {
++                    result.complete(null);
++                }
++            });
++
++            return Mono.fromFuture(result);
++        });
++    }
++
++    private void run(String operation, String label, Runnable action, CompletableFuture<Void> done) {
++
++        ConcurrentLinkedQueue<Behaviour> behaviours = this.armed.get(operation);
++        Behaviour behaviour = behaviours != null ? behaviours.poll() : null;
++
++        if (behaviour == Behaviour.HANG) {
++            this.calls.add(label + ":hanging");
++            return;
++        }
++
++        if (behaviour == Behaviour.FAIL) {
++            this.calls.add(label + ":failed");
++            done.completeExceptionally(new R2dbcNonTransientResourceException(label + " failed"));
++            return;
++        }
++
++        try {
++            synchronized (this.lock) {
++                action.run();
++            }
++            this.calls.add(label);
++            done.complete(null);
++        } catch (RuntimeException e) {
++            this.calls.add(label + ":failed");
++            done.completeExceptionally(e);
++        }
++    }
++
++    final class FakeStatement implements Statement {
++
++        private final String sql;
++
++        FakeStatement(String sql) {
++            this.sql = sql;
++        }
++
++        @Override
++        public Statement add() {
++            return this;
++        }
++
++        @Override
++        public Statement bind(int index, Object value) {
++            return this;
++        }
++
++        @Override
++        public Statement bind(String name, Object value) {
++            return this;
++        }
++
++        @Override
++        public Statement bindNull(int index, Class<?> type) {
++            return this;
++        }
++
++        @Override
++        public Statement bindNull(String name, Class<?> type) {
++            return this;
++        }
++
++        @Override
++        public Publisher<? extends Result> execute() {
++
++            boolean dml = !this.sql.trim().toUpperCase().startsWith("SELECT");
++
++            return enqueue("execute", "execute(" + this.sql + ")", () -> {
++                if (dml && TransactionalStateConnection.this.semantics == Semantics.SERIAL && !TransactionalStateConnection.this.autoCommit) {
++                    TransactionalStateConnection.this.transactionOpen = true;
++                }
++            }).thenMany(Flux.<Result>empty());
++        }
++    }
++}

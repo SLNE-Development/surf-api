@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: twisti-dev <76837088+twisti-dev@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 21:31:17 +0100
+Subject: [PATCH] Invalidate a connection whose release was cancelled
+
+Before, a close() that was cancelled before it completed kept the slot of the connection for good.
+
+Fixes upstream issue 239.
+
+diff --git a/src/main/java/io/r2dbc/pool/PooledConnection.java b/src/main/java/io/r2dbc/pool/PooledConnection.java
+index 98cada2a89445d010fcc010783c9d200b401e72d..d11e2aa6387bbefb94a32fa18bef50928574eaf3 100644
+--- a/src/main/java/io/r2dbc/pool/PooledConnection.java
++++ b/src/main/java/io/r2dbc/pool/PooledConnection.java
+@@ -124,14 +124,15 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+     /**
+      * Release the connection into the pool. Only the first subscription runs the release; every later subscription,
+      * also one of another call, completes at once without waiting for the first, as {@link io.r2dbc.spi.Closeable}
+-     * asks. The connection rejects further use as soon as the release has started.
++     * asks. The connection rejects further use as soon as the release has started. A release that is cancelled before it
++     * completes invalidates the connection.
+      */
+     @Override
+     public Mono<Void> close() {
+         return Mono.defer(() -> {
+             if (RELEASING.compareAndSet(this, 0, 1)) {
+                 this.closed = true;
+-                return this.release;
++                return this.release.doOnCancel(this::invalidateAfterCancelledRelease);
+             }
+             return Mono.empty();
+         });
+@@ -153,6 +154,11 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+         });
+     }
+ 
++    private void invalidateAfterCancelledRelease() {
++        // Has no effect if the reference was released before the cancel arrived.
++        this.ref.invalidate().subscribe(null, e -> logger.warn("Invalidation after cancellation failed", e));
++    }
++
+     @Override
+     public Mono<Void> commitTransaction() {
+         assertNotClosed();
+diff --git a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+index c6666ed2a598238473d86eb6174847b484368066..3d2fbcc417aa2fdb7217e8fa33071ed681e45225 100644
+--- a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+@@ -543,6 +543,33 @@ class PooledConnectionUnitTests {
+         assertThatThrownBy(() -> connection.createStatement("SELECT 1")).isInstanceOf(IllegalStateException.class);
+     }
+ 
++    /**
++     * What is to be tested: a {@code close()} that is cancelled while the rollback of an open transaction runs.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is invalidated, not released. Whether the
++     * rollback took effect is unknown, and nobody can close the connection again.
++     * <p>
++     * Why is it important to test this test case: until now the cancel dropped the release, and the slot stayed
++     * acquired for good (#239).
++     */
++    @Test
++    void cancelledCloseShouldInvalidate() {
++
++        AtomicInteger invalidations = new AtomicInteger();
++        AtomicInteger releases = new AtomicInteger();
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.never());
++        when(pooledRefMock.invalidate()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> invalidations.incrementAndGet()));
++        when(pooledRefMock.release()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> releases.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.beginTransaction().as(StepVerifier::create).verifyComplete();
++
++        connection.close().as(StepVerifier::create).thenCancel().verify();
++
++        assertThat(invalidations).hasValue(1);
++        assertThat(releases).hasValue(0);
++    }
++
+     interface ConnectionWithLifecycle extends Connection, Lifecycle {
+ 
+     }

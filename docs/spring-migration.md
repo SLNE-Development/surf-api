@@ -968,6 +968,9 @@ The database library is built on Exposed with R2DBC and serves microservices onl
   pool (`pool.timeouts.lock-timeout-millis`, default 10 s, `SURF_DATABASE_POOL_LOCK_TIMEOUT_MILLIS`;
   MariaDB rounds it up to whole seconds). Flyway's connections keep the server default, so a
   migration waits for the locks of running transactions.
+- r2dbc-pool is built from upstream sources with the patches in `vendor/r2dbc-pool-Patches`, because
+  upstream had open connection leaks, connections shared by two borrowers and connections returned
+  with an open transaction. The README there lists the patches and the declined upstream reports.
 - `AtomicOperations` and `TransactionalInterceptor` are wired as beans and through the NATS
   post-processor.
 - Integration tests run against MariaDB 12.3 and PostgreSQL 18.
@@ -1102,9 +1105,9 @@ Before you begin:
 
 - Start Docker. The Testcontainers integration tests, annotated with
   `@Testcontainers(disabledWithoutDocker = true)`, and the Paper boot test skip without it.
-- Create `vendor/LuckPerms` (`git submodule update --init --recursive`, then
-  `cd vendor && ./gradlew applyPatches`). Without it, `surf-api-minestom-luckperms-impl` is not
-  built.
+- Create `vendor/r2dbc-pool` and `vendor/LuckPerms` (`git submodule update --init --recursive`, then
+  `cd vendor && ./gradlew applyPatches`). Without the first, the build fails; without the second,
+  `surf-api-minestom-luckperms-impl` is not built.
 - Allow network access: the boot tests download their server and plugins, and the Minestom example
   server downloads its libraries into `run/libraries/` when it starts.
 - Behind a TLS-intercepting proxy on Windows, set

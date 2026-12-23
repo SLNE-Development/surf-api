@@ -104,9 +104,31 @@ fun docsConfiguration(
     return configuration
 }
 
+/**
+ * Creates a configuration that resolves the documentation of the vendored r2dbc-pool. Its included
+ * build publishes it as a documentation variant, which the classifier of [docsConfiguration] cannot
+ * select.
+ */
+fun vendoredDocsConfiguration(configurationName: String, docsType: String): Configuration {
+    val configuration = configurations.create(configurationName) {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+
+        attributes {
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
+            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(docsType))
+        }
+    }
+
+    dependencies.add(configurationName, libs.r2dbc.pool)
+
+    return configuration
+}
+
 fun registerDocsRelocation(
     taskName: String,
-    source: Configuration,
+    source: FileCollection,
     outputDirectory: String,
     includes: List<String>,
     textFileSuffixes: List<String>,
@@ -152,19 +174,17 @@ fun registerDocsRelocation(
     }
 }
 
-val sourceDocModules = listOf(
-    libs.r2dbc.pool,
-    libs.r2dbc.mariadb,
-)
-
-val javadocDocModules = listOf(
-    libs.r2dbc.pool,
-    libs.r2dbc.mariadb,
-)
+val driverDocModules = listOf(libs.r2dbc.mariadb)
 
 val relocateDependencySources = registerDocsRelocation(
     taskName = "relocateDependencySources",
-    source = docsConfiguration("dependencyDocsSources", "sources", sourceDocModules),
+    source = files(
+        docsConfiguration("dependencyDocsSources", "sources", driverDocModules),
+        vendoredDocsConfiguration(
+            configurationName = "vendoredDocsSources",
+            docsType = DocsType.SOURCES,
+        ),
+    ),
     outputDirectory = "docs/relocated-sources",
     includes = listOf("io/r2dbc/**", "org/mariadb/**"),
     textFileSuffixes = listOf(".kt", ".java"),
@@ -173,7 +193,13 @@ val relocateDependencySources = registerDocsRelocation(
 
 val relocateDependencyJavadoc = registerDocsRelocation(
     taskName = "relocateDependencyJavadoc",
-    source = docsConfiguration("dependencyDocsJavadoc", "javadoc", javadocDocModules),
+    source = files(
+        docsConfiguration("dependencyDocsJavadoc", "javadoc", driverDocModules),
+        vendoredDocsConfiguration(
+            configurationName = "vendoredDocsJavadoc",
+            docsType = DocsType.JAVADOC,
+        ),
+    ),
     outputDirectory = "docs/relocated-javadoc",
     includes = listOf("io/r2dbc/**", "org/mariadb/**"),
     textFileSuffixes = listOf(".html"),
@@ -376,6 +402,7 @@ val shadowTest = tasks.register<Test>("shadowTest") {
 
 tasks.check {
     dependsOn(shadowTest)
+    dependsOn(gradle.includedBuild("r2dbc-pool").task(":test"))
 }
 
 val shadowComponent = components["shadow"] as AdhocComponentWithVariants

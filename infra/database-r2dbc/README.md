@@ -23,6 +23,10 @@ microservices: the Gradle plugin `dev.slne.surf.api.gradle.microservice` adds it
 the microservice disables the database (see [the surf-microservice README](../microservice/README.md#configure-the-build)). Paper, Velocity and Minestom
 plugins do not use it.
 
+The R2DBC pool is upstream r2dbc-pool with
+[the patches in vendor/r2dbc-pool-Patches](../../vendor/r2dbc-pool-Patches/README.md), built from the
+generated `vendor/r2dbc-pool`.
+
 The published jar bundles the R2DBC pool, the MariaDB driver, the JDBC drivers, Netty and Flyway,
 relocated below `dev.slne.surf.database.libs`. It also bundles the PostgreSQL R2DBC driver, which
 keeps its own package `io.r2dbc.postgresql` because Exposed refers to its JSON codec; do not add a

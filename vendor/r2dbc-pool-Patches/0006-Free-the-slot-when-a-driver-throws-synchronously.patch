@@ -1,0 +1,150 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: twisti-dev <76837088+twisti-dev@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 21:31:17 +0100
+Subject: [PATCH] Free the slot when a driver throws synchronously
+
+A driver that throws from validate or Lifecycle.postAllocate, instead of returning a publisher that
+fails, no longer keeps the slot of the connection for good, on acquisition and on release.
+
+Fixes upstream issue 240.
+
+diff --git a/src/main/java/io/r2dbc/pool/ConnectionPool.java b/src/main/java/io/r2dbc/pool/ConnectionPool.java
+index 79d7a523499dbc7d1be41daa5fc08dfcc89fc539..624364efbe72d82d97e438b31db85fbaa4ce86ab 100644
+--- a/src/main/java/io/r2dbc/pool/ConnectionPool.java
++++ b/src/main/java/io/r2dbc/pool/ConnectionPool.java
+@@ -189,7 +189,7 @@ public class ConnectionPool implements ConnectionFactory, Disposable, Closeable,
+ 
+ 
+         if (connection instanceof Lifecycle) {
+-            prepare = Mono.from(((Lifecycle) connection).postAllocate());
++            prepare = Mono.defer(() -> Mono.from(((Lifecycle) connection).postAllocate()));
+         }
+ 
+         if (configuration.getPostAllocate() != null) {
+@@ -211,7 +211,8 @@ public class ConnectionPool implements ConnectionFactory, Disposable, Closeable,
+     }
+ 
+     private Mono<Connection> getValidConnection(Function<Connection, Mono<Void>> allocateValidation, Connection connection) {
+-        return allocateValidation.apply(connection).thenReturn(connection);
++        // Deferred, so that a driver that throws instead of failing its publisher still reaches the invalidation.
++        return Mono.defer(() -> allocateValidation.apply(connection)).thenReturn(connection);
+     }
+ 
+     private Function<Connection, Mono<Void>> getValidationFunction(ConnectionPoolConfiguration configuration) {
+diff --git a/src/main/java/io/r2dbc/pool/PooledConnection.java b/src/main/java/io/r2dbc/pool/PooledConnection.java
+index a9de75cfa212238c6cf7ec8f881b81649f9e0fa6..eed6053efe02465cdbdd9dd92bbec88083bc7318 100644
+--- a/src/main/java/io/r2dbc/pool/PooledConnection.java
++++ b/src/main/java/io/r2dbc/pool/PooledConnection.java
+@@ -77,7 +77,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+         this.ref = ref;
+         this.connection = ref.poolable();
+         this.release = Mono.defer(() -> {
+-            return Validation.validate(this, ValidationDepth.LOCAL).then(Mono.defer(() -> {
++            // Deferred, so that a driver that throws from validate still reaches the invalidation.
++            return Mono.defer(() -> Validation.validate(this, ValidationDepth.LOCAL)).then(Mono.defer(() -> {
+ 
+                 Mono<Void> cleanup = null;
+ 
+diff --git a/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java b/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
+index 764ad31b4027903066101d6789fed435f7e42804..1ab1ea8ad5f5d6f3b48aac6a96a59615ef2e05f2 100644
+--- a/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
+@@ -199,6 +199,63 @@ final class ConnectionPoolUnitTests {
+         verify(connectionFactoryMock).create();
+     }
+ 
++    /**
++     * What is to be tested: a driver whose {@code validate(…)} throws instead of returning a publisher that fails.
++     * <p>
++     * How will the test case be deemed successful and why: the acquisition fails with the driver's exception, and a
++     * pool of one hands out a new connection afterwards. The broken connection was invalidated.
++     * <p>
++     * Why is it important to test this test case: until now the exception skipped the invalidation, and the slot
++     * stayed acquired for good (#240).
++     */
++    @Test
++    void synchronousValidationFailureShouldFreeTheSlot() {
++
++        Connection broken = mock(Connection.class);
++        when(broken.validate(any())).thenThrow(new IllegalStateException("connection is closed"));
++
++        assertSlotFreedAfterSynchronousFailure(broken);
++    }
++
++    /**
++     * What is to be tested: the same as {@link #synchronousValidationFailureShouldFreeTheSlot()} for
++     * {@code Lifecycle.postAllocate()}.
++     * <p>
++     * How will the test case be deemed successful and why: as above.
++     * <p>
++     * Why is it important to test this test case: the pool calls {@code Lifecycle.postAllocate()} on a path of its
++     * own (#240).
++     */
++    @Test
++    void synchronousPostAllocateFailureShouldFreeTheSlot() {
++
++        ConnectionWithLifecycle broken = mock(ConnectionWithLifecycle.class);
++        when(broken.validate(any())).thenReturn(Mono.just(true));
++        when(broken.postAllocate()).thenThrow(new IllegalStateException("connection is closed"));
++
++        assertSlotFreedAfterSynchronousFailure(broken);
++    }
++
++    private static void assertSlotFreedAfterSynchronousFailure(Connection broken) {
++
++        Connection healthy = mock(Connection.class);
++        when(healthy.validate(any())).thenReturn(Mono.just(true));
++        when(broken.close()).thenReturn(Mono.empty());
++
++        ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
++        // The pool subscribes to the publisher of create() once per new connection.
++        AtomicInteger created = new AtomicInteger();
++        when(connectionFactoryMock.create()).thenAnswer(it -> Mono.fromSupplier(() -> created.getAndIncrement() == 0 ? broken : healthy));
++
++        ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactoryMock).initialSize(0).maxSize(1)
++                .acquireRetry(0)
++                .build());
++
++        pool.create().as(StepVerifier::create).expectError(IllegalStateException.class).verify(Duration.ofSeconds(2));
++        pool.create().as(StepVerifier::create).expectNextCount(1).expectComplete().verify(Duration.ofSeconds(2));
++        verify(broken).close();
++    }
++
+     @Test
+     @SuppressWarnings("unchecked")
+     void shouldConsiderInitialSize() {
+diff --git a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+index 4d573e7dcd73f770626da1d68d3bd4b761dfb2f8..ac6fc8677c95697562e1b95f57f380ba59e28032 100644
+--- a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+@@ -597,6 +597,30 @@ class PooledConnectionUnitTests {
+         assertThat(releases).hasValue(0);
+     }
+ 
++    /**
++     * What is to be tested: a driver whose {@code validate(…)} throws instead of failing its publisher, while the
++     * connection is released.
++     * <p>
++     * How will the test case be deemed successful and why: {@code close()} completes, and the connection is
++     * invalidated, not released.
++     * <p>
++     * Why is it important to test this test case: the exception skipped the invalidation, and the slot stayed acquired
++     * for good, as on the acquire path (#240).
++     */
++    @Test
++    void synchronousValidationFailureOnCloseShouldInvalidate() {
++
++        AtomicInteger invalidations = new AtomicInteger();
++        when(connectionMock.validate(ValidationDepth.LOCAL)).thenThrow(new IllegalStateException("connection is closed"));
++        when(pooledRefMock.invalidate()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> invalidations.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(invalidations).hasValue(1);
++    }
++
+     interface ConnectionWithLifecycle extends Connection, Lifecycle {
+ 
+     }

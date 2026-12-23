@@ -145,10 +145,11 @@ root build gives every project under `infra/` the surf-api group and version.
 
 - `val ci = System.getenv("CI")?.toBoolean() ?: false`. When `ci` is false, the `local/` modules
   and `tooling/registry-key-generator` are included; in CI they are not.
-- `platform/minestom/luckperms-impl` is included only when `vendor/LuckPerms/settings.gradle`
-  exists. That directory is generated from the `LuckPerms-Upstream` submodule plus the patches next
-  to it: `git submodule update --init --recursive`, then `./gradlew applyPatches` from `vendor/`.
-  Outside CI the build logs a warning and continues; in CI the missing directory is a hard error.
+- `platform/minestom/luckperms-impl` is included only when the generated
+  `vendor/LuckPerms/settings.gradle` exists. Outside CI the build logs a warning and continues; in CI
+  the missing directory is a hard error.
+- `vendor/r2dbc-pool` is not optional: without its `settings.gradle.kts` every build fails while it
+  evaluates the settings, because `surf-api-database-r2dbc` cannot be left out.
 
 ## Included builds
 
@@ -158,12 +159,30 @@ root build gives every project under `infra/` the surf-api group and version.
   so the infra modules apply them the way a downstream project does. The root build registers
   `publish` and `publishToMavenLocal` tasks that delegate to it, and makes `check` depend on its
   `check`.
+- `includeBuild(vendor/r2dbc-pool)` with `substitute(module("io.r2dbc:r2dbc-pool"))`. The database
+  jar bundles it relocated, and `surf-api-database-r2dbc:check` runs its tests.
 - `includeBuild("vendor/spark-minestom")` with `substitute(module("me.lucko:spark-minestom"))`.
 - `includeBuild(vendor/LuckPerms)` with `substitute(module("me.lucko.luckperms:minestom"))`, when
   it exists.
 
-The vendor artifacts are built from source and published nowhere, which is why
+The spark and LuckPerms artifacts are built from source and published nowhere, which is why
 `vendor-bundle-convention` exists - see `conventions.md`.
+
+### Patched vendor builds
+
+`vendor/LuckPerms` and `vendor/r2dbc-pool` are git repositories that gitpatcher generates: the
+upstream commit of the `<name>-Upstream` submodule plus one commit per file in `<name>-Patches`.
+Git ignores them. `vendor/build.gradle.kts` registers both, and `vendor/` is a build of its own.
+
+- Generate: `git submodule update --init --recursive`, then `./gradlew applyPatches` from `vendor/`.
+  Repeat it after a pull that changes a submodule or a patch. `applyPatches` drops commits that no
+  patch file holds and fails on uncommitted changes. If it stops halfway, delete the generated
+  directory and run it again.
+- Change a patch: commit in the generated directory, amending or rebasing the commit the change
+  belongs to, then run `./gradlew makePatches` from `vendor/` and commit the patch files.
+- Upgrade: check out the new upstream tag in the submodule and stage it, because `applyPatches`
+  resets the submodule to the staged commit. Run `applyPatches`, resolve conflicts in the generated
+  directory and continue with `git am --continue`, then run `makePatches`.
 
 ## Coordinate substitution
 

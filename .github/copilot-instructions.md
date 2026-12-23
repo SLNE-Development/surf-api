@@ -3,6 +3,10 @@
 ## Build & Run
 
 ```bash
+# Once after cloning, and after a change below vendor/: create the patched vendor builds
+git submodule update --init --recursive
+(cd vendor && ./gradlew applyPatches)
+
 # Build everything, including the platform runtime jars (build/libs/*-all.jar)
 ./gradlew build
 

@@ -184,6 +184,33 @@ includeInfra(
 )
 includeModule("infra/database-r2dbc", name = "surf-api-database-r2dbc")
 
+/**
+ * Describes a missing build under `vendor/` that is generated from a submodule and the patches next
+ * to it, and the commands that create it.
+ */
+fun missingVendoredBuild(path: String, consequence: String): String {
+    return """
+        $path is missing, so $consequence. Create it with:
+          git submodule update --init --recursive
+          cd vendor && ./gradlew applyPatches
+        """.trimIndent()
+}
+
+val r2dbcPoolDir = file("vendor/r2dbc-pool")
+
+check(r2dbcPoolDir.resolve("settings.gradle.kts").isFile) {
+    missingVendoredBuild(
+        path = "vendor/r2dbc-pool",
+        consequence = "surf-api-database-r2dbc cannot be built",
+    )
+}
+
+includeBuild(r2dbcPoolDir) {
+    dependencySubstitution {
+        substitute(module("io.r2dbc:r2dbc-pool")).using(project(":"))
+    }
+}
+
 includeBuild("vendor/spark-minestom") {
     dependencySubstitution {
         substitute(module("me.lucko:spark-minestom")).using(project(":"))
@@ -203,11 +230,10 @@ if (luckPermsDir.resolve("settings.gradle").isFile) {
         }
     }
 } else {
-    val message = """
-        vendor/LuckPerms is missing, so surf-api-minestom-luckperms-impl is not built. Create it with:
-          git submodule update --init --recursive
-          cd vendor && ./gradlew applyPatches
-        """.trimIndent()
+    val message = missingVendoredBuild(
+        path = "vendor/LuckPerms",
+        consequence = "surf-api-minestom-luckperms-impl is not built",
+    )
 
     if (ci) {
         error(message)

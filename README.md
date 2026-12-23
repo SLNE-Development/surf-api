@@ -139,7 +139,7 @@ surf-api
 │   ├── gradle-plugin                 # surf-api-gradle-plugin (included build): configures downstream projects
 │   └── nms-module-generator          # Included build: scaffolds a new Paper NMS version module
 │
-├── vendor/                           # spark-minestom and the patched LuckPerms build
+├── vendor/                           # spark-minestom and the patched LuckPerms and r2dbc-pool builds
 │
 └── local/                            # Never published, excluded from CI
     ├── paper-plugin-test             # surf-api-paper-plugin-test: Paper test server
@@ -344,6 +344,18 @@ durations. Custom converters can be passed directly, for example
 - The Gradle wrapper in this repository (Gradle 9.8.2)
 
 ### Build
+
+`vendor/r2dbc-pool` and `vendor/LuckPerms` are generated from a submodule and the patches next to it.
+Create them before the first build or IDE import, and again after a pull that changes a submodule or
+a patch. Without `vendor/r2dbc-pool` the build fails; without `vendor/LuckPerms` it leaves out the
+Minestom LuckPerms feature.
+
+```bash
+git submodule update --init --recursive
+cd vendor && ./gradlew applyPatches
+```
+
+Then run Gradle from the repository root:
 
 ```bash
 # Full build, including the platform runtime jars

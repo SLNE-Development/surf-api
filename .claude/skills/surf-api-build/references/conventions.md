@@ -31,7 +31,8 @@ core-convention   ->  publish-convention, java-toolchain-convention, test-conven
 - The included build `vendor/spark-minestom` resolves on its own, through the
   `dependencyResolutionManagement` block of its `settings.gradle.kts`: Maven Central, then
   `https://repo.lucko.me/` restricted to the `me.lucko` group and Kyori's
-  `adventure-text-feature-pagination`.
+  `adventure-text-feature-pagination`. `vendor/r2dbc-pool` resolves the same way, from Maven Central
+  only.
 - The repository order is a trust order, and every repository outside Maven Central has a content
   filter:
   1. `https://reposilite.slne.dev/public/` (`slne-repository-public`), restricted to `dev.slne`

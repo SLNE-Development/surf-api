@@ -271,10 +271,12 @@ Run `./gradlew` from the repository root:
 `CheckShadowSpringFactoriesTest`, `SpringRegistriesTest`) are not part of `check`. CI runs them as a
 step of their own; run them after touching `buildSrc`.
 
-`platform/minestom/luckperms-impl` is included only once `vendor/LuckPerms` exists; create it with
-`git submodule update --init --recursive` and then `./gradlew applyPatches` from `vendor/`. CI
-errors out instead of skipping it. The `local/` modules and `tooling/registry-key-generator` are
-excluded whenever the `CI` environment variable is true.
+`vendor/r2dbc-pool` and `vendor/LuckPerms` are generated and ignored; create them with
+`git submodule update --init --recursive` and then `./gradlew applyPatches` from `vendor/`. Every
+build fails without `vendor/r2dbc-pool`. `platform/minestom/luckperms-impl` is included only once
+`vendor/LuckPerms` exists; CI errors out instead of skipping it. To change a patched library, follow
+"Patched vendor builds" in `references/module-layout.md`. The `local/` modules and
+`tooling/registry-key-generator` are excluded whenever the `CI` environment variable is true.
 
 ## References
 

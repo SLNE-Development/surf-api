@@ -1,0 +1,239 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: twisti-dev <76837088+twisti-dev@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 21:31:17 +0100
+Subject: [PATCH] Roll back manual-commit and savepoint transactions on release
+
+The release also rolls back while the driver reports that the connection is not in auto-commit mode.
+That covers a transaction that manual-commit mode opens after a commit or for a later borrower. A
+driver may begin a transaction for a savepoint, so the release rolls back after one as well, and a
+cancelled createSavepoint destroys the connection on close(). The mode itself is not restored.
+
+The check of the auto-commit mode is part of upstream pull request 236. Fixes the open transaction of
+gap 3 of upstream issue 233.
+
+diff --git a/src/main/java/io/r2dbc/pool/PooledConnection.java b/src/main/java/io/r2dbc/pool/PooledConnection.java
+index eed6053efe02465cdbdd9dd92bbec88083bc7318..5560a8cae9b515c6c553bd41e8ccab44929076d5 100644
+--- a/src/main/java/io/r2dbc/pool/PooledConnection.java
++++ b/src/main/java/io/r2dbc/pool/PooledConnection.java
+@@ -86,7 +86,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+                     cleanup = Mono.from(preRelease.apply(this.connection)).onErrorResume(throwable -> handleCleanupError(throwable, ref));
+                 }
+ 
+-                if (this.inTransaction) {
++                // Manual-commit mode outlives a commit and its borrower, so the flag alone misses later transactions.
++                if (this.inTransaction || !this.connection.isAutoCommit()) {
+                     // A failed rollback invalidates the connection: its transaction may still be open.
+                     Mono<Void> rollback = rollbackTransaction();
+                     cleanup = cleanup == null ? rollback : cleanup.then(rollback);
+@@ -176,7 +177,8 @@ final class PooledConnection implements Connection, Wrapped<Connection> {
+     @Override
+     public Publisher<Void> createSavepoint(String s) {
+         assertNotClosed();
+-        return this.connection.createSavepoint(s);
++        // A driver may begin a transaction for the savepoint.
++        return Mono.from(this.connection.createSavepoint(s)).doOnSubscribe(ignore -> this.inTransaction = true).doOnCancel(this::markStateUnknown);
+     }
+ 
+     @Override
+diff --git a/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java b/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
+index 1ab1ea8ad5f5d6f3b48aac6a96a59615ef2e05f2..4ea35d318a40fb2b14af033ff3b24fb01f0e6029 100644
+--- a/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/ConnectionPoolUnitTests.java
+@@ -333,6 +333,7 @@ final class ConnectionPoolUnitTests {
+ 
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         Connection connectionMock = mock(Connection.class);
++        when(connectionMock.isAutoCommit()).thenReturn(true);
+         when(connectionMock.validate(any())).thenReturn(Mono.empty());
+         AtomicLong createCounter = new AtomicLong();
+         when(connectionFactoryMock.create()).thenReturn((Publisher) Mono.just(connectionMock).doOnSubscribe(ignore -> createCounter.incrementAndGet()));
+@@ -520,6 +521,7 @@ final class ConnectionPoolUnitTests {
+ 
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         Connection connectionMock = mock(Connection.class);
++        when(connectionMock.isAutoCommit()).thenReturn(true);
+         when(connectionMock.validate(any())).thenReturn(Mono.empty());
+ 
+         AtomicInteger counter = new AtomicInteger();
+@@ -782,6 +784,7 @@ final class ConnectionPoolUnitTests {
+ 
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         Connection connectionMock = mock(Connection.class);
++        when(connectionMock.isAutoCommit()).thenReturn(true);
+         when(connectionMock.validate(any())).thenReturn(Mono.empty());
+ 
+         // acquire time should also consider the time to obtain an actual connection
+@@ -969,6 +972,7 @@ final class ConnectionPoolUnitTests {
+         AtomicInteger subscriptions = new AtomicInteger();
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         Connection connectionMock = mock(Connection.class);
++        when(connectionMock.isAutoCommit()).thenReturn(true);
+ 
+         when(connectionFactoryMock.create()).thenAnswer(it -> Mono.just(connectionMock).doOnSubscribe(ignore -> subscriptions.incrementAndGet()));
+         when(connectionMock.close()).thenReturn(Mono.empty());
+@@ -996,6 +1000,7 @@ final class ConnectionPoolUnitTests {
+         AtomicInteger subscriptions = new AtomicInteger();
+         ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+         Connection connectionMock = mock(Connection.class);
++        when(connectionMock.isAutoCommit()).thenReturn(true);
+ 
+         when(connectionFactoryMock.create()).thenAnswer(it -> Mono.just(connectionMock).doOnSubscribe(ignore -> subscriptions.incrementAndGet()));
+         when(connectionMock.close()).thenReturn(Mono.empty());
+diff --git a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+index ac6fc8677c95697562e1b95f57f380ba59e28032..4b6ad783b540b3b4d1cc94e6ae93e0aad29c8f78 100644
+--- a/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
++++ b/src/test/java/io/r2dbc/pool/PooledConnectionUnitTests.java
+@@ -24,6 +24,7 @@ import io.r2dbc.spi.TransactionDefinition;
+ import io.r2dbc.spi.ValidationDepth;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
++import reactor.core.publisher.Flux;
+ import reactor.core.publisher.Mono;
+ import reactor.pool.PooledRef;
+ import reactor.test.StepVerifier;
+@@ -69,6 +70,7 @@ class PooledConnectionUnitTests {
+         when(connectionMock.beginTransaction(any())).thenReturn(Mono.empty());
+         when(connectionMock.close()).thenReturn(Mono.empty());
+         when(connectionMock.validate(ValidationDepth.LOCAL)).thenReturn(Mono.empty());
++        when(connectionMock.isAutoCommit()).thenReturn(true);
+     }
+ 
+     @Test
+@@ -303,6 +305,25 @@ class PooledConnectionUnitTests {
+         });
+     }
+ 
++    /**
++     * What is to be tested: that {@link PooledConnection#close()} invalidates the connection after the subscriber of
++     * {@code createSavepoint(String)} cancelled before the call completed.
++     * <p>
++     * How will the test case be deemed successful and why: the connection is invalidated, neither rolled back nor
++     * released. A driver may begin a transaction for the savepoint, and the cancel may arrive before that begin has
++     * taken effect.
++     * <p>
++     * Why is it important to test this test case: r2dbc-postgresql sends {@code BEGIN} before {@code SAVEPOINT}, and
++     * its rollback does nothing while the server has not answered the {@code BEGIN}.
++     */
++    @Test
++    void cancelledSavepointShouldInvalidateOnClose() {
++        assertInvalidatedOnCloseAfterCancel(connection -> {
++            when(connectionMock.createSavepoint("point")).thenReturn(Mono.never());
++            Mono.from(connection.createSavepoint("point")).as(StepVerifier::create).thenCancel().verify();
++        });
++    }
++
+     /**
+      * What is to be tested: that {@link PooledConnection#validate(ValidationDepth)} reports the connection invalid after
+      * a cancelled begin, without asking the driver.
+@@ -621,6 +642,111 @@ class PooledConnectionUnitTests {
+         assertThat(invalidations).hasValue(1);
+     }
+ 
++    /**
++     * What is to be tested: a borrower that switches auto-commit off and closes the connection.
++     * <p>
++     * How will the test case be deemed successful and why: the release rolls back, because the driver reports that
++     * auto-commit is off. In manual-commit mode a transaction is open or opens with the next statement;
++     * r2dbc-postgresql sends {@code BEGIN} for {@code setAutoCommit(false)}.
++     * <p>
++     * Why is it important to test this test case: the pool only tracked {@code beginTransaction(…)}, so the next
++     * borrower got the open transaction (#233).
++     */
++    @Test
++    void manualCommitShouldRollbackOnClose() {
++
++        AtomicInteger rollbacks = new AtomicInteger();
++        when(connectionMock.setAutoCommit(false)).thenReturn(Mono.empty());
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> rollbacks.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.setAutoCommit(false).as(StepVerifier::create).verifyComplete();
++        when(connectionMock.isAutoCommit()).thenReturn(false);
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(rollbacks).hasValue(1);
++    }
++
++    /**
++     * What is to be tested: a borrower that creates a savepoint without beginning a transaction and closes.
++     * <p>
++     * How will the test case be deemed successful and why: the release rolls back. r2dbc-mariadb begins a transaction
++     * for a savepoint in auto-commit mode.
++     * <p>
++     * Why is it important to test this test case: the pool did not see that begin.
++     */
++    @Test
++    void savepointShouldRollbackOnClose() {
++
++        AtomicInteger rollbacks = new AtomicInteger();
++        when(connectionMock.createSavepoint("point")).thenReturn(Mono.empty());
++        when(connectionMock.rollbackTransaction()).thenReturn(Mono.<Void>empty().doOnSubscribe(ignore -> rollbacks.incrementAndGet()));
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        Mono.from(connection.createSavepoint("point")).as(StepVerifier::create).verifyComplete();
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(rollbacks).hasValue(1);
++    }
++
++    /**
++     * What is to be tested: a borrower in manual-commit mode that commits, runs another statement and closes.
++     * <p>
++     * How will the test case be deemed successful and why: no transaction is open after {@code close()}. The commit
++     * leaves the driver in manual-commit mode, so the statement behind it opens the next transaction.
++     * <p>
++     * Why is it important to test this test case: the pool saw the commit and took the transaction for ended, so the
++     * connection returned with the second transaction and its locks.
++     */
++    @Test
++    void statementAfterCommitInManualCommitModeShouldRollbackOnClose() {
++
++        TransactionalStateConnection driverConnection = new TransactionalStateConnection();
++        when(pooledRefMock.poolable()).thenReturn(driverConnection);
++
++        PooledConnection connection = new PooledConnection(pooledRefMock);
++        connection.setAutoCommit(false).as(StepVerifier::create).verifyComplete();
++        insert(connection);
++        connection.commitTransaction().as(StepVerifier::create).verifyComplete();
++        insert(connection);
++
++        connection.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(driverConnection.isTransactionOpen()).isFalse();
++    }
++
++    /**
++     * What is to be tested: a borrower of a connection that an earlier borrower left in manual-commit mode.
++     * <p>
++     * How will the test case be deemed successful and why: no transaction is open after the second {@code close()}. The
++     * pool does not restore the mode, so the statement of the second borrower opens a transaction without any call
++     * that the pool could track.
++     * <p>
++     * Why is it important to test this test case: the pool's own flag belongs to one borrower, the mode to the database
++     * session.
++     */
++    @Test
++    void manualCommitModeShouldRollbackForTheNextBorrower() {
++
++        TransactionalStateConnection driverConnection = new TransactionalStateConnection();
++        when(pooledRefMock.poolable()).thenReturn(driverConnection);
++        PooledConnection first = new PooledConnection(pooledRefMock);
++        first.setAutoCommit(false).as(StepVerifier::create).verifyComplete();
++        first.close().as(StepVerifier::create).verifyComplete();
++
++        PooledConnection second = new PooledConnection(pooledRefMock);
++        insert(second);
++        second.close().as(StepVerifier::create).verifyComplete();
++
++        assertThat(driverConnection.isTransactionOpen()).isFalse();
++    }
++
++    private static void insert(Connection connection) {
++        Flux.from(connection.createStatement("INSERT INTO t VALUES (1)").execute()).as(StepVerifier::create).verifyComplete();
++    }
++
+     interface ConnectionWithLifecycle extends Connection, Lifecycle {
+ 
+     }

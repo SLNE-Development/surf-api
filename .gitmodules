@@ -1,3 +1,6 @@
 [submodule "vendor/LuckPerms-Upstream"]
 	path = vendor/LuckPerms-Upstream
 	url = https://github.com/LuckPerms/LuckPerms.git
+[submodule "vendor/r2dbc-pool-Upstream"]
+	path = vendor/r2dbc-pool-Upstream
+	url = https://github.com/r2dbc/r2dbc-pool.git

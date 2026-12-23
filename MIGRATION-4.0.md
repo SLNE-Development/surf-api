@@ -1368,6 +1368,29 @@ For every service that keeps its database:
    sessions. Shorten them, or raise `pool.timeouts.lock-timeout-millis` in `database.yml` or the
    environment variable above.
 
+**The connection pool.** `surf-api-database-r2dbc` bundles upstream r2dbc-pool
+1.0.3.RELEASE with [the patches in vendor/r2dbc-pool-Patches](vendor/r2dbc-pool-Patches/README.md),
+on reactor-pool 1.2.10. A service needs no change. The pool now behaves differently when a call fails
+or is cancelled:
+
+- A statement whose coroutine is cancelled while its transaction begins, sets a savepoint, commits
+  or rolls back costs the connection: the pool closes it and opens a new one. Before, the connection
+  could return to the pool with the transaction open and pass it to the next borrower.
+- After a failed begin, commit or rollback, after a savepoint, and while the connection is not in
+  auto-commit mode, for example after `setAutoCommit(false)`, the release rolls back. If the
+  rollback fails, the pool closes the connection instead of returning it.
+- A cancel that arrives while the pool prepares a connection, such as `max-acquire-time-millis`
+  elapsing, closes the connection instead of returning it.
+- Code that uses the connection factory of the database directly: cancelling a subscription after
+  it received the connection closes the connection, unless the cancel comes from inside `onNext`,
+  as `Flux.next()` and `awaitFirst()` send it. Before, such a cancel returned a connection that was
+  still in use. A second `close()` of a connection completes instead of throwing. A `flatMap`
+  mapper on `create()` that throws synchronously now keeps the connection acquired, so consume
+  `create()` with `usingWhen`. The pool does not restore the auto-commit mode: the next borrower
+  of a connection left in manual-commit mode must commit, or `close()` rolls its work back.
+- A driver that throws while the pool validates a connection, or a cancelled `close()`, no longer
+  takes a connection from the pool for good.
+
 **The microservice name.** Give the service the name it had at 3.x: set `SURF_MICROSERVICE_NAME`
 or `spring.application.name` to the value of the old `Microservice.name`, because the default
 derived from the application class can differ. The name keys data that outlives the process. It
