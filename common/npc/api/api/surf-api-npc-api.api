@@ -1,0 +1,208 @@
+public abstract interface class dev/slne/surf/api/npc/GlobalNpc : dev/slne/surf/api/npc/Npc {
+}
+
+public abstract interface class dev/slne/surf/api/npc/Npc : dev/slne/surf/api/npc/NpcSettings {
+	public abstract fun delete ()Z
+	public abstract fun getLocation ()Ldev/slne/surf/api/npc/NpcLocation;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun isDeleted ()Z
+	public abstract fun playAnimation (Ldev/slne/surf/api/npc/NpcAnimation;)V
+	public abstract fun teleport (Ldev/slne/surf/api/npc/NpcLocation;)V
+	public abstract fun update (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/slne/surf/api/npc/NpcAnimation : java/lang/Enum {
+	public static final field HURT Ldev/slne/surf/api/npc/NpcAnimation;
+	public static final field SWING_MAIN_HAND Ldev/slne/surf/api/npc/NpcAnimation;
+	public static final field SWING_OFF_HAND Ldev/slne/surf/api/npc/NpcAnimation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/npc/NpcAnimation;
+	public static fun values ()[Ldev/slne/surf/api/npc/NpcAnimation;
+}
+
+public abstract interface class dev/slne/surf/api/npc/NpcBuilder : dev/slne/surf/api/npc/NpcSettings {
+	public abstract fun onInteract (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface annotation class dev/slne/surf/api/npc/NpcDsl : java/lang/annotation/Annotation {
+}
+
+public abstract interface class dev/slne/surf/api/npc/NpcEquipment {
+	public abstract fun getBoots ()Ljava/lang/Object;
+	public abstract fun getChestplate ()Ljava/lang/Object;
+	public abstract fun getHelmet ()Ljava/lang/Object;
+	public abstract fun getLeggings ()Ljava/lang/Object;
+	public abstract fun getMainHand ()Ljava/lang/Object;
+	public abstract fun getOffHand ()Ljava/lang/Object;
+	public abstract fun setBoots (Ljava/lang/Object;)V
+	public abstract fun setChestplate (Ljava/lang/Object;)V
+	public abstract fun setHelmet (Ljava/lang/Object;)V
+	public abstract fun setLeggings (Ljava/lang/Object;)V
+	public abstract fun setMainHand (Ljava/lang/Object;)V
+	public abstract fun setOffHand (Ljava/lang/Object;)V
+}
+
+public final class dev/slne/surf/api/npc/NpcInteractEvent : dev/slne/surf/api/event/SurfSyncEvent {
+	public final fun getAudience ()Lnet/kyori/adventure/audience/Audience;
+	public final fun getNpc ()Ldev/slne/surf/api/npc/Npc;
+	public final fun getPlayerUuid ()Ljava/util/UUID;
+	public final fun getType ()Ldev/slne/surf/api/npc/NpcInteractionType;
+}
+
+public final class dev/slne/surf/api/npc/NpcInteractionType : java/lang/Enum {
+	public static final field LEFT_CLICK Ldev/slne/surf/api/npc/NpcInteractionType;
+	public static final field RIGHT_CLICK Ldev/slne/surf/api/npc/NpcInteractionType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/npc/NpcInteractionType;
+	public static fun values ()[Ldev/slne/surf/api/npc/NpcInteractionType;
+}
+
+public final class dev/slne/surf/api/npc/NpcLocation {
+	public static final field Companion Ldev/slne/surf/api/npc/NpcLocation$Companion;
+	public fun <init> (Lnet/kyori/adventure/key/Key;DDDFF)V
+	public synthetic fun <init> (Lnet/kyori/adventure/key/Key;DDDFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lnet/kyori/adventure/key/Key;
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()F
+	public final fun component6 ()F
+	public final fun copy (Lnet/kyori/adventure/key/Key;DDDFF)Ldev/slne/surf/api/npc/NpcLocation;
+	public static synthetic fun copy$default (Ldev/slne/surf/api/npc/NpcLocation;Lnet/kyori/adventure/key/Key;DDDFFILjava/lang/Object;)Ldev/slne/surf/api/npc/NpcLocation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPitch ()F
+	public final fun getWorldKey ()Lnet/kyori/adventure/key/Key;
+	public final fun getX ()D
+	public final fun getY ()D
+	public final fun getYaw ()F
+	public final fun getZ ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/slne/surf/api/npc/NpcLocation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/slne/surf/api/npc/NpcLocation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/slne/surf/api/npc/NpcLocation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/npc/NpcLocation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/slne/surf/api/npc/NpcLocation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/slne/surf/api/npc/NpcPose : java/lang/Enum {
+	public static final field FALL_FLYING Ldev/slne/surf/api/npc/NpcPose;
+	public static final field SLEEPING Ldev/slne/surf/api/npc/NpcPose;
+	public static final field SNEAKING Ldev/slne/surf/api/npc/NpcPose;
+	public static final field STANDING Ldev/slne/surf/api/npc/NpcPose;
+	public static final field SWIMMING Ldev/slne/surf/api/npc/NpcPose;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/npc/NpcPose;
+	public static fun values ()[Ldev/slne/surf/api/npc/NpcPose;
+}
+
+public final class dev/slne/surf/api/npc/NpcPropertyKey {
+	public fun <init> (Lnet/kyori/adventure/key/Key;Lkotlin/reflect/KType;Lkotlinx/serialization/KSerializer;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Lnet/kyori/adventure/key/Key;
+	public final fun getSerializer ()Lkotlinx/serialization/KSerializer;
+	public final fun getType ()Lkotlin/reflect/KType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/npc/NpcRotationType : java/lang/Enum {
+	public static final field FIXED Ldev/slne/surf/api/npc/NpcRotationType;
+	public static final field PER_PLAYER Ldev/slne/surf/api/npc/NpcRotationType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/npc/NpcRotationType;
+	public static fun values ()[Ldev/slne/surf/api/npc/NpcRotationType;
+}
+
+public abstract interface class dev/slne/surf/api/npc/NpcSettings {
+	public abstract fun get (Ldev/slne/surf/api/npc/NpcPropertyKey;)Ljava/lang/Object;
+	public abstract fun getHasNameTagBackground ()Z
+	public abstract fun getHiddenSkinParts ()Ljava/util/Set;
+	public abstract fun getNameTag ()Lnet/kyori/adventure/text/Component;
+	public abstract fun getPose ()Ldev/slne/surf/api/npc/NpcPose;
+	public abstract fun getProperties ()Ljava/util/Map;
+	public abstract fun getRotationType ()Ldev/slne/surf/api/npc/NpcRotationType;
+	public abstract fun getScale ()D
+	public abstract fun getSkin ()Ldev/slne/surf/api/npc/NpcSkin;
+	public abstract fun isVisible ()Z
+	public abstract fun set (Ldev/slne/surf/api/npc/NpcPropertyKey;Ljava/lang/Object;)V
+	public abstract fun setHasNameTagBackground (Z)V
+	public abstract fun setHiddenSkinParts (Ljava/util/Set;)V
+	public abstract fun setNameTag (Lnet/kyori/adventure/text/Component;)V
+	public abstract fun setPose (Ldev/slne/surf/api/npc/NpcPose;)V
+	public abstract fun setRotationType (Ldev/slne/surf/api/npc/NpcRotationType;)V
+	public abstract fun setScale (D)V
+	public abstract fun setSkin (Ldev/slne/surf/api/npc/NpcSkin;)V
+	public abstract fun setVisible (Z)V
+}
+
+public final class dev/slne/surf/api/npc/NpcSettingsKt {
+	public static final fun nameTag (Ldev/slne/surf/api/npc/NpcSettings;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/slne/surf/api/npc/NpcSkin {
+	public static final field Companion Ldev/slne/surf/api/npc/NpcSkin$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/slne/surf/api/npc/NpcSkin;
+	public static synthetic fun copy$default (Ldev/slne/surf/api/npc/NpcSkin;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/api/npc/NpcSkin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSignature ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/slne/surf/api/npc/NpcSkin$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/slne/surf/api/npc/NpcSkin$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/slne/surf/api/npc/NpcSkin;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/api/npc/NpcSkin;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/slne/surf/api/npc/NpcSkin$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/slne/surf/api/npc/NpcSkinPart : java/lang/Enum {
+	public static final field CAPE Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static final field HAT Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static final field JACKET Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static final field LEFT_PANTS Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static final field LEFT_SLEEVE Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static final field RIGHT_PANTS Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static final field RIGHT_SLEEVE Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/api/npc/NpcSkinPart;
+	public static fun values ()[Ldev/slne/surf/api/npc/NpcSkinPart;
+}
+
+public abstract interface class dev/slne/surf/api/npc/SurfNpcs {
+	public abstract fun get (Ljava/lang/String;)Ldev/slne/surf/api/npc/Npc;
+	public abstract fun getAll ()Ljava/util/Collection;
+	public abstract fun globalNpc (Ljava/lang/String;Ldev/slne/surf/api/npc/NpcLocation;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/npc/GlobalNpc;
+	public static synthetic fun globalNpc$default (Ldev/slne/surf/api/npc/SurfNpcs;Ljava/lang/String;Ldev/slne/surf/api/npc/NpcLocation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/npc/GlobalNpc;
+	public abstract fun viewerNpc (Ljava/lang/String;Ldev/slne/surf/api/npc/NpcLocation;Ljava/util/Set;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/npc/ViewerNpc;
+	public static synthetic fun viewerNpc$default (Ldev/slne/surf/api/npc/SurfNpcs;Ljava/lang/String;Ldev/slne/surf/api/npc/NpcLocation;Ljava/util/Set;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/slne/surf/api/npc/ViewerNpc;
+}
+
+public abstract interface class dev/slne/surf/api/npc/ViewerNpc : dev/slne/surf/api/npc/Npc {
+	public abstract fun addViewer (Ljava/util/UUID;)Z
+	public abstract fun getViewers ()Ljava/util/Set;
+	public abstract fun removeViewer (Ljava/util/UUID;)Z
+}
+

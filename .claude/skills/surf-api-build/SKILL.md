@@ -16,7 +16,7 @@ The first path segment groups modules and carries no meaning beyond grouping:
 | Directory | What it holds |
 | --- | --- |
 | `foundation/` | `annotations`, `internal`, `registry-keys`, `spring/api`, `spring/impl` |
-| `common/` | the platform-independent domains: `common`, `messages`, `event`, `nbt`, `reflection`, `command`, `luckperms`, `inventory`, `serialization` (api only), and the `core` and `config` api/impl pairs |
+| `common/` | the platform-independent domains: `common`, `messages`, `event`, `nbt`, `reflection`, `command`, `luckperms`, `inventory`, `serialization`, `npc` (api only), and the `core` and `config` api/impl pairs |
 | `platform/` | `paper/`, `minestom/`, `velocity/`, `standalone/`, plus the `paper/nms/` bridges |
 | `aggregate/` | the six coordinates downstream projects depend on; no code |
 | `infra/` | the imported NATS, Redis and microservice builds and `database-r2dbc`, each with its own root script |
@@ -123,10 +123,11 @@ It is **not** part of `surf.module-api`. Three mechanisms produce a tracked dump
 `<moduleDir>/api/<published-name>.api`:
 
 - `` `api-validation` `` in the `plugins` block, next to the role: `foundation/annotations`,
-  `foundation/spring/api`, the eleven `common/*/api` modules, `platform/{paper,minestom,velocity}/api`,
-  and the implementation modules `platform/minestom/impl` and `platform/standalone/impl`, whose
-  surface an aggregate re-exports, and the seven `platform/minestom/<feature>-impl` modules, whose
-  dumps list only the `withXxx` functions and their builders
+  `foundation/spring/api`, the twelve `common/*/api` modules,
+  `platform/{paper,minestom,velocity}/api` and the implementation modules `platform/minestom/impl`
+  and `platform/standalone/impl`, whose surface an aggregate re-exports, and the seven
+  `platform/minestom/<feature>-impl` modules, whose dumps list only the `withXxx` functions and
+  their builders
 - `` `api-validation` `` next to the surf Gradle plugin in the infra modules with a JVM dump:
   `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-testing`,
   `surf-nats-types-common`, `surf-nats-types-paper`, `database-r2dbc` and the five

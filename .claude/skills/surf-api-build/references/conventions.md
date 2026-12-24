@@ -127,12 +127,12 @@ gets `checkKotlinAbi` and `updateKotlinAbi`, and a dump at `<moduleDir>/api/<pro
 
 Applied by `foundation/annotations`, `foundation/spring/api`, the `common/*/api` modules (`common`,
 `messages`, `event`, `nbt`, `reflection`, `command`, `luckperms`, `core`, `inventory`,
-`serialization`, `config`), `platform/paper/api`, `platform/minestom/api`, `platform/velocity/api`,
-`platform/minestom/impl` and `platform/standalone/impl`, and next to the surf Gradle plugin by the
-infra modules `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`, `surf-nats-testing`,
-`surf-nats-types-common`, `surf-nats-types-paper`, `infra/database-r2dbc` and the five
-`infra/microservice` modules. Infra modules with an internal annotation of their own exclude it in
-an additional `kotlin { abiValidation { filters { ... } } }` block.
+`serialization`, `config`, `npc`), `platform/paper/api`, `platform/minestom/api`,
+`platform/velocity/api`, `platform/minestom/impl` and `platform/standalone/impl`, and next to the
+surf Gradle plugin by the infra modules `surf-redis-api`, `surf-redis-spring`, `surf-nats-spring`,
+`surf-nats-testing`, `surf-nats-types-common`, `surf-nats-types-paper`, `infra/database-r2dbc` and
+the five `infra/microservice` modules. Infra modules with an internal annotation of their own
+exclude it in an additional `kotlin { abiValidation { filters { ... } } }` block.
 
 `surf-nats-api` and `surf-nats-core` are Kotlin Multiplatform and keep their own `abiValidation`
 blocks, which also write a `.klib.api` for their JS target. Every checked-in dump is a file

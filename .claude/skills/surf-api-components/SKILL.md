@@ -156,10 +156,12 @@ context, phase listeners and shutdown: `references/lifecycle.md`.
 ## surf-api's own beans
 
 Every public surf-api type whose implementation is a root bean carries `@SurfApiBean`
-(`dev.slne.surf.api.spring`), meta-annotated with `@Component` like `@PluginApi`. Component scans
-never register an interface, so it creates no bean; it only lets the IDE treat the type as one when
-only the API jar is on the classpath. Inject such a type; never look it up. A new public type whose
-implementation is a root `@Service` gets the annotation too; `@InternalSurfApi` types do not.
+(`dev.slne.surf.api.spring`), meta-annotated with `@Component` like `@PluginApi`. So does a type
+with a bean in every plugin context, such as `SurfNpcs`, whose bean no platform provides yet.
+Component scans never register an interface, so the annotation creates no bean; it only lets the
+IDE treat the type as one when only the API jar is on the classpath. Inject such a type; never
+look it up. A new public type whose implementation is a root `@Service` gets the annotation too;
+`@InternalSurfApi` types do not.
 Put it on interfaces only: the Kotlin Spring compiler plugin opens every class that carries
 `@Component`, meta-annotations included, and its members with it, which breaks an abstract class
 with explicit backing fields or `inline` members.
