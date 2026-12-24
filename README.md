@@ -79,7 +79,9 @@ surf-api
 │   ├── reflection
 │   │   └── api                       # surf-api-reflection-api: @ReflectionProxy interfaces and reflectionProxy<T>()
 │   ├── command
-│   │   ├── api                       # surf-api-command-api: CommandRegistrar and CommandExceptionBuilder, on every platform
+│   │   ├── api                       # surf-api-command-api: CommandRegistrar,
+│   │   │                             #   CommandExceptionBuilder and the Brigadier command DSL types,
+│   │   │                             #   on every platform
 │   │   └── upstream                  # surf-api-command-upstream: SurfCommandUtil and the other upstream CommandAPI helpers, Paper and Velocity only
 │   ├── luckperms
 │   │   └── api                       # surf-api-luckperms-api: SurfLuckPerms and the LuckPerms extensions

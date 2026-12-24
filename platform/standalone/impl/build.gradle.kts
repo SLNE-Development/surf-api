@@ -15,6 +15,7 @@ dependencies {
     runtimeOnly(libs.netty.buffer)
     runtimeOnly(libs.netty.common)
     runtimeOnly(libs.flogger.slf4j.backend)
+    runtimeOnly(libs.minestom.brigadier)
 }
 
 tasks.shadowJar {

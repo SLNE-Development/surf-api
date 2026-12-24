@@ -138,7 +138,7 @@ Feature settings were also renamed or removed, and the LuckPerms and spark data 
 | `surf-api-event-api` | `SurfEventBus` and the event contracts: `SurfEvent`, `SurfSyncEvent`, `SurfAsyncEvent`, `SurfCancellableEvent`, `@SurfEventHandler`, `SurfEventPriority`. |
 | `surf-api-nbt-api` | The Adventure binary-tag surface: `CollectionBinaryTag` and `FastCompoundBinaryTag`. |
 | `surf-api-reflection-api` | `@ReflectionProxy` interfaces and `reflectionProxy<T>()` (section 20). Separate from nbt: they share no import, and a consumer of the NMS layer should not need a tag module to get a reflection proxy. |
-| `surf-api-command-api` | What all three platforms' command layers share, and only that: `CommandRegistrar` and `CommandExceptionBuilder`. It names no CommandAPI type, so Paper, Velocity, Minestom and standalone all see it. A module of its own, so that a plugin pulling in the colour palette does not also get CommandAPI on its compile classpath. |
+| `surf-api-command-api` | What all three platforms' command layers share: `CommandRegistrar`, `CommandExceptionBuilder` and the types of the Brigadier command DSL, such as `CommandArgumentType`, `SurfCommandContext` and `fail`. It names no CommandAPI type, so Paper, Velocity, Minestom and standalone all see it. A module of its own, so that a plugin pulling in the colour palette does not also get CommandAPI on its compile classpath. |
 | `surf-api-command-upstream` | The helpers bound to upstream CommandAPI: `SurfCommandUtil`, `WrapperCommandExceptionComponent`, `CommandMessageFactory` and the `awaiting` / `awaitingOrNull` helpers of `SuspendArgumentHelper`, in their old packages. `surf-api-paper-api` and `surf-api-velocity-api` export it, so only Paper and Velocity see these types and `commandapi-core`. Minestom and standalone have no upstream CommandAPI, so a reference to one of these types there fails to compile instead of failing with `NoClassDefFoundError`. |
 | `surf-api-luckperms-api` | `SurfLuckPerms` and the LuckPerms extensions. A module of its own for the same reason. |
 | `surf-api-nats-testing` | `NatsTesting`, the factories for what a test cannot build through the `@InternalNatsApi` constructors: `callTimeoutException`, `noRespondersException`, `eventContext` and `persistentContext`. A context is a coroutine context element, so a test runs the code under test in `withContext(context)`. The surf Gradle plugin adds the module to `testImplementation` of every project that applies `dev.slne.surf.api.gradle.nats` next to a surf-api platform plugin, unless `testing { enabled = false }`. |
@@ -153,11 +153,16 @@ is which package a type lives in; see section 6. The exception is `surf-api-comm
 `WrapperCommandExceptionComponent`, `CommandMessageFactory` and the `awaiting` helpers no longer
 resolve on Minestom or standalone. They never worked there: they compiled and then failed with
 `NoClassDefFoundError`, because neither platform ships CommandAPI. `surf-api-core-api` and
-`surf-api-messages-api` also stop exporting `commandapi-core` and Brigadier, so `surf-api-core` no
-longer carries them on the compile classpath, and neither does a project that depends on
-`surf-api-messages-api` alone. Paper and Velocity get both through `surf-api-command-upstream`, and
-their plugins compile unchanged. Minestom and standalone never carried them: their `exclude` blocks
-are gone because nothing exports the libraries any more.
+`surf-api-messages-api` also stop exporting `commandapi-core`, so `surf-api-core` no longer carries
+it on the compile classpath, and neither does a project that depends on `surf-api-messages-api`
+alone. Paper and Velocity get it through `surf-api-command-upstream`, and their plugins compile
+unchanged. Minestom and standalone never carried it: their `exclude` blocks are gone because nothing
+exports it to them any more.
+
+Brigadier moves with the command DSL. `surf-api-messages-api` no longer exports it.
+`surf-api-command-api`, and with it `surf-api-core-api`, exports `com.mojang:brigadier` 1.3.10 at
+compile scope, because the DSL names Brigadier's types. Paper, Velocity and Minestom bring a
+Brigadier at runtime, and the standalone runtime now ships it too.
 
 Every module that applies `dev.slne.surf.api.gradle.core` loses `surf-api-command-upstream` as well.
 That is the shared module of a Paper plus Velocity plugin: it compiled against these types before

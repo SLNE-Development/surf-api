@@ -1,5 +1,61 @@
+public abstract interface class dev/slne/surf/api/command/ArgumentContext : dev/slne/surf/api/command/SurfCommandContext {
+	public abstract fun getArgumentInput ()Ljava/lang/String;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/command/CommandArgument {
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/command/CommandArgumentType {
+}
+
+public final class dev/slne/surf/api/command/CommandArgumentTypeKt {
+	public static final fun alsoSuggests (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun filter (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun map (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun map$default (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun nativeArgument (Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun nativeArgument$default (Ljava/lang/String;ZZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun parse (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun parse$default (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun requiresPermission (Ldev/slne/surf/api/command/CommandArgumentType;Ljava/lang/String;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun suggests (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun suggestsValues (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun suggestsWith (Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function2;)Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public abstract interface annotation class dev/slne/surf/api/command/CommandDsl : java/lang/annotation/Annotation {
+}
+
+public abstract interface class dev/slne/surf/api/command/CommandFailureContext {
+}
+
+public final class dev/slne/surf/api/command/CommandFailuresKt {
+	public static final fun commandFailure (Lnet/kyori/adventure/text/Component;)Lcom/mojang/brigadier/exceptions/CommandSyntaxException;
+	public static final fun fail (Ldev/slne/surf/api/command/CommandFailureContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/Void;
+	public static final fun fail (Ldev/slne/surf/api/command/CommandFailureContext;Lnet/kyori/adventure/text/Component;)Ljava/lang/Void;
+}
+
 public abstract interface class dev/slne/surf/api/command/CommandRegistrar {
 	public abstract fun register ()V
+}
+
+public abstract interface class dev/slne/surf/api/command/SuggestionContext : dev/slne/surf/api/command/CommandFailureContext {
+	public abstract fun getInput ()Ljava/lang/String;
+	public abstract fun getSender ()Lnet/kyori/adventure/audience/Audience;
+	public abstract fun invoke (Ldev/slne/surf/api/command/CommandArgument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun suggest (Ljava/lang/String;Lnet/kyori/adventure/text/Component;I)V
+	public static synthetic fun suggest$default (Ldev/slne/surf/api/command/SuggestionContext;Ljava/lang/String;Lnet/kyori/adventure/text/Component;IILjava/lang/Object;)V
+}
+
+public abstract interface class dev/slne/surf/api/command/SurfCommandContext : dev/slne/surf/api/command/CommandFailureContext {
+	public abstract fun getBrigadier ()Lcom/mojang/brigadier/context/CommandContext;
+	public abstract fun getInput ()Ljava/lang/String;
+	public abstract fun getSender ()Lnet/kyori/adventure/audience/Audience;
+	public abstract fun hasPermission (Ljava/lang/String;)Z
+	public abstract fun invoke (Ldev/slne/surf/api/command/CommandArgument;)Ljava/lang/Object;
 }
 
 public class dev/slne/surf/api/command/builder/CommandExceptionBuilder {

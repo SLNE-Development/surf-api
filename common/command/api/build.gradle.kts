@@ -7,6 +7,10 @@ dependencies {
     api(projects.surfApiMessagesApi)
 
     compileOnlyApi(libs.adventure.api)
+    compileOnlyApi(libs.minestom.brigadier)
+    compileOnlyApi(libs.bundles.kotlin.coroutines)
+
+    testRuntimeOnly(libs.adventure.serializer.plain)
 }
 
 description = "surf-api-command-api"

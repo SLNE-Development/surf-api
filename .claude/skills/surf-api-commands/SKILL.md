@@ -17,14 +17,23 @@ line.
 
 The Minestom files carry the header *"Substantially translated from CommandAPI 12.0.0 … MIT
 License, Copyright (c) 2020 - 2022 Jorel Ali"* — so the shape is familiar on purpose, but the types
-are not the same types, and `surf-api-core-api` exports neither `commandapi-core` nor Brigadier.
+are not the same types. `surf-api-core-api` does not export `commandapi-core`; it exports Brigadier
+1.3.10 at compile scope, through `surf-api-command-api`.
 `common/command/upstream/.../command/` (`SurfCommandUtil`, `WrapperCommandExceptionComponent`,
 `CommandMessageFactory`, `SuspendArgumentHelper`) is built against **upstream** CommandAPI
 (`compileOnlyApi(libs.commandapi.core)`). Only `surf-api-paper-api` and `surf-api-velocity-api`
 export that module (`surf-api-command-upstream`), so Minestom code that names one of those types
 does not compile. A module shared by a Paper and a Velocity plugin gets it with
-`surfCoreApi { withSurfCommandUpstream() }`. `common/command/api` keeps `CommandRegistrar` and `CommandExceptionBuilder`, which
-name no CommandAPI type and work on all three platforms.
+`surfCoreApi { withSurfCommandUpstream() }`. `common/command/api` keeps `CommandRegistrar` and
+`CommandExceptionBuilder`, which name no CommandAPI type and work on all three platforms. It also
+holds the first types of the Brigadier command DSL that replaces CommandAPI
+(`CommandArgumentType`, `SurfCommandContext`, `fail`); no command can be defined with them yet.
+The DSL's `fail` takes a `CommandFailureContext` as context parameter. `SurfCommandContext`,
+`ArgumentContext` and `SuggestionContext` are one, so it compiles in executors, `map`, `parse`,
+`filter` and suggestion providers only. A helper that fails declares
+`context(_: CommandFailureContext)`; an extension of one of the three contexts must not, because two
+contexts make `fail` ambiguous. Code without a context, such as a Brigadier `ArgumentType`, throws
+`commandFailure(message)`.
 
 Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
 other two.

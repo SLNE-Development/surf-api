@@ -160,9 +160,10 @@ directory and passes that `Path` where one is needed, for example as the `dataFo
   packet listeners, NPCs, visibility, highlights, inventories, dialogs
 - Bukkit, Minestom and Velocity types in general, and therefore everything taking a `Player`,
   `World`, `ItemStack` or `Instance`
-- commands: standalone gets neither `commandapi-core` nor Brigadier (`surf-api-core-api` does not
-  export them, and `surf-api-command-upstream` reaches only Paper and Velocity), so there is no
-  command framework here; `CommandRegistrar` and `CommandExceptionBuilder` still resolve
+- commands: nothing registers a command here, and standalone gets no `commandapi-core`
+  (`surf-api-command-upstream` reaches only Paper and Velocity). `CommandRegistrar`,
+  `CommandExceptionBuilder` and the types of the Brigadier command DSL still resolve, and the
+  runtime ships Brigadier so that a library class that names them loads
 - PacketEvents is only a `NoopPacketEvents` - the surface exists, nothing is sent or received
 - Netty beyond `netty-buffer` and `netty-common`, which ship at runtime for `NoopPacketEvents`
   (versioned by `netty-bom`). Code that needs transport, handler or codec declares them itself.
