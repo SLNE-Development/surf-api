@@ -384,12 +384,7 @@ object V26_3PacketLoreListener : PacketListener {
         }
 
         for (i in combined.indices) {
-            val handler = combined[i].handler
-            if (viewer != null) {
-                handler.handleLore(mutableLore, pdc, bukkitStack, viewer)
-            } else {
-                handler.handleLore(mutableLore, pdc, bukkitStack)
-            }
+            combined[i].handler.handleLore(mutableLore, pdc, bukkitStack, viewer)
         }
 
         val updatedLines = ObjectArrayList<MinecraftComponent>(mutableLore.size)
