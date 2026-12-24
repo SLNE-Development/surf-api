@@ -1,0 +1,119 @@
+package wrong
+
+import com.mojang.brigadier.arguments.BoolArgumentType
+import com.mojang.brigadier.arguments.IntegerArgumentType
+import com.mojang.brigadier.arguments.StringArgumentType
+import dev.slne.surf.api.command.*
+import net.kyori.adventure.audience.Audience
+import net.kyori.adventure.text.Component
+
+interface First : Audience
+interface Second : Audience
+class Category
+
+fun integer() = nativeArgument("brigadier:integer") { IntegerArgumentType.integer() }
+fun boolean() = nativeArgument("brigadier:bool") { BoolArgumentType.bool() }
+fun word() = nativeArgument("brigadier:string") { StringArgumentType.word() }
+fun category() = word().map { Category() }
+fun item(category: CommandArgument<Category>) = word().map { it }
+
+fun player(): CommandArgumentType<First, String> {
+    return word()
+}
+
+fun SurfCommandContext<First>.playerOrThrow(): String = input
+
+val valid = command<First>("valid") {
+    val category = argument("category", category())
+    val item = argument("item", item(category))
+    executes { item() }
+}
+
+val definitionInsideExecutor = command<First>("a") {
+    executes { literal("b") {} } // DSL_SCOPE_VIOLATION
+}
+
+val valueReadInDefinition = command<First>("c") {
+    val amount = argument("amount", integer())
+    amount() + 1 // UNRESOLVED_REFERENCE
+}
+
+val argumentOfSiblingBlock = command<First>("d") {
+    literal("x") { val amount = argument("amount", integer()); executes { amount() } }
+    literal("y") { executes { amount() } } // UNRESOLVED_REFERENCE
+}
+
+val executorBeforeArgument = command<First>("e") {
+    executes { amount() } // UNRESOLVED_REFERENCE
+    val amount = argument("amount", integer())
+}
+
+val wrongDefaultType = command<First>("f") {
+    argument("enabled", boolean().default("yes")) // ARGUMENT_TYPE_MISMATCH
+}
+
+val nullableWithoutCheck = command<First>("g") {
+    val amount = argument("amount", integer().optional())
+    executes { amount() + 1 } // UNSAFE_OPERATOR_CALL
+}
+
+val dependentOnWrongType = command<First>("h") {
+    val amount = argument("amount", integer())
+    argument("item", item(amount)) // ARGUMENT_TYPE_MISMATCH
+}
+
+val dependentOnOptional = command<First>("i") {
+    val category = argument("category", category().optional())
+    argument("item", item(category)) // ARGUMENT_TYPE_MISMATCH
+}
+
+val argumentOfAnotherPlatform = command<Second>("j") {
+    argument("target", player()) // NONE_APPLICABLE
+}
+
+val executorInRequirement = command<First>("k") {
+    requires { playerOrThrow() != "" } // UNRESOLVED_REFERENCE_WRONG_RECEIVER
+}
+
+val computedDefaultAsBlock = command<First>("l") {
+    argument("target", player()) { playerOrThrow() } // UNRESOLVED_REFERENCE_WRONG_RECEIVER
+}
+
+val parserAfterOptional = command<First>("m") {
+    argument("amount", integer().optional().parse { it }) // UNRESOLVED_REFERENCE_WRONG_RECEIVER
+}
+
+val argumentInsideExecutor = command<First>("n") {
+    executes { argument("amount", integer()) } // DSL_SCOPE_VIOLATION
+}
+
+val optionalTypeOutsideCommand = word().optional() // UNRESOLVED_REFERENCE
+
+val argumentOfSiblingArgument = command<First>("o") {
+    argument("a", integer()) { a -> executes { a() } }
+    argument("b", word()) { b -> executes { a() } } // UNRESOLVED_REFERENCE
+}
+
+class DefinitionInsideExecutorOfAClass : SurfCommand<First>("p") {
+    override fun CommandScope<First>.define() {
+        executes { literal("late") {} } // DSL_SCOPE_VIOLATION
+    }
+}
+
+fun defineFromOutside(command: DefinitionInsideExecutorOfAClass, scope: CommandScope<First>) {
+    with(command) { scope.define() } // INVISIBLE_REFERENCE
+}
+
+class FailureInDefine : SurfCommand<First>("q") {
+    override fun CommandScope<First>.define() {
+        fail(Component.empty()) // NONE_APPLICABLE
+    }
+}
+
+val failureInRequirement = command<First>("r") {
+    requires { fail(Component.empty()) } // NONE_APPLICABLE
+}
+
+fun failureInTopLevelFunction() {
+    fail(Component.empty()) // NONE_APPLICABLE
+}

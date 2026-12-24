@@ -4,9 +4,13 @@ The command types that name no CommandAPI type, so every platform sees them.
 
 - `CommandRegistrar`
 - `CommandExceptionBuilder`
-- The Brigadier command DSL: `CommandArgumentType` and `nativeArgument`, the `CommandArgument`
-  handle, `SurfCommandContext`, `ArgumentContext`, `SuggestionContext`, `CommandFailureContext`,
-  `fail` and `commandFailure`. Commands cannot be defined with it yet.
+- The Brigadier command DSL: `command`, `SurfCommand` and `CommandScope` define a command;
+  `CommandArgumentType`, `nativeArgument` and the `CommandArgument` handle describe its arguments;
+  `SurfCommandContext`, `ArgumentContext`, `SuggestionContext`, `CommandFailureContext`, `fail` and
+  `commandFailure` serve its executors, parsers and suggestions. A command class extends
+  `SurfCommand` and overrides `CommandScope<S>.define()`, which runs when the command is first
+  needed, not in the constructor. A mistake in a definition throws `CommandDefinitionException`
+  then. No platform registers or runs such a command yet.
 
 `fail` compiles only where a `CommandFailureContext` is in reach: in an executor, in the functions of
 an argument type and in a suggestion provider. A function of yours that fails declares the context:

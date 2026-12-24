@@ -26,8 +26,11 @@ export that module (`surf-api-command-upstream`), so Minestom code that names on
 does not compile. A module shared by a Paper and a Velocity plugin gets it with
 `surfCoreApi { withSurfCommandUpstream() }`. `common/command/api` keeps `CommandRegistrar` and
 `CommandExceptionBuilder`, which name no CommandAPI type and work on all three platforms. It also
-holds the first types of the Brigadier command DSL that replaces CommandAPI
-(`CommandArgumentType`, `SurfCommandContext`, `fail`); no command can be defined with them yet.
+holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` returns a command, and
+a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
+defined when it is first needed, at the latest at registration, so `define` can read the properties
+of its class; a mistake throws `CommandDefinitionException` with the wrong path then. No platform
+registers or runs such a command yet.
 The DSL's `fail` takes a `CommandFailureContext` as context parameter. `SurfCommandContext`,
 `ArgumentContext` and `SuggestionContext` are one, so it compiles in executors, `map`, `parse`,
 `filter` and suggestion providers only. A helper that fails declares

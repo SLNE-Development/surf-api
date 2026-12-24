@@ -10,6 +10,7 @@ dependencies {
     compileOnlyApi(libs.minestom.brigadier)
     compileOnlyApi(libs.bundles.kotlin.coroutines)
 
+    testImplementation(libs.kotlin.compiler)
     testRuntimeOnly(libs.adventure.serializer.plain)
 }
 

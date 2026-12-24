@@ -29,6 +29,7 @@ class CommandArgumentType<in S : Audience, T> internal constructor(
     @property:InternalSurfApi val suggestions: TypeSuggestions<S>,
     @property:InternalSurfApi val format: ((T) -> String)?,
     @property:InternalSurfApi val resolve: suspend ArgumentContext<S>.(Any) -> T,
+    internal val choices: List<String>,
 )
 
 /**
@@ -72,6 +73,7 @@ fun <T : Any> nativeArgument(
             @Suppress("UNCHECKED_CAST")
             parsed as T
         },
+        choices = emptyList(),
     )
 }
 
@@ -223,6 +225,25 @@ fun <S : Audience, T> CommandArgumentType<S, T>.requiresPermission(
         suggestions = suggestions,
         format = format,
         resolve = resolve,
+        choices = choices,
+    )
+}
+
+/**
+ * Returns a type that declares [choices] as the only words it accepts. Its parser has to enforce
+ * that; a command definition rejects a choice that is not a word.
+ */
+internal fun <S : Audience, T> CommandArgumentType<S, T>.restrictedTo(
+    choices: List<String>,
+): CommandArgumentType<S, T> {
+    return CommandArgumentType(
+        syntax = syntax,
+        isSuspending = isSuspending,
+        permissions = permissions,
+        suggestions = suggestions,
+        format = format,
+        resolve = resolve,
+        choices = choices,
     )
 }
 
@@ -238,6 +259,7 @@ private fun <S : Audience, B, T> CommandArgumentType<S, B>.convertedTo(
         suggestions = suggestions,
         format = format,
         resolve = resolve,
+        choices = choices,
     )
 }
 
@@ -251,5 +273,6 @@ private fun <S : Audience, T> CommandArgumentType<S, T>.withSuggestions(
         suggestions = suggestions,
         format = format,
         resolve = resolve,
+        choices = choices,
     )
 }
