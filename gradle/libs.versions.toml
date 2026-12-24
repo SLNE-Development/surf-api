@@ -4,7 +4,7 @@ paper-api = "26.3.build.+"
 canvas-api = "26.3.build.+"
 
 # Kolin
-kotlinVersion = "2.4.21"
+kotlinVersion = "2.5.0"
 kotlinxCoroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 
