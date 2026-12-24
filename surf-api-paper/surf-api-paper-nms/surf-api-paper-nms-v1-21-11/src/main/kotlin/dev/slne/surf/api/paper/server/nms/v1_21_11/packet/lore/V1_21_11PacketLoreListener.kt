@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.ItemLore
 import org.bukkit.NamespacedKey
+import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import java.util.*
 import net.minecraft.network.chat.Component as MinecraftComponent
@@ -64,7 +65,10 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onWindowItem(event: ClientboundContainerSetContentPacket): ClientboundContainerSetContentPacket {
+    fun onWindowItem(
+        event: ClientboundContainerSetContentPacket,
+        viewer: Player?
+    ): ClientboundContainerSetContentPacket {
         if (!hasAnyHandlers()) return event
 
         val sourceItems = event.items
@@ -74,7 +78,7 @@ object V1_21_11PacketLoreListener : PacketListener {
 
         for (i in sourceItems.indices) {
             val original = sourceItems[i]
-            val updated = makeUpdatedItemStack(original)
+            val updated = makeUpdatedItemStack(original, viewer)
 
             if (updated !== original) {
                 changed = true
@@ -84,7 +88,7 @@ object V1_21_11PacketLoreListener : PacketListener {
         }
 
         val originalCarried = event.carriedItem()
-        val updatedCarried = makeUpdatedItemStack(originalCarried)
+        val updatedCarried = makeUpdatedItemStack(originalCarried, viewer)
 
         if (updatedCarried !== originalCarried) {
             changed = true
@@ -103,9 +107,12 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onSetSlotPacket(event: ClientboundContainerSetSlotPacket): ClientboundContainerSetSlotPacket {
+    fun onSetSlotPacket(
+        event: ClientboundContainerSetSlotPacket,
+        viewer: Player?
+    ): ClientboundContainerSetSlotPacket {
         val original = event.item
-        val updated = makeUpdatedItemStack(original)
+        val updated = makeUpdatedItemStack(original, viewer)
 
         if (updated === original) {
             return event
@@ -120,9 +127,12 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onSetPlayerInventoryPacket(event: ClientboundSetPlayerInventoryPacket): ClientboundSetPlayerInventoryPacket {
+    fun onSetPlayerInventoryPacket(
+        event: ClientboundSetPlayerInventoryPacket,
+        viewer: Player?
+    ): ClientboundSetPlayerInventoryPacket {
         val original = event.contents
-        val updated = makeUpdatedItemStack(original)
+        val updated = makeUpdatedItemStack(original, viewer)
 
         if (updated === original) {
             return event
@@ -164,9 +174,12 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onSetCursorItemPacket(event: ClientboundSetCursorItemPacket): ClientboundSetCursorItemPacket {
+    fun onSetCursorItemPacket(
+        event: ClientboundSetCursorItemPacket,
+        viewer: Player?
+    ): ClientboundSetCursorItemPacket {
         val original = event.contents
-        val updated = makeUpdatedItemStack(original)
+        val updated = makeUpdatedItemStack(original, viewer)
 
         if (updated === original) {
             return event
@@ -176,11 +189,14 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onSystemChatPacket(event: ClientboundSystemChatPacket): ClientboundSystemChatPacket {
+    fun onSystemChatPacket(
+        event: ClientboundSystemChatPacket,
+        viewer: Player?
+    ): ClientboundSystemChatPacket {
         if (!hasAnyHandlers()) return event
 
         val original = event.content()
-        val transformed = transformChatComponent(original)
+        val transformed = transformChatComponent(original, viewer)
 
         if (transformed === original) return event
 
@@ -188,10 +204,13 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onClientboundPlayerChatPacket(event: ClientboundPlayerChatPacket): ClientboundPlayerChatPacket {
+    fun onClientboundPlayerChatPacket(
+        event: ClientboundPlayerChatPacket,
+        viewer: Player?
+    ): ClientboundPlayerChatPacket {
         if (!hasAnyHandlers()) return event
         val unsignedContent = event.unsignedContent() ?: return event
-        val transformed = transformChatComponent(unsignedContent)
+        val transformed = transformChatComponent(unsignedContent, viewer)
 
         if (transformed === unsignedContent) return event
 
@@ -208,10 +227,13 @@ object V1_21_11PacketLoreListener : PacketListener {
     }
 
     @ClientboundListener
-    fun onClientboundDisguisedChatPacket(event: ClientboundDisguisedChatPacket): ClientboundDisguisedChatPacket {
+    fun onClientboundDisguisedChatPacket(
+        event: ClientboundDisguisedChatPacket,
+        viewer: Player?
+    ): ClientboundDisguisedChatPacket {
         if (!hasAnyHandlers()) return event
         val message = event.message()
-        val transformed = transformChatComponent(message)
+        val transformed = transformChatComponent(message, viewer)
 
         if (transformed === message) return event
 
@@ -224,16 +246,16 @@ object V1_21_11PacketLoreListener : PacketListener {
      *
      * Returns the same [component] reference if nothing changed, so the caller can short-circuit.
      */
-    private fun transformChatComponent(component: MinecraftComponent): MinecraftComponent {
+    private fun transformChatComponent(component: MinecraftComponent, viewer: Player?): MinecraftComponent {
         val style = component.style
-        val newStyle = transformStyle(style)
+        val newStyle = transformStyle(style, viewer)
 
         val siblings = component.siblings
         var newSiblings: ObjectArrayList<MinecraftComponent>? = null
 
         for (i in siblings.indices) {
             val sibling = siblings[i]
-            val transformedSibling = transformChatComponent(sibling)
+            val transformedSibling = transformChatComponent(sibling, viewer)
 
             if (transformedSibling !== sibling && newSiblings == null) {
                 newSiblings = ObjectArrayList(siblings.size)
@@ -267,12 +289,12 @@ object V1_21_11PacketLoreListener : PacketListener {
      * Applies the lore handlers to the item carried by a [HoverEvent.ShowItem], if any.
      * Returns the original [style] reference when nothing changed.
      */
-    private fun transformStyle(style: Style): Style {
+    private fun transformStyle(style: Style, viewer: Player?): Style {
         val hoverEvent = style.hoverEvent ?: return style
         if (hoverEvent !is HoverEvent.ShowItem) return style
 
         val stack = hoverEvent.item
-        val updated = makeUpdatedItemStack(stack)
+        val updated = makeUpdatedItemStack(stack, viewer)
 
         if (updated === stack) return style
 
@@ -290,6 +312,7 @@ object V1_21_11PacketLoreListener : PacketListener {
      */
     private fun makeUpdatedItemStack(
         original: ItemStack,
+        viewer: Player?,
     ): ItemStack {
         if (original.isEmpty) return original
 
@@ -351,7 +374,7 @@ object V1_21_11PacketLoreListener : PacketListener {
         }
 
         for (i in combined.indices) {
-            combined[i].handler.handleLore(mutableLore, pdc, bukkitStack)
+            combined[i].handler.handleLore(mutableLore, pdc, bukkitStack, viewer)
         }
 
         val updatedLines = ObjectArrayList<MinecraftComponent>(mutableLore.size)

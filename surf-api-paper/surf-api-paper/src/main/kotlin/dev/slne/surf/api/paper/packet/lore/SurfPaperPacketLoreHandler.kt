@@ -2,6 +2,7 @@ package dev.slne.surf.api.paper.packet.lore
 
 import io.papermc.paper.persistence.PersistentDataContainerView
 import net.kyori.adventure.text.Component
+import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 
 /**
@@ -60,4 +61,26 @@ fun interface SurfPaperPacketLoreHandler {
         pdc: PersistentDataContainerView,
         itemStack: ItemStack
     )
+
+    /**
+     * Like the variant without a [viewer], which this calls by default.
+     *
+     * Override this when the lore depends on the player, for example on their language: Paper does
+     * not render translatable components inside item stacks, so keys the client does not know have
+     * to be translated here.
+     *
+     * This is called while the packet is being sent, usually on a network thread, and must not
+     * block.
+     *
+     * @param viewer The player the item stack is sent to, or `null` if the connection has no
+     *               player yet.
+     */
+    fun handleLore(
+        loreToDisplay: MutableList<Component>,
+        pdc: PersistentDataContainerView,
+        itemStack: ItemStack,
+        viewer: Player?
+    ) {
+        handleLore(loreToDisplay, pdc, itemStack)
+    }
 }

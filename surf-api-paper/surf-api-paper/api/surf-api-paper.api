@@ -2956,10 +2956,12 @@ public abstract interface annotation class dev/slne/surf/api/paper/packet/listen
 public abstract interface class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler {
 	public fun getPriority ()S
 	public abstract fun handleLore (Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;)V
+	public fun handleLore (Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;Lorg/bukkit/entity/Player;)V
 }
 
 public final class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler$DefaultImpls {
 	public static fun getPriority (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;)S
+	public static fun handleLore (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;Lorg/bukkit/entity/Player;)V
 }
 
 public abstract interface class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple : dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler {
@@ -2970,6 +2972,7 @@ public abstract interface class dev/slne/surf/api/paper/packet/lore/SurfPaperPac
 public final class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple$DefaultImpls {
 	public static fun getPriority (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;)S
 	public static fun handleLore (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;)V
+	public static fun handleLore (Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandlerSimple;Ljava/util/List;Lio/papermc/paper/persistence/PersistentDataContainerView;Lorg/bukkit/inventory/ItemStack;Lorg/bukkit/entity/Player;)V
 }
 
 public final class dev/slne/surf/api/paper/packet/lore/SurfPaperPacketLorePriority {
