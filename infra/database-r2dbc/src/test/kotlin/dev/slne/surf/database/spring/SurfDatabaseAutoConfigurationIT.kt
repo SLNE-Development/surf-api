@@ -1,5 +1,6 @@
 package dev.slne.surf.database.spring
 
+import dev.slne.surf.api.config.type.number.IntOr
 import dev.slne.surf.database.config.ConnectionDetails
 import dev.slne.surf.database.config.DatabaseConfig
 import dev.slne.surf.database.config.PoolConfig
@@ -21,11 +22,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.support.registerBean
 import org.testcontainers.containers.JdbcDatabaseContainer
 import java.sql.DriverManager
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertNotNull
-import kotlin.test.fail
+import kotlin.test.*
 
 /**
  * Starts [SurfDatabaseAutoConfiguration] against real servers.
@@ -134,7 +131,7 @@ class SurfDatabaseAutoConfigurationIT {
     ) = AnnotationConfigApplicationContext().apply {
         val timeouts = PoolConfig.Timeouts(lockTimeoutMillis = 2_500)
         val pool = PoolConfig(
-            sizing = PoolConfig.Sizing(initialSize = 2, maxSize = 2),
+            sizing = PoolConfig.Sizing(initialSize = IntOr.Default(2), maxSize = 2),
             timeouts = timeouts,
         )
         registerBean<DatabaseConfig> { DatabaseConfig(credentials = details, pool = pool) }

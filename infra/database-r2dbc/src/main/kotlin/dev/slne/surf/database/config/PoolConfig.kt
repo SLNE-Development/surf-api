@@ -1,5 +1,6 @@
 package dev.slne.surf.database.config
 
+import dev.slne.surf.api.config.type.number.IntOr
 import org.spongepowered.configurate.objectmapping.ConfigSerializable
 import org.spongepowered.configurate.objectmapping.meta.Comment
 import kotlin.time.Duration.Companion.minutes
@@ -15,14 +16,26 @@ data class PoolConfig(
 ) {
 
     /**
-     * The number of connections the pool keeps.
+     * The size limits of the pool.
+     *
+     * @property initialSize the number of connections the pool refills to on demand: a transaction
+     * that finds no idle connection while fewer are open makes the pool open all missing ones, one
+     * after the other. The pool does not keep them open
+     * @property minIdle raises that number if it is larger than [initialSize]
      */
     @ConfigSerializable
     data class Sizing(
-        val initialSize: Int = 10,
+        @param:Comment("The number of connections to open in a row when none is idle. Defaults to 1.")
+        val initialSize: IntOr.Default = IntOr.Default.USE_DEFAULT,
         val minIdle: Int = 0,
         val maxSize: Int = 10,
-    )
+    ) {
+        val resolvedInitialSize: Int = initialSize or DEFAULT_INITIAL_SIZE
+
+        private companion object {
+            const val DEFAULT_INITIAL_SIZE = 1
+        }
+    }
 
     /**
      * Timeouts of the pool and of its connections, in milliseconds.

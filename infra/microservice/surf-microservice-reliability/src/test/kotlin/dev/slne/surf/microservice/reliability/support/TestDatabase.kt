@@ -114,6 +114,6 @@ class TestDatabase(
 
     private companion object {
         const val APPLICATION_NAME = "spring.application.name"
-        val POOL = PoolConfig(sizing = PoolConfig.Sizing(initialSize = 1, maxSize = 8))
+        val POOL = PoolConfig(sizing = PoolConfig.Sizing(maxSize = 8))
     }
 }

@@ -60,7 +60,8 @@ internal fun DatabaseConfig.withEnvironmentOverrides(): DatabaseConfig {
         ),
         pool = pool.copy(
             sizing = pool.sizing.copy(
-                initialSize = environment.poolInitialSize ?: pool.sizing.initialSize,
+                initialSize = environment.poolInitialSize?.let(IntOr::Default)
+                    ?: pool.sizing.initialSize,
                 minIdle = environment.poolMinIdle ?: pool.sizing.minIdle,
                 maxSize = environment.poolMaxSize ?: pool.sizing.maxSize,
             ),
@@ -105,7 +106,7 @@ internal fun DatabaseConfig.validate() {
     }
 
     val sizing = pool.sizing
-    require(sizing.initialSize >= 0) {
+    require(sizing.resolvedInitialSize >= 0) {
         "Database pool initialSize must not be negative. Configure ${DatabaseEnvironmentVariables.POOL_INITIAL_SIZE}."
     }
     require(sizing.minIdle >= 0) {
@@ -114,7 +115,7 @@ internal fun DatabaseConfig.validate() {
     require(sizing.maxSize > 0) {
         "Database pool maxSize must be positive. Configure ${DatabaseEnvironmentVariables.POOL_MAX_SIZE}."
     }
-    require(sizing.initialSize <= sizing.maxSize) {
+    require(sizing.resolvedInitialSize <= sizing.maxSize) {
         "Database pool initialSize must not exceed maxSize. Configure " +
             "${DatabaseEnvironmentVariables.POOL_INITIAL_SIZE} and ${DatabaseEnvironmentVariables.POOL_MAX_SIZE}."
     }

@@ -45,7 +45,7 @@ The issues and pull requests that were open upstream on 2026-12-22.
 | 233, pull request 236 | fixed except for restoring the auto-commit mode, which Exposed does not need |
 | 234, pull request 238 | declined: `maxReleaseTime` is a new option, and Exposed's own rollback has no bound either |
 | 216, pull request 230 | declined: changes only a log level |
-| 138, 151, 164, pull request 225 | declined: a dead connection fails one acquisition; a retry would exceed `maxAcquireTime` |
+| 138, 151, 164, pull request 225 | declined in the pool: a retry would exceed `maxAcquireTime`, and `PooledConnections` already evicts a connection that its driver reports as closed. A silently dropped one still fails the transaction that gets it |
 | 213 | no pool bug: the application waits for a second connection while it holds one |
 | pull request 210 | superseded by 237 |
 | pull requests 203, 214 | not needed: the versions come from the surf-api catalog |

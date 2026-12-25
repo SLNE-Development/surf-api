@@ -18,7 +18,7 @@ import kotlin.test.fail
  * processes.
  */
 enum class ReliabilityVendor(
-    private val container: () -> JdbcDatabaseContainer<*>,
+    val container: () -> JdbcDatabaseContainer<*>,
     private val connectionIdSql: String,
     private val killSql: String,
     private val lockWaitersSql: String,

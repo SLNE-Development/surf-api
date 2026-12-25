@@ -293,8 +293,8 @@ credentials:
 
 pool:
   sizing:
-    initial-size: 5
-    min-idle: 5
+    initial-size: default
+    min-idle: 0
     max-size: 20
 
   timeouts:
@@ -328,7 +328,17 @@ a timeout.
 
 An acquire that times out is not retried, so `max-acquire-time-millis` is the longest a statement waits for a
 connection. Keep it at or below the RPC timeout of the calls that use the pool (5 s for core surf-nats calls).
-`initial-size` is also the smallest size the pool shrinks to; `min-idle` only raises it.
+
+An idle pool shrinks to zero: a connection closes after `max-idle-time-millis` without use.
+`initial-size` is a minimum that the pool restores on demand. When a transaction finds no idle
+connection and fewer connections are open, the pool opens all missing ones for it, one after the
+other. `min-idle` only raises this minimum. With `default`, which means `1`, every transaction that
+finds no idle connection opens its own, so several connections open in parallel.
+
+Before the pool hands out an idle connection, it asks the driver, without a network round trip,
+whether the connection is still open, and takes the next one if it is not. Transactions after a
+database restart or a killed session therefore succeed; those that ran at that moment still fail. A
+connection that the network drops silently still looks open, and the transaction that gets it fails.
 
 | Environment variable                                   | YAML option                                   | Built-in default                                   |
 |--------------------------------------------------------|-----------------------------------------------|----------------------------------------------------|
@@ -340,7 +350,7 @@ connection. Keep it at or below the RPC timeout of the calls that use the pool (
 | `SURF_DATABASE_NAME`                                   | `credentials.database`                        | `database`                                         |
 | `SURF_DATABASE_USERNAME`                               | `credentials.username`                        | none; required, a blank value fails the start      |
 | `SURF_DATABASE_PASSWORD`                               | `credentials.password`                        | none (blank); configure as a secret                |
-| `SURF_DATABASE_POOL_INITIAL_SIZE`                      | `pool.sizing.initial-size`                    | `10`                                               |
+| `SURF_DATABASE_POOL_INITIAL_SIZE`                      | `pool.sizing.initial-size`                    | `default`                                          |
 | `SURF_DATABASE_POOL_MIN_IDLE`                          | `pool.sizing.min-idle`                        | `0`                                                |
 | `SURF_DATABASE_POOL_MAX_SIZE`                          | `pool.sizing.max-size`                        | `10`                                               |
 | `SURF_DATABASE_POOL_MAX_ACQUIRE_TIME_MILLIS`           | `pool.timeouts.max-acquire-time-millis`       | `5000`                                             |
@@ -436,6 +446,29 @@ retry logic.
 Each attempt runs at the database's default isolation level, `READ COMMITTED` unless a
 `SurfDatabaseConfigurer` sets `defaultR2dbcIsolationLevel`. Pass `isolation` to use another level
 for one call.
+
+### Batch inserts
+
+`batchInsert` sends one statement per row and waits for each answer, so 100 rows cost 100 round
+trips. `useMultiRowValues = true` sends the rows in one `INSERT ... VALUES (...), (...)`:
+
+```kotlin
+suspendTransaction(database) {
+    Items.batchInsert(labels, useMultiRowValues = true) { label ->
+        this[Items.label] = label
+    }
+}
+```
+
+Exposed starts another statement once rows times table columns exceed 65535, the limit on bind
+parameters. It does not split by size, and MariaDB rejects a statement larger than
+`max_allowed_packet`: split large collections with `chunked` to stay below it.
+
+With `ignore = true`, a batch that skips some of its rows returns only the inserted ones on
+PostgreSQL without `useMultiRowValues` and with generated values. In every other case it returns the
+skipped rows too, and any generated values end up on the wrong rows. Pass
+`shouldReturnGeneratedValues = false` there, and query the table if you need to know which rows were
+inserted.
 
 ### Query helpers
 

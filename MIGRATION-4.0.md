@@ -1206,6 +1206,15 @@ the no-argument constructor of `CurrentZonedDateTime`. It gains the class
 `dev/slne/surf/database/table/AuditableULongIdTable`, the `INSTANCE` fields of the two objects and
 the constructor `CurrentTimestampBase(UtcInstantDateTimeColumnType)`.
 
+**`pool.sizing.initial-size` of surf-database-r2dbc defaults to `default`, which means `1`.** It was
+`10`. In code, `PoolConfig.Sizing.initialSize` is an `IntOr.Default` instead of an `Int`: write
+`IntOr.Default(5)` for `5`, and read the number from `resolvedInitialSize`. The value is the minimum
+that the pool restores when a transaction finds no idle connection, and the missing connections open
+one after the other, so with `10` up to ten concurrent transactions waited for ten connects in a
+row. An existing `database.yml` keeps its value: set `initial-size: default` there. The pool also
+skips an idle connection that the driver reports as closed, for example after a database restart,
+and takes the next one.
+
 ### Why microservices do not use Redis
 
 A microservice carries no Redis integration, for three reasons:
@@ -1375,8 +1384,10 @@ For every service that keeps its database:
 
 **The connection pool.** `surf-api-database-r2dbc` bundles upstream r2dbc-pool
 1.0.3.RELEASE with [the patches in vendor/r2dbc-pool-Patches](vendor/r2dbc-pool-Patches/README.md),
-on reactor-pool 1.2.10. A service needs no change. The pool now behaves differently when a call fails
-or is cancelled:
+on reactor-pool 1.2.10. A service needs no code change, but an existing `database.yml` keeps its
+`pool.sizing.initial-size`, which 3.x generated as `10`: set it to `default`, or set
+`SURF_DATABASE_POOL_INITIAL_SIZE=1`. The pool now behaves differently when a call fails or is
+cancelled:
 
 - A statement whose coroutine is cancelled while its transaction begins, sets a savepoint, commits
   or rolls back costs the connection: the pool closes it and opens a new one. Before, the connection

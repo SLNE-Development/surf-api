@@ -1,5 +1,6 @@
 package dev.slne.surf.database.spring
 
+import dev.slne.surf.api.config.type.number.IntOr
 import dev.slne.surf.database.config.*
 import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
 import org.junit.jupiter.api.Test
@@ -141,7 +142,7 @@ class SurfDatabaseResourcesTest {
                 databaseType = DatabaseType.POSTGRESQL,
                 host = "db.example",
             ),
-            pool = PoolConfig(sizing = PoolConfig.Sizing(0, 0, 1)),
+            pool = PoolConfig(sizing = PoolConfig.Sizing(initialSize = IntOr.Default(0), maxSize = 1)),
         )
         val primaryBefore = TransactionManager.primaryDatabase
         val defaultBefore = TransactionManager.defaultDatabase
