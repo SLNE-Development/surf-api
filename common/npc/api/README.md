@@ -7,5 +7,5 @@ The shared types of the NPC API, without any Paper or Minestom type.
 - `NpcLocation`, which names its world by key
 - `NpcInteractEvent`
 
-Declarations only, with no runtime wiring.
+Declarations only, with no runtime wiring. `surf-api-npc-impl` implements them.
 No platform provides a `SurfNpcs` bean yet.

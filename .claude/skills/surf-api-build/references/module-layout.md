@@ -60,6 +60,7 @@ The `name` argument is passed once: `infra/database-r2dbc` becomes `surf-api-dat
 | `common/config/api` | `surf-api-config-api` |
 | `common/config/impl` | `surf-api-config-impl` |
 | `common/npc/api` | `surf-api-npc-api` |
+| `common/npc/impl` | `surf-api-npc-impl` |
 | `platform/paper/api` | `surf-api-paper-api` |
 | `platform/paper/impl` | `surf-api-paper-impl` |
 | `platform/paper/nms/api` | `surf-api-paper-nms-api` |

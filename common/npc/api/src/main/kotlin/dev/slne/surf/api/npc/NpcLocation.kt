@@ -29,4 +29,20 @@ data class NpcLocation(
     val z: Double,
     val yaw: Float = 0f,
     val pitch: Float = 0f,
-)
+) {
+
+    /**
+     * Whether the world or the coordinates differ.
+     */
+    fun isSamePosition(other: NpcLocation): Boolean {
+        return worldKey == other.worldKey && x == other.x && y == other.y && z == other.z
+    }
+
+    /**
+     * Whether the yaw or the pitch differs.
+     */
+    fun isSameRotation(other: NpcLocation): Boolean {
+        return yaw == other.yaw && pitch == other.pitch
+    }
+
+}

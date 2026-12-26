@@ -16,7 +16,7 @@ The first path segment groups modules and carries no meaning beyond grouping:
 | Directory | What it holds |
 | --- | --- |
 | `foundation/` | `annotations`, `internal`, `registry-keys`, `spring/api`, `spring/impl` |
-| `common/` | the platform-independent domains: `common`, `messages`, `event`, `nbt`, `reflection`, `command`, `luckperms`, `inventory`, `serialization`, `npc` (api only), and the `core` and `config` api/impl pairs |
+| `common/` | the platform-independent domains: `common`, `messages`, `event`, `nbt`, `reflection`, `command`, `luckperms`, `inventory`, `serialization`, and the `core`, `config` and `npc` api/impl pairs |
 | `platform/` | `paper/`, `minestom/`, `velocity/`, `standalone/`, plus the `paper/nms/` bridges |
 | `aggregate/` | the six coordinates downstream projects depend on; no code |
 | `infra/` | the imported NATS, Redis and microservice builds and `database-r2dbc`, each with its own root script |

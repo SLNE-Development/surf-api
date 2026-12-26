@@ -90,7 +90,7 @@ includePair("common", "core")
 includeModule("common/inventory/api")
 includeModule("common/serialization/api")
 includePair("common", "config")
-includeModule("common/npc/api")
+includePair("common", "npc")
 
 includePair("platform", "paper")
 includeModule("platform/paper/nms/api")
