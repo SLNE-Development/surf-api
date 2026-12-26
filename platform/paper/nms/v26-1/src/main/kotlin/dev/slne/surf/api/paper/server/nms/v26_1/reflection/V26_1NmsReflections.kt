@@ -13,6 +13,8 @@ import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.network.ServerConnectionListener
 import net.minecraft.server.network.ServerGamePacketListenerImpl
+import net.minecraft.server.players.CachedUserNameToIdResolver
+import net.minecraft.server.players.NameAndId
 import net.minecraft.stats.ServerStatsCounter
 import net.minecraft.util.FutureChain
 import net.minecraft.world.entity.Entity
@@ -35,7 +37,9 @@ object V26_1NmsReflections :
     V26_1ChatProcessorReflection by reflectionProxy<V26_1ChatProcessorReflection>(),
     V26_1EntityReflection by reflectionProxy<V26_1EntityReflection>(),
     V26_1ConnectionListenerReflection by reflectionProxy<V26_1ConnectionListenerReflection>(),
-    V26_1StatsCounterReflection by reflectionProxy<V26_1StatsCounterReflection>() {
+    V26_1StatsCounterReflection by reflectionProxy<V26_1StatsCounterReflection>(),
+    V26_1UserCacheReflection by reflectionProxy<V26_1UserCacheReflection>(),
+    V26_1UserCacheEntryReflection by reflectionProxy<V26_1UserCacheEntryReflection>() {
 
     /**
      * Returns the next chat index of [instance] and increments it, as the server does when it sends
@@ -237,4 +241,32 @@ interface V26_1StatsCounterReflection {
     @ReflectedStatic
     @ReflectedField("GSON")
     fun getServerStatsCounterGson(): Gson
+}
+
+/**
+ * Members of [CachedUserNameToIdResolver].
+ */
+@ReflectionProxy(CachedUserNameToIdResolver::class)
+interface V26_1UserCacheReflection {
+
+    /**
+     * Returns the live entries by lowercased name, a concurrent map of the private entry class.
+     */
+    @ReflectedField("profilesByName")
+    fun getUserCacheEntries(cache: CachedUserNameToIdResolver): Map<String, Any>
+}
+
+/**
+ * Members of an entry of [CachedUserNameToIdResolver].
+ */
+@ReflectionProxy(
+    targetName = "net.minecraft.server.players.CachedUserNameToIdResolver\$GameProfileInfo",
+)
+interface V26_1UserCacheEntryReflection {
+
+    @ReflectedMethod("nameAndId")
+    fun getUserCacheNameAndId(entry: Any): NameAndId
+
+    @ReflectedMethod("expirationDate")
+    fun getUserCacheExpirationDate(entry: Any): Date
 }

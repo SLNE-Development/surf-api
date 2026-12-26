@@ -91,6 +91,45 @@ public final class dev/slne/surf/api/command/SurfCommandKt {
 	public static final fun command (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/command/SurfCommand;
 }
 
+public final class dev/slne/surf/api/command/argument/ChoiceArgumentsKt {
+	public static final fun choice (Ljava/util/Map;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun choice ([Ljava/lang/String;)Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public final class dev/slne/surf/api/command/argument/DurationArgumentKt {
+	public static final fun duration ()Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public final class dev/slne/surf/api/command/argument/ListArgumentsKt {
+	public static final fun list (Ldev/slne/surf/api/command/CommandArgumentType;)Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public final class dev/slne/surf/api/command/argument/PrimitiveArgumentsKt {
+	public static final fun boolean ()Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun double (DD)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun double$default (DDILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun float (FF)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun float$default (FFILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun integer (II)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun integer$default (IIILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun long (JJ)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun long$default (JJILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun uuid ()Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public final class dev/slne/surf/api/command/argument/RangeArgumentsKt {
+	public static final fun doubleRange ()Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun integerRange ()Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public final class dev/slne/surf/api/command/argument/TextArgumentsKt {
+	public static final fun greedyString ()Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun miniMessage (ZLnet/kyori/adventure/text/minimessage/MiniMessage;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static synthetic fun miniMessage$default (ZLnet/kyori/adventure/text/minimessage/MiniMessage;ILjava/lang/Object;)Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun string ()Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun word ()Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
 public class dev/slne/surf/api/command/builder/CommandExceptionBuilder {
 	public static final field CONTEXT_AMOUNT I
 	public static final field Companion Ldev/slne/surf/api/command/builder/CommandExceptionBuilder$Companion;

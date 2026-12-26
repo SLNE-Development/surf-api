@@ -30,7 +30,16 @@ holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` re
 a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
 defined when it is first needed, at the latest at registration, so `define` can read the properties
 of its class; a mistake throws `CommandDefinitionException` with the wrong path then. No platform
-registers or runs such a command yet.
+registers or runs such a command yet. Its shared argument types are functions in `command.argument`
+(`word`, `integer`, `choice`, `enum`, `list`, `duration` and the others), and `offlinePlayer` is in
+`surf-api-core-api`; they use Brigadier's own types only. `offlinePlayer` takes a name or a
+dashed UUID. It asks the internal `KnownPlayers` bean of the root context for the online players,
+the cached players and the suggestions, and `PlayerLookupService` only for a name or UUID that bean
+does not know. `core-impl` provides the `@Fallback` bean `LookupKnownPlayers`; Paper, Velocity and
+Minestom replace it with a bean that adds their players. Only Paper hides players from a sender.
+A built-in failure has no text of surf-api: it is a translatable component with a Minecraft key,
+raised with `failTranslated`. A new one adds its key to `CommandFailureKey`, after you checked the
+key and its placeholders in the `en_us.json` of every supported Minecraft version.
 The DSL's `fail` takes a `CommandFailureContext` as context parameter. `SurfCommandContext`,
 `ArgumentContext` and `SuggestionContext` are one, so it compiles in executors, `map`, `parse`,
 `filter` and suggestion providers only. A helper that fails declares

@@ -21,11 +21,11 @@ internal class PlayerLookupServiceImpl(
     private val http: JsonHttp,
 ) : PlayerLookupService {
 
-    private val nameToUuid = Caffeine.newBuilder()
-        .expireAfter(LookupExpiry<String, UUID>())
+    private val nameToProfile = Caffeine.newBuilder()
+        .expireAfter(LookupExpiry<String, ProfileResponse>())
         .recordStats()
         .maximumSize(CACHE_SIZE)
-        .asLoadingCache { name -> fetchUuid(name) }
+        .asLoadingCache { name -> fetchProfile(name) }
 
     private val uuidToName = Caffeine.newBuilder()
         .expireAfter(LookupExpiry<UUID, String>())
@@ -41,10 +41,14 @@ internal class PlayerLookupServiceImpl(
     }
 
     override suspend fun lookupUuid(username: String): PlayerLookupResult<UUID> {
-        val result = nameToUuid.get(username)
-        if (result is PlayerLookupResult.Unavailable) nameToUuid.invalidate(username)
+        val result = nameToProfile.get(username)
+        if (result is PlayerLookupResult.Unavailable) nameToProfile.invalidate(username)
 
-        return result
+        return when (result) {
+            is PlayerLookupResult.Found -> PlayerLookupResult.Found(result.value.id)
+            PlayerLookupResult.NotFound -> PlayerLookupResult.NotFound
+            PlayerLookupResult.Unavailable -> PlayerLookupResult.Unavailable
+        }
     }
 
     override suspend fun getUsername(uuid: UUID): String? = lookupUsername(uuid).valueOrNull()
@@ -52,7 +56,7 @@ internal class PlayerLookupServiceImpl(
     override suspend fun getUuid(username: String): UUID? = lookupUuid(username).valueOrNull()
 
     override fun getCacheStats(): PlayerLookupService.CacheStats {
-        val names = nameToUuid.underlying().synchronous()
+        val names = nameToProfile.underlying().synchronous()
         val uuids = uuidToName.underlying().synchronous()
 
         return PlayerLookupService.CacheStats(
@@ -63,7 +67,25 @@ internal class PlayerLookupServiceImpl(
         )
     }
 
-    private suspend fun fetchUuid(name: String): PlayerLookupResult<UUID> {
+    /**
+     * Returns the name and UUID of every found player in the caches, with the name in the spelling
+     * the API returned. A player in both caches appears twice.
+     *
+     * Reads the caches only: it sends no request and does not wait for a running lookup.
+     */
+    fun cachedPlayers(): Sequence<Pair<String, UUID>> {
+        val byName = nameToProfile.underlying().synchronous().asMap().values
+            .asSequence()
+            .mapNotNull { result -> result.valueOrNull() }
+            .map { profile -> profile.name to profile.id }
+        val byUuid = uuidToName.underlying().synchronous().asMap().entries
+            .asSequence()
+            .mapNotNull { (uuid, result) -> result.valueOrNull()?.let { name -> name to uuid } }
+
+        return byName + byUuid
+    }
+
+    private suspend fun fetchProfile(name: String): PlayerLookupResult<ProfileResponse> {
         return fetch("UUID for username $name") {
             val segment = JsonHttp.pathSegment(name)
             firstFound(
@@ -78,7 +100,7 @@ internal class PlayerLookupServiceImpl(
                     )
                 },
                 { http.get<ProfileResponse>("https://api.minetools.eu/uuid/$segment") },
-            ) { it.id }
+            ) { it }
         }
     }
 

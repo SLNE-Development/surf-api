@@ -11,6 +11,7 @@ dependencies {
     compileOnlyApi(libs.bundles.kotlin.coroutines)
 
     testImplementation(libs.kotlin.compiler)
+    testImplementation(libs.adventure.text.minimessage)
     testRuntimeOnly(libs.adventure.serializer.plain)
 }
 

@@ -13,9 +13,9 @@ import kotlin.test.assertNull
 
 class PlayerLookupServiceImplTest {
 
-    private class Reply(val status: Int, val body: String? = null)
+    internal class Reply(val status: Int, val body: String? = null)
 
-    private class FakeHttp(var answer: (String) -> Reply) : JsonHttp() {
+    internal class FakeHttp(var answer: suspend (String) -> Reply) : JsonHttp() {
         val requests = ArrayList<String>()
 
         override suspend fun <T> get(

@@ -16,6 +16,7 @@ The "Shape" column names the static accessor each bridge interface has, if any:
 | `nms/bridges/SurfPaperNmsCommonBridge.kt` | interface, public `@InternalSurfApi` `instance` | entity ids, block state ids, container counter, compostables, Velocity secret, online mode, `clearDialogs`, server IP |
 | `nms/bridges/SurfPaperNmsCommandArgumentTypesBridge.kt` | interface, `internal` `instance` | compound-tag and signed-message argument types, read by `AdventureCompoundBinaryTagArgument` and `AsyncSignedMessageArgument` |
 | `nms/bridges/SurfPaperNmsEntityBridge.kt`, `…PlayerBridge`, `…ItemBridge`, `…NbtBridge`, `…PortalBridge`, `…StatsBridge`, `…LootTableBridge`, `…GlowingBridge` | interface, no companion | one per domain; injected only |
+| `nms/bridges/SurfPaperNmsUserCacheBridge.kt` | `@InternalSurfApi` interface, no companion | the unexpired names and UUIDs of the server's user cache; injected only |
 | `nms/bridges/packets/SurfPaperNmsPacketBridges.kt` | interface, `internal` `instance` | packet-operation factory, read by `PacketOperation.start()` |
 | `nms/bridges/packets/PacketOperation.kt` | non-extendable interface + inline builder | `execute(player)`; `add` and `+=` append, `+` returns a new operation; `PacketOperation { … }` builder |
 | `nms/bridges/packets/entity/SurfPaperNmsSpawnPackets.kt` | interface, public `@InternalSurfApi` `instance` | spawn packets |
@@ -105,10 +106,10 @@ Adventure types in the parameter list, with
 `@ConditionalOnMinecraftVersion(NmsVersion.V<prefix>)` and
 `@ComponentScan(useDefaultFilters = false, includeFilters = [Filter(NmsComponent::class)])`.
 
-Scanned `@NmsComponent` classes: the common, entity, portal, player, item, NBT, stats, loot table
-and command argument type bridges, the packet bridges and the block, spawn, player, player chat and
-player toast packets, `V<prefix>PacketRegistry` (`PacketWrapping`), `V<prefix>TickThreadGuard`,
-`V<prefix>PacketLoreRegistry`, `V<prefix>GlowingLifecycleHandler`,
+Scanned `@NmsComponent` classes: the common, entity, portal, player, item, NBT, stats, loot table,
+user cache and command argument type bridges, the packet bridges and the block, spawn, player,
+player chat and player toast packets, `V<prefix>PacketRegistry` (`PacketWrapping`),
+`V<prefix>TickThreadGuard`, `V<prefix>PacketLoreRegistry`, `V<prefix>GlowingLifecycleHandler`,
 `V<prefix>SurfPaperNmsGlowingBridgeImpl`, `V<prefix>TeamRegistry` (the glow team of each color),
 `V<prefix>SurfGlowingApiImpl` (which injects surf-api's own `Plugin`, a fallback bean of the root
 context), `V<prefix>ChannelInjector`, `V<prefix>PacketLoreListener` and

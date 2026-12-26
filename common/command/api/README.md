@@ -11,6 +11,12 @@ The command types that name no CommandAPI type, so every platform sees them.
   `SurfCommand` and overrides `CommandScope<S>.define()`, which runs when the command is first
   needed, not in the constructor. A mistake in a definition throws `CommandDefinitionException`
   then. No platform registers or runs such a command yet.
+- The arguments that every platform shares, in the package `command.argument`: `word`, `string`,
+  `greedyString`, `boolean`, `integer`, `long`, `float`, `double`, `choice`, `enum`, `list`,
+  `duration`, `uuid`, `integerRange`, `doubleRange` and `miniMessage`. `offlinePlayer` is in
+  `surf-api-core-api`, because it needs `PlayerLookupService`. Their failures are translatable
+  components with Minecraft's own keys, so a Minecraft client shows them in its language; the
+  numbers and `boolean` fail with Brigadier's own messages.
 
 `fail` compiles only where a `CommandFailureContext` is in reach: in an executor, in the functions of
 an argument type and in a suggestion provider. A function of yours that fails declares the context:

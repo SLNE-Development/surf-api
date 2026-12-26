@@ -1,6 +1,8 @@
 package dev.slne.surf.api.core.service
 
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.SurfApiBean
+import dev.slne.surf.api.spring.surfBean
 import org.jetbrains.annotations.ApiStatus
 import java.util.*
 
@@ -54,4 +56,11 @@ interface PlayerLookupService {
         val uuidToNameHitRate: Double,
         val uuidToNameSize: Long,
     )
+
+    @InternalSurfApi
+    companion object {
+
+        @InternalSurfApi
+        val instance by surfBean<PlayerLookupService>()
+    }
 }

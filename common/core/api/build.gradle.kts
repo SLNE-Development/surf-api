@@ -29,6 +29,10 @@ dependencies {
     compileOnlyApi(libs.guava)
     compileOnlyApi(libs.caffeine)
     compileOnlyApi(libs.gson)
+
+    testRuntimeOnly(libs.minestom.brigadier)
+    testRuntimeOnly(libs.adventure.text.minimessage)
+    testRuntimeOnly(libs.adventure.serializer.plain)
 }
 
 description = "surf-api-core-api"

@@ -2,11 +2,11 @@ package dev.slne.surf.api.command
 
 import com.mojang.brigadier.arguments.ArgumentType
 import dev.slne.surf.api.command.internal.ArgumentSyntax
+import dev.slne.surf.api.command.internal.CommandFailureKey
 import dev.slne.surf.api.command.internal.TypeSuggestions
-import dev.slne.surf.api.messages.Colors
+import dev.slne.surf.api.command.internal.failTranslated
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.audience.Audience
-import net.kyori.adventure.text.Component
 
 /**
  * Describes how a command reads one argument: the Brigadier type that the client and the parser
@@ -138,15 +138,7 @@ fun <S : Audience, T> CommandArgumentType<S, T>.filter(
             val value = base.resolve(this, parsed)
 
             if (!predicate(value)) {
-                fail {
-                    append(
-                        Component.translatable(
-                            "argument.enum.invalid",
-                            Colors.ERROR,
-                            Component.text(argumentInput, Colors.VARIABLE_VALUE),
-                        ),
-                    )
-                }
+                failTranslated(CommandFailureKey.INVALID_VALUE, argumentInput)
             }
 
             value
