@@ -82,6 +82,7 @@ surf-api
 │   │   ├── api                       # surf-api-command-api: CommandRegistrar,
 │   │   │                             #   CommandExceptionBuilder and the Brigadier command DSL types,
 │   │   │                             #   on every platform
+│   │   ├── impl                      # surf-api-command-impl: builds the Brigadier nodes of the DSL
 │   │   └── upstream                  # surf-api-command-upstream: SurfCommandUtil and the other upstream CommandAPI helpers, Paper and Velocity only
 │   ├── luckperms
 │   │   └── api                       # surf-api-luckperms-api: SurfLuckPerms and the LuckPerms extensions

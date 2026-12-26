@@ -43,6 +43,19 @@ class CommandNodeDefinition<S : Audience>(
 )
 
 /**
+ * Returns how the node with [names] and [argument] reads in the path of a command: the label of a
+ * literal, `<name>` for a required argument and `[name]` for an optional one.
+ */
+@InternalSurfApi
+fun pathSegment(names: List<String>, argument: CommandArgumentDefinition<*>?): String {
+    return when {
+        argument == null -> names.first()
+        argument.isOptional -> "[${names.first()}]"
+        else -> "<${names.first()}>"
+    }
+}
+
+/**
  * One argument of a command line.
  *
  * @property handle reads the value in an execution

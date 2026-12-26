@@ -1,0 +1,135 @@
+package dev.slne.surf.api.command.impl
+
+import com.mojang.brigadier.Command
+import com.mojang.brigadier.tree.CommandNode
+import com.mojang.brigadier.tree.LiteralCommandNode
+import dev.slne.surf.api.command.CommandDefinitionException
+import dev.slne.surf.api.command.SurfCommand
+import dev.slne.surf.api.command.impl.registration.CommandOwner
+import dev.slne.surf.api.command.internal.ArgumentSyntax
+import dev.slne.surf.api.command.internal.CommandNodeDefinition
+import dev.slne.surf.api.command.internal.pathSegment
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
+import net.kyori.adventure.audience.Audience
+
+/**
+ * Builds the Brigadier nodes for the commands of one [owner].
+ *
+ * @param Source the source type of the platform's Brigadier nodes
+ * @param S the sender type of the platform
+ */
+@InternalSurfApi
+class CommandCompiler<Source, S : Audience>(
+    private val platform: CommandPlatform<Source, S>,
+    private val invoker: CommandInvoker<Source, S>,
+    private val owner: CommandOwner,
+) {
+    /**
+     * Returns new nodes for [command]: one literal for its name and one for each alias, in this
+     * order and with the same children. Its raw nodes are added as they are.
+     *
+     * @throws CommandDefinitionException if the definition of [command] is wrong, or if a raw node
+     *   takes the name of a node beside it
+     */
+    @Throws(CommandDefinitionException::class)
+    fun compile(command: SurfCommand<S>): List<LiteralCommandNode<Source>> {
+        val root = command.definition.root
+
+        return compileLiterals(root, path = "/${segmentOf(root)}")
+    }
+
+    private fun compileLiterals(
+        node: CommandNodeDefinition<S>,
+        path: String,
+    ): List<LiteralCommandNode<Source>> {
+        val children = compileChildren(node, path)
+        val command = commandOf(node)
+        val requirement = requirementOf(node, path)
+
+        return node.names.map { name ->
+            val literal = GuardedLiteralNode(name, command, requirement)
+            for (child in children) {
+                literal.addChild(child)
+            }
+            literal
+        }
+    }
+
+    private fun <T : Any> compileArgument(
+        node: CommandNodeDefinition<S>,
+        syntax: ArgumentSyntax<T>,
+        path: String,
+    ): CommandNode<Source> {
+        val argument = GuardedArgumentNode(
+            name = node.names.single(),
+            type = syntax.createType(),
+            command = commandOf(node),
+            requirement = requirementOf(node, path),
+        )
+        for (child in compileChildren(node, path)) {
+            argument.addChild(child)
+        }
+
+        return argument
+    }
+
+    private fun compileChildren(
+        node: CommandNodeDefinition<S>,
+        path: String,
+    ): List<CommandNode<Source>> {
+        val children = ArrayList<CommandNode<Source>>()
+
+        for (child in node.children) {
+            val argument = child.argument
+            val childPath = "$path ${segmentOf(child)}"
+
+            if (argument == null) {
+                children += compileLiterals(child, childPath)
+            } else {
+                children += compileArgument(child, argument.type.syntax, childPath)
+            }
+        }
+
+        for (factory in node.rawNodes) {
+            @Suppress("UNCHECKED_CAST")
+            val raw = factory() as CommandNode<Source>
+            if (children.any { sibling -> sibling.name == raw.name }) {
+                throw CommandDefinitionException(
+                    path = path,
+                    problem = "'${raw.name}' is declared twice",
+                    cause = null,
+                )
+            }
+
+            children += raw
+        }
+
+        return children
+    }
+
+    private fun commandOf(node: CommandNodeDefinition<S>): Command<Source>? {
+        val executor = node.executor ?: return null
+
+        return Command { context -> invoker.invoke(context, owner, executor) }
+    }
+
+    private fun requirementOf(
+        node: CommandNodeDefinition<S>,
+        path: String,
+    ): NodeRequirement<Source> {
+        return NodeRequirement(
+            ownerName = owner.name,
+            path = path,
+            check = { source ->
+                val sender = platform.senderOf(source)
+
+                node.permissions.all { permission -> platform.hasPermission(sender, permission) } &&
+                        node.requirements.all { requirement -> requirement(sender) }
+            },
+        )
+    }
+
+    private fun segmentOf(node: CommandNodeDefinition<S>): String {
+        return pathSegment(node.names, node.argument)
+    }
+}

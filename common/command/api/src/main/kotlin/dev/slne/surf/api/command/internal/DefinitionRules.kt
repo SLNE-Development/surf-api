@@ -30,12 +30,7 @@ internal class NodeDraft<S : Audience>(
 
     private val isGreedy: Boolean get() = argument?.type?.syntax?.isGreedy == true
 
-    private val displayName: String
-        get() = when {
-            argument == null -> names.first()
-            argument.isOptional -> "[${names.first()}]"
-            else -> "<${names.first()}>"
-        }
+    private val pathSegment: String get() = pathSegment(names, argument)
 
     fun arguments(): List<CommandArgumentDefinition<S>> {
         return line().mapNotNull { node -> node.argument }
@@ -122,7 +117,7 @@ internal class NodeDraft<S : Audience>(
     }
 
     fun fail(problem: String, cause: Throwable? = null): Nothing {
-        val path = line().joinToString(separator = " ", prefix = "/") { node -> node.displayName }
+        val path = line().joinToString(separator = " ", prefix = "/") { node -> node.pathSegment }
 
         throw CommandDefinitionException(path = path, problem = problem, cause = cause)
     }

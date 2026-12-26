@@ -40,6 +40,7 @@ adventure-api = "5.2.0"
 # Velocity
 velocity-api = "4.3.1"
 velocity-proxy-ctd = "4.3.0" # latest release on repo.velocityctd.com; it trails velocity-api releases
+velocity-brigadier = "1.0.0-SNAPSHOT"
 
 # PAPI
 placeholder-api = "2.12.3"
@@ -209,6 +210,7 @@ adventure-nbt = { module = "net.kyori:adventure-nbt", version.ref = "adventure-a
 # Velocity
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity-api" }
 velocity-proxy-ctd = { module = "com.velocityctd:velocity-proxy", version.ref = "velocity-proxy-ctd" }
+velocity-brigadier = { module = "com.velocitypowered:velocity-brigadier", version.ref = "velocity-brigadier" }
 
 # PAPI
 placeholder-api = { module = "me.clip:placeholderapi", version.ref = "placeholder-api" }
