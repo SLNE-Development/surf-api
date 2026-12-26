@@ -224,9 +224,9 @@ class Highlighter(private val glowing: SurfGlowingApi) {
 }
 ```
 
-Overloads take an `Entity` (colour optional), a raw entity id with a team id and extra metadata
-flags, a `Block` or a `Location` (colour required for the last two). Nothing is persisted - whoever
-makes something glow is responsible for removing it.
+`makeGlowing` takes an `Entity` (colour optional), a `Block` or a `Location` (colour required for
+the last two). `removeGlowing` takes the same targets and also a raw entity id. Nothing is
+persisted - whoever makes something glow is responsible for removing it.
 
 ## `inventory/insertion/` - item insertion
 

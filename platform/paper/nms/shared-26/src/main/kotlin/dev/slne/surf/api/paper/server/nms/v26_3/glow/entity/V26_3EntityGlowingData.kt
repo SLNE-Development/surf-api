@@ -34,6 +34,7 @@ class V26_3EntityGlowingData(
         }
 
         operation.add(glowingBridge.addEntityToTeam(teamData, teamId))
+        playerData.recordsByEntry[teamId] = this
 
         return operation
     }
@@ -46,7 +47,7 @@ class V26_3EntityGlowingData(
 
         val operation = PacketOperation.start()
 
-        if (teamData.removeSeen(playerData.uuid)) {
+        if (playerData.recordsByEntry.remove(teamId, this)) {
             operation.add(glowingBridge.removeEntityFromTeam(teamData, teamId))
         }
 

@@ -7,6 +7,7 @@ import dev.slne.surf.api.paper.nms.common.PacketHandlerRegistry
 import dev.slne.surf.api.paper.nms.listener.RawPacketEvent
 import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsGlowingBridgeImpl
 import dev.slne.surf.api.paper.server.nms.v26_3.glow.V26_3SurfGlowingApiImpl
+import dev.slne.surf.api.paper.server.nms.v26_3.glow.V26_3TeamRegistry
 import dev.slne.surf.api.paper.server.nms.v26_3.listener.packets.V26_3PacketRegistry
 import dev.slne.surf.api.paper.server.nms.v26_3.listener.packets.rawPacketDirectionOf
 import io.mockk.every
@@ -31,7 +32,8 @@ class GlowingPacketHandlerTest {
     private val discovery = PacketHandlerDiscovery(registry, ::rawPacketDirectionOf)
     private val glowingApi = mockk<V26_3SurfGlowingApiImpl>()
     private val glowingBridge = mockk<V26_3SurfPaperNmsGlowingBridgeImpl>()
-    private val glowing = V26_3GlowingPacketListener(glowingApi, glowingBridge)
+    private val teamRegistry = mockk<V26_3TeamRegistry>()
+    private val glowing = V26_3GlowingPacketListener(glowingApi, glowingBridge, teamRegistry)
 
     @Test
     fun `a discovered glowing handler runs for a connection with a player`() {

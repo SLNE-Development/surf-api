@@ -26,6 +26,8 @@ class V26_1TeamRegistry {
         }
     }
 
+    fun isGlowTeam(teamName: String): Boolean = teams.values.any { it.teamId == teamName }
+
     fun getByColorOrNull(color: ChatFormatting): V26_1TeamData? = teams[color]
 
     fun removeFromAll(viewerUuid: UUID) {
