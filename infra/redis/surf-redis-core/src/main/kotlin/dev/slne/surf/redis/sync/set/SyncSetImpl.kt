@@ -70,7 +70,7 @@ class SyncSetImpl<T : Any> internal constructor(
     override fun init(): Mono<Void> {
         return super.init()
             .doOnSuccess {
-                trackDisposable(RedisExpirableUtils.refreshContinuously(ttl, remoteSet))
+                trackJob(RedisExpirableUtils.refreshContinuously(ttl, asyncSet))
             }
             .then()
     }

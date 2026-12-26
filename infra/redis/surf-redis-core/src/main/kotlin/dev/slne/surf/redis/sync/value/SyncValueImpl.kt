@@ -65,7 +65,7 @@ class SyncValueImpl<T : Any> internal constructor(
     override fun init(): Mono<Void> {
         return super.init()
             .doOnSuccess {
-                trackDisposable(RedisExpirableUtils.refreshContinuously(ttl, bucket))
+                trackJob(RedisExpirableUtils.refreshContinuously(ttl, asyncBucket))
             }
             .then()
     }

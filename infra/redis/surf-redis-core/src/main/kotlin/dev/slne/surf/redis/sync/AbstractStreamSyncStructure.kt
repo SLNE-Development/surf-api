@@ -6,11 +6,11 @@ import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.RedisInstance
 import dev.slne.surf.redis.sync.AbstractStreamSyncStructure.Companion.FIRST_VERSION
 import dev.slne.surf.redis.util.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.MustBeInvokedByOverriders
-import org.redisson.api.RAtomicLongReactive
 import org.redisson.api.RBucketReactive
 import org.redisson.api.RScript
 import org.redisson.api.RStreamReactive
@@ -115,9 +115,6 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         api.rawRedissonReactive.getBucket(codecKey, StringCodec.INSTANCE)
     }
 
-    protected val versionCounter: RAtomicLongReactive by lazy {
-        api.rawRedissonReactive.getAtomicLong(versionKey)
-    }
     protected val scriptExecutor = LuaScriptExecutor.getInstance(api, scriptRegistry)
 
     // Pre-computed per-instance constants reused on every Lua script invocation. Reduces
@@ -142,16 +139,22 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             .then(super.init())
             .doOnSuccess {
                 trackDisposable(startPolling())
-                trackDisposable(
-                    RedisExpirableUtils.refreshContinuously(
-                        ttl,
-                        stream,
-                        versionCounter,
-                        *codecDescriptor?.let { arrayOf(codecBucket) }.orEmpty(),
-                    ),
-                )
+                trackJob(startRefreshingTtl())
             }
             .then()
+    }
+
+    private fun startRefreshingTtl(): Job {
+        val codecKeys = codecDescriptor
+            ?.let { arrayOf(api.rawRedisson.getBucket<String>(codecKey, StringCodec.INSTANCE)) }
+            .orEmpty()
+
+        return RedisExpirableUtils.refreshContinuously(
+            ttl,
+            api.rawRedisson.getStream<String, String>(streamKey, StringCodec.INSTANCE),
+            api.rawRedisson.getAtomicLong(versionKey),
+            *codecKeys,
+        )
     }
 
     private fun processStreamEvent(type: String, msg: String) {
@@ -561,19 +564,21 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         eventType: String,
         vararg values: String,
     ): Mono<T> {
-        return scriptExecutor.execute(
-            script,
-            RScript.Mode.READ_WRITE,
-            returnType,
-            scriptKeys,
-            instanceId,
-            msgDelimiterStr,
-            streamMaxLengthStr,
-            STREAM_FIELD_TYPE,
-            STREAM_FIELD_MSG,
-            eventType,
-            *values,
-        )
+        return monoOf {
+            scriptExecutor.execute(
+                script,
+                RScript.Mode.READ_WRITE,
+                returnType,
+                scriptKeys,
+                instanceId,
+                msgDelimiterStr,
+                streamMaxLengthStr,
+                STREAM_FIELD_TYPE,
+                STREAM_FIELD_MSG,
+                eventType,
+                *values,
+            )
+        }
     }
 
     private fun <T : Any> Mono<T>.resyncOnScriptError(script: String): Mono<T> {
@@ -827,12 +832,14 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     }
 
     protected fun readAtomicSnapshot(script: String): Mono<List<Any>> {
-        return scriptExecutor.execute(
-            script,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LIST,
-            listOf(dataKey, versionKey),
-        )
+        return monoOf {
+            scriptExecutor.execute(
+                script,
+                RScript.Mode.READ_WRITE,
+                RScript.ReturnType.LIST,
+                listOf(dataKey, versionKey),
+            )
+        }
     }
 
     private fun Any?.asLongOrZero(): Long {

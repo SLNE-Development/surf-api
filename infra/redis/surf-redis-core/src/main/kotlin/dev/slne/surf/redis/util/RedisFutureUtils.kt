@@ -21,7 +21,7 @@ internal suspend fun <T> RFuture<T>.awaitReply(): T? {
 }
 
 /**
- * Awaits the reply to a read that always has one, like [awaitReply].
+ * Awaits the reply to a command that always has one, like [awaitReply].
  *
  * @throws NoSuchElementException if there is no reply
  */

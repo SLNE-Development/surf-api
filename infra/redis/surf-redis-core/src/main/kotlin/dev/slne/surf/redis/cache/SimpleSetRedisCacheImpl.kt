@@ -8,14 +8,13 @@ import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.cache.SimpleSetRedisCacheImpl.Companion.ID_FAN_OUT_CHUNK
 import dev.slne.surf.redis.util.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.reactor.awaitSingle
-import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.KSerializer
-import org.redisson.api.RAtomicLongReactive
 import org.redisson.api.RScript
 import org.redisson.api.RStreamReactive
 import org.redisson.api.stream.StreamMessageId
@@ -115,9 +114,6 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private val stream: RStreamReactive<String, String> by lazy {
         api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
     }
-    private val versionCounter: RAtomicLongReactive by lazy {
-        api.rawRedissonReactive.getAtomicLong(versionKey)
-    }
 
     private val nearValues = buildNearCache<T>(nearValueCacheSize)
     private val nearIds = buildNearCache<Set<String>>(1)
@@ -172,7 +168,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             .doOnNext { id -> cursorId.set(id) }
             .doOnSuccess {
                 trackDisposable(startPolling())
-                trackDisposable(startRefreshingTtl())
+                trackJob(startRefreshingTtl())
             }
             .then()
     }
@@ -213,8 +209,12 @@ class SimpleSetRedisCacheImpl<T : Any>(
         }
     }
 
-    private fun startRefreshingTtl(): Disposable {
-        return RedisExpirableUtils.refreshContinuously(ttl, stream, versionCounter)
+    private fun startRefreshingTtl(): Job {
+        return RedisExpirableUtils.refreshContinuously(
+            ttl,
+            api.rawRedisson.getStream<String, String>(streamKey, StringCodec.INSTANCE),
+            api.rawRedisson.getAtomicLong(versionKey),
+        )
     }
 
     private fun handleStreamFault() {
@@ -365,47 +365,40 @@ class SimpleSetRedisCacheImpl<T : Any>(
                 argv[4 + i] = indexNames[i]
             }
 
-            @Suppress("UNCHECKED_CAST")
-            scriptExecutor.execute<Long>(
-                TOUCH_SCRIPT, RScript.Mode.READ_WRITE, RScript.ReturnType.LONG,
-                keys = touchScriptKeys,
-                *(argv as Array<Any>),
-            ).subscribe(
-                { /* no payload needed */ },
-                { e ->
-                    log.atWarning()
-                        .withCause(e)
-                        .log("Failed to refresh TTL via TOUCH_VALUE for id=$id")
+            launchLogged(
+                failureMessage = { "Failed to refresh TTL via TOUCH_VALUE for id=$id" },
+                command = {
+                    @Suppress("UNCHECKED_CAST")
+                    scriptExecutor.execute<Long>(
+                        TOUCH_SCRIPT,
+                        RScript.Mode.READ_WRITE,
+                        RScript.ReturnType.LONG,
+                        keys = touchScriptKeys,
+                        *(argv as Array<Any>),
+                    )
                 },
             )
         }
     }
 
     private fun refreshIdsTtl() {
-        refreshTtl(refreshKeyIds()) {
-            api.rawRedissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
-                .expire(ttl.toJavaDuration())
-                .doOnError { e ->
-                    log.atWarning()
-                        .withCause(e)
-                        .log("Failed to refresh TTL for $idsRedisKey")
-                }
-                .subscribe()
-        }
+        refreshTtl(refreshKeyIds()) { expireLogged(idsRedisKey) }
     }
 
     private fun refreshIndexTtl(indexName: String, indexValue: String) {
         val key = indexRedisKey(indexName, indexValue)
-        refreshTtl(refreshKeyIdx(indexName, indexValue)) {
-            api.rawRedissonReactive.getSet<String>(key, StringCodec.INSTANCE)
-                .expire(ttl.toJavaDuration())
-                .doOnError { e ->
-                    log.atWarning()
-                        .withCause(e)
-                        .log("Failed to refresh TTL for $key")
-                }
-                .subscribe()
-        }
+        refreshTtl(refreshKeyIdx(indexName, indexValue)) { expireLogged(key) }
+    }
+
+    private fun expireLogged(setKey: String) {
+        launchLogged(
+            failureMessage = { "Failed to refresh TTL for $setKey" },
+            command = {
+                api.rawRedisson.getSet<String>(setKey, StringCodec.INSTANCE)
+                    .expireAsync(ttl.toJavaDuration())
+                    .await()
+            },
+        )
     }
 
     /**
@@ -581,7 +574,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             id,
             indexName,
             indexValue,
-        ).awaitSingle()
+        )
 
         return removed == 1L
     }
@@ -637,14 +630,19 @@ class SimpleSetRedisCacheImpl<T : Any>(
             }
         }
 
-        @Suppress("UNCHECKED_CAST")
-        val (wasNew) = scriptExecutor.execute<List<Any>>(
-            UPSERT_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LIST,
-            scriptKeys,
-            *(argv as Array<Any>),
-        ).map(::parseLuaFlagAndTouched).awaitAndApply(
+        val (wasNew) = writeAndApply(
+            write = {
+                @Suppress("UNCHECKED_CAST")
+                val reply = scriptExecutor.execute<List<Any>>(
+                    UPSERT_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LIST,
+                    scriptKeys,
+                    *(argv as Array<Any>),
+                )
+
+                parseLuaFlagAndTouched(reply)
+            },
             apply = { (wasNew, touchedIndices) ->
                 nearValues.put(id, CacheEntry.Value(element))
 
@@ -668,7 +666,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
         val ids = getAllIdsCached()
         if (ids.isEmpty()) return emptySet()
 
-        val idsRedis = api.rawRedissonReactive.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
+        val idsRedis = api.rawRedisson.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
         val result = ConcurrentHashMap.newKeySet<T>()
         val semaphore = Semaphore(MAX_CONCURRENT_REDIS_OPS)
 
@@ -680,7 +678,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
                     }
 
                     CacheEntry.Null -> {
-                        idsRedis.remove(id).awaitSingleOrNull()
+                        idsRedis.removeAsync(id).awaitReply()
                         nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
                     }
 
@@ -796,14 +794,19 @@ class SimpleSetRedisCacheImpl<T : Any>(
             argv[9 + i] = indexNames[i]
         }
 
-        @Suppress("UNCHECKED_CAST")
-        val (wasRemoved) = scriptExecutor.execute<List<Any>>(
-            REMOVE_ID_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LIST,
-            scriptKeys,
-            *(argv as Array<Any>),
-        ).map(::parseLuaFlagAndTouched).awaitAndApply(
+        val (wasRemoved) = writeAndApply(
+            write = {
+                @Suppress("UNCHECKED_CAST")
+                val reply = scriptExecutor.execute<List<Any>>(
+                    REMOVE_ID_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LIST,
+                    scriptKeys,
+                    *(argv as Array<Any>),
+                )
+
+                parseLuaFlagAndTouched(reply)
+            },
             apply = { (removed, touched) ->
                 if (removed) {
                     nearValues.invalidate(normId)
@@ -840,14 +843,17 @@ class SimpleSetRedisCacheImpl<T : Any>(
             argv[10 + i] = indexNames[i]
         }
 
-        @Suppress("UNCHECKED_CAST")
-        val removedCount = scriptExecutor.execute<Long>(
-            REMOVE_INDEX_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            scriptKeys,
-            *(argv as Array<Any>),
-        ).awaitAndApply(
+        val removedCount = writeAndApply(
+            write = {
+                @Suppress("UNCHECKED_CAST")
+                scriptExecutor.execute<Long>(
+                    REMOVE_INDEX_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    scriptKeys,
+                    *(argv as Array<Any>),
+                )
+            },
             apply = { removed ->
                 if (removed > 0L) {
                     clearNearCacheOnly()
@@ -875,14 +881,17 @@ class SimpleSetRedisCacheImpl<T : Any>(
             argv[8 + i] = indexNames[i]
         }
 
-        @Suppress("UNCHECKED_CAST")
-        return scriptExecutor.execute<Long>(
-            CLEAR_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            scriptKeys,
-            *(argv as Array<Any>),
-        ).awaitAndApply(
+        return writeAndApply(
+            write = {
+                @Suppress("UNCHECKED_CAST")
+                scriptExecutor.execute<Long>(
+                    CLEAR_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    scriptKeys,
+                    *(argv as Array<Any>),
+                )
+            },
             apply = { clearNearCacheOnly() },
             discard = ::clearNearCacheOnly,
         )

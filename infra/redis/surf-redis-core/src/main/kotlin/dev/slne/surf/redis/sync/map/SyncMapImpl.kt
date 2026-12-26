@@ -81,7 +81,7 @@ class SyncMapImpl<K : Any, V : Any> internal constructor(
     override fun init(): Mono<Void> {
         return super.init()
             .doOnSuccess {
-                trackDisposable(RedisExpirableUtils.refreshContinuously(ttl, remoteMap))
+                trackJob(RedisExpirableUtils.refreshContinuously(ttl, asyncMap))
             }
             .then()
     }

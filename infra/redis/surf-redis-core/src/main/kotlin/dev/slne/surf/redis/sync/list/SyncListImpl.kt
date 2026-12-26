@@ -86,7 +86,7 @@ class SyncListImpl<T : Any> internal constructor(
     override fun init(): Mono<Void> {
         return super.init()
             .doOnSuccess {
-                trackDisposable(RedisExpirableUtils.refreshContinuously(ttl, remoteList))
+                trackJob(RedisExpirableUtils.refreshContinuously(ttl, asyncList))
             }
             .then()
     }

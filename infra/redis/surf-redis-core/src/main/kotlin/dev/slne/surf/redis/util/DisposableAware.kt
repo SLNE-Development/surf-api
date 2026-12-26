@@ -1,5 +1,6 @@
 package dev.slne.surf.redis.util
 
+import kotlinx.coroutines.Job
 import reactor.core.Disposable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -34,6 +35,13 @@ abstract class DisposableAware : Disposable {
         if (disposed.get()) {
             disposeIfTracked(disposable)
         }
+    }
+
+    /**
+     * Cancels [job] when this component disposes, like [trackDisposable].
+     */
+    protected fun trackJob(job: Job) {
+        trackDisposable { job.cancel() }
     }
 
     /**

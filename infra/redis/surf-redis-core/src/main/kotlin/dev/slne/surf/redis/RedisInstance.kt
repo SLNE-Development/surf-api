@@ -90,8 +90,6 @@ abstract class RedisInstance {
         true,
     )
 
-    val ttlRefreshScheduler: Scheduler = Schedulers.newParallel("surf-redis-ttl-refresh", 2)
-
     /**
      * Handles stream batches and snapshots, which invokes listeners, on [redissonExecutorService].
      *
@@ -115,7 +113,6 @@ abstract class RedisInstance {
 
         shutdownSharedRedissonClients()
         streamPollScheduler.dispose()
-        ttlRefreshScheduler.dispose()
         eventLoopGroup.shutdownGracefully().syncUninterruptibly()
 
         redissonExecutorService.shutdown()

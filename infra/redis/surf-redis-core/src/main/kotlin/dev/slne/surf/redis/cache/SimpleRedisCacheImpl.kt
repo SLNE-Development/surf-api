@@ -6,8 +6,8 @@ import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.util.*
+import kotlinx.coroutines.Job
 import kotlinx.serialization.KSerializer
-import org.redisson.api.RAtomicLongReactive
 import org.redisson.api.RScript
 import org.redisson.api.RStreamReactive
 import org.redisson.api.stream.StreamMessageId
@@ -90,9 +90,6 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private val stream: RStreamReactive<String, String> by lazy {
         api.rawRedissonReactive.getStream(streamKey, StringCodec)
     }
-    private val versionCounter: RAtomicLongReactive by lazy {
-        api.rawRedissonReactive.getAtomicLong(versionKey)
-    }
 
     private val nearCache = Caffeine.newBuilder()
         .maximumSize(10_000)
@@ -127,7 +124,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
             .doOnNext { cursorId.set(it) }
             .doOnSuccess {
                 trackDisposable(startPolling())
-                trackDisposable(startRefreshingTtl())
+                trackJob(startRefreshingTtl())
             }
             .then()
     }
@@ -168,8 +165,12 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         }
     }
 
-    private fun startRefreshingTtl(): Disposable {
-        return RedisExpirableUtils.refreshContinuously(ttl, stream, versionCounter)
+    private fun startRefreshingTtl(): Job {
+        return RedisExpirableUtils.refreshContinuously(
+            ttl,
+            api.rawRedisson.getStream<String, String>(streamKey, StringCodec),
+            api.rawRedisson.getAtomicLong(versionKey),
+        )
     }
 
     private fun handleStreamFault() {
@@ -303,22 +304,25 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         requireNoNul(localKey, "key")
         val raw = api.json.encodeToString(serializer, value)
 
-        scriptExecutor.execute<Long>(
-            PUT_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            scriptKeys,
-            /* argv */ instanceId,
-            messageDelimiterStr,
-            maxStreamLengthStr,
-            ttlMillisStr,
-            STREAM_FIELD_TYPE,
-            STREAM_FIELD_MSG,
-            OP_VAL,
-            localKey,
-            raw,
-            keyPrefix,
-        ).awaitAndApply(
+        writeAndApply(
+            write = {
+                scriptExecutor.execute<Long>(
+                    PUT_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    scriptKeys,
+                    instanceId,
+                    messageDelimiterStr,
+                    maxStreamLengthStr,
+                    ttlMillisStr,
+                    STREAM_FIELD_TYPE,
+                    STREAM_FIELD_MSG,
+                    OP_VAL,
+                    localKey,
+                    raw,
+                    keyPrefix,
+                )
+            },
             apply = { nearCache.put(localKey, CacheEntry.Value(value)) },
             discard = { discardNearEntry(localKey) },
         )
@@ -355,22 +359,25 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         val localKey = localKey(key)
         requireNoNul(localKey, "key")
 
-        scriptExecutor.execute<Long>(
-            PUT_NULL_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            scriptKeys,
-            /* argv */instanceId,
-            messageDelimiterStr,
-            maxStreamLengthStr,
-            ttlMillisStr,
-            STREAM_FIELD_TYPE,
-            STREAM_FIELD_MSG,
-            OP_VAL,
-            localKey,
-            keyPrefix,
-            negativeTtlMillis,
-        ).awaitAndApply(
+        writeAndApply(
+            write = {
+                scriptExecutor.execute<Long>(
+                    PUT_NULL_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    scriptKeys,
+                    instanceId,
+                    messageDelimiterStr,
+                    maxStreamLengthStr,
+                    ttlMillisStr,
+                    STREAM_FIELD_TYPE,
+                    STREAM_FIELD_MSG,
+                    OP_VAL,
+                    localKey,
+                    keyPrefix,
+                    negativeTtlMillis,
+                )
+            },
             apply = { nearCache.put(localKey, CacheEntry.Null) },
             discard = { discardNearEntry(localKey) },
         )
@@ -380,21 +387,24 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         val localKey = localKey(key)
         requireNoNul(localKey, "key")
 
-        return scriptExecutor.execute<Long>(
-            REMOVE_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            scriptKeys,
-            /* argv */ instanceId,
-            messageDelimiterStr,
-            maxStreamLengthStr,
-            ttlMillisStr,
-            STREAM_FIELD_TYPE,
-            STREAM_FIELD_MSG,
-            OP_VAL,
-            localKey,
-            keyPrefix,
-        ).awaitAndApply(
+        return writeAndApply(
+            write = {
+                scriptExecutor.execute<Long>(
+                    REMOVE_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    scriptKeys,
+                    instanceId,
+                    messageDelimiterStr,
+                    maxStreamLengthStr,
+                    ttlMillisStr,
+                    STREAM_FIELD_TYPE,
+                    STREAM_FIELD_MSG,
+                    OP_VAL,
+                    localKey,
+                    keyPrefix,
+                )
+            },
             apply = { removed ->
                 if (removed > 0) {
                     discardNearEntry(localKey)
@@ -405,20 +415,23 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     }
 
     override suspend fun invalidateAll(): Long {
-        return scriptExecutor.execute<Long>(
-            CLEAR_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            scriptKeys,
-            /* argv */ instanceId,
-            messageDelimiterStr,
-            maxStreamLengthStr,
-            ttlMillisStr,
-            STREAM_FIELD_TYPE,
-            STREAM_FIELD_MSG,
-            OP_ALL,
-            keyPrefix,
-        ).awaitAndApply(
+        return writeAndApply(
+            write = {
+                scriptExecutor.execute<Long>(
+                    CLEAR_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    scriptKeys,
+                    instanceId,
+                    messageDelimiterStr,
+                    maxStreamLengthStr,
+                    ttlMillisStr,
+                    STREAM_FIELD_TYPE,
+                    STREAM_FIELD_MSG,
+                    OP_ALL,
+                    keyPrefix,
+                )
+            },
             apply = { clearNearCacheOnly() },
             discard = ::clearNearCacheOnly,
         )
@@ -432,22 +445,20 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         val shouldRefresh = refreshGate.asMap().putIfAbsent(localKey, Unit) == null
         if (!shouldRefresh) return false
 
-        scriptExecutor.execute<Long>(
-            TOUCH_SCRIPT,
-            RScript.Mode.READ_WRITE,
-            RScript.ReturnType.LONG,
-            keys = touchScriptKeys,
-            /* argv */ ttlMillisStr,
-            localKey,
-            keyPrefix,
-        ).subscribe(
-            { /* result isn't used */ },
-            { e ->
-                log.atWarning()
-                    .withCause(e)
-                    .log(
-                        "Failed to refresh TTL for key ${redisKeyOf(localKey)} in cache '$namespace'",
-                    )
+        launchLogged(
+            failureMessage = {
+                "Failed to refresh TTL for key ${redisKeyOf(localKey)} in cache '$namespace'"
+            },
+            command = {
+                scriptExecutor.execute<Long>(
+                    TOUCH_SCRIPT,
+                    RScript.Mode.READ_WRITE,
+                    RScript.ReturnType.LONG,
+                    keys = touchScriptKeys,
+                    ttlMillisStr,
+                    localKey,
+                    keyPrefix,
+                )
             },
         )
 

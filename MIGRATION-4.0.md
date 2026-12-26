@@ -814,6 +814,14 @@ fields, constants and members.
 `SimpleSetRedisCacheLuaScripts` and the function `SimpleVersionedSnapshot.fromTuple`. surf-redis
 used neither.
 
+**surf-redis runs scripts, cache writes and TTL refreshes on Redisson's async client.** Three
+declarations of `surf-redis-core` change. `LuaScriptExecutor.execute` is a `suspend` function that
+returns the reply instead of a `Mono`. `RedisExpirableUtils.refreshContinuously` takes `RExpirable`
+objects instead of `RExpirableReactive` ones and returns a `Job` instead of a Reactor `Disposable`.
+`AbstractStreamSyncStructure.versionCounter` is gone. A script that Redis still answers with
+`NOSCRIPT` after three reloads now fails with `RedisNoScriptException` instead of Reactor's
+`IllegalStateException` for exhausted retries.
+
 **`RedisApi` is a consumer view; the lifecycle moved to `OwnedRedisApi`.** `RedisApi` is a sealed
 class without lifecycle members. `OwnedRedisApi` extends it, implements `AutoCloseable` and adds
 `freeze`, `connect`, `freezeAndConnect`, `disconnect` and `close`; it is what `RedisApi.create`

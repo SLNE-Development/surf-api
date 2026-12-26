@@ -6,54 +6,57 @@ import dev.slne.surf.redis.util.LuaScriptRegistry
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.*
 import org.junit.jupiter.api.Test
+import org.redisson.api.RFuture
 import org.redisson.api.RScript
-import org.redisson.api.RScriptReactive
-import org.redisson.api.RedissonReactiveClient
+import org.redisson.api.RedissonClient
 import org.redisson.client.RedisTimeoutException
 import org.redisson.client.codec.Codec
-import reactor.core.Disposable
-import reactor.core.publisher.Mono
-import reactor.core.publisher.Sinks
-import java.time.Duration
+import org.redisson.misc.CompletableFutureWrapper
+import java.util.concurrent.CompletableFuture
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Verifies that [LuaScriptExecutor] does not keep a failed `SCRIPT LOAD` (FR-0029).
  */
 class FR0029ReproTest {
 
-    private val script = mockk<RScriptReactive>()
+    private val script = mockk<RScript>()
     private val executor: LuaScriptExecutor
 
     init {
-        val reactive = mockk<RedissonReactiveClient>()
-        every { reactive.getScript(any<Codec>()) } returns script
+        val client = mockk<RedissonClient>()
+        every { client.getScript(any<Codec>()) } returns script
 
         val api = mockk<RedisApi>()
-        every { api.rawRedissonReactive } returns reactive
+        every { api.rawRedisson } returns client
 
         val registry = mockk<LuaScriptRegistry>()
         every { registry.get("probe") } returns "return 1"
 
         every {
-            script.evalSha<Long>(
+            script.evalShaAsync<Long>(
                 any<RScript.Mode>(),
                 "sha-1",
                 any<RScript.ReturnType>(),
                 any<List<Any>>(),
                 *anyVararg<Any>(),
             )
-        } returns Mono.just(1L)
+        } returns reply(1L)
 
         executor = LuaScriptExecutor.getInstance(api, registry)
     }
 
     @Test
     fun `execute reloads the script after a transient SCRIPT LOAD failure`() {
-        every { script.scriptLoad("return 1") } returnsMany listOf(
-            Mono.error(RedisTimeoutException("transient SCRIPT LOAD timeout")),
-            Mono.just("sha-1"),
+        val failure = CompletableFuture.failedFuture<String>(
+            RedisTimeoutException("transient SCRIPT LOAD timeout"),
+        )
+        every { script.scriptLoadAsync("return 1") } returnsMany listOf(
+            CompletableFutureWrapper(failure),
+            reply("sha-1"),
         )
 
         val first = executeProbe()
@@ -77,20 +80,22 @@ class FR0029ReproTest {
             actual = third.getOrNull(),
             message = "a successful SCRIPT LOAD must stay cached, got: $thirdFailure",
         )
-        verify(exactly = 2) { script.scriptLoad("return 1") }
+        verify(exactly = 2) { script.scriptLoadAsync("return 1") }
     }
 
     @Test
     fun `execute reloads the script when the only caller cancelled a failing SCRIPT LOAD`() {
-        val pendingLoad = Sinks.one<String>()
-        every { script.scriptLoad("return 1") } returnsMany listOf(
-            pendingLoad.asMono(),
-            Mono.just("sha-1"),
+        val pendingLoad = CompletableFuture<String>()
+        every { script.scriptLoadAsync("return 1") } returnsMany listOf(
+            CompletableFutureWrapper(pendingLoad),
+            reply("sha-1"),
         )
 
-        val cancelledCall = executeProbeAsync()
-        cancelledCall.dispose()
-        pendingLoad.tryEmitError(RedisTimeoutException("transient SCRIPT LOAD timeout"))
+        runBlocking {
+            val cancelledCall = launch(start = CoroutineStart.UNDISPATCHED) { probe() }
+            cancelledCall.cancelAndJoin()
+        }
+        pendingLoad.completeExceptionally(RedisTimeoutException("transient SCRIPT LOAD timeout"))
 
         val next = executeProbe()
         val nextFailure = next.exceptionOrNull()
@@ -100,18 +105,18 @@ class FR0029ReproTest {
             actual = next.getOrNull(),
             message = "execute() after the cancelled failing load got: $nextFailure",
         )
-        verify(exactly = 2) { script.scriptLoad("return 1") }
+        verify(exactly = 2) { script.scriptLoadAsync("return 1") }
     }
 
-    private fun executeProbe(): Result<Long?> {
-        return runCatching { probe().block(Duration.ofSeconds(5)) }
+    private fun executeProbe(): Result<Long> {
+        return runCatching { runBlocking { withTimeout(5.seconds) { probe() } } }
     }
 
-    private fun executeProbeAsync(): Disposable {
-        return probe().subscribe()
+    private fun <T> reply(value: T): RFuture<T> {
+        return CompletableFutureWrapper(value)
     }
 
-    private fun probe(): Mono<Long> {
+    private suspend fun probe(): Long {
         return executor.execute(
             "probe",
             RScript.Mode.READ_WRITE,
