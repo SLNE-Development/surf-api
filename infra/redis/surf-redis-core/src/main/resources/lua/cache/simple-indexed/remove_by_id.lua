@@ -70,6 +70,7 @@ end
 
 redis.call('PEXPIRE', streamKey, ttl)
 redis.call('PEXPIRE', versionKey, ttl)
+redis.pcall('PUBLISH', 'surf-redis:sync:wakeup', streamKey .. sep .. originId)
 
 local res = {1}
 for _, t in ipairs(touched) do

@@ -3,12 +3,23 @@ package dev.slne.surf.redis.sync
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
+import dev.slne.surf.redis.util.awaitPresentReply
+import dev.slne.surf.redis.util.awaitReply
+import dev.slne.surf.redis.util.detachedScope
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.future.await
 import org.redisson.client.codec.StringCodec
-import reactor.core.publisher.Mono
-import reactor.core.publisher.Sinks
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
+/**
+ * Wakes the poll loops of the sync structures and caches of one [RedisApi] through a Pub/Sub
+ * channel.
+ *
+ * A wakeup names a stream and the origin that appended to it. A sync structure publishes it after
+ * Redis answered its write; a cache write publishes it from its Lua script.
+ */
 internal class SyncStreamWakeupBus private constructor(
     private val api: RedisApi,
 ) {
@@ -34,91 +45,80 @@ internal class SyncStreamWakeupBus private constructor(
 
     private class Subscriber(
         val originId: String,
-        val sink: Sinks.Many<Unit>,
+        val wakeups: SendChannel<Unit>,
     )
 
     private val topic by lazy {
-        api.rawRedissonReactive.getTopic(CHANNEL, StringCodec.INSTANCE)
+        api.rawRedisson.getTopic(CHANNEL, StringCodec.INSTANCE)
     }
 
     private val subscribers = ConcurrentHashMap<String, CopyOnWriteArrayList<Subscriber>>()
 
-    private val listenerId: Mono<Int> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        topic.addListener(String::class.java) { _, message ->
-            handleWakeup(message)
+    private val listenerId: Deferred<Int> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        detachedScope.async(start = CoroutineStart.UNDISPATCHED) {
+            topic.addListenerAsync(String::class.java) { _, message -> handleWakeup(message) }
+                .awaitPresentReply()
         }
-            .cache()
-    }
-
-    fun init(): Mono<Void> = listenerId.then()
-
-    /**
-     * Creates a wakeup sink, which receives wakeups after [register].
-     */
-    fun createSink(): Sinks.Many<Unit> {
-        return Sinks.many()
-            .multicast()
-            .directBestEffort()
     }
 
     /**
-     * Registers [sink] for [streamKey] on behalf of the structure with [originId].
-     *
-     * The sink is not woken by wakeups [publish]ed with the same [originId].
-     *
-     * The topic listener stays while any sink is registered, so a structure registers its sink
-     * only when it is initialized. Until then the [RedisApi] holds the structure weakly, and a
-     * collected structure never unregisters its sink.
+     * Subscribes to the wakeup channel, once for all callers, and returns when Redis confirmed it.
      */
-    fun register(streamKey: String, originId: String, sink: Sinks.Many<Unit>) {
+    suspend fun subscribe() {
+        listenerId.await()
+    }
+
+    /**
+     * Sends a signal to [wakeups] for every wakeup of [streamKey], on behalf of the loop with
+     * [originId].
+     *
+     * Wakeups [publish]ed with the same [originId] send nothing.
+     *
+     * The topic listener stays while anything is registered, so a structure or cache registers only
+     * when it is initialized. Until then the [RedisApi] holds it weakly, and a collected one never
+     * unregisters.
+     */
+    fun register(streamKey: String, originId: String, wakeups: SendChannel<Unit>) {
         subscribers.computeIfAbsent(streamKey) {
             CopyOnWriteArrayList()
-        }.add(Subscriber(originId, sink))
+        }.add(Subscriber(originId, wakeups))
     }
 
     /**
-     * Completes [sink] and, with the last sink of this bus, removes the topic listener, through
+     * Removes [wakeups] and, with the last registration of this bus, the topic listener, through
      * which the shared client would keep the [RedisApi] reachable.
      *
-     * The bus receives no wakeups afterwards. Sinks are only unregistered when their [RedisApi]
+     * The bus receives no wakeups afterwards. Loops only unregister when their [RedisApi]
      * disconnects. A failed subscription added no listener and leaves nothing to remove.
-     *
-     * @return the removal of the topic listener, which runs on subscription
      */
-    fun unregister(streamKey: String, sink: Sinks.Many<Unit>): Mono<Void> {
-        val streamSubscribers = subscribers[streamKey] ?: return Mono.empty()
+    suspend fun unregister(streamKey: String, wakeups: SendChannel<Unit>) {
+        val streamSubscribers = subscribers[streamKey] ?: return
 
-        streamSubscribers.removeIf { subscriber -> subscriber.sink === sink }
-        sink.tryEmitComplete()
+        streamSubscribers.removeIf { subscriber -> subscriber.wakeups === wakeups }
 
         if (streamSubscribers.isEmpty()) {
             subscribers.remove(streamKey, streamSubscribers)
         }
 
-        if (subscribers.isNotEmpty()) return Mono.empty()
+        if (subscribers.isNotEmpty()) return
 
-        return listenerId
-            .onErrorComplete()
-            .flatMap { id -> topic.removeListener(id) }
-    }
-
-    /**
-     * Wakes the poll that reads [sink].
-     *
-     * A sink rejects a wakeup while another thread emits on it. The wakeup is retried until the
-     * sink accepts it, because the poll that the other emission starts may read the stream before
-     * the write behind this wakeup.
-     */
-    fun wake(sink: Sinks.Many<Unit>) {
-        while (sink.tryEmitNext(Unit) == Sinks.EmitResult.FAIL_NON_SERIALIZED) {
-            Thread.yield()
+        val id = try {
+            listenerId.await()
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
+            return
         }
+
+        topic.removeListenerAsync(id).awaitReply()
     }
 
     /**
      * Wakes every subscriber of [streamKey], in this process and in others, except the one
      * registered with [originId]: that structure already knows about its write through the Lua
      * result.
+     *
+     * The command is issued on the calling thread before this returns. A failure is logged at fine
+     * level; the subscribers then read the write with their next fallback.
      */
     fun publish(streamKey: String, originId: String) {
         val message = buildString(streamKey.length + originId.length + 1) {
@@ -127,15 +127,15 @@ internal class SyncStreamWakeupBus private constructor(
             append(originId)
         }
 
-        topic.publish(message)
-            .subscribe(
-                {},
-                { throwable ->
-                    log.atFine()
-                        .withCause(throwable)
-                        .log("Failed to publish sync stream wakeup for '$streamKey'")
-                },
-            )
+        detachedScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                topic.publishAsync(message).await()
+            } catch (e: Exception) {
+                log.atFine()
+                    .withCause(e)
+                    .log("Failed to publish sync stream wakeup for '$streamKey'")
+            }
+        }
     }
 
     private fun handleWakeup(message: String) {
@@ -152,7 +152,7 @@ internal class SyncStreamWakeupBus private constructor(
 
         for (subscriber in streamSubscribers) {
             if (subscriber.originId != origin) {
-                wake(subscriber.sink)
+                subscriber.wakeups.trySend(Unit)
             }
         }
     }

@@ -1,26 +1,26 @@
 package dev.slne.surf.redis.cache
 
-import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.sksamuel.aedile.core.expireAfterWrite
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
 import dev.slne.surf.redis.cache.SimpleSetRedisCacheImpl.Companion.ID_FAN_OUT_CHUNK
+import dev.slne.surf.redis.sync.SyncStreamWakeupBus
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.KSerializer
 import org.redisson.api.RScript
-import org.redisson.api.RStreamReactive
+import org.redisson.api.RStream
 import org.redisson.api.stream.StreamMessageId
 import org.redisson.client.codec.StringCodec
-import reactor.core.Disposable
-import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -111,9 +111,11 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private val versionKey = "$keyPrefix$VERSION_KEY_SUFFIX"
 
     private val scriptExecutor = LuaScriptExecutor.getInstance(api, LuaScripts)
-    private val stream: RStreamReactive<String, String> by lazy {
-        api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
+    private val stream: RStream<String, String> by lazy {
+        api.rawRedisson.getStream(streamKey, StringCodec.INSTANCE)
     }
+    private val wakeupBus = SyncStreamWakeupBus.getInstance(api)
+    private val wakeups = Channel<Unit>(Channel.CONFLATED)
 
     private val nearValues = buildNearCache<T>(nearValueCacheSize)
     private val nearIds = buildNearCache<Set<String>>(1)
@@ -154,35 +156,41 @@ class SimpleSetRedisCacheImpl<T : Any>(
             index.name.also { requireNoNul(it, "indexName") }
         }.toTypedArray()
 
-    private fun <V : Any> buildNearCache(maxSize: Long): Cache<String, CacheEntry<V>> {
-        return Caffeine.newBuilder()
+    private fun <V : Any> buildNearCache(maxSize: Long): NearCache<V> {
+        val entries = Caffeine.newBuilder()
             .maximumSize(maxSize)
             .expireAfter(CacheEntryExpiry<V>(ttl = ttl, negativeTtl = negativeTtl))
             .build<String, CacheEntry<V>>()
+
+        return NearCache(entries)
     }
 
     override fun init(): Mono<Void> {
         if (isDisposed) return Mono.error(IllegalStateException("Cache '$namespace' is disposed"))
 
-        return stream.fetchLatestStreamId()
-            .doOnNext { id -> cursorId.set(id) }
+        wakeupBus.register(streamKey = streamKey, originId = instanceId, wakeups = wakeups)
+
+        return monoOf {
+            wakeupBus.subscribe()
+            cursorId.set(stream.fetchLatestStreamId())
+        }
             .doOnSuccess {
-                trackDisposable(startPolling())
+                trackJob(startPolling())
                 trackJob(startRefreshingTtl())
             }
             .then()
     }
 
     override fun dispose0() {
-        clearNearCacheOnly()
+        try {
+            runBlocking { wakeupBus.unregister(streamKey, wakeups) }
+        } finally {
+            clearNearCacheOnly()
+        }
     }
 
-    private fun startPolling(): Disposable {
-        return stream.pollContinuously(
-            cursorId = cursorId,
-            wakeups = Flux.never(),
-            pollInterval = 250.milliseconds,
-        ) {
+    private fun startPolling(): Job {
+        return stream.pollContinuously(cursorId = cursorId, wakeups = wakeups) {
             onSuccess { batch ->
                 for ((messageId, fields) in batch) {
                     val type = fields[STREAM_FIELD_TYPE] ?: continue
@@ -212,7 +220,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     private fun startRefreshingTtl(): Job {
         return RedisExpirableUtils.refreshContinuously(
             ttl,
-            api.rawRedisson.getStream<String, String>(streamKey, StringCodec.INSTANCE),
+            stream,
             api.rawRedisson.getAtomicLong(versionKey),
         )
     }
@@ -451,8 +459,9 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
         val redisKey = valueRedisKey(normId)
         val bucket = api.rawRedisson.getBucket<String>(redisKey, StringCodec.INSTANCE)
+        val stamp = nearValues.stamp(normId)
         val raw = bucket.getAsync().awaitReply() ?: run {
-            nearValues.put(normId, CacheEntry.Null)
+            nearValues.putUnlessInvalidated(normId, CacheEntry.Null, stamp)
 
             return CacheEntry.Null
         }
@@ -468,7 +477,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             bucket.expireAsync(ttl.toJavaDuration()).awaitReply()
         }
 
-        nearValues.put(normId, entry)
+        nearValues.putUnlessInvalidated(normId, entry, stamp)
 
         return entry
     }
@@ -493,6 +502,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
     override suspend fun <V : Any> findByIndexCached(index: RedisSetIndex<T, V>, value: V): Set<T> {
         val queryValue = queryValueOf(index, value)
         val cacheKey = indexCacheKey(index.name, queryValue)
+        val stamp = nearIndexIds.stamp(cacheKey)
 
         val loadedIds: Set<String> = when (val entry = nearIndexIds.getIfPresent(cacheKey)) {
             is CacheEntry.Value -> {
@@ -507,9 +517,10 @@ class SimpleSetRedisCacheImpl<T : Any>(
                 val ids = set.readAllAsync().awaitReply().orEmpty()
                 set.expireAsync(ttl.toJavaDuration()).awaitReply()
 
-                nearIndexIds.put(
+                nearIndexIds.putUnlessInvalidated(
                     cacheKey,
                     if (ids.isEmpty()) CacheEntry.Null else CacheEntry.Value(ids),
+                    stamp,
                 )
                 ids
             }
@@ -544,9 +555,10 @@ class SimpleSetRedisCacheImpl<T : Any>(
         if (hasStaleNearEntry.get()) {
             nearIndexIds.invalidate(cacheKey)
         } else if (changed.get()) {
-            nearIndexIds.put(
+            nearIndexIds.putUnlessInvalidated(
                 cacheKey,
                 if (filteredIds.isEmpty()) CacheEntry.Null else CacheEntry.Value(filteredIds),
+                stamp,
             )
         }
 
@@ -630,6 +642,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
             }
         }
 
+        val stamp = nearValues.stamp(id)
         val (wasNew) = writeAndApply(
             write = {
                 @Suppress("UNCHECKED_CAST")
@@ -644,7 +657,7 @@ class SimpleSetRedisCacheImpl<T : Any>(
                 parseLuaFlagAndTouched(reply)
             },
             apply = { (wasNew, touchedIndices) ->
-                nearValues.put(id, CacheEntry.Value(element))
+                nearValues.putUnlessInvalidated(id, CacheEntry.Value(element), stamp)
 
                 if (wasNew) {
                     nearIds.invalidate(LOCAL_IDS_CACHE_KEY)
@@ -911,11 +924,13 @@ class SimpleSetRedisCacheImpl<T : Any>(
 
             null -> {
                 val set = api.rawRedisson.getSet<String>(idsRedisKey, StringCodec.INSTANCE)
+                val stamp = nearIds.stamp(LOCAL_IDS_CACHE_KEY)
                 val ids = set.readAllAsync().awaitReply().orEmpty()
                 set.expireAsync(ttl.toJavaDuration()).awaitReply()
-                nearIds.put(
+                nearIds.putUnlessInvalidated(
                     LOCAL_IDS_CACHE_KEY,
                     if (ids.isEmpty()) CacheEntry.Null else CacheEntry.Value(ids),
+                    stamp,
                 )
 
                 return ids

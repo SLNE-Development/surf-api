@@ -822,6 +822,31 @@ objects instead of `RExpirableReactive` ones and returns a `Job` instead of a Re
 `NOSCRIPT` after three reloads now fails with `RedisNoScriptException` instead of Reactor's
 `IllegalStateException` for exhausted retries.
 
+**Sync structures and caches read at once on a wakeup, otherwise every 15 seconds.** Each reads its
+Redis stream in a coroutine loop of its own. A sync structure read every second without a wakeup,
+and a cache every 250 ms. Both now read at once when a writer wakes them over the Pub/Sub channel
+`surf-redis:sync:wakeup`, and otherwise every 15 seconds. A cache publishes the wakeup from the
+script that writes.
+
+- **A lost wakeup delays a change by up to 15 seconds,** where it was about 1 second for a sync
+  structure and 250 ms for a cache. A wakeup is not stored: a node misses it while its connection is
+  down, and the writer sends none when its write timed out or the publication failed. Until then a
+  sync structure shows the old state and a cache serves the old value.
+- **A node reads the events of its own writes with the next wakeup or fallback read,** so a commit
+  that no answer reported, such as that of a write that timed out, resyncs the node up to 15 seconds
+  later.
+- **An outage is noticed by fewer structures and caches.** A failed read makes a structure resync
+  and a cache clear its near cache, and an idle one now reads only every 15 seconds.
+- **The Redis user needs the channel `surf-redis:sync:wakeup`,** also for a `RedisApi` with caches
+  only. Without the permission to subscribe, the connect fails.
+- **Nodes of an earlier 4.0 build publish no wakeup for a cache write.** A node with this version
+  therefore sees their cache writes up to 15 seconds late. Events and wakeups of sync structures are
+  unchanged in both directions.
+
+`surf-redis-core` changes with it: the public functions `pollContinuously` and
+`fetchLatestStreamId` of `dev.slne.surf.redis.util` are internal, the property
+`AbstractStreamSyncStructure.stream` is private, and `RedisInstance.streamPollScheduler` is gone.
+
 **`RedisApi` is a consumer view; the lifecycle moved to `OwnedRedisApi`.** `RedisApi` is a sealed
 class without lifecycle members. `OwnedRedisApi` extends it, implements `AutoCloseable` and adds
 `freeze`, `connect`, `freezeAndConnect`, `disconnect` and `close`; it is what `RedisApi.create`

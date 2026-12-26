@@ -18,11 +18,11 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Process-wide Redis networking: the Netty event loop, the Redisson executor, the Reactor
- * schedulers and the platform information the Redis modules need.
+ * scheduler on that executor and the platform information the Redis modules need.
  *
  * The implementation is a lazy bean of surf-api's root context, created on the first read of
  * [instance], so a process that never uses Redis never starts a thread. Creating it starts the
- * event loop and the schedulers; [disable] stops them for good, and an instance cannot be
+ * event loop and the executor; [disable] stops them for good, and an instance cannot be
  * restarted afterwards.
  *
  * Only the surf-api runtimes implement it. Plugins and other programs reach Redis through a
@@ -82,16 +82,8 @@ abstract class RedisInstance {
             )
     }
 
-    val streamPollScheduler: Scheduler = Schedulers.newBoundedElastic(
-        8,
-        Schedulers.DEFAULT_BOUNDED_ELASTIC_QUEUESIZE,
-        "surf-redis-stream-poll",
-        60,
-        true,
-    )
-
     /**
-     * Handles stream batches and snapshots, which invokes listeners, on [redissonExecutorService].
+     * Applies snapshots, which invokes listeners, on [redissonExecutorService].
      *
      * A listener must not run on a Netty event loop: one that disconnects its `RedisApi` there
      * waits for replies that only that event loop can read.
@@ -112,7 +104,6 @@ abstract class RedisInstance {
             .log("Disabling Redis networking")
 
         shutdownSharedRedissonClients()
-        streamPollScheduler.dispose()
         eventLoopGroup.shutdownGracefully().syncUninterruptibly()
 
         redissonExecutorService.shutdown()

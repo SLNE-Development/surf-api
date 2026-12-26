@@ -5,19 +5,19 @@ import com.sksamuel.aedile.core.expireAfterWrite
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.redis.RedisApi
 import dev.slne.surf.redis.RedisComponentProvider
+import dev.slne.surf.redis.sync.SyncStreamWakeupBus
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.KSerializer
 import org.redisson.api.RScript
-import org.redisson.api.RStreamReactive
+import org.redisson.api.RStream
 import org.redisson.api.stream.StreamMessageId
-import reactor.core.Disposable
-import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
 import org.redisson.client.codec.StringCodec.INSTANCE as StringCodec
@@ -87,14 +87,18 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private val instanceId = RedisComponentProvider.instance.createOriginId()
 
     private val scriptExecutor = LuaScriptExecutor.getInstance(api, LuaScripts)
-    private val stream: RStreamReactive<String, String> by lazy {
-        api.rawRedissonReactive.getStream(streamKey, StringCodec)
+    private val stream: RStream<String, String> by lazy {
+        api.rawRedisson.getStream(streamKey, StringCodec)
     }
+    private val wakeupBus = SyncStreamWakeupBus.getInstance(api)
+    private val wakeups = Channel<Unit>(Channel.CONFLATED)
 
-    private val nearCache = Caffeine.newBuilder()
-        .maximumSize(10_000)
-        .expireAfter(CacheEntryExpiry<V>(ttl = ttl, negativeTtl = negativeTtl))
-        .build<String, CacheEntry<V>>()
+    private val nearCache = NearCache(
+        Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfter(CacheEntryExpiry<V>(ttl = ttl, negativeTtl = negativeTtl))
+            .build(),
+    )
     private val refreshGate = Caffeine.newBuilder()
         .expireAfterWrite(5.seconds)
         .maximumSize(100_000)
@@ -120,25 +124,29 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     override fun init(): Mono<Void> {
         if (isDisposed) return Mono.error(IllegalStateException("Cache '$namespace' is disposed"))
 
-        return stream.fetchLatestStreamId()
-            .doOnNext { cursorId.set(it) }
+        wakeupBus.register(streamKey = streamKey, originId = instanceId, wakeups = wakeups)
+
+        return monoOf {
+            wakeupBus.subscribe()
+            cursorId.set(stream.fetchLatestStreamId())
+        }
             .doOnSuccess {
-                trackDisposable(startPolling())
+                trackJob(startPolling())
                 trackJob(startRefreshingTtl())
             }
             .then()
     }
 
     override fun dispose0() {
-        clearNearCacheOnly()
+        try {
+            runBlocking { wakeupBus.unregister(streamKey, wakeups) }
+        } finally {
+            clearNearCacheOnly()
+        }
     }
 
-    private fun startPolling(): Disposable {
-        return stream.pollContinuously(
-            cursorId = cursorId,
-            wakeups = Flux.never(),
-            pollInterval = 250.milliseconds,
-        ) {
+    private fun startPolling(): Job {
+        return stream.pollContinuously(cursorId = cursorId, wakeups = wakeups) {
             onSuccess { batch ->
                 for ((messageId, fields) in batch) {
                     val type = fields[STREAM_FIELD_TYPE] ?: continue
@@ -168,7 +176,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
     private fun startRefreshingTtl(): Job {
         return RedisExpirableUtils.refreshContinuously(
             ttl,
-            api.rawRedisson.getStream<String, String>(streamKey, StringCodec),
+            stream,
             api.rawRedisson.getAtomicLong(versionKey),
         )
     }
@@ -279,10 +287,11 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
 
         val redisKey = redisKeyOf(localKey)
         val bucket = api.rawRedisson.getBucket<String>(redisKey, StringCodec)
+        val stamp = nearCache.stamp(localKey)
         val raw = bucket.getAsync().awaitReply() ?: return null
 
         if (raw == NULL_MARKER) {
-            nearCache.put(localKey, CacheEntry.Null)
+            nearCache.putUnlessInvalidated(localKey, CacheEntry.Null, stamp)
 
             return CacheEntry.Null
         }
@@ -294,7 +303,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         }
 
         val entry = CacheEntry.Value(value)
-        nearCache.put(localKey, entry)
+        nearCache.putUnlessInvalidated(localKey, entry, stamp)
 
         return entry
     }
@@ -303,6 +312,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         val localKey = localKey(key)
         requireNoNul(localKey, "key")
         val raw = api.json.encodeToString(serializer, value)
+        val stamp = nearCache.stamp(localKey)
 
         writeAndApply(
             write = {
@@ -323,7 +333,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
                     keyPrefix,
                 )
             },
-            apply = { nearCache.put(localKey, CacheEntry.Value(value)) },
+            apply = { nearCache.putUnlessInvalidated(localKey, CacheEntry.Value(value), stamp) },
             discard = { discardNearEntry(localKey) },
         )
     }
@@ -358,6 +368,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
         val negativeTtlMillis = negativeTtlMillisStr ?: return
         val localKey = localKey(key)
         requireNoNul(localKey, "key")
+        val stamp = nearCache.stamp(localKey)
 
         writeAndApply(
             write = {
@@ -378,7 +389,7 @@ class SimpleRedisCacheImpl<K : Any, V : Any>(
                     negativeTtlMillis,
                 )
             },
-            apply = { nearCache.put(localKey, CacheEntry.Null) },
+            apply = { nearCache.putUnlessInvalidated(localKey, CacheEntry.Null, stamp) },
             discard = { discardNearEntry(localKey) },
         )
     }

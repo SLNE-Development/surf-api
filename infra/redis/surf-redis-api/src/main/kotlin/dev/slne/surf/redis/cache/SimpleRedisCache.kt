@@ -14,8 +14,9 @@ import org.jetbrains.annotations.ApiStatus
  * A stored value that cannot be decoded is a miss. It is logged and its TTL is not refreshed, so
  * the key expires unless a write replaces it.
  *
- * This class uses the reactive Redis commands exposed by [RedisApi] and is intended
- * for coroutine-based usage (suspending methods).
+ * A write wakes the other nodes over Redis Pub/Sub, and they drop the near cache entries it affects
+ * at once. A wakeup can get lost, for example while a node reconnects. The node then serves the old
+ * value until its next fallback read, up to 15 seconds later.
  *
  * @param namespace String prefix that is prepended to each Redis key.
  * @param serializer [KSerializer] used to (de-)serialize values of type [V] to/from JSON.

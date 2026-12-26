@@ -8,8 +8,8 @@ import reactor.core.publisher.Mono
 private val log = logger()
 
 /**
- * The scope of the Redis work that does not end with its caller: shared script loads, cache writes
- * and fire-and-forget commands.
+ * The scope of the Redis work that does not end with its caller: shared script loads, cache writes,
+ * fire-and-forget commands, the wakeup subscription and the poll loops.
  *
  * It is never cancelled. A coroutine of it that is started undispatched runs on its calling thread
  * until it suspends, and resumes on the thread that completes what it waits for.

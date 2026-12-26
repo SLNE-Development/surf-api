@@ -8,12 +8,14 @@ import dev.slne.surf.redis.sync.AbstractStreamSyncStructure.Companion.FIRST_VERS
 import dev.slne.surf.redis.util.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.reactor.awaitSingle
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.redisson.api.RBucketReactive
 import org.redisson.api.RScript
-import org.redisson.api.RStreamReactive
+import org.redisson.api.RStream
 import org.redisson.api.stream.StreamMessageId
 import org.redisson.client.codec.StringCodec
 import reactor.core.Disposable
@@ -89,8 +91,8 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      */
     private val foreignEventSeq = AtomicLong(0L)
 
-    protected val stream: RStreamReactive<String, String> by lazy {
-        api.rawRedissonReactive.getStream(streamKey, StringCodec.INSTANCE)
+    private val stream: RStream<String, String> by lazy {
+        api.rawRedisson.getStream(streamKey, StringCodec.INSTANCE)
     }
 
     private val cursorId = AtomicReference(EMPTY_STREAM_ID)
@@ -124,21 +126,21 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
     private val scriptKeys: List<Any> = listOf(dataKey, streamKey, versionKey)
 
     private val wakeupBus = SyncStreamWakeupBus.getInstance(api)
-    private val wakeupSink = wakeupBus.createSink()
+    private val wakeups = Channel<Unit>(Channel.CONFLATED)
 
     @MustBeInvokedByOverriders
     override fun init(): Mono<Void> {
         if (isDisposed) return Mono.empty()
 
-        wakeupBus.register(streamKey, instanceId, wakeupSink)
+        wakeupBus.register(streamKey = streamKey, originId = instanceId, wakeups = wakeups)
 
-        return wakeupBus.init()
+        return monoOf { wakeupBus.subscribe() }
             .then(validateCodecConfiguration())
-            .then(stream.fetchLatestStreamId())
+            .then(monoOf { stream.fetchLatestStreamId() })
             .doOnNext { cursorId.set(it) }
             .then(super.init())
             .doOnSuccess {
-                trackDisposable(startPolling())
+                trackJob(startPolling())
                 trackJob(startRefreshingTtl())
             }
             .then()
@@ -151,7 +153,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         return RedisExpirableUtils.refreshContinuously(
             ttl,
-            api.rawRedisson.getStream<String, String>(streamKey, StringCodec.INSTANCE),
+            stream,
             api.rawRedisson.getAtomicLong(versionKey),
             *codecKeys,
         )
@@ -207,7 +209,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
 
         val payload = msg.substring(secondDelim + 1)
 
-        if (isVersionRestart(version)) {
+        if (isVersionRestart(version = version, origin = origin)) {
             requestResync()
         }
 
@@ -225,10 +227,15 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
      * because Redis lost the version key.
      *
      * Every event increments the counter, so only the first event after the loss has
-     * [FIRST_VERSION] and follows an earlier entry of the stream.
+     * [FIRST_VERSION]. It then follows an earlier entry of the stream, or it comes from another
+     * node although this node already holds a version, for example that of an own write whose
+     * event the poll has not read.
      */
-    private fun isVersionRestart(version: Long): Boolean {
-        return version == FIRST_VERSION && cursorId.get() != EMPTY_STREAM_ID
+    private fun isVersionRestart(version: Long, origin: String): Boolean {
+        if (version != FIRST_VERSION) return false
+
+        return cursorId.get() != EMPTY_STREAM_ID ||
+            origin != instanceId && versions.current >= FIRST_VERSION
     }
 
     /**
@@ -861,10 +868,10 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         }
     }
 
-    private fun startPolling(): Disposable {
+    private fun startPolling(): Job {
         return stream.pollContinuously(
             cursorId = cursorId,
-            wakeups = wakeupSink.asFlux(),
+            wakeups = wakeups,
             shouldPoll = { !resyncInFlight.get() },
         ) {
             onSuccess { batch ->
@@ -928,6 +935,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
             }
 
             resyncInFlight.set(false)
+            wakeups.trySend(Unit)
         }
     }
 
@@ -947,7 +955,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
                 resyncInFlight.set(false)
 
                 if (!isDisposed) {
-                    wakeupBus.wake(wakeupSink)
+                    wakeups.trySend(Unit)
                     startRequestedResync()
                 }
             }
@@ -1096,7 +1104,7 @@ abstract class AbstractStreamSyncStructure<L, R : AbstractSyncStructure.Versione
         resyncSubscription.getAndSet(null)?.dispose()
 
         try {
-            wakeupBus.unregister(streamKey, wakeupSink).block()
+            runBlocking { wakeupBus.unregister(streamKey, wakeups) }
         } finally {
             super.dispose0()
         }

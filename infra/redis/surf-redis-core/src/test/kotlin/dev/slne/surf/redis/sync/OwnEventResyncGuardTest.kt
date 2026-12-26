@@ -102,6 +102,7 @@ class OwnEventResyncGuardTest {
                 val result = CompletableFuture.runAsync { runBlocking { write(structure) } }
                 assertReached(reply, "control: node a sends its write")
                 api.occupyHeldConnection("$id:blocking")
+                ReproRedis.wakeUp(structure)
                 assertTrue(
                     awaitCondition { structure.trackedVersion() > versionBefore },
                     "control: node a reads its own event while the write waits",

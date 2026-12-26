@@ -27,5 +27,6 @@ redis.call('XADD', streamKey, 'MAXLEN', '~', maxLen, '*', fieldType, eventType, 
 
 redis.call('PEXPIRE', streamKey, ttl)
 redis.call('PEXPIRE', versionKey, ttl)
+redis.pcall('PUBLISH', 'surf-redis:sync:wakeup', streamKey .. delim .. originId)
 
 return ver

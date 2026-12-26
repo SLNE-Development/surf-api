@@ -21,6 +21,11 @@ import kotlin.time.Duration
  * Structures deliver change events of type [L] to listeners registered with [addListener]. A
  * mutation yields the same type of event on the node that made it and on every other node.
  *
+ * ## Delivery
+ * A write wakes the other nodes over Redis Pub/Sub, and they read it at once. A wakeup can get
+ * lost, for example while a node reconnects. The node then reads the change with its next fallback
+ * read, up to 15 seconds later, and shows the old state until then.
+ *
  * ## Resync
  * A structure resyncs when its local view may differ from Redis: it replaces the view with a fresh
  * snapshot and then delivers the difference between the two to its listeners, as events of type

@@ -193,6 +193,7 @@ class RemoteWriteConvergenceTest {
                 assertReached(reply, "control: node a sends its remote write")
                 dispatcher.executor.execute { resume.await() }
                 reply.release()
+                ReproRedis.wakeUp(structure)
                 assertTrue(
                     awaitCondition { structure.trackedVersion() == REMOTE_WRITE_VERSION },
                     "control: the poll of node a read the event of the remote write",

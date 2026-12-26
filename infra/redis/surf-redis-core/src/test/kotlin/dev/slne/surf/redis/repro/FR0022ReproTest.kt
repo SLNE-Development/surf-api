@@ -6,10 +6,7 @@ import dev.slne.surf.redis.cache.SimpleSetRedisCache
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.serializer
 import org.junit.jupiter.api.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -17,8 +14,8 @@ import kotlin.time.Duration.Companion.minutes
  * when Redis no longer holds the element with the queried index value, even when the node's near
  * cache is stale because another node's invalidation event has not been polled yet.
  *
- * Each round uses a fresh element and index value, because a poll that delivers the invalidation
- * before the lookup would hide a regression for that round.
+ * The reading node reaches Redis through a proxy that holds back the wakeups of the upserting node,
+ * because a poll that delivers the invalidation before the lookup would hide a regression.
  */
 class FR0022ReproTest {
 
@@ -28,12 +25,8 @@ class FR0022ReproTest {
 
     @Test
     fun `findByIndexCached keeps an element another node upserted in the shared index`() {
-        ReproRedis.Nodes().use { nodes ->
-            val namespace = ReproRedis.uniqueId("fr22-cache")
-            val (api, upserting, reading) = nodes.connectTwoNodes(namespace)
-
-
-            for (round in 1..ROUNDS) {
+        withTwoNodes("fr22-cache") { namespace, api, upserting, reading ->
+            runStaleRounds { round ->
                 val id = "player-$round"
                 val team = "team-$round"
                 val valueKey = "$namespace:{$namespace}:__val__:$id"
@@ -43,6 +36,9 @@ class FR0022ReproTest {
                 runBlocking { upserting.put("$id:$team") }
                 assertNotNull(api.rawGet(valueKey), "control: Redis holds the upserted element")
                 assertTrue(id in api.rawSet(indexKey), "control: the index set holds the id")
+                if (runBlocking { reading.getCachedById(id) } != null) {
+                    return@runStaleRounds false
+                }
 
                 val found = runBlocking { reading.findByIndexCached(Indexes.team, team) }
 
@@ -51,18 +47,16 @@ class FR0022ReproTest {
                     "round $round: findByIndexCached returned $found and removed $id from the " +
                         "shared index set, which now holds ${api.rawSet(indexKey)}",
                 )
+
+                true
             }
         }
     }
 
     @Test
     fun `findByIndexCached keeps an element another node moved to the index value`() {
-        ReproRedis.Nodes().use { nodes ->
-            val namespace = ReproRedis.uniqueId("fr22-moved")
-            val (api, upserting, reading) = nodes.connectTwoNodes(namespace)
-
-
-            for (round in 1..ROUNDS) {
+        withTwoNodes("fr22-moved") { namespace, api, upserting, reading ->
+            runStaleRounds { round ->
                 val id = "player-$round"
                 val oldTeam = "old-team-$round"
                 val newTeam = "new-team-$round"
@@ -72,6 +66,9 @@ class FR0022ReproTest {
                 val cached = runBlocking { reading.getCachedById(id) }
                 assertNotNull(cached, "control: reading caches the element")
                 runBlocking { upserting.put("$id:$newTeam") }
+                if (runBlocking { reading.getCachedById(id) } != "$id:$oldTeam") {
+                    return@runStaleRounds false
+                }
 
                 runBlocking { reading.findByIndexCached(Indexes.team, newTeam) }
 
@@ -79,17 +76,15 @@ class FR0022ReproTest {
                     id in api.rawSet(newIndexKey),
                     "round $round: the stale near value removed $id from the shared index set",
                 )
+
+                true
             }
         }
     }
 
     @Test
     fun `findByIndexCached removes an id whose element Redis no longer holds`() {
-        ReproRedis.Nodes().use { nodes ->
-            val namespace = ReproRedis.uniqueId("fr22-gone")
-            val (api, upserting, reading) = nodes.connectTwoNodes(namespace)
-
-
+        withTwoNodes("fr22-gone") { namespace, api, upserting, reading ->
             val indexKey = "$namespace:{$namespace}:__idx__:team:team-1"
             runBlocking { upserting.put("player-1:team-1") }
             api.redisson.getBucket<String>("$namespace:{$namespace}:__val__:player-1").delete()
@@ -102,20 +97,54 @@ class FR0022ReproTest {
         }
     }
 
-    private data class TwoNodes(
-        val api: RedisApi,
-        val upserting: SimpleSetRedisCache<String>,
-        val reading: SimpleSetRedisCache<String>,
-    )
+    /**
+     * Runs [round] with rising numbers until [ROUNDS] of them returned `true`.
+     *
+     * A round returns `false` when node a was not stale at its control. That happens when the first
+     * fallback read of node a, which comes at a random point, delivered the invalidation first.
+     */
+    private fun runStaleRounds(round: (number: Int) -> Boolean) {
+        var staleRounds = 0
 
-    private fun ReproRedis.Nodes.connectTwoNodes(namespace: String): TwoNodes {
-        lateinit var upserting: SimpleSetRedisCache<String>
-        lateinit var reading: SimpleSetRedisCache<String>
+        for (number in 1..MAX_ROUNDS) {
+            if (round(number)) {
+                staleRounds++
+            }
 
-        connect(pluginName = "node-b", configure = { upserting = createCache(namespace) })
-        val api = connect(pluginName = "node-a", configure = { reading = createCache(namespace) })
+            if (staleRounds == ROUNDS) return
+        }
 
-        return TwoNodes(api, upserting, reading)
+        fail("node a was stale in only $staleRounds of $MAX_ROUNDS rounds")
+    }
+
+    /**
+     * Runs [test] with a cache of node b that upserts and the same cache of node a, whose wakeups
+     * from node b are held back. The fallback reads of node a still deliver the events.
+     */
+    private fun withTwoNodes(
+        prefix: String,
+        test: (
+            namespace: String,
+            api: RedisApi,
+            upserting: SimpleSetRedisCache<String>,
+            reading: SimpleSetRedisCache<String>,
+        ) -> Unit,
+    ) {
+        ReproRedis.ReplyHoldingProxy().use { proxy ->
+            ReproRedis.Nodes().use { nodes ->
+                val namespace = ReproRedis.uniqueId(prefix)
+                lateinit var upserting: SimpleSetRedisCache<String>
+                lateinit var reading: SimpleSetRedisCache<String>
+
+                nodes.connect("node-b") { upserting = createCache(namespace) }
+                val api = nodes.connect("node-a", proxy.redisUri) {
+                    reading = createCache(namespace)
+                }
+                proxy.holdReplyContaining("surf-redis:sync:wakeup")
+
+                test(namespace, api, upserting, reading)
+            }
+        }
     }
 
     private fun RedisApi.createCache(namespace: String): SimpleSetRedisCache<String> {
@@ -131,5 +160,6 @@ class FR0022ReproTest {
 
     private companion object {
         const val ROUNDS = 5
+        const val MAX_ROUNDS = 2 * ROUNDS
     }
 }

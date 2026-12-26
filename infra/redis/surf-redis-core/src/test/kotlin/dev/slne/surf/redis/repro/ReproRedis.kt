@@ -15,6 +15,8 @@ import org.redisson.config.Protocol
 import org.redisson.misc.RedisURI
 import org.springframework.context.ApplicationContext
 import org.testcontainers.containers.GenericContainer
+import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -64,42 +66,72 @@ internal object ReproRedis {
     fun uniqueId(prefix: String): String = "$prefix-${UUID.randomUUID().toString().take(8)}"
 
     /**
-     * Appends a stream event of [version] from a node that does not exist to [streamKey] and stalls
-     * every write command for [millis] milliseconds, both in one write to the socket so that no
-     * poll can run in between.
+     * Returns the part of an `XREAD` that names [streamKey].
+     */
+    fun streamReadOf(streamKey: String): String {
+        return "\r\nSTREAMS\r\n\$${streamKey.length}\r\n$streamKey\r\n"
+    }
+
+    /**
+     * Appends a stream event of [version] from a node that does not exist to [streamKey], publishes
+     * its wakeup and stalls every write command for [millis] milliseconds, all in one write to the
+     * socket so that no poll can run in between.
      *
      * A node whose version tracker is not at `version - 1` resyncs when its poll reads the event.
      */
     fun appendEventThenPauseWrites(streamKey: String, version: Long, millis: Long) {
         val message = "$version\u0000node-x\u00000\u0000\"unused\""
-        val commands = listOf(
+
+        sendAtOnce(
             listOf("XADD", streamKey, "*", "T", "A", "M", message),
+            wakeupOf(streamKey),
             listOf("CLIENT", "PAUSE", millis.toString(), "WRITE"),
-        )
-
-        Socket(container.host, container.getMappedPort(REDIS_PORT)).use { socket ->
-            val output = socket.getOutputStream()
-
-            for (command in commands) {
-                output.write("*${command.size}\r\n".toByteArray())
-
-                for (argument in command) {
-                    val bytes = argument.toByteArray()
-                    output.write("\$${bytes.size}\r\n".toByteArray())
-                    output.write(bytes)
-                    output.write("\r\n".toByteArray())
-                }
-            }
-
-            output.flush()
-
-            val input = socket.getInputStream().bufferedReader()
+        ) { input ->
             val streamId = input.readLine()
+            input.readLine()
             input.readLine()
             val pauseReply = input.readLine()
             check(streamId.startsWith("$") && pauseReply == "+OK") {
                 "XADD or CLIENT PAUSE failed: $streamId $pauseReply"
             }
+        }
+    }
+
+    /**
+     * Publishes a wakeup of the stream of [structure] as a node that does not exist, so that its
+     * poll loop reads now instead of with its next fallback.
+     */
+    fun wakeUp(structure: Any) {
+        val streamKey = structure.readSyncStructureField("streamKey") as String
+
+        sendAtOnce(wakeupOf(streamKey)) { input ->
+            val reply = input.readLine()
+            check(reply.startsWith(":")) { "PUBLISH failed: $reply" }
+        }
+    }
+
+    private fun wakeupOf(streamKey: String): List<String> {
+        return listOf("PUBLISH", "surf-redis:sync:wakeup", "$streamKey\u0000node-x")
+    }
+
+    private fun sendAtOnce(vararg commands: List<String>, readReplies: (BufferedReader) -> Unit) {
+        Socket(container.host, container.getMappedPort(REDIS_PORT)).use { socket ->
+            val request = ByteArrayOutputStream()
+
+            for (command in commands) {
+                request.write("*${command.size}\r\n".toByteArray())
+
+                for (argument in command) {
+                    val bytes = argument.toByteArray()
+                    request.write("\$${bytes.size}\r\n".toByteArray())
+                    request.write(bytes)
+                    request.write("\r\n".toByteArray())
+                }
+            }
+
+            socket.getOutputStream().write(request.toByteArray())
+            socket.getOutputStream().flush()
+            readReplies(socket.getInputStream().bufferedReader())
         }
     }
 
@@ -122,6 +154,7 @@ internal object ReproRedis {
         private val requestHold = AtomicReference<ReplyHold?>(null)
         private val holds = ConcurrentLinkedQueue<ReplyHold>()
         private val requests = ConcurrentLinkedQueue<StringBuffer>()
+        private val sockets = ConcurrentLinkedQueue<Socket>()
 
         val redisUri: RedisURI = RedisURI("redis://127.0.0.1:${server.localPort}")
 
@@ -167,6 +200,16 @@ internal object ReproRedis {
             return requests.sumOf { sent -> sent.toString().split(marker).size - 1 }
         }
 
+        /**
+         * Closes every connection that the proxy holds. It accepts new ones afterwards.
+         */
+        fun dropConnections() {
+            while (true) {
+                val socket = sockets.poll() ?: break
+                socket.close()
+            }
+        }
+
         private fun arm(pending: AtomicReference<ReplyHold?>, marker: String): ReplyHold {
             val hold = ReplyHold(marker)
             holds += hold
@@ -180,6 +223,8 @@ internal object ReproRedis {
             val nextReplyHold = AtomicReference<ReplyHold?>(null)
             val sent = StringBuffer()
             requests += sent
+            sockets += client
+            sockets += upstream
 
             thread(isDaemon = true, name = "repro-proxy-request") {
                 pump(client, upstream) { chunk ->

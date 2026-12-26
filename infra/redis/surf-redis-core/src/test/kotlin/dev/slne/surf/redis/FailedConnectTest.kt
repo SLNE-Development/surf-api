@@ -34,8 +34,8 @@ class FailedConnectTest {
                 val healthyId = ReproRedis.uniqueId("healthy")
                 val namespace = "$healthyId-cache"
                 val pollsOfBoth = listOf(
-                    pollArguments("surf-redis:sync:set:$healthyId:stream"),
-                    pollArguments("$namespace:{$namespace}:__stream__"),
+                    ReproRedis.streamReadOf("surf-redis:sync:set:$healthyId:stream"),
+                    ReproRedis.streamReadOf("$namespace:{$namespace}:__stream__"),
                 )
                 var haveBothPolled = false
                 val codec = DecodeFailingCodec {
@@ -106,13 +106,6 @@ class FailedConnectTest {
         )
     }
 
-    /**
-     * Returns the part of an `XREAD` that names [streamKey].
-     */
-    private fun pollArguments(streamKey: String): String {
-        return "\r\nSTREAMS\r\n\$${streamKey.length}\r\n$streamKey\r\n"
-    }
-
     private inline fun <reified T : Throwable> Throwable.isCausedBy(): Boolean {
         return generateSequence(this) { failure -> failure.cause }.any { failure -> failure is T }
     }
@@ -166,6 +159,10 @@ class FailedConnectTest {
          */
         val SHORT_TTL = 3.seconds
         val IN_FLIGHT_WINDOW = 0.5.seconds
-        val QUIET_WINDOW = 2.seconds
+
+        /**
+         * Longer than the fallback of a poll loop, which alone would make a surviving one read.
+         */
+        val QUIET_WINDOW = 16.seconds
     }
 }

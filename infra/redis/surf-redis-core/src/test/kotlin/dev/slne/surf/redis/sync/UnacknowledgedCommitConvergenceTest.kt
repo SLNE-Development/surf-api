@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -57,7 +58,9 @@ class UnacknowledgedCommitConvergenceTest {
                     awaitCondition { observer.rawList(dataKey) == committed.map(Int::toString) },
                     "control: Redis committed the timed-out append",
                 )
-                assertConverged(expected = committed) { list.snapshot() }
+                assertConverged(expected = committed, timeout = FALLBACK_CONVERGENCE_TIMEOUT) {
+                    list.snapshot()
+                }
             }
         }
     }
@@ -159,8 +162,8 @@ class UnacknowledgedCommitConvergenceTest {
 
     /**
      * Runs [write] of [structure] and holds the reply to its script until Redisson sent the script
-     * again and [write] returned. The poll of [structure] reads the event of the first run while
-     * [write] waits.
+     * again and [write] returned. A wakeup of another node makes the poll of [structure] read the
+     * event of the first run while [write] waits.
      */
     private fun <T> runResent(
         proxy: ReproRedis.ReplyHoldingProxy,
@@ -173,6 +176,7 @@ class UnacknowledgedCommitConvergenceTest {
         val result = CompletableFuture.supplyAsync { runBlocking { write() } }
         assertReached(reply, "control: node a sends its write")
         api.occupyHeldConnection(ReproRedis.uniqueId("blocking"))
+        ReproRedis.wakeUp(structure)
         assertTrue(
             awaitCondition { structure.trackedVersion() > versionBefore },
             "control: node a reads the event of the first run while the write waits",
@@ -184,13 +188,14 @@ class UnacknowledgedCommitConvergenceTest {
         return answer
     }
 
-    private fun assertConverged(expected: Any, local: () -> Any) {
-        val converged = awaitCondition(CONVERGENCE_TIMEOUT) { local() == expected }
+    private fun assertConverged(
+        expected: Any,
+        timeout: Duration = CONVERGENCE_TIMEOUT,
+        local: () -> Any,
+    ) {
+        val converged = awaitCondition(timeout) { local() == expected }
 
-        assertTrue(
-            converged,
-            "node a holds ${local()} but Redis holds $expected $CONVERGENCE_TIMEOUT later",
-        )
+        assertTrue(converged, "node a holds ${local()} but Redis holds $expected $timeout later")
     }
 
     private companion object {
@@ -198,6 +203,12 @@ class UnacknowledgedCommitConvergenceTest {
         const val RESENT_VALUE = 5
         const val LATE_VALUE = 987_654_321
         val CONVERGENCE_TIMEOUT = 5.seconds
+
+        /**
+         * Longer than the 15 seconds after which a poll reads without a wakeup. No answer reports a
+         * commit that timed out, so nothing publishes one for it.
+         */
+        val FALLBACK_CONVERGENCE_TIMEOUT = 20.seconds
 
         /**
          * Longer than the response timeout of Redisson and the delay before it sends again.

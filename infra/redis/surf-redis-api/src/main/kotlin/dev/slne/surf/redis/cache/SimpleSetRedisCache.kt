@@ -8,6 +8,10 @@ import org.jetbrains.annotations.ApiStatus
  * - optional secondary indexes (e.g. memberId -> clanIds)
  * - a local near-cache (Caffeine)
  *
+ * A write wakes the other nodes over Redis Pub/Sub, and they drop the near cache entries it affects
+ * at once. A wakeup can get lost, for example while a node reconnects. The node then serves the old
+ * entries until its next fallback read, up to 15 seconds later.
+ *
  * Note:
  * - `condition: (T) -> Boolean` can NOT be evaluated server-side, so `findCached(condition)` always
  *   scans.

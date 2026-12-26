@@ -396,6 +396,28 @@ The first load of a structure, while its `RedisApi` connects, notifies nobody.
 
 ---
 
+## When a node sees a change
+
+Every sync structure and cache reads its Redis stream in a loop of its own. A write wakes the loops
+of the other nodes over the Pub/Sub channel `surf-redis:sync:wakeup`, and they read at once. A sync
+structure publishes the wakeup when Redis has answered the write; a cache publishes it from the
+script that writes. A node does not wake itself. A full batch of 200 events is followed by the next
+read at once.
+
+Without a wakeup a loop reads every 15 seconds. The first of these reads comes at a random point
+within them, so that the loops of one node spread out.
+
+**A lost wakeup delays a change by up to 15 seconds.** A wakeup is not stored, so a node misses it
+while its connection is down, and the writer sends none when its write timed out or the publication
+failed. The change arrives with the next fallback read, or earlier with the wakeup of a later write
+to the same structure or cache. Until then the view of a sync structure and the near cache of a
+cache show the old state.
+
+A Redis user needs access to the channel `surf-redis:sync:wakeup`, also for a `RedisApi` that has
+caches only. A `RedisApi` whose user cannot subscribe to it fails to connect.
+
+---
+
 ## Caches
 
 ### SimpleRedisCache
@@ -506,6 +528,9 @@ that it affects, so that the cache does not serve a value that Redis may have re
 answer a write even after its caller was cancelled. That answer drops the entries again and stores
 no value. A `SimpleSetRedisCache` clears its whole near cache instead of single entries.
 
+A node can process the event of another node's write while its own read or write of that key is
+still unanswered. It does not cache that answer, which may be older than the other write.
+
 A remote read never replaces the local view. When `SyncValue.getRemote` or `snapshotRemote` reads a
 state that is ahead of it, the node resyncs, so `get` or `snapshot` right after the call may still
 return the older state.
@@ -519,11 +544,12 @@ A node also resyncs on a change that no answer accounts for:
 
 * Its poll reads an event of its own that no answer reported and that no write in flight can still
   report, such as the commit of a write that timed out or of a script that Redisson sent twice.
+  Without a wakeup of another node, that read can come up to 15 seconds after the commit.
 * A `SyncValue` set of another node replaced another value than the node holds. The listeners hear
   about it from the resync, not from the event.
 * The version counter of a structure started again because Redis lost its keys. The node notices it
-  at the first event of the new counter, provided the stream held an entry when the node connected
-  or the node has polled one since.
+  at the first event of the new counter, provided the stream held an entry when the node connected,
+  the node has polled one since, or the node holds a version and another node made the event.
 
 Redisson sends a script again when its answer is later than the response timeout, although Redis may
 already have run it. The nodes converge on what Redis then holds, which may contain the write twice:
@@ -544,8 +570,9 @@ notification reports the loss.
 A node can also stay behind when Redis returns to an older state without losing the keys, for
 example after a failover to a replica that lagged or a restart from an older dump. The node skips
 the events of other nodes up to the version it holds and applies the later ones on top of its newer
-view, so its view differs from Redis until it resyncs. A failed stream poll makes it resync, as does
-a write of its own that gets a version below the one it holds.
+view, so its view differs from Redis until it resyncs. A failed stream read makes it resync, as does
+a write of its own that gets a version below the one it holds. An idle structure reads only every
+15 seconds, so an outage between two reads triggers no resync.
 
 Not guaranteed:
 
