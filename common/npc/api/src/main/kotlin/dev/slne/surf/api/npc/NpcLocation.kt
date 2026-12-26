@@ -32,17 +32,16 @@ data class NpcLocation(
 ) {
 
     /**
-     * Whether the world or the coordinates differ.
+     * Whether [other] has the same world and coordinates; yaw and pitch may differ.
      */
     fun isSamePosition(other: NpcLocation): Boolean {
         return worldKey == other.worldKey && x == other.x && y == other.y && z == other.z
     }
 
     /**
-     * Whether the yaw or the pitch differs.
+     * Whether [other] has the same yaw and pitch; world and coordinates may differ.
      */
     fun isSameRotation(other: NpcLocation): Boolean {
         return yaw == other.yaw && pitch == other.pitch
     }
-
 }

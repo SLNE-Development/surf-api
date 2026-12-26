@@ -77,6 +77,8 @@ public final class dev/slne/surf/api/npc/NpcLocation {
 	public final fun getYaw ()F
 	public final fun getZ ()D
 	public fun hashCode ()I
+	public final fun isSamePosition (Ldev/slne/surf/api/npc/NpcLocation;)Z
+	public final fun isSameRotation (Ldev/slne/surf/api/npc/NpcLocation;)Z
 	public fun toString ()Ljava/lang/String;
 }
 
