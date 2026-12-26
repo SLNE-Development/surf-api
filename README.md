@@ -488,6 +488,7 @@ Gradle consumers only.
 | [Adventure](https://docs.advntr.net/) | Text & component API |
 | [LuckPerms](https://luckperms.net/) | Permissions API |
 | [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI) | Placeholder support |
+| [MiniPlaceholders](https://github.com/MiniPlaceholders/MiniPlaceholders) | Component placeholders |
 | [Caffeine](https://github.com/ben-manes/caffeine) | High-performance caching |
 | [Flogger](https://google.github.io/flogger/) | Fluent logging |
 | [Configurate](https://github.com/GeyserMC/Configurate) (GeyserMC fork) | Configuration loading |

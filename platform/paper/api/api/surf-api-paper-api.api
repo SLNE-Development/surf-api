@@ -728,44 +728,6 @@ public abstract interface class dev/slne/surf/api/paper/glow/SurfGlowingApi {
 	public abstract fun removeGlowing (Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;)V
 }
 
-public abstract interface annotation class dev/slne/surf/api/paper/hook/papi/PapiExpansion : java/lang/annotation/Annotation {
-	public abstract fun author ()Ljava/lang/String;
-	public abstract fun identifier ()Ljava/lang/String;
-	public abstract fun placeholders ()[Ljava/lang/Class;
-	public abstract fun version ()Ljava/lang/String;
-}
-
-public abstract interface class dev/slne/surf/api/paper/hook/papi/PapiExpansionFallback {
-	public abstract fun onRequest (Lorg/bukkit/OfflinePlayer;Ljava/lang/String;)Ljava/lang/String;
-}
-
-public abstract interface annotation class dev/slne/surf/api/paper/hook/papi/Placeholder : java/lang/annotation/Annotation {
-	public abstract fun value ()Ljava/lang/String;
-}
-
-public abstract interface class dev/slne/surf/api/paper/hook/papi/SurfPaperPapiHook {
-	public abstract fun register (Ldev/slne/surf/api/paper/hook/papi/expansion/ManualPapiExpansion;)V
-	public abstract fun unregister (Ldev/slne/surf/api/paper/hook/papi/expansion/ManualPapiExpansion;)V
-}
-
-public class dev/slne/surf/api/paper/hook/papi/expansion/ManualPapiExpansion {
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getAuthor ()Ljava/lang/String;
-	public final fun getIdentifier ()Ljava/lang/String;
-	public final fun getName ()Ljava/lang/String;
-	public final fun getPlaceholder ()Ljava/util/List;
-	public final fun getPlaceholders ()Ljava/util/Map;
-	public final fun getVersion ()Ljava/lang/String;
-	public fun parseWithNoParams (Lorg/bukkit/OfflinePlayer;)Ljava/lang/String;
-}
-
-public abstract class dev/slne/surf/api/paper/hook/papi/expansion/PapiPlaceholder {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun getPlaceholder ()Ljava/lang/String;
-	public abstract fun parse (Lorg/bukkit/OfflinePlayer;Ljava/util/List;)Ljava/lang/String;
-}
-
 public final class dev/slne/surf/api/paper/inventory/framework/InventoryFrameworkExtensions {
 	public static final fun getOutlineItem (Lme/devnatan/inventoryframework/View;)Lorg/bukkit/inventory/ItemStack;
 	public static final fun modifyConfig (Lme/devnatan/inventoryframework/context/OpenContext;Lkotlin/jvm/functions/Function1;)Lme/devnatan/inventoryframework/ViewConfigBuilder;
@@ -2290,6 +2252,44 @@ public abstract interface class dev/slne/surf/api/paper/pdc/block/CustomBlockPer
 	public abstract fun clear ()V
 	public abstract fun copyTo (Lorg/bukkit/block/Block;)V
 	public abstract fun getChunk ()Lorg/bukkit/Chunk;
+}
+
+public abstract class dev/slne/surf/api/paper/placeholder/ManualPlaceholder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getPlaceholder ()Ljava/lang/String;
+	public abstract fun parse (Lorg/bukkit/OfflinePlayer;Ljava/util/List;)Lnet/kyori/adventure/text/Component;
+}
+
+public class dev/slne/surf/api/paper/placeholder/ManualPlaceholderExpansion {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getIdentifier ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPlaceholder ()Ljava/util/List;
+	public final fun getPlaceholders ()Ljava/util/Map;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun parseWithNoParams (Lorg/bukkit/OfflinePlayer;)Lnet/kyori/adventure/text/Component;
+}
+
+public abstract interface annotation class dev/slne/surf/api/paper/placeholder/Placeholder : java/lang/annotation/Annotation {
+	public abstract fun value ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/slne/surf/api/paper/placeholder/PlaceholderExpansion : java/lang/annotation/Annotation {
+	public abstract fun author ()Ljava/lang/String;
+	public abstract fun identifier ()Ljava/lang/String;
+	public abstract fun placeholders ()[Ljava/lang/Class;
+	public abstract fun version ()Ljava/lang/String;
+}
+
+public abstract interface class dev/slne/surf/api/paper/placeholder/PlaceholderExpansionFallback {
+	public abstract fun onRequest (Lorg/bukkit/OfflinePlayer;Ljava/lang/String;)Lnet/kyori/adventure/text/Component;
+}
+
+public abstract interface class dev/slne/surf/api/paper/placeholder/SurfPlaceholderHook {
+	public abstract fun register (Ldev/slne/surf/api/paper/placeholder/ManualPlaceholderExpansion;)V
+	public abstract fun unregister (Ldev/slne/surf/api/paper/placeholder/ManualPlaceholderExpansion;)V
 }
 
 public abstract class dev/slne/surf/api/paper/plugin/SurfPaperBootstrapper : io/papermc/paper/plugin/bootstrap/PluginBootstrap {

@@ -1,6 +1,6 @@
 ---
 name: surf-api-paper
-description: Use when writing or building something that runs on Paper against surf-api - setting up a plugin project with the dev.slne.surf.api.gradle.paper-plugin Gradle plugin, configuring surfPaperPluginApi { }, working out what ends up in the generated paper-plugin.yml, the generated main class and bootstrapper and the bootstrap/load/enable/disable order of a plugin's beans, running on Folia or CanvasMC, or reaching for a part of the api that only exists on Paper - sidebars, block PDC, packet listeners and packet lore, the visualizer, glowing, the tick-thread guard, the PlaceholderAPI hook, permission registration, or smooth time skipping.
+description: Use when writing or building something that runs on Paper against surf-api - setting up a plugin project with the dev.slne.surf.api.gradle.paper-plugin Gradle plugin, configuring surfPaperPluginApi { }, working out what ends up in the generated paper-plugin.yml, the generated main class and bootstrapper and the bootstrap/load/enable/disable order of a plugin's beans, running on Folia or CanvasMC, or reaching for a part of the api that only exists on Paper - sidebars, block PDC, packet listeners and packet lore, the visualizer, glowing, the tick-thread guard, placeholders for PlaceholderAPI and MiniPlaceholders, permission registration, or smooth time skipping.
 ---
 
 # surf-api on Paper
@@ -15,12 +15,12 @@ in doubt. `docs/spring-migration.md` records why the Spring integration works th
 surf-api is itself a Paper plugin. `platform/paper/impl/build.gradle.kts` names it `surf-paper-api`
 (`provides = ["SurfPaperAPI"]`), with `PaperMain` as `main` and `PaperBoostrapper` as
 `bootstrapper` (the typo is the real class name). It requires `CommandAPI`, `packetevents` and
-`LuckPerms` to load before it, and soft-depends on PlaceholderAPI, ProtocolLib, ProtocolSupport,
-the Via stack and Geyser-Spigot. LuckPerms is a lazy root bean (`luckPerms`), because it enables
-after surf-api's root context is built; inject `SurfLuckPerms`, `ObjectProvider<LuckPerms>` or a
-`@Lazy` `LuckPerms`, never a plain `LuckPerms` constructor parameter. `Player.getLuckPermsUser()`,
-`getLuckPermsUserOrNull()`, `getPrefixedName()` and `OfflinePlayer.loadLuckPermsUser()` wrap it;
-Velocity has the same `Player` extensions.
+`LuckPerms` to load before it, and soft-depends on PlaceholderAPI, MiniPlaceholders, ProtocolLib,
+ProtocolSupport, the Via stack and Geyser-Spigot. LuckPerms is a lazy root bean (`luckPerms`),
+because it enables after surf-api's root context is built; inject `SurfLuckPerms`,
+`ObjectProvider<LuckPerms>` or a `@Lazy` `LuckPerms`, never a plain `LuckPerms` constructor
+parameter. `Player.getLuckPermsUser()`, `getLuckPermsUserOrNull()`, `getPrefixedName()` and
+`OfflinePlayer.loadLuckPermsUser()` wrap it; Velocity has the same `Player` extensions.
 
 Your plugin is a separate jar that compiles against `surf-api-paper` and declares `surf-paper-api`
 as a required bootstrap and server dependency loading `BEFORE` it. surf-api builds a Spring context
@@ -113,8 +113,8 @@ The phases, in order:
 | --- | --- |
 | bootstrap (`SurfPaperBootstrapper.bootstrap`) | builds the **bootstrap context**: only the components that implement `SurfBootstrapLifecycle` or carry `@BootstrapComponent`, then runs `onBootstrap` |
 | load (`SurfPaperPlugin.onLoad`) | builds the **plugin context** with every other component, below the import context that holds its dependencies' exports and below the bootstrap context, then runs `onLoad` |
-| enable (`SurfPaperPlugin.onEnable`) | registers the context's Bukkit `Listener` beans (`@BukkitListener` or any `Listener` bean, except those marked `@ManualListenerRegistration`; see the surf-api-events skill), its commands (`CommandAPICommand` and `CommandTree` beans, `CommandRegistrar` beans), its `@SurfEventHandler` beans, its `@PacketHandler` beans and its `@PapiExpansion` beans, then runs `onEnable` |
-| disable (`SurfPaperPlugin.onDisable`) | unregisters the `@SurfEventHandler` beans, removes the plugin's packet handlers and waits for the dispatches that are running, then runs `onDisable` in reverse order, unregisters the `@PapiExpansion` beans and closes the contexts; Paper itself unregisters the Bukkit listeners |
+| enable (`SurfPaperPlugin.onEnable`) | registers the context's Bukkit `Listener` beans (`@BukkitListener` or any `Listener` bean, except those marked `@ManualListenerRegistration`; see the surf-api-events skill), its commands (`CommandAPICommand` and `CommandTree` beans, `CommandRegistrar` beans), its `@SurfEventHandler` beans, its `@PacketHandler` beans and its `@PlaceholderExpansion` beans, then runs `onEnable` |
+| disable (`SurfPaperPlugin.onDisable`) | unregisters the `@SurfEventHandler` beans, removes the plugin's packet handlers and waits for the dispatches that are running, then runs `onDisable` in reverse order, unregisters the `@PlaceholderExpansion` beans and closes the contexts; Paper itself unregisters the Bukkit listeners |
 
 Rules that follow from it:
 
@@ -206,7 +206,7 @@ Details and examples: **`references/paper-features.md`**.
 | `inventory/removal/` | item removal: `Inventory.planRemoval` and `Player.planRemoval`, with the same four overloads, return a removal plan that tells in advance whether the inventory holds everything (`isAvailable`) and the missing amount per item; `commit(policy)` removes under the removal policy `REJECT` or `PARTIAL`. Worn armor and the offhand count only on request. Bound to the thread that owns the inventory; `planRemovalAsync` and `commitAsync` switch there from any coroutine of the plugin. |
 | `inventory/temporary/` | temporary inventory sessions: `Player.beginTemporaryInventorySession(plugin, key) { inventory, state -> }` stores the original inventory (all 43 slots and the selected hotbar slot) in the player's persistent data container and lets the block hand out the temporary inventory, in the player's next tick; it returns started, already active, unstorable, loose items do not fit or unavailable with a reason. `end()` on the player's thread or `endAsync()` puts the original back and fires `TemporaryInventoryEndEvent` with the cause, the plugin's stored state and the discarded temporary items. `Player.temporaryInventorySession` answers from any thread. Ender chest, experience, effects, game mode, flight and keeping temporary items contained stay with the owning plugin. |
 | `region/` | the injected `TickThreadGuard`'s `ensureTickThread(...)` - asserts the current thread owns a position, chunk, entity, bounding box or the global tick, for code that has to be correct on Folia. |
-| `hook/` | the PlaceholderAPI bridge: a `@PapiExpansion` bean with `@Placeholder` methods, registered with its plugin and present only while PlaceholderAPI is installed; hand-built expansions still register through `SurfPaperPapiHook`. |
+| `placeholder/` | placeholders for every installed placeholder plugin: a `@PlaceholderExpansion` bean with `@Placeholder` methods that return `Component?`, registered with its plugin; hand-built expansions register through `SurfPlaceholderHook`. PlaceholderAPI receives legacy text and loses hover and click events, MiniPlaceholders receives the component unchanged. |
 | `time/` | smooth time skipping: `SkipOperations` (NEXT_SUNRISE, NEXT_SUNSET, NEXT_DAY, NEXT_NOON, NEXT_NIGHT, NEXT_MIDNIGHT) and `TimeSkipResult`, driven through `skipTimeSmoothly` on the injected `SurfApiPaper`. |
 | `coroutine/` | `PaperDispatchers`, `entity.withEntity { }`, `Int.ticks` and `delayTicks(n)` - see Folia in `references/project-setup.md`. |
 

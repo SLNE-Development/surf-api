@@ -15,10 +15,10 @@ import dev.slne.surf.api.paper.nms.listener.SurfPaperPacketListeners
 import dev.slne.surf.api.paper.plugin.SurfPaperBootstrapper
 import dev.slne.surf.api.paper.plugin.SurfPaperPlugin
 import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
-import dev.slne.surf.api.paper.server.hook.papi.PapiExpansionBeans
-import dev.slne.surf.api.paper.server.hook.papi.PapiExpansionRegistration
-import dev.slne.surf.api.paper.server.hook.papi.SurfPaperPapiHookImpl
 import dev.slne.surf.api.paper.server.packet.lore.PacketLoreOwnership
+import dev.slne.surf.api.paper.server.placeholder.PlaceholderExpansionBeans
+import dev.slne.surf.api.paper.server.placeholder.PlaceholderExpansionRegistration
+import dev.slne.surf.api.paper.server.placeholder.SurfPlaceholderHookImpl
 import dev.slne.surf.api.spring.PluginPresence
 import dev.slne.surf.api.spring.SurfContexts
 import dev.slne.surf.api.spring.context.*
@@ -60,7 +60,7 @@ import kotlin.time.Duration.Companion.seconds
  * `PaperDispatchers` bean; the plugin's are primary, so its beans get its own.
  *
  * In the enable phase it registers the plugin's Bukkit listeners, commands, event bus listeners,
- * packet handlers and PlaceholderAPI expansions before the plugin's enable hooks run. A plugin
+ * packet handlers and placeholder expansions before the plugin's enable hooks run. A plugin
  * whose load phase failed is never enabled: [enable] throws, and Paper disables it. surf-api's own
  * enable phase registers the Bukkit listener beans of the root context in the same way, for
  * surf-api's plugin.
@@ -268,11 +268,11 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         try {
             SurfEventHandlerBeans.register(pluginContext.beanContexts, state.surfEventListeners)
             registerPacketHandlerBeans(packetListeners, pluginContext.beanContexts)
-            PapiExpansionBeans.register(
+            PlaceholderExpansionBeans.register(
                 pluginContext.context,
                 plugin,
-                checkNotNull(papiHook()) { "surf-api's root context is not loaded" },
-                state.papiExpansions,
+                checkNotNull(placeholderHook()) { "surf-api's root context is not loaded" },
+                state.placeholderExpansions,
             )
 
             runBlocking {
@@ -304,7 +304,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             try {
                 // Bukkit listeners are unregistered by Paper itself when it disables the plugin.
                 if (state != null) {
-                    unregisterPapiExpansions(state)
+                    unregisterPlaceholderExpansions(state)
                 }
             } finally {
                 contexts.close(plugin.name)
@@ -515,26 +515,26 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         return checkNotNull(root?.context) { "surf-api's root context is not loaded" }
     }
 
-    private fun unregisterPapiExpansions(state: PaperPluginState) {
-        val registration = state.papiExpansions
+    private fun unregisterPlaceholderExpansions(state: PaperPluginState) {
+        val registration = state.placeholderExpansions
 
         try {
-            val papiHook = papiHook()
+            val hook = placeholderHook()
 
-            if (papiHook != null) {
-                PapiExpansionBeans.unregister(papiHook, registration)
+            if (hook != null) {
+                PlaceholderExpansionBeans.unregister(hook, registration)
             }
         } finally {
             val beanFactory = contexts.find(state.descriptor.name)?.context?.beanFactory
 
             if (beanFactory != null) {
-                PapiExpansionBeans.destroyCreatedInstances(beanFactory, registration)
+                PlaceholderExpansionBeans.destroyCreatedInstances(beanFactory, registration)
             }
         }
     }
 
-    private fun papiHook(): SurfPaperPapiHookImpl? {
-        return root?.context?.getBean<SurfPaperPapiHookImpl>()
+    private fun placeholderHook(): SurfPlaceholderHookImpl? {
+        return root?.context?.getBean<SurfPlaceholderHookImpl>()
     }
 
     private fun attachedRootPlugin(): Plugin {
@@ -635,8 +635,8 @@ private class PaperPluginState(
     val surfEventListeners = ArrayList<Any>()
 
     /**
-     * The PlaceholderAPI expansions registered when the plugin was enabled; touched only on the
+     * The placeholder expansions registered when the plugin was enabled; touched only on the
      * main thread.
      */
-    val papiExpansions = PapiExpansionRegistration()
+    val placeholderExpansions = PlaceholderExpansionRegistration()
 }

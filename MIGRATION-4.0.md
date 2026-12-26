@@ -406,7 +406,7 @@ exception: it sees only surf-api's bootstrap components (section 15).
 | `InternalNbtBridge.INSTANCE` | Removed. `CompoundBinaryTag.fast()` no longer needs a bean. |
 | Paper: `SurfGlowingApi`, `SurfPaperPacketApi`, `SurfPaperVisualizerApi`, `TickThreadGuard` | Inject the interface. |
 | Paper: `SurfPaperPacketListenerApi` and `SurfPaperNmsBridge`, with their `instance` accessors | Removed with the packet listeners. Annotate a method of a bean with `@PacketHandler`, or inject `SurfPaperPacketListeners` (section 20). |
-| Paper: `SurfPaperPAPIHook.instance` | Inject `SurfPaperPapiHook`, the new name of the interface (section 17). |
+| Paper: `SurfPaperPAPIHook.instance` | Inject `SurfPlaceholderHook`, the new name of the interface (section 17). |
 | Paper: `BlockPdcProvider.INSTANCE` | Call the `Block.pdc()` extension, or inject `BlockPdcProvider`. |
 | Paper NMS: `SurfPaperNmsCommonBridge`, `SurfPaperNmsCommandArgumentTypesBridge`, `SurfPaperNmsEntityBridge`, `SurfPaperNmsGlowingBridge`, `SurfPaperNmsItemBridge`, `SurfPaperNmsLootTableBridge`, `SurfPaperNmsNbtBridge`, `SurfPaperNmsPlayerBridge`, `SurfPaperNmsPortalBridge`, `SurfPaperNmsStatsBridge`, `SurfPaperNmsPacketBridges`, `SurfPaperNmsBlockPackets`, `SurfPaperNmsSpawnPackets`, `SurfPaperNmsPlayerChatPackets`, `SurfPaperNmsPlayerPackets`, `SurfPaperNmsPlayerToastPackets` | Inject the interface. |
 | Paper: `SurfSidebarFactory.INSTANCE` | Call `sidebar(plugin) { }`, `autoUpdatingSidebar(plugin) { }` or `globalSidebar(plugin) { }`. |
@@ -2390,12 +2390,17 @@ class JoinGreeter : SingleListener<PlayerJoinEvent>() {
 }
 ```
 
-### PlaceholderAPI expansions
+### Placeholders for PlaceholderAPI and MiniPlaceholders
 
-On Paper, a class annotated with `@PapiExpansion` (`dev.slne.surf.api.paper.hook.papi`) is a
-component that exists only while PlaceholderAPI is installed. surf-api registers it with the
-plugin's enable phase and unregisters it on disable. Its `@Placeholder` methods replace
-`PapiPlaceholder` subclasses, and `PapiExpansionFallback` replaces `parseWithNoParams`.
+The Paper placeholder API no longer belongs to PlaceholderAPI. It lives in
+`dev.slne.surf.api.paper.placeholder`, a placeholder returns an Adventure `Component?`, and surf-api
+registers it with every supported placeholder plugin that is installed: PlaceholderAPI and
+MiniPlaceholders 3.0 or later. surf-api declares MiniPlaceholders as a new soft dependency and
+ignores an older version of it.
+
+A class annotated with `@PlaceholderExpansion` is a component that surf-api registers in the
+plugin's enable phase and unregisters on disable. Its `@Placeholder` methods replace
+`PapiPlaceholder` subclasses, and `PlaceholderExpansionFallback` replaces `parseWithNoParams`.
 
 Before:
 
@@ -2416,38 +2421,58 @@ class CoinsExpansion(private val papiHook: SurfPaperPAPIHook) : SurfLifecycle {
 After:
 
 ```kotlin
-@PapiExpansion("example")
+@PlaceholderExpansion("example")
 class CoinsExpansion(private val coins: CoinService) {
 
     @Placeholder("coins")
-    fun coins(player: OfflinePlayer?): String? = player?.let { coins.balance(it).toString() }
+    fun coins(player: OfflinePlayer?): Component? = player?.let { coins.balanceText(it) }
 }
 ```
 
 A `@Placeholder` method takes `OfflinePlayer?`, `OfflinePlayer` or `Player`, optionally followed by
-the arguments as one `String`, and returns `String?` or `Component?`. A non-null `OfflinePlayer`
-skips requests without a player, and `Player` skips players that are offline; both resolve those to
-`null`. The author and version default to the plugin's. A class listed in `placeholders` is used as
-its Kotlin `object`, as its bean in the plugin's context, or created through the context and
-destroyed on disable; several matching beans fail the plugin's enable.
+the arguments as one `String`, and returns `Component?`. A non-null `OfflinePlayer` skips requests
+without a player, and `Player` skips players that are offline; both leave those unresolved. The
+author and version default to the plugin's. A class listed in `placeholders` is used as its Kotlin
+`object`, as its bean in the plugin's context, or created through the context and destroyed on
+disable; several matching beans fail the plugin's enable.
 
-Two types were renamed, so that no two public types share the name `PapiExpansion`:
+The two placeholder plugins differ:
+
+| | PlaceholderAPI | MiniPlaceholders |
+| --- | --- | --- |
+| Request | `%example_coins_a_b%` | `<example_coins:a:b>` |
+| Returned `Component` | legacy section-sign text: colors and decorations stay; hover and click events, fonts and insertions are lost | unchanged |
+| Players | any `OfflinePlayer`, or none | online players, or none |
+| `PlaceholderExpansionFallback`, `%example_%` | yes | no |
+
+These names changed, with their packages under `dev.slne.surf.api`:
 
 | 3.x | 4.0 |
 | --- | --- |
-| `paper.hook.papi.expansion.PapiExpansion` | `paper.hook.papi.expansion.ManualPapiExpansion` |
-| `paper.hook.papi.SurfPaperPAPIHook` | `paper.hook.papi.SurfPaperPapiHook` |
+| `paper.hook.papi.expansion.PapiExpansion` | `paper.placeholder.ManualPlaceholderExpansion` |
+| `paper.hook.papi.expansion.PapiPlaceholder` | `paper.placeholder.ManualPlaceholder` |
+| `paper.hook.papi.SurfPaperPAPIHook` | `paper.placeholder.SurfPlaceholderHook` |
+| `PapiPlaceholder.parse` and `PapiExpansion.parseWithNoParams` return `String?` | they return `Component?` |
 
-Both live under `dev.slne.surf.api`. The annotation keeps the name `@PapiExpansion`.
-`SurfPaperPapiHook` loses its `Companion` and the `instance` it held; inject the hook as a bean.
+Earlier 4.0 builds had `ManualPapiExpansion`, `SurfPaperPapiHook` and, in `paper.hook.papi`,
+`@PapiExpansion`, `PapiExpansionFallback` and `@Placeholder`. `@PapiExpansion` is now
+`@PlaceholderExpansion` and no longer requires PlaceholderAPI, so the annotated class must not
+reference a placeholder plugin's types. `PapiExpansionFallback` is now
+`PlaceholderExpansionFallback`, its `onRequest` returns `Component?`, and `@Placeholder` methods no
+longer return `String?`. `SurfPlaceholderHook` has no `Companion` and no `instance`; inject the hook
+as a bean.
 
-The hand-built `ManualPapiExpansion` class and `SurfPaperPapiHook` still work, with these changes:
+The hand-built `ManualPlaceholderExpansion` class and `SurfPlaceholderHook` still work, with these
+changes:
 
 - `%identifier_%` now reaches `parseWithNoParams`; before, it never did.
-- A request without a player resolves to `null`; before, it threw.
-- Identifiers and placeholder names must not be empty, also reject `}`, and identifiers are unique
-  ignoring case.
-- `register` throws `IllegalStateException` when PlaceholderAPI rejects the expansion; before,
+- A request without a player stays unresolved; before, it threw.
+- Identifiers and placeholder names consist of ASCII letters, digits and `-`, and match ignoring
+  case. 3.x rejected only `%`, `{` and `_`, so rename a placeholder such as `top.balance`.
+- Identifiers are unique ignoring case, and so are the placeholder names of one expansion: the
+  constructor throws `IllegalArgumentException` for two names that are equal ignoring case. Before,
+  the later placeholder of a duplicate name replaced the earlier one.
+- `register` throws `IllegalStateException` when a placeholder plugin rejects the expansion; before,
   the rejection was ignored.
 - `unregister` removes only the instance that was registered, not any expansion with the same
   identifier.
@@ -2762,8 +2787,8 @@ no longer apply a `dev.slne.surf.redis` relocation for a project dependency.
 | Minestom `ArgumentSuggestions.stringCollection`, `stringCollectionAsync`, `stringsWithTooltipsCollection`, `stringsWithTooltipsCollectionAsync` and `SafeSuggestions.suggestCollection`, `suggestCollectionAsync`, `tooltipCollection`, `tooltipCollectionAsync`, aliases that only served Java call sites | The overload they forwarded to: `ArgumentSuggestions.strings { }`, `stringsAsync { }`, `stringsWithTooltips { }`, `stringsWithTooltipsAsync { }` and `SafeSuggestions.suggest { }`, `suggestAsync { }`, `tooltips { }`, `tooltipsAsync { }` with the same lambda. The ABI dump of `surf-api-minestom-api` loses the eight functions. |
 | `TransformingObjectSet` and `TransformingSet2ObjectSet` in `dev.slne.surf.api.core.api.collection` and `dev.slne.surf.api.core.collection` (a `MutableSet` view with a transformer per direction) | Guava (`com.google.guava:guava`, which `surf-api-core-api` declares `compileOnlyApi`; see section 19): `Sets.filter(set, predicate)` for a live filtered `Set`, `Collections2.transform(collection, function)` for a live transformed `Collection` that supports removal but not `add`, or `Iterables.transform(iterable, function)` to read only. Both classes broke the `Set` contract: `TransformingObjectSet` returned a `null` from its transformer as an element and wrote a `null` from the other transformer into the base set on `add`, and `TransformingSet2ObjectSet` skipped such elements while iterating but counted them in `size`. A two-way mapped `Set` view has no Guava counterpart. |
 | `RandomSelector.fromIterable`, `fromWeightedIterable` and `fromFlow` overloads that took a Commons Math `org.apache.commons.math3.random.RandomGenerator`, and the public `Jdk2ApacheRandomGenerator`, `toApache()` and `toApacheNullable()` | The overloads with a `java.util.random.RandomGenerator?` (default `null`) stay. Pass `java.util.Random` or any other JDK generator. A Commons Math generator has no direct replacement; adapt it with an `object : java.util.random.RandomGenerator` that forwards `nextLong()`. Without a generator, a selector no longer draws from a shared `Well19937c`, which was not thread-safe, but from `ThreadLocalRandom` on the calling thread, so one selector is safe to share between threads. A generator you pass in must be thread-safe for that. The ABI dump of `surf-api-common-api` loses the four Apache overloads of the factories, `Jdk2ApacheRandomGenerator` and `Jdk2ApacheRandomGeneratorKt`. |
-| Paper: `dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion` (the hand-built expansion class) | `ManualPapiExpansion` in the same package, so that it no longer shares a name with the `@PapiExpansion` annotation (section 17). |
-| Paper: `SurfPaperPAPIHook`, and its public `Companion` that held the internal `instance` | `SurfPaperPapiHook`; inject it (section 17). |
+| Paper: `dev.slne.surf.api.paper.hook.papi.expansion.PapiExpansion` (the hand-built expansion class) and `PapiPlaceholder` | `ManualPlaceholderExpansion` and `ManualPlaceholder` in `dev.slne.surf.api.paper.placeholder`; their functions return `Component?` (section 17). |
+| Paper: `SurfPaperPAPIHook`, and its public `Companion` that held the internal `instance` | `dev.slne.surf.api.paper.placeholder.SurfPlaceholderHook`; inject it (section 17). |
 | Minestom: the `identifier` parameter of `ResourceArgument(nodeName, identifier, registry)` and of `resourceArgument(nodeName, identifier, registry, ...)` | `ResourceArgument(nodeName, registry)` and `resourceArgument(nodeName, registry, ...)`. The key comes from `registry.key()` and names the registry in the `Unknown <registry>` failure. The client receives the vanilla `resource` parser only for a built-in Minecraft registry; entries of any other registry are declared as resource locations, so a registry the client does not know no longer disconnects the players who receive the command tree. |
 | Paper: `TextDisplaySettings.backgroundColor` was a `TextColor`, which has no alpha channel: the default `TextColor.color(0x40000000)` reached the client as `0x000000`, a fully transparent background, and a translucent one could not be set | `backgroundColor` is an `ARGBLike`, and the default is `ShadowColor.shadowColor(0x40000000)` (black at 25% opacity). Assign `ShadowColor.shadowColor(0x80123456.toInt())`, `ShadowColor.shadowColor(textColor, alpha)` or any other `ARGBLike`; a `TextColor` no longer compiles. The three version bridges write the colour as `0xAARRGGBB`, so the alpha reaches the client. The ABI dump of `surf-api-paper-api` loses `getBackgroundColor()` and `setBackgroundColor(TextColor)`; the `ARGBLike` versions replace them. |
 | Paper: `PacketOperation.plus` appended its operand to the receiver and returned the receiver | `plus` returns a new operation and leaves both operands unchanged. A statement `op + other` whose result is discarded used to extend `op`; it now has no effect, and the compiler does not warn. Rewrite it as `op += other` (or `op.add(other)`), and search for discarded `+` on `PacketOperation` values. Code that uses the result (`return a + b`, `val c = a + b`) is unaffected, except that `a` no longer carries `b`. The ABI dump of `surf-api-paper-api` shows `plus` as abstract: it no longer has a default body. `PacketOperation` is `@ApiStatus.NonExtendable`, so only surf-api implements it. |
@@ -3135,7 +3160,7 @@ from Java. Kotlin source compiles unchanged; the Kotlin call resolves to the sam
   did.
 - **`@JvmOverloads` removed:** `ConfigHandles.open`, `RandomSelector.fromFlow`, `fromIterable` and
   both `fromWeightedIterable` factories, and the constructors of `SurfMessageBundle`,
-  `ManualPapiExpansion` and `RedisCodecException`. Default arguments still work from Kotlin.
+  `ManualPlaceholderExpansion` and `RedisCodecException`. Default arguments still work from Kotlin.
 - **`ConfigHandles.open` picks the format from the extension.** Its `format` parameter is
   `ConfigFormat?` and defaults to `null`: `.json` opens as JSON, every other extension as YAML. A
   `.json` file opened without a format was read as YAML before.
@@ -3350,9 +3375,9 @@ Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSen
     with `@SurfConfig` or `ConfigHandles.open`, following the recipes in section 17, and turn
     every registered serializer into a `@SurfConfigSerializer` class (recipe 6).
 13. Remove your own listener and command registration for beans that surf-api registers
-    (section 17), and consider turning hand-built PlaceholderAPI expansions into `@PapiExpansion`
-    classes. Search for `listen<` and for `register()` calls on a `SingleListener`, and pass the
-    plugin (section 17).
+    (section 17), and consider turning hand-built PlaceholderAPI expansions into
+    `@PlaceholderExpansion` classes. Search for `listen<` and for `register()` calls on a
+    `SingleListener`, and pass the plugin (section 17).
 14. Search for `dev.slne.surf.api.paper.scoreboard` and `net.megavex`, and move scoreboards to the
     sidebar API (section 18).
 15. Remove any bundled Spring from your plugin jar, and declare DataFixerUpper, Reactor Netty,

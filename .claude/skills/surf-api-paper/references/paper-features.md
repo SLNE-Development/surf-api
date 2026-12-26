@@ -466,76 +466,95 @@ guard.ensureGlobalTickThread("changing world time")
 Overloads cover a position, a position with a block radius, a chunk by coordinates, an entity, a
 `BoundingBox` and an x/z pair; `reason` is part of the failure message.
 
-## `hook/` - PlaceholderAPI
+## `placeholder/` - placeholder plugins
 
-PlaceholderAPI is a soft dependency of the api plugin. Declare an expansion by annotating a class
-with `@PapiExpansion` and its placeholder methods with `@Placeholder`:
+A plugin declares its placeholders once, and surf-api registers them with every supported
+placeholder plugin that is installed: PlaceholderAPI and MiniPlaceholders, both soft dependencies of
+the api plugin. A MiniPlaceholders older than 3.0 is ignored. Declare an expansion by annotating a
+class with `@PlaceholderExpansion` and its placeholder methods with `@Placeholder`:
 
 ```kotlin
-@PapiExpansion("example", placeholders = [RankPlaceholders::class])
-class CoinsExpansion(private val coins: CoinService) : PapiExpansionFallback {
+@PlaceholderExpansion("example", placeholders = [RankPlaceholders::class])
+class CoinsExpansion(private val coins: CoinService) : PlaceholderExpansionFallback {
 
     @Placeholder("coins")
-    fun coins(player: OfflinePlayer?): String? = player?.let { coins.balance(it).toString() }
+    fun coins(player: OfflinePlayer?): Component? = player?.let { coins.balanceText(it) }
 
     @Placeholder("top")
     fun top(player: Player, args: String): Component = coins.topLine(player, args)
 
-    override fun onRequest(player: OfflinePlayer?, params: String): String? = null
+    override fun onRequest(player: OfflinePlayer?, params: String): Component? = null
 }
 ```
 
-- `@PapiExpansion` is meta-annotated with `@Component` and `@ConditionalOnPlugin("PlaceholderAPI")`:
-  the class is scanned like any bean and does not exist without PlaceholderAPI.
+How each provider requests a placeholder and treats the returned component:
+
+| | PlaceholderAPI | MiniPlaceholders |
+| --- | --- | --- |
+| Request | `%example_top_a_b%` | `<example_top:a:b>` |
+| `String` argument | `a_b` | the tag arguments joined with `_` |
+| `Component` | legacy section-sign text: colors and decorations stay; hover and click events, fonts and insertions are lost | unchanged, inserted as a self-closing tag |
+| Players | any `OfflinePlayer`, or none | online players; none for placeholders that accept `null` |
+| Fallback and `%example_%` | yes | no, it only knows declared names |
+| Identifier held by another plugin | the later registration replaces the earlier one | the later registration fails |
+
+- `@PlaceholderExpansion` is meta-annotated with `@Component` only: the class is scanned like any
+  bean, with or without a placeholder plugin, so it must not reference a placeholder plugin's types.
 - `PaperSpringRuntime` registers the expansion beans of the plugin's full context in the enable
   phase, before the `onEnable` hooks, and unregisters them on disable
-  (`server/hook/papi/PapiExpansionBeans.kt`).
-- `%example_<name>_<args>%` calls the method named `<name>`. The first parameter is `OfflinePlayer?`
-  (every request, `null` without a player), a non-null Kotlin `OfflinePlayer` (requests with a
-  player only) or `Player` (online players only). A skipped request resolves to `null` without a
-  call. The optional second `String` parameter gets everything after
-  `<name>_`, unsplit. The return type is `String?` or `Component?`; a component is serialized to
-  legacy section-sign text.
-- `%example_%` or an unknown name goes to `PapiExpansionFallback.onRequest` when the annotated
-  class implements it, and resolves to `null` otherwise.
+  (`server/placeholder/PlaceholderExpansionBeans.kt`).
+- The first parameter is `OfflinePlayer?` (every request, `null` without a player), a non-null
+  Kotlin `OfflinePlayer` (requests with a player only) or `Player` (online players only). A skipped
+  request stays unresolved without a call. The optional second `String` parameter gets the
+  arguments, and the return type is `Component?`.
+- A name that is not declared goes to `PlaceholderExpansionFallback.onRequest` when the annotated
+  class implements it, and stays unresolved otherwise.
 - `placeholders` lists further classes with `@Placeholder` methods. A Kotlin `object` contributes
   its instance, and a class with a bean in the plugin's context (ancestors included) contributes
   that bean; several matching beans fail the enable with `NoUniqueBeanDefinitionException`. Any
   other class is created through the context with its constructor injected, and destroyed on
-  disable (`PapiExpansionRegistration.createdInstances`).
+  disable (`PlaceholderExpansionRegistration.createdInstances`).
 - A blank `author` or `version` uses the plugin's `pluginMeta`. Identifiers and placeholder names,
-  annotated or hand-built, must not be empty and reject `%`, `{`, `}` and `_`
-  (`requirePlaceholderName`); duplicate names, invalid signatures and `suspend` methods fail the
-  plugin's enable.
-- Methods are called through hidden-class invokers (`PlaceholderInvokers`), on whatever thread
-  PlaceholderAPI resolves the placeholder, so they must be thread-safe.
+  annotated or hand-built, consist of ASCII letters, digits and `-` (`requirePlaceholderName`), and
+  match ignoring case; duplicate names, invalid signatures and `suspend` methods fail the plugin's
+  enable.
+- Methods are called through hidden-class invokers (`PlaceholderInvokers`), on whatever thread the
+  provider resolves the placeholder, so they must be thread-safe.
 
-Expansions built by hand still go through `SurfPaperPapiHook`:
+Expansions built by hand go through `SurfPlaceholderHook`:
 
 ```kotlin
-class CoinsPlaceholder : PapiPlaceholder("coins") {
-    override fun parse(player: OfflinePlayer, args: List<String>) = coins(player).toString()
+class CoinsPlaceholder : ManualPlaceholder("coins") {
+    override fun parse(player: OfflinePlayer, args: List<String>): Component {
+        return coins.balanceText(player)
+    }
 }
 
-papiHook.register(ManualPapiExpansion("example", listOf(CoinsPlaceholder())))
+placeholderHook.register(ManualPlaceholderExpansion("example", listOf(CoinsPlaceholder())))
 ```
 
-`expansion.ManualPapiExpansion(identifier, placeholder, author, version, name)` defaults `author`
-and `version` from the calling plugin's `pluginMeta`. Its placeholders get the request's arguments
-split at `_`, `parseWithNoParams(player)` handles `%example_%`, and requests without a player
-resolve to `null`. PlaceholderAPI never resolves `%example%` without an underscore.
+`ManualPlaceholderExpansion(identifier, placeholder, author, version, name)` defaults `author` and
+`version` from the calling plugin's `pluginMeta`. Its placeholders get the arguments as a list:
+PlaceholderAPI splits what follows the name at `_`, MiniPlaceholders passes the tag arguments.
+`parseWithNoParams(player)` handles `%example_%`, and requests without a player stay unresolved.
+surf-api does not unregister a hand-built expansion when the plugin that registered it disables, so
+the plugin calls `unregister` itself.
 
-`SurfPaperPapiHookImpl` is a root `SurfLifecycle` bean: it attaches registrations to PlaceholderAPI
-in surf-api's `onEnable` (or right away once enabled) and detaches all of them in `onDisable`. One
-lock guards the registry; identifiers are unique, ignoring case, across annotated and hand-built
-expansions. PlaceholderAPI fires a synchronous Bukkit event on registration, so registration
-runs on the main thread.
+`SurfPlaceholderHookImpl` is a root `SurfLifecycle` bean: it attaches registrations to the
+providers in surf-api's `onEnable` (or right away once enabled) and detaches all of them in
+`onDisable`. One lock guards the registry; identifiers are unique, ignoring case, across annotated
+and hand-built expansions. A provider that rejects a registration after enable, such as an
+identifier another plugin holds in MiniPlaceholders, fails it, and the other providers are
+detached again. Unregistering leaves an expansion that replaced surf-api's under the same name in
+place. PlaceholderAPI fires a synchronous Bukkit event on registration, so registration runs on the
+main thread.
 
-The hook injects an `ExpansionHolderFactory`, which connects each registration to PlaceholderAPI.
-Two root beans provide it (`server/hook/papi/ExpansionHolderFactories.kt`):
-`PapiExpansionHolderFactory` carries `@ConditionalOnPlugin("PlaceholderAPI")` and creates
-`PlaceholderExpansion`s; `NoopExpansionHolderFactory` is the `@Fallback` whose holders do nothing.
-No PlaceholderAPI type loads without PlaceholderAPI.
+Each provider is a `PlaceholderProviderHook` bean of the root context with
+`@ConditionalOnPlugin` (`server/placeholder/PlaceholderApiHook.kt`, `MiniPlaceholdersHook.kt`),
+so none of a provider's types load without it. `MiniPlaceholdersHook` also carries
+`@ConditionalOnClass` for the resolver types of 3.0. The hook injects all of them as a list; another
+provider only adds such a bean and its soft dependency. A `TagResolver` that a plugin keeps from
+MiniPlaceholders stops resolving an expansion once it is unregistered.
 
 ## `PermissionRegistry` - permission nodes
 

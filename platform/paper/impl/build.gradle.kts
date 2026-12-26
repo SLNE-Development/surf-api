@@ -27,6 +27,10 @@ dependencies {
     runtimeOnly(projects.surfApiPaperNmsV263)
 
     compileOnly(libs.placeholder.api)
+    compileOnly(libs.miniplaceholders.api)
+
+    testImplementation(libs.placeholder.api)
+    testImplementation(libs.miniplaceholders.api)
 
     compileOnly(libs.guava)
     compileOnly(libs.fastutil)
@@ -64,6 +68,7 @@ paper {
         registerSoft("ViaRewind")
         registerSoft("Geyser-Spigot")
         registerSoft("PlaceholderAPI")
+        registerSoft("MiniPlaceholders")
 
         register("CommandAPI") {
             required = true

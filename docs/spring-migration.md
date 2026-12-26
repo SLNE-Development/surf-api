@@ -138,10 +138,10 @@ On Velocity the condition is evaluated in the plugin's load phase, and Velocity 
 plugins it created before.
 
 surf-api's own Paper root context evaluates the condition as well: Paper's root bootstrap context
-holds the `PluginPresence`, and the root context finds it there. The PlaceholderAPI hook picks its
-`ExpansionHolderFactory` that way, a PlaceholderAPI adapter with a no-op `@Fallback`. The bootstrap
-context receives the presence only after its own component scan, so surf-api's own
-`@BootstrapComponent`s cannot carry the condition.
+holds the `PluginPresence`, and the root context finds it there. Each placeholder provider hook,
+one per placeholder plugin, is conditional that way, and the hook that registers expansions injects
+them as a list. The bootstrap context receives the presence only after its own component scan, so
+surf-api's own `@BootstrapComponent`s cannot carry the condition.
 
 ### Spring Boot conditions
 
@@ -294,8 +294,8 @@ In the bootstrap phase a plugin sees only the classes of its bootstrap dependenc
 Bukkit plugins such as LuckPerms or PlaceholderAPI are out of reach, and Paper has not created the
 plugin instance yet. Refreshing the plugin's whole context then would fail: Spring loads and
 inspects every bean class during a refresh, even one it creates later, so a bean extending
-`PlaceholderExpansion` or a `@Bean` method returning `LuckPerms` would break the bootstrap. A Paper
-plugin therefore has two contexts:
+PlaceholderAPI's `PlaceholderExpansion` or a `@Bean` method returning `LuckPerms` would break the
+bootstrap. A Paper plugin therefore has two contexts:
 
 Bootstrap context
 : Built in the bootstrap phase below the root bootstrap context. It holds only the plugin's
@@ -701,8 +701,8 @@ and `shutdown` unregisters them before the `onDisable` hooks. A failing enable u
 well. Microservices adopt their context through `SurfApiStandaloneBootstrap.adopt` and take the same
 path. `CommandApiCommandBeans` registers the commands on Paper and Velocity, which run CommandAPI;
 Minestom registers its own `CommandAPICommand` and `CommandTree` beans. On Paper,
-`PapiExpansionBeans` registers the `@PapiExpansion` beans with PlaceholderAPI in the same step and
-unregisters them on disable.
+`PlaceholderExpansionBeans` registers the `@PlaceholderExpansion` beans with the placeholder plugins
+in the same step and unregisters them on disable.
 
 On every platform, the runtime unregisters a plugin's `@SurfEventHandler` beans before the plugin's
 disable hooks run, so that no event fired from then on reaches a handler while the hooks tear down

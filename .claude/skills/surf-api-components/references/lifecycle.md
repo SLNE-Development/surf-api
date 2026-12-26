@@ -50,13 +50,14 @@ enable phase. See the "Startup steps" section of `docs/spring-migration.md`.
 Before the `onEnable` hooks run, surf-api registers the plugin's listener and command beans:
 Bukkit `Listener` beans on Paper, `@Subscribe` beans on Velocity, `EventNode` and
 `EventRegistrar` beans on Minestom, `@SurfEventHandler` beans everywhere, `CommandAPICommand`,
-`CommandTree` and `CommandRegistrar` beans, and `@PacketHandler` and `@PapiExpansion` beans on
-Paper. A hook can therefore rely on them. A Paper plugin's packet handlers also end before its
-`onDisable` hooks: surf-api removes them and waits for the dispatches that are running. On Velocity,
-listener beans are registered while `ProxyInitializeEvent` fires, so their own handlers for that
-event never run; use `onEnable`. The Velocity enable handler runs right after the `PostOrder.FIRST`
-handlers, where LuckPerms enables, and the disable handler right before the `PostOrder.LAST` ones,
-so hooks can use LuckPerms. A failure in the enable handler shuts the proxy down.
+`CommandTree` and `CommandRegistrar` beans, and `@PacketHandler` and `@PlaceholderExpansion`
+beans on Paper. A hook can therefore rely on them. A Paper plugin's packet handlers also end before
+its `onDisable` hooks: surf-api removes them and waits for the dispatches that are running. On
+Velocity, listener beans are registered while `ProxyInitializeEvent` fires, so their own handlers
+for that event never run; use `onEnable`. The Velocity enable handler runs right after the
+`PostOrder.FIRST` handlers, where LuckPerms enables, and the disable handler right before the
+`PostOrder.LAST` ones, so hooks can use LuckPerms. A failure in the enable handler shuts the proxy
+down.
 
 ## Order within a context
 

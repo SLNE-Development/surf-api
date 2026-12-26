@@ -79,10 +79,10 @@ not something plugin code implements or calls. The platform registers one in eve
 bootstrap and full, under
 `PluginPresence.BEAN_NAME` (`surfPluginPresence`), before the refresh. Paper also registers one in
 its root bootstrap context, after that context's own component scan, so beans of surf-api's Paper
-root context may carry the condition, as the PlaceholderAPI hook's `PapiExpansionHolderFactory`
-does; surf-api's own `@BootstrapComponent`s may not. Other root contexts have none, including a
-root that hosts an application, such as a standalone service or a microservice, so
-`@ConditionalOnPlugin` cannot be used there. What "installed" means:
+root context may carry the condition, as the placeholder provider hooks, such as
+`PlaceholderApiHook`, do; surf-api's own `@BootstrapComponent`s may not. Other root contexts have
+none, including a root that hosts an application, such as a standalone service or a microservice,
+so `@ConditionalOnPlugin` cannot be used there. What "installed" means:
 
 | Platform | Answered by |
 | --- | --- |
@@ -127,7 +127,7 @@ them with `compileOnly`, as against Spring. Design and reasons: `docs/spring-mig
 
 | Condition | Behaviour in a surf context |
 | --- | --- |
-| `@ConditionalOnClass`, `@ConditionalOnMissingClass` | read the plugin's class loader; use `name = [...]` for a class that may be missing |
+| `@ConditionalOnClass`, `@ConditionalOnMissingClass` | read the plugin's class loader; on a scanned class name the type directly, on a `@Bean` method use `name = [...]`, because the class of the method is loaded before the condition runs |
 | `@ConditionalOnBean`, `@ConditionalOnMissingBean`, `@ConditionalOnSingleCandidate` | the default `SearchStrategy.ALL` sees the plugin's beans, its direct dependencies' exports and the root; `CURRENT` only the plugin's own context; `ANCESTORS` fails in a root context |
 | `@ConditionalOnProperty`, `@ConditionalOnExpression` | read system properties and environment variables only; there is no `application.yml` and no property source per plugin |
 | `@ConditionalOnResource` | reads the plugin's class loader; on Paper only the plugin's own jar |

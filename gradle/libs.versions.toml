@@ -141,6 +141,7 @@ minestom-server = { module = "net.minestom:minestom", version.ref = "minestom-se
 minestom-brigadier = { module = "com.mojang:brigadier", version.ref = "minestom-brigadier" }
 minestom-npc = { module = "codes.bed.minestom:npc", version.ref = "minestom-npc" }
 minestom-miniplaceholders = { module = "io.github.miniplaceholders:miniplaceholders-minestom", version.ref = "miniplaceholders" }
+miniplaceholders-api = { module = "io.github.miniplaceholders:miniplaceholders-api", version.ref = "miniplaceholders" }
 minestom-luckperms = { module = "me.lucko.luckperms:minestom", version.ref = "luckpermsMinestom" }
 minestom-spark = { module = "me.lucko:spark-minestom", version.ref = "sparkMinestom" }
 minestom-spark-common = { module = "me.lucko:spark-common", version.ref = "sparkMinestom" }
