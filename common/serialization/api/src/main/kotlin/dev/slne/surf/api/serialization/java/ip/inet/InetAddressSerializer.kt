@@ -5,15 +5,12 @@ package dev.slne.surf.api.serialization.java.ip.inet
 import dev.slne.surf.api.serialization.java.ip.parseIpLiteralOrNull
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.net.InetAddress
-
-typealias SerializableInetAddress = @Serializable(with = InetAddressSerializer::class) InetAddress
 
 /**
  * Serializes an [InetAddress] as its address literal.

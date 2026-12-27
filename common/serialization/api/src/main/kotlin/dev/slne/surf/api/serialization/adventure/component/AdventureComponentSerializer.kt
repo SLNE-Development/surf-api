@@ -2,17 +2,12 @@ package dev.slne.surf.api.serialization.adventure.component
 
 import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer
-
-typealias SerializableComponent = @Serializable(
-    with = AdventureComponentSerializer::class,
-) Component
 
 object AdventureComponentSerializer : KSerializer<Component> {
     override val descriptor = PrimitiveSerialDescriptor(

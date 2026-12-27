@@ -1,17 +1,12 @@
 package dev.slne.surf.api.serialization.java.ip.inet
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.net.InetAddress
-
-typealias SerializableBytesInetAddress = @Serializable(
-    with = InetAddressBytesSerializer::class,
-) InetAddress
 
 /**
  * Serializes an [InetAddress] as its raw address in network byte order: 4 bytes for IPv4, 16 bytes

@@ -4,15 +4,12 @@ import dev.slne.surf.api.serialization.decodeOrThrow
 import dev.slne.surf.api.serialization.java.uri.URISerializer
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.net.URI
 import java.net.URL
-
-typealias SerializableURL = @Serializable(with = URLSerializer::class) URL
 
 /**
  * Serializes a [URL] as its [URI] through the format's contextual [URI] serializer, with

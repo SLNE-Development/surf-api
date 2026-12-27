@@ -8,14 +8,11 @@ import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.*
 import net.kyori.adventure.inventory.Book
 import net.kyori.adventure.text.Component
-
-typealias SerializableBook = @Serializable(with = AdventureBookSerializer::class) Book
 
 object AdventureBookSerializer : KSerializer<Book> {
     private val componentSerializer = ContextualSerializer(

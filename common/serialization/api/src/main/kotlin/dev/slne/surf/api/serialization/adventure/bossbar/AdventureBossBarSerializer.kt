@@ -6,15 +6,16 @@ import dev.slne.surf.api.serialization.adventure.component.AdventureComponentSer
 import dev.slne.surf.api.serialization.decodeOrThrow
 import dev.slne.surf.api.serialization.missingField
 import dev.slne.surf.api.serialization.unexpectedIndex
-import kotlinx.serialization.*
+import kotlinx.serialization.ContextualSerializer
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
+import kotlinx.serialization.serializer
 import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.text.Component
-
-typealias SerializableBossBar = @Serializable(with = AdventureBossBarSerializer::class) BossBar
 
 object AdventureBossBarSerializer : KSerializer<BossBar> {
     private val componentSerializer = ContextualSerializer(

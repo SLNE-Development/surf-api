@@ -1,17 +1,12 @@
 package dev.slne.surf.api.serialization.java.number.bigdecimal
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.math.BigDecimal
-
-typealias SerializableStringBigDecimal = @Serializable(
-    with = BigDecimalStringSerializer::class,
-) BigDecimal
 
 /**
  * Serializes a [BigDecimal] as the string of [BigDecimal.toString], for example `"12.50"` or

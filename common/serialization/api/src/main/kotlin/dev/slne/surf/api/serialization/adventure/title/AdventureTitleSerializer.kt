@@ -9,7 +9,6 @@ import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
@@ -19,11 +18,6 @@ import net.kyori.adventure.title.Title
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
-
-typealias SerializableTitle = @Serializable(with = AdventureTitleSerializer::class) Title
-typealias SerializableTitleTimes = @Serializable(
-    with = AdventureTitleSerializer.AdventureTitleTimes::class,
-) Title.Times
 
 object AdventureTitleSerializer : KSerializer<Title> {
     private val componentSerializer = ContextualSerializer(

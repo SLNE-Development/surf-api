@@ -4,16 +4,15 @@ package dev.slne.surf.api.serialization.adventure.sound.stop
 
 import dev.slne.surf.api.serialization.adventure.key.AdventureKeySerializer
 import dev.slne.surf.api.serialization.unexpectedIndex
-import kotlinx.serialization.*
+import kotlinx.serialization.ContextualSerializer
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.*
+import kotlinx.serialization.serializer
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
 import net.kyori.adventure.sound.SoundStop
-
-typealias SerializableSoundStop = @Serializable(
-    with = AdventureSoundStopSerializer::class,
-) SoundStop
 
 object AdventureSoundStopSerializer : KSerializer<SoundStop> {
     private val keySerializer = ContextualSerializer(

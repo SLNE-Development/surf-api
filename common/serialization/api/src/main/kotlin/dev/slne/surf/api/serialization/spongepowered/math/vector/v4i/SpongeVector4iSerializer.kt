@@ -2,14 +2,11 @@ package dev.slne.surf.api.serialization.spongepowered.math.vector.v4i
 
 import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.IntArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.spongepowered.math.vector.Vector4i
-
-typealias SerializableVector4i = @Serializable(with = SpongeVector4iSerializer::class) Vector4i
 
 object SpongeVector4iSerializer : KSerializer<Vector4i> {
     private val arraySerializer = IntArraySerializer()

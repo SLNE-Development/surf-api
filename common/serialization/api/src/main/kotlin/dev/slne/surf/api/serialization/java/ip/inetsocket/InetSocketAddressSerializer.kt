@@ -5,15 +5,14 @@ package dev.slne.surf.api.serialization.java.ip.inetsocket
 import dev.slne.surf.api.serialization.java.ip.parseIpLiteralOrNull
 import dev.slne.surf.api.serialization.missingField
 import dev.slne.surf.api.serialization.unexpectedIndex
-import kotlinx.serialization.*
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.MissingFieldException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
 import java.net.InetSocketAddress
-
-typealias SerializableInetSocketAddress = @Serializable(
-    with = InetSocketAddressSerializer::class,
-) InetSocketAddress
 
 /**
  * Serializes an [InetSocketAddress] as its host string and port.

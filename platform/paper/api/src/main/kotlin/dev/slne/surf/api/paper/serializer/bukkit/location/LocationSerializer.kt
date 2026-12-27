@@ -7,15 +7,12 @@ import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import java.util.*
-
-typealias SerializableLocation = @Serializable(with = LocationSerializer::class) Location
 
 object LocationSerializer : KSerializer<Location> {
     private val uuidSerializer = ContextualSerializer(UUID::class, JavaUUIDSerializer, emptyArray())

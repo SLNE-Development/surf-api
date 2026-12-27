@@ -7,7 +7,6 @@ import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
@@ -15,8 +14,6 @@ import kotlinx.serialization.encoding.*
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.MathContext
-
-typealias SerializableBigDecimal = @Serializable(with = BigDecimalSerializer::class) BigDecimal
 
 object BigDecimalSerializer : KSerializer<BigDecimal> {
     private val bigIntegerSerializer = ContextualSerializer(

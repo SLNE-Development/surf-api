@@ -2,14 +2,11 @@ package dev.slne.surf.api.serialization.spongepowered.math.matrix.m2d
 
 import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.DoubleArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.spongepowered.math.matrix.Matrix2d
-
-typealias SerializableMatrix2d = @Serializable(with = SpongeMatrix2dSerializer::class) Matrix2d
 
 object SpongeMatrix2dSerializer : KSerializer<Matrix2d> {
     private val arraySerializer = DoubleArraySerializer()

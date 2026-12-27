@@ -2,17 +2,12 @@ package dev.slne.surf.api.serialization.spongepowered.math.quaternion.qnf
 
 import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.FloatArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.spongepowered.math.imaginary.Quaternionf
 import org.spongepowered.math.vector.Vector4f
-
-typealias SerializableQuaternionf = @Serializable(
-    with = SpongeQuaternionfSerializer::class,
-) Quaternionf
 
 object SpongeQuaternionfSerializer : KSerializer<Quaternionf> {
     private val arraySerializer = FloatArraySerializer()

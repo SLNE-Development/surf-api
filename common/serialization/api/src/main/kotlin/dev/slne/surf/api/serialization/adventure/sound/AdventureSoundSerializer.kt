@@ -5,15 +5,16 @@ package dev.slne.surf.api.serialization.adventure.sound
 import dev.slne.surf.api.serialization.adventure.key.AdventureKeySerializer
 import dev.slne.surf.api.serialization.missingField
 import dev.slne.surf.api.serialization.unexpectedIndex
-import kotlinx.serialization.*
+import kotlinx.serialization.ContextualSerializer
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
+import kotlinx.serialization.serializer
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
-
-typealias SerializableSound = @Serializable(with = AdventureSoundSerializer::class) Sound
 
 object AdventureSoundSerializer : KSerializer<Sound> {
     private val keySerializer = ContextualSerializer(

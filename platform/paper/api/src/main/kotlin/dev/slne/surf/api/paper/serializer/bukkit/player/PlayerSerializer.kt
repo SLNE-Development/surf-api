@@ -3,15 +3,12 @@ package dev.slne.surf.api.paper.serializer.bukkit.player
 import dev.slne.surf.api.serialization.java.uuid.JavaUUIDSerializer
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import java.util.*
-
-typealias SerializablePlayer = @Serializable(with = PlayerSerializer::class) Player
 
 /**
  * Serializes a [Player] as its UUID through the format's contextual [UUID] serializer, with

@@ -5,7 +5,6 @@ import dev.slne.surf.api.serialization.missingField
 import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
@@ -13,8 +12,6 @@ import kotlinx.serialization.encoding.*
 import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.spec.X509EncodedKeySpec
-
-typealias SerializablePublicKey = @Serializable(with = PublicKeySerializer::class) PublicKey
 
 object PublicKeySerializer : KSerializer<PublicKey> {
     // KeyFactory is not thread-safe, so we cache them per thread

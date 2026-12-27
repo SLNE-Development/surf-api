@@ -2,14 +2,11 @@ package dev.slne.surf.api.serialization.java.uuid
 
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
 import java.util.*
-
-typealias SerializableLongUUID = @Serializable(with = JavaUUIDLongSerializer::class) UUID
 
 object JavaUUIDLongSerializer : KSerializer<UUID> {
     override val descriptor = buildClassSerialDescriptor("surf.api.java.uuid.LongUuid") {

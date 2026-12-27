@@ -9,16 +9,11 @@ import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.*
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-
-typealias SerializableLocalDateTime = @Serializable(
-    with = LocalDateTimeSerializer::class,
-) LocalDateTime
 
 object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
     private val dateSerializer = ContextualSerializer(

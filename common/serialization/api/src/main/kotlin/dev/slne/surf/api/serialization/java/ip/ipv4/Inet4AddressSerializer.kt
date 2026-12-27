@@ -3,16 +3,15 @@
 package dev.slne.surf.api.serialization.java.ip.ipv4
 
 import dev.slne.surf.api.serialization.java.ip.inet.InetAddressSerializer
-import kotlinx.serialization.*
+import kotlinx.serialization.ContextualSerializer
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.net.Inet4Address
 import java.net.InetAddress
-
-typealias SerializableInet4Address = @Serializable(
-    with = Inet4AddressSerializer::class,
-) Inet4Address
 
 /**
  * Serializes an [Inet4Address] through the format's contextual [InetAddress] serializer, with

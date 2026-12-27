@@ -2,14 +2,11 @@ package dev.slne.surf.api.serialization.spongepowered.math.vector.v3f
 
 import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.FloatArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.spongepowered.math.vector.Vector3f
-
-typealias SerializableVector3f = @Serializable(with = SpongeVector3fSerializer::class) Vector3f
 
 object SpongeVector3fSerializer : KSerializer<Vector3f> {
     private val arraySerializer = FloatArraySerializer()

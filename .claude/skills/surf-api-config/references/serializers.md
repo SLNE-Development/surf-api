@@ -187,7 +187,12 @@ data class Config(
 `common/serialization/api/src/main/kotlin/dev/slne/surf/api/serialization/` is a **different** thing: those
 are `kotlinx.serialization` `KSerializer`s collected in `SurfSerializerModule` (`adventure`,
 `spongePoweredMath`, … modules), used for network payloads and persistence, not for config files.
-Typealiases such as `SerializableUUID` belong to that set, and the Paper serializers sit in
-`SurfPaperSerializerModule`. A serializer there writes a nested UUID, `Component` or `Key` through a
-`ContextualSerializer`, so a contextual entry in the format's module overrides its fallback.
-Registering one there does not make a type config-serializable, and vice versa.
+The Paper serializers sit in `SurfPaperSerializerModule`. A serializer there writes a nested UUID,
+`Component` or `Key` through a `ContextualSerializer`, so a contextual entry in the format's module
+overrides its fallback. Registering one there does not make a type config-serializable, and vice
+versa.
+
+A `@Serializable` class writes a foreign type as `@Contextual`, so that the format chooses the
+serializer, or as `@Serializable(with = …)` where the class needs one certain form. surf-api
+declares no type alias that carries a serializer: such an alias chooses for every user of the
+class, and the property reads like a plain type.

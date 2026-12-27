@@ -1,7 +1,6 @@
 package dev.slne.surf.api.serialization.java.uuid
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -10,8 +9,6 @@ import kotlinx.serialization.encoding.Encoder
 import java.lang.invoke.MethodHandles
 import java.nio.ByteOrder
 import java.util.*
-
-typealias SerializableUUID = @Serializable(with = JavaUUIDSerializer::class) UUID
 
 object JavaUUIDSerializer : KSerializer<UUID> {
     private val byteArraySerializer = ByteArraySerializer()

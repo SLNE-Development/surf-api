@@ -1,14 +1,11 @@
 package dev.slne.surf.api.serialization.java.bitset
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.LongArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.util.*
-
-typealias SerializableBitSet = @Serializable(with = BitSetSerializer::class) BitSet
 
 object BitSetSerializer : KSerializer<BitSet> {
     private val longArraySerializer = LongArraySerializer()

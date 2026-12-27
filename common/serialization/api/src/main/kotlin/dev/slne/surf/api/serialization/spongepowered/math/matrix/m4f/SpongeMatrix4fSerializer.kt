@@ -2,14 +2,11 @@ package dev.slne.surf.api.serialization.spongepowered.math.matrix.m4f
 
 import dev.slne.surf.api.serialization.requireArraySize
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.FloatArraySerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import org.spongepowered.math.matrix.Matrix4f
-
-typealias SerializableMatrix4f = @Serializable(with = SpongeMatrix4fSerializer::class) Matrix4f
 
 object SpongeMatrix4fSerializer : KSerializer<Matrix4f> {
     private val arraySerializer = FloatArraySerializer()

@@ -5,14 +5,11 @@ package dev.slne.surf.api.serialization.java.uri
 import dev.slne.surf.api.serialization.decodeOrThrow
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import java.net.URI
-
-typealias SerializableURI = @Serializable(with = URISerializer::class) URI
 
 object URISerializer : KSerializer<URI> {
     override val descriptor = PrimitiveSerialDescriptor(

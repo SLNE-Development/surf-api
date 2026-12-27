@@ -1,17 +1,12 @@
 package dev.slne.surf.api.serialization.adventure.component.textcolor
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import net.kyori.adventure.text.format.TextColor
-
-typealias SerializableTextColor = @Serializable(
-    with = AdventureTextColorSerializer::class,
-) TextColor
 
 /**
  * Serializes a [TextColor] as the integer `0xRRGGBB`.

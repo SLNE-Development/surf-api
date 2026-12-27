@@ -9,17 +9,12 @@ import dev.slne.surf.api.serialization.unexpectedIndex
 import kotlinx.serialization.ContextualSerializer
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.*
 import net.kyori.adventure.resource.ResourcePackInfo
 import java.net.URI
 import java.util.*
-
-typealias SerializableAdventureResourcePackInfo = @Serializable(
-    with = AdventureResourcePackInfoSerializer::class,
-) ResourcePackInfo
 
 object AdventureResourcePackInfoSerializer : KSerializer<ResourcePackInfo> {
     private val uuidSerializer = ContextualSerializer(UUID::class, JavaUUIDSerializer, emptyArray())

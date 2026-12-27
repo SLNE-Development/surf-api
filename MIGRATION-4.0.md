@@ -3007,7 +3007,7 @@ Further serializer changes:
 
   The encoded values do not change; `AdventureTextDecorationSerializer` still writes the constant
   name of the decoration.
-- `ZonedIdSerializer` is now `ZoneIdSerializer`, and `SerializableZoneId` uses it. Its serial name,
+- `ZonedIdSerializer` is now `ZoneIdSerializer`. Its serial name,
   `surf.api.java.datetime.zone.ZoneId`, is unchanged.
 - `BlockDataSerializer` and `ItemStackSerializer` throw a `SerializationException` for a value
   Bukkit rejects, where they threw Bukkit's exception (`IllegalArgumentException` for block data).
@@ -3018,6 +3018,104 @@ Further serializer changes:
   `IpAddressSerializer`, `BigIntegerSerializer`, `BigDecimalSerializer` and the Paper
   `ItemStackSerializer`) wrap the surf-api serializers in `ProtoWrapperSerializer`. Their names
   and wire format are unchanged.
+
+### The `Serializable…` type aliases were removed
+
+`surf-api-serialization-api` and `surf-api-paper-api` declare no `Serializable…` type alias any
+more, such as `SerializableKey` or `SerializableUUID`. The serializers and the serializer modules
+stay. Write the type itself and state where its serializer comes from:
+
+```kotlin
+@Serializable
+data class Warp(
+    val worldKey: @Contextual Key,
+    val id: @Serializable(with = JavaUUIDLongSerializer::class) UUID,
+)
+```
+
+- `@Contextual` lets the format choose. The format needs a module with an entry for the type, such
+  as `SurfSerializerModule.all`, or on Paper `SurfPaperSerializerModule.all`, which includes it. A
+  plain `Json` has no entry and fails when it writes or reads the value. `TextDecoration` is the
+  exception: it is an enum, so a plain `Json` writes its constant name, as
+  `AdventureTextDecorationSerializer` does.
+- `@Serializable(with = …)` fixes one form, as the alias did.
+
+With `@Contextual`, the stored form can change wherever the format has another serializer for the
+type than the alias named: in the rows marked *different*, and in a format that registers its own
+serializer. surf-redis registers `JavaUUIDStringSerializer` for `UUID`, so there `@Contextual UUID`
+writes a string where `SerializableUUID` wrote a byte array. To keep reading stored data, name the
+alias's serializer in `@Serializable(with = …)`.
+
+The last column compares the alias's serializer with the entry that `SurfSerializerModule.all` and
+`SurfPaperSerializerModule.all` hold for the type:
+
+| Removed alias | Type | Serializer of the alias | Module entry |
+|---|---|---|---|
+| `SerializableBook` | `Book` | `AdventureBookSerializer` | same |
+| `SerializableBossBar` | `BossBar` | `AdventureBossBarSerializer` | same |
+| `SerializableComponent` | `Component` | `AdventureComponentSerializer` | same |
+| `SerializableTextDecoration` | `TextDecoration` | `AdventureTextDecorationSerializer` | same |
+| `SerializableShadowColor` | `ShadowColor` | `AdventureShadowColorSerializer` | same |
+| `SerializableTextColor` | `TextColor` | `AdventureTextColorSerializer` | same |
+| `SerializableKey` | `Key` | `AdventureKeySerializer` | same |
+| `SerializableAdventureResourcePackInfo` | `ResourcePackInfo` | `AdventureResourcePackInfoSerializer` | same |
+| `SerializableSound` | `Sound` | `AdventureSoundSerializer` | same |
+| `SerializableSoundStop` | `SoundStop` | `AdventureSoundStopSerializer` | same |
+| `SerializableTitle` | `Title` | `AdventureTitleSerializer` | same |
+| `SerializableTitleTimes` | `Title.Times` | `AdventureTitleSerializer.AdventureTitleTimes` | same |
+| `SerializableBitSet` | `BitSet` | `BitSetSerializer` | same |
+| `SerializablePublicKey` | `PublicKey` | `PublicKeySerializer` | same |
+| `SerializableDate` | `Date` | `DateSerializer` | same |
+| `SerializableLocalDate` | `LocalDate` | `LocalDateSerializer` | same |
+| `SerializableInstant` | `Instant` | `InstantSerializer` | same |
+| `SerializableLocalDateTime` | `LocalDateTime` | `LocalDateTimeSerializer` | same |
+| `SerializableOffsetDateTime` | `OffsetDateTime` | `OffsetDateTimeSerializer` | same |
+| `SerializableZonedDateTime` | `ZonedDateTime` | `ZonedDateTimeSerializer` | same |
+| `SerializableLocalTime` | `LocalTime` | `LocalTimeSerializer` | same |
+| `SerializableZoneId` | `ZoneId` | `ZoneIdSerializer` | same |
+| `SerializableZoneOffset` | `ZoneOffset` | `ZoneOffsetSerializer` | same |
+| `SerializableBytesInetAddress` | `InetAddress` | `InetAddressBytesSerializer` | different: `InetAddressSerializer` |
+| `SerializableInetAddress` | `InetAddress` | `InetAddressSerializer` | same |
+| `SerializableInetSocketAddress` | `InetSocketAddress` | `InetSocketAddressSerializer` | same |
+| `SerializableInet4Address` | `Inet4Address` | `Inet4AddressSerializer` | same |
+| `SerializableInet6Address` | `Inet6Address` | `Inet6AddressSerializer` | same |
+| `SerializableBigDecimal` | `BigDecimal` | `BigDecimalSerializer` | same |
+| `SerializableStringBigDecimal` | `BigDecimal` | `BigDecimalStringSerializer` | different: `BigDecimalSerializer` |
+| `SerializableBigInteger` | `BigInteger` | `BigIntegerSerializer` | same |
+| `SerializableURI` | `URI` | `URISerializer` | same |
+| `SerializableURL` | `URL` | `URLSerializer` | same |
+| `SerializableLongUUID` | `UUID` | `JavaUUIDLongSerializer` | different: `JavaUUIDSerializer` |
+| `SerializableUUID` | `UUID` | `JavaUUIDSerializer` | same |
+| `SerializableStringUUID` | `UUID` | `JavaUUIDStringSerializer` | different: `JavaUUIDSerializer` |
+| `SerializableMatrix2d` | `Matrix2d` | `SpongeMatrix2dSerializer` | same |
+| `SerializableMatrix2f` | `Matrix2f` | `SpongeMatrix2fSerializer` | same |
+| `SerializableMatrix3d` | `Matrix3d` | `SpongeMatrix3dSerializer` | same |
+| `SerializableMatrix3f` | `Matrix3f` | `SpongeMatrix3fSerializer` | same |
+| `SerializableMatrix4d` | `Matrix4d` | `SpongeMatrix4dSerializer` | same |
+| `SerializableMatrix4f` | `Matrix4f` | `SpongeMatrix4fSerializer` | same |
+| `SerializableMatrixNd` | `MatrixNd` | `SpongeMatrixNdSerializer` | same |
+| `SerializableMatrixNf` | `MatrixNf` | `SpongeMatrixNfSerializer` | same |
+| `SerializableQuaterniond` | `Quaterniond` | `SpongeQuaterniondSerializer` | same |
+| `SerializableQuaternionf` | `Quaternionf` | `SpongeQuaternionfSerializer` | same |
+| `SerializableVector2d` | `Vector2d` | `SpongeVector2dSerializer` | same |
+| `SerializableVector2f` | `Vector2f` | `SpongeVector2fSerializer` | same |
+| `SerializableVector2i` | `Vector2i` | `SpongeVector2iSerializer` | same |
+| `SerializableVector2l` | `Vector2l` | `SpongeVector2lSerializer` | same |
+| `SerializableVector3d` | `Vector3d` | `SpongeVector3dSerializer` | same |
+| `SerializableVector3f` | `Vector3f` | `SpongeVector3fSerializer` | same |
+| `SerializableVector3i` | `Vector3i` | `SpongeVector3iSerializer` | same |
+| `SerializableVector3l` | `Vector3l` | `SpongeVector3lSerializer` | same |
+| `SerializableVector4d` | `Vector4d` | `SpongeVector4dSerializer` | same |
+| `SerializableVector4f` | `Vector4f` | `SpongeVector4fSerializer` | same |
+| `SerializableVector4i` | `Vector4i` | `SpongeVector4iSerializer` | same |
+| `SerializableVector4l` | `Vector4l` | `SpongeVector4lSerializer` | same |
+| `SerializableVectorNd` | `VectorNd` | `SpongeVectorNdSerializer` | same |
+| `SerializableVectorNf` | `VectorNf` | `SpongeVectorNfSerializer` | same |
+| `SerializableVectorNi` | `VectorNi` | `SpongeVectorNiSerializer` | same |
+| `SerializableVectorNl` | `VectorNl` | `SpongeVectorNlSerializer` | same |
+| `SerializableLocation` | `Location` | `LocationSerializer` | same, in `SurfPaperSerializerModule.all` only |
+| `SerializableOfflinePlayer` | `OfflinePlayer` | `OfflinePlayerSerializer` | same, in `SurfPaperSerializerModule.all` only |
+| `SerializablePlayer` | `Player` | `PlayerSerializer` | none |
 
 ### Reflection proxies replace `SurfReflection` and `@GenerateReflection`
 
@@ -3463,3 +3561,5 @@ Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSen
     before the join (section 20).
 29. On Paper, search for `dev.slne.surf.api.paper.event.common` and replace every use with
     surf-core's events: surf-api declares no event in this package any more (section 20).
+30. Replace every `Serializable…` type alias, such as `SerializableUUID`, with the type and
+    `@Contextual` or `@Serializable(with = …)` (section 20).
