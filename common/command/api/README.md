@@ -11,6 +11,11 @@ The command types that name no CommandAPI type, so every platform sees them.
   `SurfCommand` and overrides `CommandScope<S>.define()`, which runs when the command is first
   needed, not in the constructor. A mistake in a definition throws `CommandDefinitionException`
   then. No platform registers or runs such a command yet.
+- `SurfCommandRegistry<S>`, typed by the sender of a platform: a command for another platform's
+  sender does not compile against it, a `SurfCommand<Audience>` compiles against every one. Code
+  for every platform injects `SurfCommandRegistry<Audience>`. It takes commands until the enable
+  phase of its plugin ends, and no command can be removed; switch a command with `requires { }`. A
+  command bean needs no call of its own.
 - The arguments that every platform shares, in the package `command.argument`: `word`, `string`,
   `greedyString`, `boolean`, `integer`, `long`, `float`, `double`, `choice`, `enum`, `list`,
   `duration`, `uuid`, `integerRange`, `doubleRange` and `miniMessage`. `offlinePlayer` is in
@@ -32,8 +37,8 @@ An extension of `SurfCommandContext`, `ArgumentContext` or `SuggestionContext` m
 its receiver is the context already, and a second one makes `fail` ambiguous. Code without a
 context, such as a Brigadier `ArgumentType`, throws `commandFailure(message)`.
 
-`surf-api-command-impl` builds the Brigadier nodes of a command and runs it; no platform registers
-a command yet.
+`surf-api-command-impl` holds the registry of each owner, builds the Brigadier nodes of a command
+and runs it; no platform registers a command yet.
 `surf-api-command-api` compiles against Brigadier 1.3.10 and exports it at compile scope; whoever
 runs the code ships Brigadier. The helpers bound to upstream CommandAPI (`SurfCommandUtil` and
 others) live in `surf-api-command-upstream`, which only Paper and Velocity see. See the

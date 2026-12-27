@@ -117,3 +117,8 @@ val failureInRequirement = command<First>("r") {
 fun failureInTopLevelFunction() {
     fail(Component.empty()) // NONE_APPLICABLE
 }
+
+fun registryOfAnotherPlatform(registry: SurfCommandRegistry<Second>) {
+    registry.register(command<Audience>("shared") { executes {} })
+    registry.register(command<First>("foreign") { executes {} }) // ARGUMENT_TYPE_MISMATCH
+}

@@ -24,7 +24,7 @@ class CommandDslCompileErrorsTest {
 
         val errors = compileErrors(source, directory)
 
-        assertEquals(20, marked.size)
+        assertEquals(21, marked.size)
         assertEquals(marked.keys, errors.keys, errors.toString())
         for ((line, diagnostic) in marked) {
             assertContains(errors.getValue(line), diagnostic, message = "line $line")

@@ -91,6 +91,10 @@ public final class dev/slne/surf/api/command/SurfCommandKt {
 	public static final fun command (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/command/SurfCommand;
 }
 
+public abstract interface class dev/slne/surf/api/command/SurfCommandRegistry {
+	public abstract fun register (Ldev/slne/surf/api/command/SurfCommand;)V
+}
+
 public final class dev/slne/surf/api/command/argument/ChoiceArgumentsKt {
 	public static final fun choice (Ljava/util/Map;)Ldev/slne/surf/api/command/CommandArgumentType;
 	public static final fun choice ([Ljava/lang/String;)Ldev/slne/surf/api/command/CommandArgumentType;

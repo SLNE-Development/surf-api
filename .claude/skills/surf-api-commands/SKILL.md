@@ -30,7 +30,13 @@ holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` re
 a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
 defined when it is first needed, at the latest at registration, so `define` can read the properties
 of its class; a mistake throws `CommandDefinitionException` with the wrong path then. No platform
-registers or runs such a command yet. Its shared argument types are functions in `command.argument`
+registers or runs such a command yet. Once one does, commands register through
+`SurfCommandRegistry<S>`, a bean of each plugin context: surf-api registers the `SurfCommand` beans
+of the plugin itself, and a hook injects the registry for commands that it builds from data. A bean
+declares its sender type, in its class or as the return type of its `@Bean` method. The registry
+takes commands until the enable phase ends and never removes one. Two commands of one plugin with
+one label fail its start. `command/impl/.../registration/` holds the registry and the bean scan.
+The DSL's shared argument types are functions in `command.argument`
 (`word`, `integer`, `choice`, `enum`, `list`, `duration` and the others), and `offlinePlayer` is in
 `surf-api-core-api`; they use Brigadier's own types only. `offlinePlayer` takes a name or a
 dashed UUID. It asks the internal `KnownPlayers` bean of the root context for the online players,

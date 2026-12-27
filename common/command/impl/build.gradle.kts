@@ -6,6 +6,7 @@ val velocityBrigadier: Configuration = configurations.create("velocityBrigadier"
 
 dependencies {
     api(projects.surfApiCommandApi)
+    implementation(projects.surfApiSpringImpl)
 
     compileOnly(libs.minestom.brigadier)
 
