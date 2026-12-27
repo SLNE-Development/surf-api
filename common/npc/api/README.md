@@ -8,4 +8,3 @@ The shared types of the NPC API, without any Paper or Minestom type.
 - `NpcInteractEvent`
 
 Declarations only, with no runtime wiring. `surf-api-npc-impl` implements them.
-No platform provides a `SurfNpcs` bean yet.

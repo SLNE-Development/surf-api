@@ -9,6 +9,7 @@ dependencies {
     api(projects.surfApiInventoryApi)
     api(projects.surfApiConfigApi)
     api(projects.surfApiSpringApi)
+    api(projects.surfApiNpcApi)
     compileOnly(libs.paper.api)
     compileOnlyApi(libs.packetevents.spigot)
     compileOnlyApi(libs.commandapi.paper)

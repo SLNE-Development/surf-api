@@ -11,6 +11,7 @@ dependencies {
     api(projects.surfApiPaperApi)
     api(projects.surfApiCoreImpl)
     api(projects.surfApiPaperNmsApi)
+    implementation(projects.surfApiNpcImpl)
     implementation(shadowed(projects.surfApiRedis.surfApiRedisSpring))
     implementation(projects.surfApiNats.surfApiNatsCore)
     implementation(projects.surfApiNats.surfApiNatsSpring)
@@ -117,6 +118,7 @@ val checkContextContributors = tasks.register<CheckShadowServiceFile>("checkCont
         "dev.slne.surf.api.config.impl.handle.SurfConfigContributor",
         "dev.slne.surf.api.core.server.impl.reflection.ReflectionProxyContributor",
         "dev.slne.surf.api.nats.NatsContextContributor",
+        "dev.slne.surf.api.npc.impl.NpcContextContributor",
         "dev.slne.surf.api.redis.RedisContextContributor",
     )
 }

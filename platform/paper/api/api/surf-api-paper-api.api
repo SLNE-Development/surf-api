@@ -2208,6 +2208,23 @@ public abstract interface class dev/slne/surf/api/paper/nms/listener/packets/ser
 	public abstract fun isFrontText ()Z
 }
 
+public final class dev/slne/surf/api/paper/npc/NpcItemsKt {
+	public static final fun getEquipment (Ldev/slne/surf/api/npc/NpcSettings;)Ldev/slne/surf/api/npc/NpcEquipment;
+}
+
+public final class dev/slne/surf/api/paper/npc/NpcLocationsKt {
+	public static final fun toLocation (Ldev/slne/surf/api/npc/NpcLocation;)Lorg/bukkit/Location;
+	public static final fun toNpcLocation (Lorg/bukkit/Location;)Ldev/slne/surf/api/npc/NpcLocation;
+}
+
+public final class dev/slne/surf/api/paper/npc/NpcPlayersKt {
+	public static final fun getPlayer (Ldev/slne/surf/api/npc/NpcInteractEvent;)Lorg/bukkit/entity/Player;
+}
+
+public final class dev/slne/surf/api/paper/npc/NpcSkinsKt {
+	public static final fun toNpcSkin (Lcom/destroystokyo/paper/profile/PlayerProfile;)Ldev/slne/surf/api/npc/NpcSkin;
+}
+
 public abstract interface class dev/slne/surf/api/paper/packet/SurfPaperPacketApi {
 	public fun registerPacketLoreListener (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/NamespacedKey;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;)V
 	public abstract fun registerPacketLoreListener (Lorg/bukkit/plugin/Plugin;Lorg/bukkit/NamespacedKey;Ldev/slne/surf/api/paper/packet/lore/SurfPaperPacketLoreHandler;S)V
