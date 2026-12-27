@@ -1,6 +1,7 @@
 package dev.slne.surf.api.npc.impl
 
 import dev.slne.surf.api.npc.*
+import dev.slne.surf.api.npc.impl.body.NpcBodies
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -10,19 +11,12 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * A deleted NPC counts as gone as soon as its state says so, also before [release] removes it.
  *
- * The only lock keeps two creations from taking one name and a creation from slipping past
- * [close]. No plugin or platform code runs under it.
- *
  * @property owner the name of the plugin
  */
 @InternalSurfApi
-class OwnedNpcs(val owner: String, internal val platform: NpcPlatform) : SurfNpcs {
+class OwnedNpcs(val owner: String, internal val bodies: NpcBodies) : SurfNpcs {
 
     private val npcs = ConcurrentHashMap<String, ManagedNpc>()
-    private val registrationLock = Any()
-
-    @Volatile
-    private var isClosed = false
 
     override val all: Collection<Npc>
         get() = npcs.values.filterTo(ArrayList()) { !it.isDeleted }
@@ -52,13 +46,9 @@ class OwnedNpcs(val owner: String, internal val platform: NpcPlatform) : SurfNpc
     }
 
     /**
-     * Deletes every NPC and refuses new ones from then on.
+     * Deletes every NPC.
      */
-    fun close() {
-        synchronized(registrationLock) {
-            isClosed = true
-        }
-
+    fun deleteAll() {
         for (npc in npcs.values) {
             npc.delete()
         }
@@ -69,29 +59,22 @@ class OwnedNpcs(val owner: String, internal val platform: NpcPlatform) : SurfNpc
     }
 
     private fun configuredDraft(start: NpcState, configure: NpcBuilder.() -> Unit): NpcDraft {
-        checkNotClosed()
-        platform.requireAvailable()
+        bodies.platform.requireAvailable()
 
-        val draft = NpcDraft(start, platform)
+        val draft = NpcDraft(start, bodies.platform)
         draft.edit(configure)
 
         return draft
     }
 
     private fun <T : ManagedNpc> register(npc: T): T {
-        synchronized(registrationLock) {
-            checkNotClosed()
-            require(get(npc.name) == null) {
-                "The plugin $owner already has an NPC named ${npc.name}."
-            }
-
-            npcs[npc.name] = npc
+        val holder = npcs.compute(npc.name) { _, current ->
+            if (current == null || current.isDeleted) npc else current
         }
+        require(holder === npc) { "The plugin $owner already has an NPC named ${npc.name}." }
+
+        bodies.add(npc.flush)
 
         return npc
-    }
-
-    private fun checkNotClosed() {
-        check(!isClosed) { "The NPCs of the plugin $owner are closed." }
     }
 }

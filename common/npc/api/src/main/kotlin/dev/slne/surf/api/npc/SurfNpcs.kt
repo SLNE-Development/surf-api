@@ -8,8 +8,7 @@ import java.util.*
  * The NPCs of one plugin. Names are unique within it; two plugins may use the same name.
  *
  * A plugin bean injects it, and the NPCs it creates belong to that plugin. NPCs may be created from
- * `onLoad` on. They are deleted before the plugin's first `onDisable` hook, and none can be created
- * from then on.
+ * `onLoad` on. They are not saved, so a plugin creates them again on every start of the server.
  *
  * Thread-safe: every member may be called from any thread. Creating an NPC never waits for a
  * region. The NPC appears after a following tick, once its chunk is loaded; it never loads one.
@@ -37,7 +36,7 @@ interface SurfNpcs {
      * @param location where the NPC stands
      * @param configure sets up the NPC and adds its click handlers
      * @throws IllegalArgumentException if the name is taken
-     * @throws IllegalStateException if the plugin is disabled or the server has no NPC support
+     * @throws IllegalStateException if the server has no NPC support
      */
     fun globalNpc(
         name: String,
@@ -55,7 +54,7 @@ interface SurfNpcs {
      * @param viewers the UUIDs of the first viewers, who may be offline
      * @param configure sets up the NPC and adds its click handlers
      * @throws IllegalArgumentException if the name is taken
-     * @throws IllegalStateException if the plugin is disabled or the server has no NPC support
+     * @throws IllegalStateException if the server has no NPC support
      */
     fun viewerNpc(
         name: String,

@@ -3,6 +3,7 @@ package dev.slne.surf.api.npc.impl
 import dev.slne.surf.api.npc.Npc
 import dev.slne.surf.api.npc.NpcBuilder
 import dev.slne.surf.api.npc.ViewerNpc
+import dev.slne.surf.api.npc.impl.body.NpcBodies
 import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.thread
@@ -11,7 +12,8 @@ import kotlin.test.*
 class OwnedNpcsTest {
 
     private val platform = FakeNpcPlatform()
-    private val npcs = OwnedNpcs(owner = "shop", platform = platform)
+    private val bodies = NpcBodies(platform)
+    private val npcs = OwnedNpcs(owner = "shop", bodies = bodies)
 
     @Test
     fun `an npc is found by its name`() {
@@ -38,7 +40,7 @@ class OwnedNpcsTest {
 
     @Test
     fun `two owners may use one name`() {
-        val others = OwnedNpcs(owner = "quest", platform = platform)
+        val others = OwnedNpcs(owner = "quest", bodies = bodies)
 
         val keeper = npcs.globalNpc(name = "keeper", location = SPAWN)
         val other = others.globalNpc(name = "keeper", location = SPAWN)
@@ -123,52 +125,15 @@ class OwnedNpcsTest {
     }
 
     @Test
-    fun `closing deletes every npc and refuses new ones`() {
-        val keeper = npcs.globalNpc(name = "keeper", location = SPAWN) { scale = 2.0 }
-        var hasRun = false
+    fun `all npcs can be deleted at once`() {
+        val keeper = npcs.globalNpc(name = "keeper", location = SPAWN)
+        val guide = npcs.viewerNpc(name = "guide", location = SPAWN)
 
-        npcs.close()
+        npcs.deleteAll()
 
         assertTrue(keeper.isDeleted)
-        assertEquals(2.0, keeper.scale)
-        assertNull(npcs["keeper"])
+        assertTrue(guide.isDeleted)
         assertTrue(npcs.all.isEmpty())
-        assertFailsWith<IllegalStateException> {
-            npcs.globalNpc(name = "keeper", location = SPAWN) { hasRun = true }
-        }
-        assertFalse(hasRun)
-    }
-
-    @Test
-    fun `closing while a block runs refuses its npc`() {
-        assertFailsWith<IllegalStateException> {
-            npcs.globalNpc(name = "keeper", location = SPAWN) { onAnotherThread(npcs::close) }
-        }
-
-        assertNull(npcs["keeper"])
-    }
-
-    @Test
-    fun `no npc survives a close that races with creations`() {
-        repeat(200) {
-            val owned = OwnedNpcs(owner = "shop", platform = platform)
-            val created = ConcurrentLinkedQueue<Npc>()
-
-            val creator = thread {
-                for (index in 0 until 20) {
-                    try {
-                        created.add(owned.globalNpc(name = "npc-$index", location = SPAWN))
-                    } catch (_: IllegalStateException) {
-                        return@thread
-                    }
-                }
-            }
-            owned.close()
-            creator.join()
-
-            assertTrue(created.all { npc -> npc.isDeleted })
-            assertTrue(owned.all.isEmpty())
-        }
     }
 
     @Test

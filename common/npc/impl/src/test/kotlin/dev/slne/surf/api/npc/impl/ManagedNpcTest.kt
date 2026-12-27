@@ -1,6 +1,7 @@
 package dev.slne.surf.api.npc.impl
 
 import dev.slne.surf.api.npc.*
+import dev.slne.surf.api.npc.impl.body.NpcBodies
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import java.util.*
@@ -9,7 +10,7 @@ import kotlin.test.*
 
 class ManagedNpcTest {
 
-    private val npcs = OwnedNpcs(owner = "shop", platform = FakeNpcPlatform())
+    private val npcs = OwnedNpcs(owner = "shop", bodies = NpcBodies(FakeNpcPlatform()))
     private val npc = npcs.globalNpc(name = "keeper", location = SPAWN)
 
     @Test

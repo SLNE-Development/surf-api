@@ -28,7 +28,7 @@ interface Npc : NpcSettings {
     val location: NpcLocation
 
     /**
-     * Whether [delete] was called or the owning plugin was disabled.
+     * Whether [delete] was called.
      */
     val isDeleted: Boolean
 
