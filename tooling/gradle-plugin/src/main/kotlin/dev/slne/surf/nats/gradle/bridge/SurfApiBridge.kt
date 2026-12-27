@@ -1,5 +1,6 @@
 package dev.slne.surf.nats.gradle.bridge
 
+import dev.slne.surf.api.gradle.generated.Constants
 import dev.slne.surf.api.gradle.platform.common.CommonSurfExtension
 import dev.slne.surf.nats.gradle.SurfNatsPluginVersion
 import org.gradle.api.Project
@@ -47,7 +48,7 @@ internal object SurfApiBridge {
                 }
 
                 configuration(
-                    "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:${SurfNatsPluginVersion.KOTLINX_SERIALIZATION_VERSION}",
+                    "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:${Constants.KOTLINX_PROTOBUF_VERSION}",
                 )
             }
         }

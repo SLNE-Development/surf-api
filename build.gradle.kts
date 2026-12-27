@@ -104,6 +104,21 @@ fun publishesShadedJar(path: String): Boolean {
     return publications?.findByName("shadow") != null
 }
 
+val protobufSerializationVersion = libs.versions.kotlinx.protobuf.get()
+
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlinx" &&
+                requested.name.startsWith("kotlinx-serialization-protobuf")
+            ) {
+                useVersion(protobufSerializationVersion)
+                because("the version catalog pins kotlinx-protobuf")
+            }
+        }
+    }
+}
+
 allprojects {
     // The surf Gradle plugins and the infra builds request this build's modules by coordinate, as a
     // downstream project would (`dev.slne.surf.api:surf-api-paper:<version>`). Inside this build

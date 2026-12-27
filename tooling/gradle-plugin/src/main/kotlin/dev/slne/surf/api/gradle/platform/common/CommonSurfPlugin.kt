@@ -52,6 +52,7 @@ internal abstract class CommonSurfPlugin<E : CommonSurfExtension>(
 
             applyPlugins()
             configure()
+            pinProtobufSerialization()
             registerInternalApiCheck(extension)
 
             afterEvaluate {

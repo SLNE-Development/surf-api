@@ -40,6 +40,14 @@ dependencies {
         for (module in publishedModules) {
             api("$group:$module:$version")
         }
+
+        val protobuf = libs.versions.kotlinx.protobuf.get()
+
+        for (module in listOf("protobuf", "protobuf-jvm")) {
+            api("org.jetbrains.kotlinx:kotlinx-serialization-$module") {
+                version { strictly(protobuf) }
+            }
+        }
     }
 }
 

@@ -238,6 +238,12 @@ coordinate fails to resolve it. Record the rename in `MIGRATION-4.0.md`. Checkli
 - **No implicit Kotlin stdlib.** `gradle.properties` sets `kotlin.stdlib.default.dependency=false`.
   A module with no project dependency, and nothing else pulling the stdlib in, declares
   `compileOnlyApi(libs.kotlin.stdlib)` itself, as `foundation/registry-keys` does.
+- **`kotlinx-serialization-protobuf` stays behind core and JSON.** `kotlinx-protobuf` in the
+  catalog is 1.11.0, because 1.12.0 and 1.13.0 allocate serial descriptors for every field of every
+  message. The `kotlinx-serialization-bom` that the other modules depend on raises it, so the root
+  build and the surf Gradle plugins (`pinProtobufSerialization`) resolve it to the catalog version,
+  and `surf-api-bom` constrains it strictly. Raise it only when `NatsCodecAllocationTest` passes
+  with the new version.
 - **ABI dumps are named after the project.** Renaming a module strands its dump under the old file
   name and `checkKotlinAbi` reports the whole surface as new. Rename
   `<moduleDir>/api/<old-name>.api` in the same change.

@@ -293,6 +293,7 @@ val generateConstants = tasks.register("generateConstants") {
     inputs.property("libs.versions.lincheck", libs.versions.lincheck.get())
     inputs.property("libs.versions.minestom.testing", libs.versions.minestom.testing.get())
     inputs.property("libs.versions.kotlinxCoroutines", libs.versions.kotlinxCoroutines.get())
+    inputs.property("libs.versions.kotlinx.protobuf", libs.versions.kotlinx.protobuf.get())
     inputs.property("libs.minestom.server", libs.minestom.server.get().toString())
     inputs.property("libs.versions.log4j", libs.versions.log4j.get())
     inputs.property("libs.versions.asm", libs.versions.asm.get())
@@ -330,6 +331,8 @@ val generateConstants = tasks.register("generateConstants") {
             |    const val TEST_MINESTOM_TESTING_VERSION = "${libs.versions.minestom.testing.get()}"
             |    const val TEST_COROUTINES_VERSION = "${libs.versions.kotlinxCoroutines.get()}"
             |
+            |    const val KOTLINX_PROTOBUF_VERSION = "${libs.versions.kotlinx.protobuf.get()}"
+            |
             |    const val MINESTOM = "${libs.minestom.server.get()}"
             |    const val LOG4J_VERSION = "${libs.versions.log4j.get()}"
             |    const val ASM_VERSION = "${libs.versions.asm.get()}"
@@ -360,7 +363,6 @@ buildConfig {
     forClass("dev.slne.surf.nats.gradle", "SurfNatsPluginVersion") {
         buildConfigField("GROUP", provider { project.group.toString() })
         buildConfigField("VERSION", provider { project.version.toString() })
-        buildConfigField("KOTLINX_SERIALIZATION_VERSION", libs.versions.kotlinx.serialization)
     }
     forClass("dev.slne.surf.nats.gradle.schema", "BundledProtoPaths") {
         buildConfigField(

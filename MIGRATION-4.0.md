@@ -2654,6 +2654,22 @@ A service that keeps `READ UNCOMMITTED` imports `io.r2dbc.spi.IsolationLevel` fo
 `SurfDatabaseConfigurer`. Section 14 lists the database defaults that change in 4.0 and the steps
 for an existing database.
 
+**kotlinx-serialization-protobuf 1.11.0.** The surf-api runtime ships
+`kotlinx-serialization-protobuf` 1.11.0, next to core, JSON and CBOR 1.12.0. 1.12.0 and 1.13.0
+allocate serial descriptors for every field of every message, which made each surf-nats message
+several times slower. The wire format of surf-nats messages is unchanged.
+
+- `ProtoUnknownFieldHolder`, which 1.12.0 added, does not exist in 1.11.0.
+- 1.11.0 leaves out the property of a `@ProtoOneOf` case class when it holds its default value, so
+  the reader does not learn which case was set. In a hand-written message, declare that property
+  without a default value, or annotate it with `@EncodeDefault`. The classes that the surf-nats
+  generator writes declare none.
+- `ProtoBufSchemaGenerator` describes inline value classes as it did before 1.12.0.
+- The surf Gradle plugins resolve every request for the library to 1.11.0, including a version that
+  your own build declares. A project without a surf Gradle plugin imports `surf-api-bom`, which
+  constrains the version; without either, Gradle raises the library to the version of the other
+  serialization modules.
+
 **Configurate comes from GeyserMC's fork.** surf-api no longer builds against
 `dev.slne.forks.configurate:*:1.0.0`. The three modules now come from
 [GeyserMC/Configurate](https://github.com/GeyserMC/Configurate) at 4.3.0, served by

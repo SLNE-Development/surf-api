@@ -63,6 +63,7 @@ class LegacyWireCompatibilityTest {
 
         val legacyHex = encodeHex(LegacyItemStackSerializer, item)
 
+        assertEquals("0a0b0a00000300040102030400", legacyHex)
         assertEquals(legacyHex, encodeHex(ItemStackSerializer, item))
         assertEquals(decoded, decodeHex(ItemStackSerializer, legacyHex))
     }

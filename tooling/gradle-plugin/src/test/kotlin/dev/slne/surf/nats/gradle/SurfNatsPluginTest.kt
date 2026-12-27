@@ -1,6 +1,7 @@
 package dev.slne.surf.nats.gradle
 
 import com.squareup.wire.schema.ProtoType
+import dev.slne.surf.api.gradle.generated.Constants
 import dev.slne.surf.api.gradle.generators.pluginfiles.VelocityPluginFile
 import dev.slne.surf.api.gradle.platform.common.CommonSurfExtension
 import dev.slne.surf.nats.gradle.generator.DefaultTypeMappings
@@ -217,7 +218,7 @@ class SurfNatsPluginTest {
 
                 assertNull(dependencies["dev.slne.surf.api:surf-api-nats-types-paper"])
                 assertEquals(
-                    SurfNatsPluginVersion.KOTLINX_SERIALIZATION_VERSION,
+                    Constants.KOTLINX_PROTOBUF_VERSION,
                     dependencies["org.jetbrains.kotlinx:kotlinx-serialization-protobuf"]?.version,
                 )
             }

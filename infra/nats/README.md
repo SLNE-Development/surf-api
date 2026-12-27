@@ -55,13 +55,16 @@ following:
 - It applies the weaver Gradle plugin `dev.slne.weaver` and configures it (see
   [Contract registry](#contract-registry)).
 - It runs `checkSurfNatsCompatibility` with `check` (see [Versioning](#versioning)).
+- It resolves every request for `kotlinx-serialization-protobuf` to the version that the surf-api
+  runtime ships, which is older than the other serialization modules.
 
 Next to a surf-api Gradle plugin, it also does the following:
 
-- It adds `surf-api-nats-api`, the type adapters in `surf-api-nats-types-common`, plus `surf-api-nats-types-paper` in
-  Paper modules, and `kotlinx-serialization-protobuf` to `compileOnly` and `testImplementation`. The surf-nats modules use
-  the version of the plugin, `kotlinx-serialization-protobuf` the kotlinx.serialization version that surf-nats is
-  built with. At runtime, the surf-api plugin of the platform provides them.
+- It adds `surf-api-nats-api`, the type adapters in `surf-api-nats-types-common`, plus
+  `surf-api-nats-types-paper` in Paper modules, and `kotlinx-serialization-protobuf` to
+  `compileOnly` and `testImplementation`. The surf-nats modules use the version of the plugin,
+  `kotlinx-serialization-protobuf` the version that the surf-api runtime ships. At runtime, the
+  surf-api plugin of the platform provides all of these modules.
 - It adds `surf-api-nats-testing` to `testImplementation` while `testing { enabled = true }`, which
   is the default (see [Testing](#testing)).
 - It does not declare a surf-nats plugin as a dependency of your plugin: the surf-nats runtime ships inside the

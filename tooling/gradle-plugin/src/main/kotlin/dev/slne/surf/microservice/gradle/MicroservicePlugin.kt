@@ -1,5 +1,6 @@
 package dev.slne.surf.microservice.gradle
 
+import dev.slne.surf.api.gradle.platform.common.pinProtobufSerialization
 import dev.slne.surf.microservice.gradle.dependencies.addMicroserviceDependencies
 import dev.slne.surf.microservice.gradle.dependencies.addReliabilityDependencies
 import dev.slne.surf.microservice.gradle.docker.applyDockerConventions
@@ -69,6 +70,7 @@ internal abstract class MicroservicePlugin : Plugin<Project> {
         // Shadow and surf-api types are only touched once their plugins are applied, so the plugin
         // loads without them on the build classpath. Nothing is configured in afterEvaluate.
         val extension = project.extensions.create<MicroserviceExtension>(EXTENSION_NAME)
+        project.pinProtobufSerialization()
         project.applyDatabaseConventions(extension.database)
         project.applyDockerConventions(extension.docker)
 

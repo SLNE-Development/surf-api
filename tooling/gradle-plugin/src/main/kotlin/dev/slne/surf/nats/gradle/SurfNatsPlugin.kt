@@ -1,5 +1,6 @@
 package dev.slne.surf.nats.gradle
 
+import dev.slne.surf.api.gradle.platform.common.pinProtobufSerialization
 import dev.slne.surf.nats.gradle.bridge.SurfApiBridge
 import dev.slne.surf.nats.gradle.generator.DefaultTypeMappings
 import dev.slne.surf.nats.gradle.generator.GeneratedVisibility
@@ -62,6 +63,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
  * Kotlin serialization plugin is applied, and `check` depends on [CHECK_TASK]. Applying
  * `org.jetbrains.kotlin.multiplatform` fails the build with a [GradleException].
  *
+ * Every configuration of the project resolves `kotlinx-serialization-protobuf` to the version the
+ * surf-api runtime ships.
+ *
  * The plugin also applies `dev.slne.weaver` with these conventions, which `weaver { }` overrides:
  *
  * - `url`: the `WEAVER_URL` environment variable, otherwise `https://weaver.slne.dev`.
@@ -95,6 +99,8 @@ internal class SurfNatsPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         with(project) {
             val extension = createExtension()
+            pinProtobufSerialization()
+
             val defaultTypeMappings = objects.listProperty(TypeMapping::class.java)
                 .value(DefaultTypeMappings.common)
             val typeModules = objects.listProperty(String::class.java)

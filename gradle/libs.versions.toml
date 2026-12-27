@@ -10,6 +10,10 @@ kotlinxCoroutines = "1.11.0"
 # of surf-api-database-r2dbc cannot run on; the database jar expects reactor-core from its host.
 reactor-core = "3.8.8"
 kotlinx-serialization = "1.12.0"
+# 1.12.0 and 1.13.0 allocate descriptors for every field of every message. NatsCodecAllocationTest
+# has to pass with a newer version before this one is raised. The other serialization modules raise
+# it to their version, so the root build and the Gradle plugin enforce it at resolution as well.
+kotlinx-protobuf = "1.11.0"
 
 # Packet Events
 packetevents = "2.14.0"
@@ -174,7 +178,7 @@ spring-boot-test = { module = "org.springframework.boot:spring-boot-test", versi
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlinVersion" }
 kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler", version.ref = "kotlinVersion" }
 kotlin-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
-kotlin-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinx-serialization" }
+kotlin-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinx-protobuf" }
 kotlin-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor", version.ref = "kotlinx-serialization" }
 
 # Packet Events
@@ -283,7 +287,7 @@ dokka-gradle-plugin = { module = "org.jetbrains.dokka:org.jetbrains.dokka.gradle
 # Infra: surf-nats
 jnats = { module = "io.nats:jnats", version.ref = "jnats" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
-kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinx-serialization" }
+kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-serialization-protobuf", version.ref = "kotlinx-protobuf" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-wrappers-bom = { module = "org.jetbrains.kotlin-wrappers:kotlin-wrappers-bom", version.ref = "kotlin-wrappers" }
 kotlin-wrappers-js = { module = "org.jetbrains.kotlin-wrappers:kotlin-js" }
