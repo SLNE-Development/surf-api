@@ -32,7 +32,8 @@ An extension of `SurfCommandContext`, `ArgumentContext` or `SuggestionContext` m
 its receiver is the context already, and a second one makes `fail` ambiguous. Code without a
 context, such as a Brigadier `ArgumentType`, throws `commandFailure(message)`.
 
-`surf-api-command-impl` builds the Brigadier nodes of a command; no platform registers them yet.
+`surf-api-command-impl` builds the Brigadier nodes of a command and runs it; no platform registers
+a command yet.
 `surf-api-command-api` compiles against Brigadier 1.3.10 and exports it at compile scope; whoever
 runs the code ships Brigadier. The helpers bound to upstream CommandAPI (`SurfCommandUtil` and
 others) live in `surf-api-command-upstream`, which only Paper and Velocity see. See the

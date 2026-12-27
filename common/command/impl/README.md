@@ -8,6 +8,9 @@ The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything i
   as it is.
 - `CommandPlatform` is what a platform answers for those nodes, and `CommandInvoker` runs their
   executors.
+- `CommandExecution` is that invoker. It resolves the arguments and runs the executor in the scope
+  of the owner, on the thread that owns the source, and turns failures into results, reports and
+  log entries.
 - `CommandOwner` is who a set of commands belongs to, a plugin or surf-api itself: its name and the
   scope that its commands run in.
 

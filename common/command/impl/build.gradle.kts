@@ -12,6 +12,7 @@ dependencies {
     testImplementation(libs.minestom.brigadier)
     testImplementation(libs.adventure.api)
     testRuntimeOnly(libs.adventure.text.minimessage)
+    testRuntimeOnly(libs.adventure.serializer.plain)
     testImplementation(libs.bundles.log4j)
     testRuntimeOnly(libs.flogger)
     testRuntimeOnly(libs.flogger.slf4j.backend)

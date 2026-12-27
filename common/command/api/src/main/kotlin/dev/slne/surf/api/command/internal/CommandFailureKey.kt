@@ -1,14 +1,17 @@
 package dev.slne.surf.api.command.internal
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.command.CommandFailureContext
-import dev.slne.surf.api.command.fail
+import dev.slne.surf.api.command.commandFailure
 import dev.slne.surf.api.messages.Colors
+import dev.slne.surf.api.messages.adventure.buildText
 import dev.slne.surf.api.messages.builder.SurfComponentBuilder
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.text.Component
 
 /**
- * The translation key of every failure that a command argument of surf-api words itself.
+ * The translation key of every failure that surf-api words itself, in an argument or while a
+ * command runs.
  *
  * Each key is one of Minecraft, so a Minecraft client shows it in its own language. A platform
  * without Minecraft's language files registers a text for every entry.
@@ -29,6 +32,11 @@ enum class CommandFailureKey(val key: String) {
     UNKNOWN_PLAYER("argument.player.unknown"),
     UNRESOLVED_PLAYER("commands.fetchprofile.name.failure"),
     UNRESOLVED_PLAYER_UUID("commands.fetchprofile.id.failure"),
+
+    /**
+     * The command threw something other than a command failure.
+     */
+    FAILED("command.failed"),
 }
 
 /**
@@ -43,11 +51,27 @@ fun failTranslated(
     argument: String? = null,
     details: SurfComponentBuilder.() -> Unit = {},
 ): Nothing {
+    throw translatedFailure(failure, argument, details)
+}
+
+/**
+ * Returns the exception that [failTranslated] throws, without throwing it.
+ *
+ * @param argument fills the placeholder of the translation, or `null` for a key without one
+ */
+@InternalSurfApi
+fun translatedFailure(
+    failure: CommandFailureKey,
+    argument: String? = null,
+    details: SurfComponentBuilder.() -> Unit = {},
+): CommandSyntaxException {
     val arguments = listOfNotNull(argument)
         .map { text -> Component.text(text, Colors.VARIABLE_VALUE) }
-
-    fail {
+    val message = buildText {
+        appendErrorPrefix()
         append(Component.translatable(failure.key, Colors.ERROR, arguments))
         details()
     }
+
+    return commandFailure(message)
 }

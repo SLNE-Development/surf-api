@@ -1,5 +1,6 @@
 package dev.slne.surf.api.command.impl
 
+import com.google.common.flogger.LogPerBucketingStrategy
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.RedirectModifier
 import com.mojang.brigadier.arguments.ArgumentType
@@ -18,8 +19,8 @@ import java.util.function.Predicate
 private val log = logger()
 
 /**
- * The requirement of one compiled node. A [check] that throws refuses the sender; the first such
- * failure of the node is logged.
+ * The requirement of one compiled node. A [check] that throws refuses the sender. Such failures are
+ * logged at most once a minute for each [path].
  */
 internal class NodeRequirement<Source>(
     private val ownerName: String,
@@ -32,6 +33,7 @@ internal class NodeRequirement<Source>(
         } catch (exception: Exception) {
             log.atWarning()
                 .withCause(exception)
+                .per(path, LogPerBucketingStrategy.knownBounded())
                 .atMostEvery(1, TimeUnit.MINUTES)
                 .log("A requirement of '%s' of %s failed; the sender is refused.", path, ownerName)
             false

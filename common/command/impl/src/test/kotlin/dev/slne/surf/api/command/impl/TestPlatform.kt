@@ -1,21 +1,43 @@
 package dev.slne.surf.api.command.impl
 
 import com.mojang.brigadier.CommandDispatcher
+import com.mojang.brigadier.Message
 import com.mojang.brigadier.context.CommandContext
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import com.mojang.brigadier.tree.CommandNode
 import com.mojang.brigadier.tree.LiteralCommandNode
 import dev.slne.surf.api.command.SurfCommand
 import dev.slne.surf.api.command.impl.registration.CommandOwner
 import dev.slne.surf.api.command.internal.CommandExecutorDefinition
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import net.kyori.adventure.audience.Audience
+import net.kyori.adventure.text.Component
+import java.util.concurrent.ConcurrentLinkedQueue
 
 internal class TestSender(vararg permissions: String) : Audience {
     val permissions = setOf(*permissions)
 }
 
-internal class TestSource(val sender: TestSender)
+/**
+ * @property isOwned whether every thread counts as the one that owns this source
+ * @property thread where a run of this source starts and resumes, `null` for the scope's dispatcher
+ */
+internal class TestSource(
+    val sender: TestSender,
+    val isOwned: Boolean = true,
+    val thread: CoroutineDispatcher? = null,
+) {
+    val reports = ConcurrentLinkedQueue<CommandSyntaxException>()
+}
+
+/**
+ * The message of [TestPlatform], to tell a converted failure from the one a command threw.
+ */
+internal class PlatformMessage(val component: Component) : Message {
+    override fun getString(): String = component.toString()
+}
 
 internal fun sourceWith(vararg permissions: String): TestSource {
     return TestSource(TestSender(*permissions))
@@ -26,6 +48,18 @@ internal object TestPlatform : CommandPlatform<TestSource, TestSender> {
 
     override fun hasPermission(sender: TestSender, permission: String): Boolean {
         return permission in sender.permissions
+    }
+
+    override fun isOwned(source: TestSource): Boolean = source.isOwned
+
+    override fun dispatcherOf(source: TestSource, scope: CoroutineScope): CoroutineDispatcher? {
+        return source.thread
+    }
+
+    override fun toMessage(component: Component): Message = PlatformMessage(component)
+
+    override fun report(source: TestSource, failure: CommandSyntaxException) {
+        source.reports.add(failure)
     }
 }
 

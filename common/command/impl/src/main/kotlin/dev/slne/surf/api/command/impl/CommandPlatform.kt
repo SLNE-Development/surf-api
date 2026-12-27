@@ -1,7 +1,12 @@
 package dev.slne.surf.api.command.impl
 
+import com.mojang.brigadier.Message
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import net.kyori.adventure.audience.Audience
+import net.kyori.adventure.text.Component
 
 /**
  * What the shared command implementation asks of a platform. Any thread may call it.
@@ -17,4 +22,28 @@ interface CommandPlatform<Source, S : Audience> {
     fun senderOf(source: Source): S
 
     fun hasPermission(sender: S, permission: String): Boolean
+
+    /**
+     * Returns whether the calling thread owns [source], so that a command can start on it.
+     */
+    fun isOwned(source: Source): Boolean
+
+    /**
+     * Returns the dispatcher of the thread that owns [source], or `null` for the dispatcher of
+     * [scope]. A command of [scope] starts on it if the calling thread does not own [source], and
+     * resumes on it after a suspension.
+     */
+    fun dispatcherOf(source: Source, scope: CoroutineScope): CoroutineDispatcher?
+
+    /**
+     * Returns the message of the platform that shows [component] with its formatting.
+     */
+    fun toMessage(component: Component): Message
+
+    /**
+     * Shows [failure] to the sender of [source], in the layout the platform uses for a failure
+     * without a position. Its message comes from [toMessage] if the failure was one of a
+     * component.
+     */
+    fun report(source: Source, failure: CommandSyntaxException)
 }

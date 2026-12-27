@@ -65,6 +65,27 @@ class CommandRequirementTest {
     }
 
     @Test
+    fun `each command with a requirement that throws is logged`() {
+        val names = listOf("broken", "defect")
+        val compiled = names.map { name ->
+            CompiledCommand(
+                command(name) {
+                    requires { error("no $name") }
+                    executes { }
+                },
+            )
+        }
+
+        val events = CapturedLog.during {
+            for (node in compiled.flatMap { it.nodes }) {
+                assertFalse(node.canUse(sourceWith()))
+            }
+        }
+
+        assertEquals(listOf("no broken", "no defect"), events.map { event -> event.thrown.message })
+    }
+
+    @Test
     fun `a requirement that throws counts as false and is logged once`() {
         val failure = IllegalStateException("no shop")
         val compiled = CompiledCommand(
