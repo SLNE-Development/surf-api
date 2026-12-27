@@ -3,6 +3,7 @@ package dev.slne.surf.api.npc.impl.body
 import dev.slne.surf.api.npc.impl.NpcPlatform
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.key.Key
+import org.springframework.stereotype.Component
 
 /**
  * The bodies of all NPCs of one server, which it keeps in line with the states of the NPCs.
@@ -13,6 +14,7 @@ import net.kyori.adventure.key.Key
  * Thread-safe.
  */
 @InternalSurfApi
+@Component
 class NpcBodies(internal val platform: NpcPlatform) {
 
     private val chunkIndex = NpcChunkIndex()

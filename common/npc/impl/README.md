@@ -6,4 +6,8 @@ The platform-independent implementation of the NPC API.
 - the state of an NPC, its changes and the drafts of builder and update blocks
 - `NpcBodies`, which keeps the body of every NPC of a server in line with its state: one flush per
   NPC at a time, an index by chunk and a repair every second
+- `NpcInteractions`, which turns a click into an `NpcInteractEvent`, and `NpcClickGuard`, which
+  catches the interaction that the client sends after a click
+- `ViewerRotations`, which decides what rotation each viewer of an NPC gets
+- `NpcContextContributor`, which gives every plugin context its own `SurfNpcs`
 - `NpcPlatform` and `NpcBody`, which each platform implements

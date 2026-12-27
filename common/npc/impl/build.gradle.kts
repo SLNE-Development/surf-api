@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(projects.surfApiNpcApi)
+    implementation(projects.surfApiSpringImpl)
 
     testImplementation(libs.adventure.api)
     testImplementation(libs.bundles.log4j)
