@@ -277,11 +277,11 @@ phase.
 Only beans of the plugin's own contexts count. Paper and Velocity register them through
 `CommandApiCommandBeans` in `surf-api-core-impl` and never unregister them, because plugins are not
 reloaded. Minestom registers them through the plugin manager's `PluginRegistrations` and removes
-them with the plugin's other commands when it unloads.
+them with the plugin's other commands when the plugin is disabled.
 
 | Platform | Underneath |
 | --- | --- |
-| Minestom | `commandAPICommand("x") { … }` / `commandTree("x") { … }`, or `CommandAPICommand("x").…register(namespace)`. `CommandAPI.unregister(name)` removes a label with its aliases and namespaced forms. The platform must be installed (it is, after server startup) or every call throws `IllegalStateException`. A command registered while a `SurfMinestomPlugin` lifecycle function runs, or from within its `scope`, is tracked by `PluginCommands` against that plugin and unregistered when it unloads. A label already used by a native Minestom command is rejected, not shadowed. |
+| Minestom | `commandAPICommand("x") { … }` / `commandTree("x") { … }`, or `CommandAPICommand("x").…register(namespace)`. `CommandAPI.unregister(name)` removes a label with its aliases and namespaced forms. The platform must be installed (it is, after server startup) or every call throws `IllegalStateException`. A command registered while a `SurfMinestomPlugin` lifecycle function runs, or from within its `scope`, is tracked by `PluginCommands` against that plugin and unregistered when it is disabled. A label already used by a native Minestom command is rejected, not shadowed. |
 | Paper | upstream CommandAPI through `dev.jorel.commandapi.kotlindsl.commandAPICommand` / `commandTree`; the `commandapi-paper-plugin` artifact is `compileOnlyApi` and provides the runtime. The `dev.slne.surf.api.gradle.paper-plugin` Gradle plugin declares `CommandAPI` as a required server dependency with join-classpath, loaded before the plugin, because Paper does not pass CommandAPI's classes on through surf-api; a `CommandAPI` entry of the build script's own wins |
 | Velocity | upstream CommandAPI through `commandapi-velocity-core` + `commandapi-kotlin-velocity` |
 

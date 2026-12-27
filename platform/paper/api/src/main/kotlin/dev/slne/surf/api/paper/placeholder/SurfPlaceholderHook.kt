@@ -8,8 +8,8 @@ import org.jetbrains.annotations.ApiStatus
  *
  * Classes annotated with [PlaceholderExpansion] need no call here; surf-api registers them with
  * their plugin. A registration reaches every supported placeholder plugin that is installed;
- * without one, it only reserves the identifier. A PlaceholderAPI that was disabled while the
- * server runs counts as not installed.
+ * without one, it only reserves the identifier. A disabled PlaceholderAPI counts as not
+ * installed.
  *
  * Identifiers are unique across every registered expansion, ignoring case. An expansion registered
  * before surf-api enables reaches the placeholder plugins when surf-api enables, and every

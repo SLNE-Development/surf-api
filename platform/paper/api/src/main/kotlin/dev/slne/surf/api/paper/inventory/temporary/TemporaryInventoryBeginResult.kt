@@ -48,9 +48,8 @@ sealed interface TemporaryInventoryBeginResult {
     /**
      * No session can begin now, for the [reason].
      *
-     * Nothing changed, except for [Reason.VIEW_STAYS_OPEN] and for [Reason.OWNER_DISABLED] when the
-     * owner was disabled during the fill: those two close an open view, and its cursor item and
-     * inputs are then in the inventory.
+     * Nothing changed, except for [Reason.VIEW_STAYS_OPEN]: an open view is then closed, and its
+     * cursor item and inputs are in the inventory.
      *
      * @property reason why no session can begin
      */
@@ -71,10 +70,7 @@ sealed interface TemporaryInventoryBeginResult {
             PLAYER_UNAVAILABLE,
 
             /**
-             * The owning plugin is disabled or being disabled. If that happens only while the
-             * block fills the temporary inventory, the begin is rolled back: the original
-             * inventory is restored, but an open view stays closed and its cursor item and inputs
-             * stay in the inventory.
+             * The owning plugin is disabled or being disabled.
              */
             OWNER_DISABLED,
 

@@ -34,7 +34,7 @@ client.
 | `CommandAPITranslations.kt` | English fallbacks for `command.unknown.command`, `command.unknown.argument`, `command.context.here`, registered once in `GlobalTranslator` for senders rendered server-side (the console); players receive the keys and render them themselves |
 | `SignedCommandArguments.kt` | a `ThreadLocal<Map<String, SignedMessage>>` holding the signed messages of the command being dispatched, keyed by node name, plus a replaceable `unsignedFactory: (UUID?, String) -> SignedMessage` (default `SignedMessage.system(content, null)`) that the signed-chat feature installs |
 | `ArgumentSupport.kt` | `SuggestionMode.includesBuiltIns()` and the `tailrec ArgumentKind.baseKind()` that unwraps `Custom` and `List` |
-| `PluginCommands.kt` | tracks which `SurfMinestomPlugin` registered which label; `unregisterAll(plugin)` on unload |
+| `PluginCommands.kt` | tracks which `SurfMinestomPlugin` registered which label; `unregisterAll(plugin)` on disable |
 | `brigadier/BrigadierCommandTree.kt` | builds the dispatcher |
 | `brigadier/NodeDeclaration.kt` | what the client is told about a node |
 | `brigadier/DeclareCommandsMerger.kt` | merges the commands into the player's command packet |

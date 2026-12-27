@@ -1,18 +1,29 @@
 package dev.slne.surf.api.paper.scenario.owner
 
 import dev.slne.surf.api.common.util.logger
+import dev.slne.surf.api.paper.packet.SurfPaperPacketApi
+import dev.slne.surf.api.paper.packet.lore.SurfPaperPacketLoreHandlerSimple
+import dev.slne.surf.api.spring.SpringComponent
 import dev.slne.surf.api.spring.SurfLifecycle
+import net.kyori.adventure.text.Component
+import org.bukkit.NamespacedKey
 import org.bukkit.plugin.Plugin
-import org.springframework.stereotype.Component
 import kotlin.io.path.div
 import kotlin.io.path.exists
 
 /**
- * Logs the owner plugin's enable and disable hooks, and fails the enable hook while the file
+ * Logs the owner plugin's enable hook, and fails it while the file
  * [OwnerProtocol.FAIL_ENABLE_FILE] exists in the plugin's data folder.
+ *
+ * Before it fails, the hook registers a packet lore handler for [OwnerProtocol.LORE_KEY]. No
+ * handler is registered otherwise, because a lore handler also rewrites the state ids of container
+ * clicks, which other scenarios rely on.
  */
-@Component
-class OwnerLifecycle(private val plugin: Plugin) : SurfLifecycle {
+@SpringComponent
+class OwnerLifecycle(
+    private val plugin: Plugin,
+    private val packetApi: SurfPaperPacketApi,
+) : SurfLifecycle {
 
     private val log = logger()
 
@@ -21,6 +32,7 @@ class OwnerLifecycle(private val plugin: Plugin) : SurfLifecycle {
             .log("%s %s", OwnerProtocol.MARKER, OwnerProtocol.ENABLED)
 
         if ((plugin.dataPath / OwnerProtocol.FAIL_ENABLE_FILE).exists()) {
+            registerLoreHandler()
             log.atInfo()
                 .log("%s %s", OwnerProtocol.MARKER, OwnerProtocol.ENABLE_FAILED)
 
@@ -28,8 +40,12 @@ class OwnerLifecycle(private val plugin: Plugin) : SurfLifecycle {
         }
     }
 
-    override suspend fun onDisable() {
-        log.atInfo()
-            .log("%s %s", OwnerProtocol.MARKER, OwnerProtocol.DISABLE_HOOK)
+    private fun registerLoreHandler() {
+        val handler = SurfPaperPacketLoreHandlerSimple { lore ->
+            lore.add(Component.text("OwnerLore"))
+        }
+        val key = checkNotNull(NamespacedKey.fromString(OwnerProtocol.LORE_KEY))
+
+        packetApi.registerPacketLoreListener(plugin, key, handler)
     }
 }

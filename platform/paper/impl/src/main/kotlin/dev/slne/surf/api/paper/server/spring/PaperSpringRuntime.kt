@@ -15,7 +15,6 @@ import dev.slne.surf.api.paper.nms.listener.SurfPaperPacketListeners
 import dev.slne.surf.api.paper.plugin.SurfPaperBootstrapper
 import dev.slne.surf.api.paper.plugin.SurfPaperPlugin
 import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
-import dev.slne.surf.api.paper.server.packet.lore.PacketLoreOwnership
 import dev.slne.surf.api.paper.server.placeholder.PlaceholderExpansionBeans
 import dev.slne.surf.api.paper.server.placeholder.PlaceholderExpansionRegistration
 import dev.slne.surf.api.paper.server.placeholder.SurfPlaceholderHookImpl
@@ -73,9 +72,8 @@ import kotlin.time.Duration.Companion.seconds
  * own `@PacketHandler` beans, which may take raw packets, register in the root context's enable
  * phase, before the channel injector starts, and close before the root's disable hooks.
  *
- * The plugin's packet lore registrations close with its listeners and also when its load fails,
- * which Paper's disable event never reports for a plugin that did not enable; see
- * [PacketLoreOwnership].
+ * The plugin's packet lore handlers are unregistered with its listeners and also when its load
+ * fails.
  */
 @Suppress("UnstableApiUsage")
 @OptIn(NmsUseWithCaution::class)
@@ -236,7 +234,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             runBlocking { dispatchers.lifecycle { pluginContext.load() } }
         } catch (exception: Throwable) {
             closePacketListeners(state)
-            closePacketLore(state)
+            unregisterPacketLore(state)
             dispatchers.close()
             state.loadFailure = exception
             throw exception
@@ -453,19 +451,19 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
     private fun closeListeners(state: PaperPluginState) {
         unregisterEventHandlers(state)
         closePacketListeners(state)
-        closePacketLore(state)
+        unregisterPacketLore(state)
     }
 
-    private fun closePacketLore(state: PaperPluginState) {
+    private fun unregisterPacketLore(state: PaperPluginState) {
         val plugin = state.instance.instanceOrNull() ?: return
         val context = root?.context ?: return
 
         try {
-            context.getBean<PacketLoreOwnership>().close(plugin)
+            context.getBean<PacketLoreRegistry>().unregister(plugin)
         } catch (exception: Exception) {
             log.atSevere()
                 .withCause(exception)
-                .log("Failed to close the packet lore handlers of %s", state.descriptor.name)
+                .log("Failed to unregister the packet lore handlers of %s", state.descriptor.name)
         }
     }
 

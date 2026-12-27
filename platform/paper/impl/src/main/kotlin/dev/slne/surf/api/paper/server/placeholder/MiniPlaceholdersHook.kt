@@ -35,19 +35,14 @@ internal class MiniPlaceholdersHook : PlaceholderProviderHook {
  * Every placeholder is an audience placeholder for online players, and one that accepts a missing
  * player is a global placeholder as well. A global placeholder reads the player from the target
  * too, because MiniPlaceholders asks it first when both kinds are combined.
- *
- * A plugin may keep a resolver it got from MiniPlaceholders, so [detach] drops the definition:
- * such a resolver then leaves the placeholders unresolved and references nothing of the plugin
- * that declared them.
  */
-internal class MiniPlaceholdersExpansion(definition: ExpansionDefinition) : ExpansionHolder {
+internal class MiniPlaceholdersExpansion(
+    private val definition: ExpansionDefinition,
+) : ExpansionHolder {
 
-    @Volatile
-    private var definition: ExpansionDefinition? = definition
     private var expansion: Expansion? = null
 
     override fun attach() {
-        val definition = checkNotNull(definition) { "The expansion was already detached" }
         val builder = Expansion.builder(definition.identifier)
             .author(definition.author)
             .version(definition.version)
@@ -78,8 +73,6 @@ internal class MiniPlaceholdersExpansion(definition: ExpansionDefinition) : Expa
     }
 
     override fun detach() {
-        definition = null
-
         val attached = expansion ?: return
         expansion = null
 
@@ -89,7 +82,7 @@ internal class MiniPlaceholdersExpansion(definition: ExpansionDefinition) : Expa
     }
 
     private fun resolve(name: String, player: Player?, arguments: ArgumentQueue): Tag? {
-        val placeholder = definition?.placeholder(name) ?: return null
+        val placeholder = definition.placeholder(name) ?: return null
         val component = placeholder.resolveArguments(player, valuesOf(arguments)) ?: return null
 
         return Tag.selfClosingInserting(component)

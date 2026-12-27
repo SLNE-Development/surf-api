@@ -23,11 +23,6 @@ object OwnerProtocol {
     const val ENABLE_FAILED = "enable-failed"
 
     /**
-     * Logged when the plugin's disable hook runs.
-     */
-    const val DISABLE_HOOK = "disable-hook"
-
-    /**
      * Logged with the suggestion command as detail when the packet handler starts.
      */
     const val HANDLER_START = "handler-start"
@@ -43,12 +38,7 @@ object OwnerProtocol {
     const val FAIL_ENABLE_FILE = "fail-enable"
 
     /**
-     * The prefix of a suggestion command that keeps the handler busy for [SLOW_MILLIS].
+     * The persistent data key of the items that the lore handler of a failing enable applies to.
      */
-    const val SLOW_PREFIX = "owner-slow"
-
-    /**
-     * How long the handler stays busy for a [SLOW_PREFIX] command.
-     */
-    const val SLOW_MILLIS = 3_000L
+    const val LORE_KEY = "surfscenarioowner:lore"
 }

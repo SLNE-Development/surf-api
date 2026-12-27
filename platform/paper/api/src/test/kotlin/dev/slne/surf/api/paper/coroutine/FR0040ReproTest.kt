@@ -33,7 +33,7 @@ class FR0040ReproTest {
     }
 
     @Test
-    fun `main work of another plugin runs on the ticking global thread during a runtime disable`() {
+    fun `main work of another plugin runs on the ticking global thread during a lifecycle phase`() {
         scheduler.isRegionized = true
         scheduler.startTicking()
         disabling.enable()
@@ -54,8 +54,8 @@ class FR0040ReproTest {
         assertSame(
             scheduler.globalThread,
             ranOn,
-            "main work of another plugin ran on '${ranOn.name}', the disable thread, " +
-                "instead of the ticking global region thread",
+            "main work of another plugin ran on '${ranOn.name}', the thread of the lifecycle " +
+                "phase, instead of the ticking global region thread",
         )
     }
 

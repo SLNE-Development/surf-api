@@ -17,9 +17,8 @@ import kotlin.time.Duration
  * render is already in progress, they are coalesced into a single follow-up render. Only content
  * that changed since the previous render is sent to the viewer.
  *
- * A sidebar can be created in any phase of [plugin] until the plugin is disabled, including while
- * its context refreshes. It renders once the plugin is enabled. Creating a sidebar after the
- * plugin's `PluginDisableEvent` throws [IllegalStateException].
+ * A sidebar can be created in any phase of [plugin], including while its context refreshes. It
+ * renders once the plugin is enabled.
  *
  * The sidebar is closed automatically when [plugin] is disabled, and viewers are removed
  * automatically when they leave the server.

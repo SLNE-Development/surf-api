@@ -2,35 +2,11 @@ package dev.slne.surf.api.paper.scenario.probe
 
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.event.SurfEventHandler
-import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryEndEvent
 import dev.slne.surf.api.spring.SurfLifecycle
-import kotlinx.coroutines.withContext
 import org.bukkit.Server
 import org.bukkit.plugin.Plugin
 import org.springframework.stereotype.Component
-
-/**
- * `disable-plugin <name>`: disables the plugin named `name` while the server keeps running.
- */
-@Component
-class DisablePluginProbe(
-    private val server: Server,
-    private val dispatchers: PaperDispatchers,
-) : ProbeAction {
-
-    override val name = "disable-plugin"
-
-    override suspend fun run(arguments: List<String>): String {
-        val plugin = server.installedPlugin(arguments.single())
-
-        withContext(dispatchers.main) {
-            server.pluginManager.disablePlugin(plugin)
-        }
-
-        return "ok"
-    }
-}
 
 /**
  * Logs where every [TemporaryInventoryEndEvent] fired as the event
@@ -124,8 +100,4 @@ class DisableOwnershipLog(
     companion object {
         const val DISABLE_OWNS_EVENT = "disable-owns"
     }
-}
-
-private fun Server.installedPlugin(name: String): Plugin {
-    return pluginManager.getPlugin(name) ?: throw IllegalArgumentException("no plugin $name")
 }

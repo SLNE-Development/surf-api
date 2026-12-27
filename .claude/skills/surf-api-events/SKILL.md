@@ -203,8 +203,8 @@ are `@SurfEventHandler` beans. `@ManualListenerRegistration` skips a Minestom `E
   lambda removes nothing.
 - **Unregister what you registered by hand.** Handlers live in the root context's bus, which
   outlives every plugin. surf-api unregisters `@SurfEventHandler` beans on disable; a lambda
-  handler or an object passed to `registerListeners` keeps firing, and keeps its plugin's classes
-  alive, until you unsubscribe or unregister it in `onDisable`.
+  handler or an object passed to `registerListeners` keeps firing until you unsubscribe or
+  unregister it in `onDisable`.
 - **Async handlers inherit the publisher's coroutine context.** `callAsync` calls `ensureActive()`
   before each handler, so cancelling the publishing coroutine stops the remaining handlers
   mid-dispatch. A `CancellationException` thrown by a handler itself is only logged.

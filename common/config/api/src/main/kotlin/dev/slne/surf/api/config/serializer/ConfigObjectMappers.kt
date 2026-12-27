@@ -71,8 +71,7 @@ object ConfigObjectMappers {
     /**
      * Returns a new factory.
      *
-     * A factory caches a mapper per type, so each set of files gets its own; a shared one would
-     * keep the classes of closed plugins alive.
+     * A factory caches a mapper per type, and each set of files gets its own.
      *
      * Building the mapper of a class fails with a [SerializationException] when a field carries a
      * constraint annotation that has no factory for the field's type.

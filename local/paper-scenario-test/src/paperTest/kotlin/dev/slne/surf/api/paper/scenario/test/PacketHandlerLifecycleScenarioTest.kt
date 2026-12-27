@@ -3,7 +3,6 @@ package dev.slne.surf.api.paper.scenario.test
 import dev.slne.surf.api.paper.scenario.owner.OwnerProtocol
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import java.nio.file.Path
 import java.time.Duration
 import kotlin.io.path.createDirectories
@@ -12,9 +11,9 @@ import kotlin.io.path.div
 import kotlin.io.path.writeText
 
 /**
- * Follows the `@PacketHandler` bean of a plugin through its lifecycle on a real server: the
- * handler is registered at enable, the disable waits for a dispatch in flight, the handler is gone
- * after the disable, and a plugin whose enable failed has no handler left.
+ * Follows the packet handlers of a plugin on a real server: its `@PacketHandler` bean is
+ * registered at enable, and a failed enable leaves neither that handler nor the plugin's packet
+ * lore handler behind.
  *
  * The failed-enable scenario checks the end state only. Paper disables the plugin right after the
  * failed enable, and that disable removes the handlers as well, so the test does not tell the
@@ -64,45 +63,6 @@ class PacketHandlerLifecycleScenarioTest {
 
     @Test
     @Order(2)
-    fun `disabling the plugin waits for a dispatch that is in flight`() {
-        val bot = scenario.connect("InFlight")
-
-        bot.requestSuggestions(id = 1, text = OwnerProtocol.SLOW_PREFIX)
-        awaitOwnerLine(kind = OwnerProtocol.HANDLER_START, detail = OwnerProtocol.SLOW_PREFIX)
-
-        val beforeDisable = server.mark()
-
-        probe.request("disable-plugin", OWNER)
-
-        val handlerEnd = awaitOwnerLine(
-            kind = OwnerProtocol.HANDLER_END,
-            detail = OwnerProtocol.SLOW_PREFIX,
-            from = beforeDisable,
-        )
-        val lines = server.lines()
-        val endIndex = lines.indexOf(handlerEnd)
-        val hookIndex = lines.indexOfFirst { line ->
-            "${OwnerProtocol.MARKER} ${OwnerProtocol.DISABLE_HOOK}" in line
-        }
-
-        assertTrue(hookIndex >= 0, "The disable hook never ran.")
-        assertTrue(
-            endIndex < hookIndex,
-            "The disable hook ran at line $hookIndex, before the handler returned at line " +
-                "$endIndex.",
-        )
-    }
-
-    @Test
-    @Order(3)
-    fun `the handler of a disabled plugin no longer receives packets`() {
-        val bot = scenario.connect("Disabled")
-
-        assertUnhandledByOwner(bot, "owner-after-disable")
-    }
-
-    @Test
-    @Order(4)
     fun `a failed enable leaves no handler of the plugin behind`() {
         scenario.stop()
         failEnableFile.parent.createDirectories()
@@ -115,6 +75,14 @@ class PacketHandlerLifecycleScenarioTest {
         val bot = scenario.connect("FailedEnable")
 
         assertUnhandledByOwner(bot, "owner-after-failed-enable")
+
+        probe.giveMarked(
+            "FailedEnable",
+            slot = 0,
+            material = "DIRT",
+            pdcKey = OwnerProtocol.LORE_KEY,
+        )
+        assertEquals(emptyList<String>(), bot.awaitInventoryLore(HOTBAR_START))
     }
 
     /**
@@ -139,13 +107,13 @@ class PacketHandlerLifecycleScenarioTest {
     }
 
     /**
-     * Waits for the owner's log line of [kind], with [detail] when given, at or after line [from].
+     * Waits for the owner's log line of [kind], with [detail] when given.
      */
-    private fun awaitOwnerLine(kind: String, detail: String?, from: Int = 0): String {
+    private fun awaitOwnerLine(kind: String, detail: String?) {
         val prefix = "${OwnerProtocol.MARKER} $kind"
         val description = "the owner line '$prefix' with detail '$detail'"
 
-        return server.awaitLine(description, from = from) { line ->
+        server.awaitLine(description) { line ->
             prefix in line && (detail == null || detail in line)
         }
     }
@@ -165,6 +133,11 @@ class PacketHandlerLifecycleScenarioTest {
     private companion object {
 
         const val OWNER = "SurfScenarioOwner"
+
+        /**
+         * The inventory menu's slot that shows the first hotbar slot.
+         */
+        const val HOTBAR_START = 36
 
         val AWAIT_TIMEOUT: Duration = Duration.ofSeconds(10)
 

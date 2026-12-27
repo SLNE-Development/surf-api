@@ -134,9 +134,7 @@ Rules that follow from it:
   phase thread that started while the global region did not tick, until a selection finds the region
   ticking, that is, during startup and while the server stops. On Folia a hook must not wait for
   region or entity work, and it must never wait for a task handed to the Bukkit scheduler directly.
-  A plugin whose load phase failed is never enabled. A disable at runtime cannot wait for other
-  plugins' `main` work, and no hook may wait for the `main` work of a plugin whose own phase thread
-  waits for this disable (see the SurfCanvas paragraph in `docs/spring-migration.md`).
+  A plugin whose load phase failed is never enabled.
 - **The plugin instance is a bean.** The plugin context injects it under every type it has
   (`Plugin`, `JavaPlugin`, the concrete class). The bootstrap context injects it only as
   `org.bukkit.plugin.Plugin`, a proxy (`PluginInstanceHolder`) that forwards every call

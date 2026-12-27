@@ -16,7 +16,10 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.*
-import kotlin.test.*
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 
 /**
  * Checks that every refusal of a begin reports its own result or reason, with stand-ins for the
@@ -76,20 +79,6 @@ class TemporaryInventoryBeginRefusalTest {
         val result = begin(player(), plugin())
 
         assertUnavailable(Reason.OWNER_DISABLED, result)
-    }
-
-    @Test
-    fun `a plugin disabled while the fill runs is rolled back and refused as owner disabled`() {
-        val player = player()
-        val plugin = plugin()
-
-        val result = service.beginNow(player, plugin, key) { _, _ ->
-            every { plugin.isEnabled } returns false
-        }
-
-        assertUnavailable(Reason.OWNER_DISABLED, result)
-        assertNull(service.activeSession(playerUuid))
-        verify(exactly = 1) { player.closeInventory(any()) }
     }
 
     @Test

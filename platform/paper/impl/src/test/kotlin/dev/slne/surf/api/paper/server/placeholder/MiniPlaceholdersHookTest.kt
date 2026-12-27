@@ -100,17 +100,6 @@ class MiniPlaceholdersHookTest {
     }
 
     @Test
-    fun `a resolver kept past detach leaves the placeholders unresolved`() {
-        val kept = MiniPlaceholders.audienceGlobalPlaceholders()
-
-        holder.detach()
-
-        assertNull(MiniPlaceholders.expansionByName("mini"))
-        assertEquals(Component.text("<mini_rich>"), parse("<mini_rich>", player, kept))
-        assertEquals(Component.text("<mini_rich>"), parse("<mini_rich>", null, kept))
-    }
-
-    @Test
     fun `a taken name is rejected and the owner keeps it`() {
         val second = MiniPlaceholdersExpansion(define(Placeholders()))
 

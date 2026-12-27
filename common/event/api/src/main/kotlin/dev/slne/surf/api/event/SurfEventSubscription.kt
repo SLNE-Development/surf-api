@@ -9,8 +9,7 @@ import org.jetbrains.annotations.ApiStatus
  * [unsubscribe] removes exactly that handler and no other. It is idempotent and may be called from
  * any thread. A dispatch that already started may still reach the handler.
  *
- * The bus keeps the handler, and the classes of the plugin that registered it, alive until the
- * subscription is unsubscribed or closed.
+ * The handler keeps firing until the subscription is unsubscribed or closed.
  */
 @ApiStatus.NonExtendable
 interface SurfEventSubscription : AutoCloseable {

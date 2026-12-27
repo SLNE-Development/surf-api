@@ -84,9 +84,8 @@ class VelocitySpringRuntimeScopeTest {
         runtime.disablePlugins()
 
         val disabledScope = assertNotNull(runtime.coroutineScopeOf(plugin))
-        assertNotSame(scope, disabledScope)
+        assertSame(scope, disabledScope)
         assertFalse(disabledScope.isActive)
-        assertSame(disabledScope, runtime.coroutineScopeOf(object {}))
     }
 
     @Test

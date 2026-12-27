@@ -15,7 +15,6 @@ import dev.slne.surf.api.velocity.plugin.SurfVelocityPlugin
 import dev.slne.surf.api.velocity.plugin.SurfVelocityPluginRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import org.springframework.beans.factory.findAnnotationOnBean
@@ -67,18 +66,12 @@ internal class VelocitySpringRuntime(
         presence = PluginPresence(server.pluginManager::isLoaded),
     )
     private val loaded = LinkedHashMap<String, VelocityPluginState>()
+
+    /**
+     * The context of every plugin that loaded, guarded by the monitor of [loaded] and kept after
+     * the plugin's disable, so that its listeners keep resolving to its scope.
+     */
     private val listening = LinkedHashMap<String, PluginContext>()
-
-    /**
-     * The class loaders of the plugins that are disabled or closed, guarded by the monitor of
-     * [loaded]. The set holds them weakly, so it does not keep an unloaded plugin's classes alive.
-     */
-    private val retiredLoaders = Collections.newSetFromMap(WeakHashMap<ClassLoader, Boolean>())
-
-    /**
-     * The scope of every listener of a retired plugin. It is cancelled and references no plugin.
-     */
-    private val retiredScope = CoroutineScope(Dispatchers.Default + Job().apply { cancel() })
 
     override fun load(plugin: SurfVelocityPlugin, container: PluginContainer) {
         val descriptor = describe(plugin, container)
@@ -126,25 +119,19 @@ internal class VelocitySpringRuntime(
      * The coroutine scope of the plugin whose class loader defined [listener]'s class, or `null` if
      * no plugin did.
      *
-     * A plugin stays resolvable from its load until its Velocity listeners are unregistered, so a
-     * handler that Velocity dispatches while the plugin's disable hooks run still belongs to the
-     * plugin's scope. Afterwards, Velocity still dispatches to the listeners the plugin registered
-     * itself, and to its main instance; those resolve to a cancelled scope, so their handlers start
-     * cancelled instead of running against a closed context or in surf-api's scope.
+     * A plugin stays resolvable from its load on, so a handler that Velocity dispatches while the
+     * plugin's disable hooks run still belongs to the plugin's scope. Afterwards, Velocity still
+     * dispatches to the listeners the plugin registered itself, and to its main instance; the
+     * scope is cancelled then, so their handlers start cancelled instead of running against a
+     * closed context or in surf-api's scope.
      */
     fun coroutineScopeOf(listener: Any): CoroutineScope? {
         val classLoader = listener.javaClass.classLoader
 
         return synchronized(loaded) {
-            val pluginContext = listening.values.firstOrNull {
-                it.descriptor.classLoader === classLoader
-            }
-
-            when {
-                pluginContext != null -> pluginContext.coroutineScope
-                classLoader in retiredLoaders -> retiredScope
-                else -> null
-            }
+            listening.values
+                .firstOrNull { context -> context.descriptor.classLoader === classLoader }
+                ?.coroutineScope
         }
     }
 
@@ -188,11 +175,6 @@ internal class VelocitySpringRuntime(
         val remaining = synchronized(loaded) {
             val states = loaded.values.toList()
             loaded.clear()
-
-            for (pluginContext in listening.values) {
-                retiredLoaders += pluginContext.descriptor.classLoader
-            }
-            listening.clear()
 
             states
         }
@@ -238,15 +220,7 @@ internal class VelocitySpringRuntime(
             state.pluginContext.disable()
         } finally {
             unregisterVelocityListeners(state)
-            retireListening(state.name)
             contexts.close(state.name)
-        }
-    }
-
-    private fun retireListening(name: String) {
-        synchronized(loaded) {
-            val pluginContext = listening.remove(name) ?: return
-            retiredLoaders += pluginContext.descriptor.classLoader
         }
     }
 
@@ -290,15 +264,7 @@ internal class VelocitySpringRuntime(
      * Closes the contexts of a plugin that never enabled, without running its disable hooks.
      */
     private fun discard(state: VelocityPluginState) {
-        val removed = synchronized(loaded) {
-            val isRemoved = loaded.remove(state.name, state)
-
-            if (isRemoved) {
-                retireListening(state.name)
-            }
-
-            isRemoved
-        }
+        val removed = synchronized(loaded) { loaded.remove(state.name, state) }
 
         if (removed) {
             contexts.close(state.name)

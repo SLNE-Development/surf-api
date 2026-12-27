@@ -120,7 +120,6 @@ while a render is in flight are coalesced into one follow-up - and only changed 
 A failing renderer is logged and that viewer keeps its previous content. The sidebar closes itself
 when the plugin disables and drops viewers when they leave. A sidebar may be created before its
 plugin enables, even while the plugin's context refreshes; it renders once the plugin enables.
-Creating one after the plugin's `PluginDisableEvent` throws `IllegalStateException`.
 
 Building a component off the main thread is fine: components are immutable and the builder is local
 to the lambda. Reading `player.location`, inventory contents or any world state is not - that is what

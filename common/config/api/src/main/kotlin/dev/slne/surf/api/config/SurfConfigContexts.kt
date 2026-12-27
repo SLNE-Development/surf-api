@@ -3,7 +3,6 @@ package dev.slne.surf.api.config
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.core.annotation.AnnotatedElementUtils
-import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -12,8 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * is the loader of the requested class or delegates to it.
  *
  * surf-api registers a context before its refresh and unregisters it when it closes. A context
- * whose refresh failed is never unregistered; it stays inactive and is skipped. Entries are weak,
- * so a registered context never keeps a plugin's class loader alive.
+ * whose refresh failed is never unregistered; it stays inactive and is skipped.
  *
  * A class loader is no unique key: an application shaded into a server shares surf-api's loader
  * with other plugins. A lookup therefore picks the active context that declares the handle bean
@@ -41,8 +39,7 @@ object SurfConfigContexts {
      * @param context the context that declares the owner's config handles
      */
     fun register(classLoader: ClassLoader, context: ConfigurableApplicationContext) {
-        entries.removeIf(Entry::isCleared)
-        entries += Entry(WeakReference(classLoader), WeakReference(context))
+        entries += Entry(classLoader, context)
     }
 
     /**
@@ -51,7 +48,7 @@ object SurfConfigContexts {
      * @param context the context to remove
      */
     fun unregister(context: ConfigurableApplicationContext) {
-        entries.removeIf { entry -> entry.isCleared() || entry.context.get() === context }
+        entries.removeIf { entry -> entry.context === context }
     }
 
     /**
@@ -88,24 +85,19 @@ object SurfConfigContexts {
     }
 
     private class Entry(
-        val classLoader: WeakReference<ClassLoader>,
-        val context: WeakReference<ConfigurableApplicationContext>,
+        val classLoader: ClassLoader,
+        val context: ConfigurableApplicationContext,
     ) {
-
-        fun isCleared(): Boolean = classLoader.get() == null || context.get() == null
 
         fun declaring(configClass: Class<*>, beanName: String): ConfigurableApplicationContext? {
             if (!sees(configClass)) return null
-            val context = context.get() ?: return null
             if (!context.isActive || !context.containsBeanDefinition(beanName)) return null
 
             return context
         }
 
         private fun sees(configClass: Class<*>): Boolean {
-            val ownLoader = classLoader.get() ?: return false
-
-            return generateSequence(ownLoader, ClassLoader::getParent)
+            return generateSequence(classLoader, ClassLoader::getParent)
                 .any { loader -> loader === configClass.classLoader }
         }
     }

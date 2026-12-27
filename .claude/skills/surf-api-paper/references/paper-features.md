@@ -29,11 +29,10 @@ The contract, from the doc comments on `SurfSidebar`:
 - Rendering never overlaps for the same viewer; extra update requests are coalesced into one
   follow-up render, and only changed content is sent.
 - A failing renderer is logged and that viewer keeps its previous content.
-- A sidebar can be created in any phase until its plugin is disabled, including while the plugin's
-  context refreshes. It renders once the plugin is enabled and fails to create with
-  `IllegalStateException` after the plugin's `PluginDisableEvent`. It closes itself when the plugin
-  is disabled, and drops viewers when they leave. `close()` is final: a closed sidebar (`isClosed`)
-  cannot be shown again, so create a new one.
+- A sidebar can be created in any phase, including while the plugin's context refreshes. It
+  renders once the plugin is enabled. It closes itself when the plugin is disabled, and drops
+  viewers when they leave. `close()` is final: a closed sidebar (`isClosed`) cannot be shown again,
+  so create a new one.
 - All sidebars share the player's single sidebar display slot. The sidebar shown last wins, and
   closing it or removing the viewer shows the one below it again.
 
@@ -182,8 +181,7 @@ Handlers run in **ascending** priority order. `SurfPaperPacketLorePriority` prov
 registration wins. Every registration takes the owning `Plugin`, and
 `unregisterPacketLoreListener(plugin)` removes all of that plugin's handlers;
 `registerPacketLoreListenerGlobal(plugin, handler)` applies a handler to every item. surf-api
-removes a plugin's handlers when the plugin is disabled or fails to load, and a registration for a
-disabled plugin throws `IllegalStateException` until the plugin enables again.
+removes a plugin's handlers when the plugin is disabled or fails to load.
 
 ## `visualizer/` - block-display outlines
 
@@ -402,10 +400,10 @@ sessions.remove(player.uniqueId)?.end()
   `UNREADABLE_PLAYER_DATA` (the player's data holds an entry this server cannot read; the player
   cannot begin any session until that entry is dealt with) or `VIEW_STAYS_OPEN` (another view
   replaced the closed one). Entries of the enum may be added, so a `when` over it needs an `else`.
-  Every result except `Started` leaves the inventory as it was, with three exceptions that come
+  Every result except `Started` leaves the inventory as it was, with two exceptions that come
   with the open view closed and its cursor item and inputs in the inventory: only the inputs of
-  an own grid hidden behind the open view do not fit (`LooseItemsDoNotFit`), `VIEW_STAYS_OPEN`,
-  and `OWNER_DISABLED` reached while `fill` runs (the original inventory is restored).
+  an own grid hidden behind the open view do not fit (`LooseItemsDoNotFit`), and
+  `VIEW_STAYS_OPEN`.
 - `TemporaryInventorySession` has `id`, `key`, `playerUuid` and `isActive`. `end()` runs on the
   player's thread and throws `IllegalStateException` anywhere else while the session is active;
   `endAsync()` switches there. Both return `false` at once, on any thread, when the session had
@@ -438,14 +436,6 @@ sessions.remove(player.uniqueId)?.end()
   while it is enabled. The players are about to be saved: revert state there, but do not teleport,
   because on SurfCanvas the region threads are already halted. The owner's own `onDisable` meets
   its sessions ended, and `endAsync()` there only returns `false`.
-- When the owning plugin is disabled while the server keeps running, each session ends with the
-  cause `OWNER_DISABLED` on the player's thread, scheduled through surf-api's own plugin. On Paper
-  this runs after the owner's disable phase began, so its `@SurfEventHandler` beans, unregistered
-  at the start of that phase, no longer receive the event. On Folia and SurfCanvas the end may run
-  between its `PluginDisableEvent` and that unregistration, and the beans then still receive it.
-  Listeners the owner registered by hand are never unregistered and receive it either way. State
-  the owner changed outside the inventory, such as flight, stays unless its disable phase reverts
-  it. From its `PluginDisableEvent` until it is enabled again, the plugin cannot begin sessions.
 - The owning plugin keeps everything outside the inventory to itself: ender chest, experience,
   health, effects, game mode, flight and world border. It also keeps the temporary items where
   they belong while the session runs: surf-api does not stop drops, container access, pickups,

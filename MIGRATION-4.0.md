@@ -2523,8 +2523,7 @@ surf-api no longer depends on `net.megavex:scoreboard-library`. `surf-api-paper`
 declare the library itself.
 
 Pass your own plugin to the sidebar functions. A sidebar is active once its plugin is enabled, so
-you can create it earlier, even in a bean property. Creating one after the plugin's
-`PluginDisableEvent` throws `IllegalStateException`, and a sidebar closes when its plugin is
+you can create it earlier, even in a bean property. A sidebar closes when its plugin is
 disabled. A player sees the sidebar shown last; closing it or removing the viewer shows the one
 below it again.
 
@@ -3275,9 +3274,7 @@ It gains `PacketEvent`, `PacketHandler`, `PacketSubscription` and `SurfPaperPack
 `onClientbound` and `onServerbound`.
 
 The packet lore API keeps its signatures. surf-api removes a plugin's lore handlers when the plugin
-is disabled and when its load fails. A registration for a disabled plugin throws
-`IllegalStateException` until the plugin enables again; before, it stayed registered with the
-plugin's class loader behind it.
+is disabled and when its load fails.
 
 ### Java consumers are no longer supported
 

@@ -183,34 +183,15 @@ class SidebarLifecycleTest {
     }
 
     @Test
-    fun `creating a sidebar fails once its plugin is disabled`() {
-        registry.onPluginDisable(PluginDisableEvent(plugin))
-
-        assertFailsWith<IllegalStateException> { viewerSidebar("late") }
-    }
-
-    @Test
-    fun `creating a sidebar works again after its plugin enables again`() {
-        registry.onPluginDisable(PluginDisableEvent(plugin))
-        registry.onPluginEnable(PluginEnableEvent(plugin))
-
-        val sidebar = viewerSidebar("again")
+    fun `disabling its plugin closes a sidebar and clears it for its viewer`() {
+        val sidebar = viewerSidebar("closing")
         sidebar.addViewer(player)
+        awaitDisplayed("closing")
 
-        awaitDisplayed("again")
-    }
+        registry.onPluginDisable(PluginDisableEvent(plugin))
 
-    @Test
-    fun `a reloaded plugin with the same name can create sidebars before it enables`() {
-        val previous = NamedPlugin(plugin)
-        val reloaded = NamedPlugin(plugin)
-
-        registry.onPluginDisable(PluginDisableEvent(previous))
-        isPluginEnabled = false
-
-        val sidebar = sidebars.track(factory.createSidebar(reloaded) { title(text("reloaded")) })
-
-        assertFalse(sidebar.isClosed)
+        assertTrue(sidebar.isClosed)
+        awaitUntil { client.displayedTitle() == null }
     }
 
     private fun viewerSidebar(title: String): SurfViewerSidebar {
@@ -264,20 +245,6 @@ class SidebarLifecycleTest {
         const val TIMEOUT_NANOS = 5_000_000_000L
         const val SETTLE_NANOS = 300_000_000L
         const val POLL_MILLIS = 10L
-    }
-}
-
-/**
- * A plugin that equals every other instance with the same name, as `PluginBase` does.
- */
-internal class NamedPlugin(private val delegate: Plugin) : Plugin by delegate {
-
-    override fun equals(other: Any?): Boolean {
-        return other is NamedPlugin && other.name == name
-    }
-
-    override fun hashCode(): Int {
-        return name.hashCode()
     }
 }
 

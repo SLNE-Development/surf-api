@@ -1444,7 +1444,6 @@ public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventor
 public final class dev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause : java/lang/Enum {
 	public static final field DEATH Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause;
 	public static final field ENDED Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause;
-	public static final field OWNER_DISABLED Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause;
 	public static final field QUIT Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause;
 	public static final field RECOVERED Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause;
 	public static final field SHUTDOWN Ldev/slne/surf/api/paper/inventory/temporary/TemporaryInventoryEndCause;

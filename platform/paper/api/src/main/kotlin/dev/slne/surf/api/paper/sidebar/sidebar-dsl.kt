@@ -13,7 +13,6 @@ import org.bukkit.plugin.Plugin
  * @param plugin the plugin that owns the sidebar
  * @param block configures the sidebar
  * @return the configured sidebar
- * @throws IllegalStateException if [plugin] has been disabled
  */
 fun sidebar(plugin: Plugin, block: SidebarBuilder.() -> Unit): SurfViewerSidebar {
     return SurfSidebarFactory.instance.createSidebar(plugin, block)
@@ -25,7 +24,6 @@ fun sidebar(plugin: Plugin, block: SidebarBuilder.() -> Unit): SurfViewerSidebar
  * @param plugin the plugin that owns the sidebar
  * @param block configures the sidebar and its update behavior
  * @return the configured auto-updating sidebar
- * @throws IllegalStateException if [plugin] has been disabled
  */
 fun autoUpdatingSidebar(
     plugin: Plugin,
@@ -38,7 +36,6 @@ fun autoUpdatingSidebar(
  * @param plugin the plugin that owns the sidebar
  * @param block configures the sidebar and its update behavior
  * @return the configured global sidebar
- * @throws IllegalStateException if [plugin] has been disabled
  */
 fun globalSidebar(
     plugin: Plugin,

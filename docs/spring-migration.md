@@ -333,16 +333,10 @@ SurfCanvas runs a plugin's disable phase on a thread of its own, `Plugin Disable
 continues without it once a configured timeout passes. While the server stops, that thread acts for
 the region shutdown thread and passes every ownership check as it does, although the region threads
 are already halted: a disable hook can read and change players and their inventories, but cannot
-teleport or load chunks. A plugin disabled while the server keeps running gets a plain thread that
-owns no region and no player. The plugin's `PluginDisableEvent` fires before the phase, on the
-thread that disables the plugin; while the server stops, that is the region shutdown thread.
-surf-api ends a plugin's temporary inventory sessions in that event, so a disable hook meets them
-ended, and `endAsync()` returns `false` there without waiting for the halted region threads.
-A hook of a plugin disabled while the server keeps running can wait for its own `main` work, which
-runs on the disable thread, but not for another plugin's or surf-api's: that work runs on the
-global region, whose thread may be the one that waits for the disable to finish. Nor can any hook
-wait for the `main` work of a plugin whose own phase thread waits for this disable: that work runs
-only in its own phase, so neither finishes before the timeout.
+teleport or load chunks. The plugin's `PluginDisableEvent` fires before the phase, on the region
+shutdown thread. surf-api ends a plugin's temporary inventory sessions in that event, so a disable
+hook meets them ended, and `endAsync()` returns `false` there without waiting for the halted region
+threads.
 
 There is no hot reload or unloading. At shutdown, contexts close in reverse dependency order:
 consumers and their import contexts first, then providers, then the root context.
@@ -627,12 +621,12 @@ data class ShopConfig(val discount: Double = 0.0)
   it propagates, and the next access reads the file again under the handle's lock.
 - Code that is not a bean reads a handle through `configHandle<ShopConfig>()` or
   `by surfConfig<ShopConfig>()`. The contributor registers the plugin's context in
-  `SurfConfigContexts` before the refresh, keyed weakly by the plugin's class loader, and removes
+  `SurfConfigContexts` before the refresh, keyed by the plugin's class loader, and removes
   it when the context closes. A lookup picks the active context whose loader sees the class and
   that declares the contributor's handle bean (`SurfConfigContexts.handleBeanName`), because a
   shaded application shares surf-api's loader with other plugins. Other `ConfigHandle` beans of
-  the class are ignored. No registry keyed by class exists: one would keep a plugin's classes alive after the
-  plugin is gone, which is why `SurfConfigApi` and its companion classes were removed.
+  the class are ignored. No registry keyed by class exists; `SurfConfigApi` and its companion
+  classes were removed.
 - Files outside a plugin's data folder, files whose path is known only at runtime and files read
   before a context exists go through `ConfigHandles.open(path, format, migrations)`. The caller
   owns and closes that handle.

@@ -10,8 +10,7 @@ import kotlin.reflect.KClass
  * The annotated class is a component of the plugin's context. surf-api registers the expansion with
  * every supported placeholder plugin that is installed when the plugin enables, before its
  * `onEnable` hooks run, and unregisters it when the plugin disables. Without one, the expansion is
- * only validated. A PlaceholderAPI that was disabled while the server runs counts as not
- * installed.
+ * only validated. A disabled PlaceholderAPI counts as not installed.
  *
  * The placeholder `<name>` of the expansion `<identifier>` is requested as
  *

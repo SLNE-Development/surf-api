@@ -11,14 +11,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 
 /**
- * Ends temporary inventory sessions by disabling the plugin that owns them, once while the server
- * stops and once while it keeps running, and checks that each player gets the original inventory
- * back.
+ * Stops the server while the probe owns a temporary inventory session and checks that the session
+ * ends and the player gets the original inventory back.
  *
- * The probe owns the sessions that end at shutdown, so it observes its own end event and calls
- * `endAsync()` for them in its disable phase. That phase must own the player while the server
- * stops, also on SurfCanvas, which disables a plugin on a thread of its own. The owner plugin of `local/paper-scenario-owner` owns
- * the sessions that end at runtime, because a disabled probe observes nothing.
+ * The probe observes its own end event and calls `endAsync()` in its disable phase. That phase must
+ * own the player while the server stops, also on SurfCanvas, which disables a plugin on a thread of
+ * its own.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TemporaryInventoryOwnerDisableScenarioTest {
@@ -94,55 +92,11 @@ class TemporaryInventoryOwnerDisableScenarioTest {
         )
     }
 
-    @Test
-    fun `disabling the owner at runtime ends its sessions on each player's thread`() {
-        val sessionIds = RUNTIME_PLAYERS.associateWith { name ->
-            scenario.connect(name)
-            probe.give(name, slot = 3, material = "DIRT", amount = 5)
-            beginSession(name, owner = RUNTIME_OWNER)
-        }
-        val beforeDisable = scenario.server.mark()
-
-        probe.request("disable-plugin", RUNTIME_OWNER)
-
-        for ((name, sessionId) in sessionIds) {
-            assertEquals(
-                TemporaryInventoryProbe.EndEvent(
-                    cause = "OWNER_DISABLED",
-                    sessionId = sessionId,
-                    state = SESSION_KEY,
-                    discarded = TEMPORARY_ITEM,
-                ),
-                sessions.awaitEnd(name, beforeDisable),
-            )
-            assertTrue(awaitEndContext(name, beforeDisable).ownsPlayer)
-            assertEquals(ORIGINAL_SLOTS, probe.inventory(name).slots)
-            assertEquals(NO_SESSION, sessions.session(name))
-            assertEquals(
-                emptyList<String>(),
-                probe.items(scenario.worldName, probe.position(name), radius = DROP_RADIUS),
-            )
-        }
-
-        val lateBegin = probe.request(
-            "temp-begin-owned",
-            RUNTIME_PLAYERS.first(),
-            RUNTIME_OWNER,
-            SESSION_KEY,
-            "0:$TEMPORARY_ITEM",
-        )
-        assertEquals("unavailable OWNER_DISABLED", lateBegin)
-    }
-
     /**
      * Begins a session that puts the temporary item into the first slot and returns its id.
      */
-    private fun beginSession(player: String, owner: String? = null): String {
-        val reply = if (owner == null) {
-            sessions.begin(player, SESSION_KEY, "0:$TEMPORARY_ITEM")
-        } else {
-            probe.request("temp-begin-owned", player, owner, SESSION_KEY, "0:$TEMPORARY_ITEM")
-        }
+    private fun beginSession(player: String): String {
+        val reply = sessions.begin(player, SESSION_KEY, "0:$TEMPORARY_ITEM")
 
         assertTrue(reply.startsWith("started "), reply)
 
@@ -184,14 +138,6 @@ class TemporaryInventoryOwnerDisableScenarioTest {
         const val NO_SESSION = "none"
 
         const val DROP_RADIUS = 8
-
-        /**
-         * A plugin besides the probe that the server runs, so the probe keeps observing after it
-         * was disabled.
-         */
-        const val RUNTIME_OWNER = "SurfScenarioOwner"
-
-        val RUNTIME_PLAYERS = listOf("OwnedOne", "OwnedTwo")
 
         val ORIGINAL_SLOTS = mapOf(3 to "DIRT:5")
     }

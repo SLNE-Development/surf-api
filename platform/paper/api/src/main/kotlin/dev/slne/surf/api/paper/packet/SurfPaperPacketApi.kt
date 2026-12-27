@@ -37,7 +37,6 @@ interface SurfPaperPacketApi {
      * @param priority The execution priority of this listener. Defaults to the listener's own
      *   [SurfPaperPacketLoreHandler.priority] (which itself defaults to
      *   [SurfPaperPacketLorePriority.NORMAL]).
-     * @throws IllegalStateException if [plugin] is disabled
      */
     fun registerPacketLoreListener(
         plugin: Plugin,
@@ -133,7 +132,6 @@ interface SurfPaperPacketApi {
      * @param listener The lore listener to handle lore modifications globally.
      * @param priority The execution priority of this listener. Defaults to the listener's own
      *   [SurfPaperPacketLoreHandler.priority].
-     * @throws IllegalStateException if [plugin] is disabled
      */
     fun registerPacketLoreListenerGlobal(
         plugin: Plugin,
@@ -202,8 +200,7 @@ interface SurfPaperPacketApi {
      * Unregisters all packet lore listeners associated with the given [plugin].
      *
      * surf-api removes these listeners itself when the plugin is disabled or its surf-api load
-     * fails. A registration for a disabled plugin throws [IllegalStateException] until the plugin
-     * enables again.
+     * fails.
      *
      * @param plugin The plugin whose listeners should be unregistered.
      */

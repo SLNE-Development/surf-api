@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Tracks the commands registered by each plugin so they can be unregistered when the plugin
- * unloads.
+ * is disabled.
  *
  * The map is concurrent; entries are added by the platform on registration and removed on
  * unregistration.

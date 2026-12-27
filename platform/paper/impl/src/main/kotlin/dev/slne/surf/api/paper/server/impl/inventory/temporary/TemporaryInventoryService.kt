@@ -37,10 +37,6 @@ import kotlin.coroutines.resumeWithException
  * An end fires plugin callbacks, such as crafting events, before it completes. An end of the same
  * player that such a callback starts returns `false`.
  *
- * [closeAdmission] marks an owner as closed for new sessions and then reads the index, while a
- * begin indexes its session and then checks its owner. Every session of a closed owner therefore
- * either is in the list [closeAdmission] returns or is rolled back by its begin.
- *
  * Automatic ends call [end] with their cause on the player's thread, look sessions up with
  * [activeSession], and discard loose temporary items with [discardLooseItems].
  */
@@ -86,20 +82,12 @@ class TemporaryInventoryService(
     }
 
     /**
-     * Refuses new sessions of the plugin named [pluginName] until [openAdmission], and returns its
-     * active sessions.
+     * Refuses new sessions of the plugin named [pluginName] and returns its active sessions.
      */
     fun closeAdmission(pluginName: String): List<ActiveTemporaryInventorySession> {
         closedOwners += pluginName
 
         return activeSessions.values.filter { it.owner.name == pluginName }
-    }
-
-    /**
-     * Accepts new sessions of the plugin named [pluginName] again.
-     */
-    fun openAdmission(pluginName: String) {
-        closedOwners -= pluginName
     }
 
     /**
@@ -258,13 +246,6 @@ class TemporaryInventoryService(
             service = this,
         )
         activeSessions[player.uniqueId] = active
-
-        if (!plugin.isAdmitted()) {
-            activeSessions.remove(player.uniqueId, active)
-            rollBack(player, original, entry)
-
-            return Unavailable(Unavailable.Reason.OWNER_DISABLED)
-        }
 
         return TemporaryInventoryBeginResult.Started(active)
     }

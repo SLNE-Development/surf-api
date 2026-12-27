@@ -4,7 +4,6 @@ import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.common.PacketLoreRegistry
 import dev.slne.surf.api.paper.packet.SurfPaperPacketApi
 import dev.slne.surf.api.paper.packet.lore.SurfPaperPacketLoreHandler
-import dev.slne.surf.api.paper.server.packet.lore.PacketLoreOwnership
 import org.bukkit.NamespacedKey
 import org.bukkit.plugin.Plugin
 import org.springframework.stereotype.Service
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Service
 @Service
 internal class SurfPaperPacketApiImpl(
     private val packetLoreRegistry: PacketLoreRegistry,
-    private val ownership: PacketLoreOwnership,
 ) : SurfPaperPacketApi {
 
     override fun registerPacketLoreListener(
@@ -22,9 +20,7 @@ internal class SurfPaperPacketApiImpl(
         listener: SurfPaperPacketLoreHandler,
         priority: Short,
     ) {
-        ownership.register(plugin) { registry ->
-            registry.register(plugin, identifier, listener, priority)
-        }
+        packetLoreRegistry.register(plugin, identifier, listener, priority)
     }
 
     override fun registerPacketLoreListenerGlobal(
@@ -32,7 +28,7 @@ internal class SurfPaperPacketApiImpl(
         listener: SurfPaperPacketLoreHandler,
         priority: Short,
     ) {
-        ownership.register(plugin) { registry -> registry.register(plugin, listener, priority) }
+        packetLoreRegistry.register(plugin, listener, priority)
     }
 
     override fun unregisterPacketLoreListener(plugin: Plugin) {

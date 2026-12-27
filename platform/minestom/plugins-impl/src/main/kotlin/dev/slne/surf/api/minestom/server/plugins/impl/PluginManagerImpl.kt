@@ -30,8 +30,8 @@ import kotlin.io.path.div
  * beans. The enable phase attaches the plugin's [EventNode] beans to its event node, registers its
  * commands and event bus listeners, and runs the enable hooks. The disable phase unregisters the
  * event bus listeners, so that no event fired from then on reaches them, runs the disable hooks,
- * removes the rest of what the enable phase registered and closes the context. A plugin's class
- * loader is closed once no plugin imports from its context anymore.
+ * removes the rest of what the enable phase registered and closes the context. [disableAll] closes
+ * the class loaders of the plugin jars once every context is closed.
  *
  * Phases run to completion on the calling thread. A plugin that fails to load is cleaned up and
  * removed, and plugins that require it are not loaded. A plugin that fails to enable is disabled
@@ -53,11 +53,7 @@ internal class PluginManagerImpl(
     private val loaded = mutableListOf<LoadedPlugin>()
     private val contexts = SurfContextManager(root, PluginPresence(::isLoaded))
 
-    /**
-     * Class loaders of disabled plugins whose contexts stay open because other plugins still import
-     * from them.
-     */
-    private val released = mutableListOf<Pair<String, PluginClassLoader?>>()
+    private val classLoaders = ArrayList<PluginClassLoader>()
 
     override val plugins: Collection<SurfMinestomPlugin>
         get() = synchronized(loaded) { loaded.map { it.plugin } }
@@ -234,7 +230,12 @@ internal class PluginManagerImpl(
         }
 
         contexts.closeAll()
-        closeReleasedClassLoaders()
+
+        for (classLoader in classLoaders) {
+            closeQuietly(classLoader, classLoader.pluginId)
+        }
+
+        classLoaders.clear()
     }
 
     private fun disable(loadedPlugin: LoadedPlugin) {
@@ -328,6 +329,7 @@ internal class PluginManagerImpl(
         return PluginClassLoader(id, jar, serverClassLoader).also { loader ->
             loader.dependencies = transitiveDependencies(id, candidate, loaders)
             loaders[id] = loader
+            classLoaders += loader
         }
     }
 
@@ -472,25 +474,6 @@ internal class PluginManagerImpl(
             contexts.close(id)
         } catch (failure: Throwable) {
             LOGGER.error("Could not close the context of the plugin {}", id, failure)
-        }
-
-        released += id to loadedPlugin.classLoader
-        closeReleasedClassLoaders()
-    }
-
-    /**
-     * Closes the class loaders of disabled plugins whose contexts are closed. A context stays open
-     * while a plugin that imports from it is open, and its beans need the class loader until then.
-     */
-    private fun closeReleasedClassLoaders() {
-        released.removeAll { (id, classLoader) ->
-            val closed = contexts.find(id) == null
-
-            if (closed) {
-                closeQuietly(classLoader, id)
-            }
-
-            closed
         }
     }
 
