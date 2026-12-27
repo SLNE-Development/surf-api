@@ -111,6 +111,8 @@ dynamically attached agent.
 
 `platform/minestom/impl` additionally applies `java-test-fixtures`; `npc-impl` and `plugins-impl`
 consume them with `testImplementation(testFixtures(projects.surfApiMinestomImpl))`.
+`common/npc/impl` applies it too, for the NPC contract suite, and leaves both fixture variants out
+of its publication with `withVariantsFromConfiguration(...) { skip() }`.
 
 ## publish-convention
 

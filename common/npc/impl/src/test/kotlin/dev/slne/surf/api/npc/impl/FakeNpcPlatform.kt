@@ -19,7 +19,8 @@ val NpcLocation.fakeChunk: FakeChunk
     get() = FakeChunk(worldKey, floor(x / 16).toInt(), floor(z / 16).toInt())
 
 /**
- * A server in memory. A task waits until a test runs it, and runs on the thread of that test.
+ * A server in memory. A task waits until a test runs it, and runs on the thread of that test. As
+ * on a server, a spawn loads the chunk of the body.
  *
  * [violations] records every broken rule: an entity touched by a task that does not own it, two
  * calls for one NPC at the same time, and a spawn before the old body was removed.
@@ -207,6 +208,7 @@ class FakeNpcPlatform : NpcPlatform {
         }
         spawnAttempts.incrementAndGet()
         if (isSpawnRefused) return null
+        load(state.location)
 
         val body = FakeNpcBody(this, npc, state)
         exclusively(npc) {
