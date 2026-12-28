@@ -1,5 +1,9 @@
 package dev.slne.surf.api.paper.server.spring
 
+import dev.slne.surf.api.command.impl.registration.CommandBeans
+import dev.slne.surf.api.command.impl.registration.CommandLabels
+import dev.slne.surf.api.command.impl.registration.CommandOwner
+import dev.slne.surf.api.command.impl.registration.OwnedCommandRegistry
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.core.server.spring.CommandApiCommandBeans
 import dev.slne.surf.api.core.server.spring.SurfEventHandlerBeans
@@ -15,6 +19,7 @@ import dev.slne.surf.api.paper.nms.listener.SurfPaperPacketListeners
 import dev.slne.surf.api.paper.plugin.SurfPaperBootstrapper
 import dev.slne.surf.api.paper.plugin.SurfPaperPlugin
 import dev.slne.surf.api.paper.plugin.SurfPaperPluginRuntime
+import dev.slne.surf.api.paper.server.command.PaperCommandRegistrar
 import dev.slne.surf.api.paper.server.placeholder.PlaceholderExpansionBeans
 import dev.slne.surf.api.paper.server.placeholder.PlaceholderExpansionRegistration
 import dev.slne.surf.api.paper.server.placeholder.SurfPlaceholderHookImpl
@@ -29,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import org.bukkit.Bukkit
+import org.bukkit.command.CommandSender
 import org.bukkit.plugin.Plugin
 import org.springframework.beans.factory.getBean
 import org.springframework.beans.factory.support.RootBeanDefinition
@@ -61,8 +67,12 @@ import kotlin.time.Duration.Companion.seconds
  * In the enable phase it registers the plugin's Bukkit listeners, commands, event bus listeners,
  * packet handlers and placeholder expansions before the plugin's enable hooks run. A plugin
  * whose load phase failed is never enabled: [enable] throws, and Paper disables it. surf-api's own
- * enable phase registers the Bukkit listener beans of the root context in the same way, for
- * surf-api's plugin.
+ * enable phase registers the Bukkit listener and command beans of the root context in the same
+ * way, for surf-api's plugin.
+ *
+ * Every plugin context and surf-api's root context hold a command registry of their own. Its
+ * commands of the DSL reach [PaperCommandRegistrar] once the enable succeeded, so a failed enable
+ * offers none.
  *
  * Every plugin context holds a [SurfPaperPacketListeners] bean, and the `@PacketHandler` beans of
  * the plugin register on the same owner. On disable, and when the enable fails, the runtime closes
@@ -109,6 +119,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
 
     private lateinit var rootDispatchers: PluginDispatchers
     private lateinit var rootScope: CoroutineScope
+    private lateinit var rootCommands: OwnedCommandRegistry<CommandSender>
 
     /**
      * Creates the dispatchers and the coroutine scope of surf-api's own [plugin]; call it before
@@ -145,6 +156,8 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
      * load hooks of both root contexts.
      */
     suspend fun loadRoot() {
+        rootCommands = createCommandRegistry(ROOT_OWNER, rootScope)
+
         val root = SurfRootContext.create(
             classLoader = surfClassLoader,
             coroutineScope = rootScope,
@@ -153,6 +166,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
                 context.beanFactory.registerSingleton(SERVER_BEAN, Bukkit.getServer())
                 context.registerBeanDefinition(ROOT_PLUGIN_BEAN, rootPluginDefinition())
                 registerDispatchers(context, rootDispatchers, primary = false)
+                CommandBeans.define(context, rootCommands)
             },
         )
 
@@ -165,17 +179,23 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
     }
 
     /**
-     * Lets surf-api's own dispatchers through to Paper, registers the Bukkit listener beans of the
-     * root context for surf-api's plugin and runs the enable hooks of both root contexts.
+     * Lets surf-api's own dispatchers through to Paper, registers the Bukkit listener and command
+     * beans of the root context for surf-api's plugin, starts listening for Paper's `COMMANDS`
+     * event and runs the enable hooks of both root contexts.
      */
     suspend fun enableRoot() {
         rootDispatchers.enable()
         rootBootstrap.enable()
 
         val root = root ?: return
-        BukkitListenerBeans.register(root.context, attachedRootPlugin())
+        val plugin = attachedRootPlugin()
+        BukkitListenerBeans.register(root.context, plugin)
+        val registrar = commandRegistrar()
+        registrar.listen(plugin)
+        CommandBeans.register(listOf(root.context), rootCommands)
         registerRootPacketHandlers(root)
         root.enable()
+        registrar.publish(plugin.pluginMeta, rootCommands)
     }
 
     override fun bootstrap(bootstrapper: SurfPaperBootstrapper, context: BootstrapContext) {
@@ -213,6 +233,8 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
                 Dispatchers.Default,
                 PaperDispatchersElement(dispatchers),
             )
+            val commands = createCommandRegistry(plugin.name, scope)
+            state.commands = commands
             val pluginContext = contexts.start(state.descriptor, scope) { pluginContext ->
                 pluginContext.registerBeanDefinition(
                     PLUGIN_INSTANCE_BEAN,
@@ -224,6 +246,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
                     plugin.componentLogger,
                 )
                 registerDispatchers(pluginContext, dispatchers, primary = true)
+                CommandBeans.define(pluginContext, commands)
                 registerPacketListeners(pluginContext, packetListeners)
                 registerTaskScheduler(
                     pluginContext,
@@ -256,6 +279,9 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         val packetListeners = checkNotNull(state.packetListeners) {
             "Plugin '${plugin.name}' has no packet listeners"
         }
+        val commands = checkNotNull(state.commands) {
+            "Plugin '${plugin.name}' has no command registry"
+        }
 
         for (context in pluginContext.beanContexts) {
             BukkitListenerBeans.register(context, plugin)
@@ -264,6 +290,7 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         CommandApiCommandBeans.register(pluginContext.beanContexts)
 
         try {
+            CommandBeans.register(pluginContext.beanContexts, commands)
             SurfEventHandlerBeans.register(pluginContext.beanContexts, state.surfEventListeners)
             registerPacketHandlerBeans(packetListeners, pluginContext.beanContexts)
             PlaceholderExpansionBeans.register(
@@ -283,6 +310,8 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
             closeListeners(state)
             throw exception
         }
+
+        commandRegistrar().publish(plugin.pluginMeta, commands)
     }
 
     override fun disable(plugin: SurfPaperPlugin) {
@@ -535,6 +564,21 @@ internal class PaperSpringRuntime(private val surfClassLoader: ClassLoader) :
         return root?.context?.getBean<SurfPlaceholderHookImpl>()
     }
 
+    private fun commandRegistrar(): PaperCommandRegistrar {
+        return loadedRootContext().getBean<PaperCommandRegistrar>()
+    }
+
+    private fun createCommandRegistry(
+        owner: String,
+        scope: CoroutineScope,
+    ): OwnedCommandRegistry<CommandSender> {
+        return OwnedCommandRegistry(
+            owner = CommandOwner(owner, scope),
+            senderType = CommandSender::class.java,
+            labels = CommandLabels(),
+        )
+    }
+
     private fun attachedRootPlugin(): Plugin {
         return checkNotNull(rootPlugin) { "surf-api's plugin is not attached" }
     }
@@ -625,6 +669,9 @@ private class PaperPluginState(
 
     @Volatile
     var packetListeners: OwnedPacketListeners? = null
+
+    @Volatile
+    var commands: OwnedCommandRegistry<CommandSender>? = null
 
     /**
      * The event bus listeners registered when the plugin was enabled and not yet unregistered;

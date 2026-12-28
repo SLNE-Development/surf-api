@@ -19,14 +19,23 @@ class CommandLabels {
     /**
      * Gives [command] of the owner [ownerName] all of its labels.
      *
-     * @throws CommandDefinitionException if the definition of [command] is wrong, or if one of its
-     *   labels is taken; it gets none of them then
+     * @throws CommandDefinitionException if the definition of [command] is wrong, if one of its
+     *   labels is empty or holds whitespace, or if one is taken; it gets none of them then
      */
     @Synchronized
     internal fun take(command: NamedCommand<*>, ownerName: String) {
         val labels = command.labels
 
         for (label in labels) {
+            // Brigadier ends the name of a command at the first space.
+            if (label.isEmpty() || label.any { char -> char.isWhitespace() }) {
+                throw CommandDefinitionException(
+                    path = "/${command.command.name}",
+                    problem = "the label '$label' of $command is empty or holds whitespace",
+                    cause = null,
+                )
+            }
+
             val holder = holders[label] ?: continue
             throw CommandDefinitionException(
                 path = "/${command.command.name}",

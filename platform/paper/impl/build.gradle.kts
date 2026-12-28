@@ -11,6 +11,7 @@ dependencies {
     api(projects.surfApiPaperApi)
     api(projects.surfApiCoreImpl)
     api(projects.surfApiPaperNmsApi)
+    implementation(projects.surfApiCommandImpl)
     implementation(projects.surfApiNpcImpl)
     implementation(shadowed(projects.surfApiRedis.surfApiRedisSpring))
     implementation(projects.surfApiNats.surfApiNatsCore)
@@ -32,6 +33,7 @@ dependencies {
 
     testImplementation(libs.placeholder.api)
     testImplementation(libs.miniplaceholders.api)
+    testImplementation(libs.bundles.log4j)
 
     compileOnly(libs.guava)
     compileOnly(libs.fastutil)

@@ -1,19 +1,21 @@
 # surf-api-command-impl
 
 The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything in it is
-`@InternalSurfApi`, and no platform runtime bundles it yet.
+`@InternalSurfApi`. The Paper runtime bundles it.
 
 - `OwnedCommandRegistry` is the `SurfCommandRegistry` of one owner. It collects commands while the
   owner starts. The platform calls `complete` once the enable has succeeded and offers the commands
   it returns, so a failed enable leaves none behind.
-- `CommandLabels` rejects a label that another command on the same dispatcher has. A platform shares
-  one instance between the registries of one dispatcher.
+- `CommandLabels` rejects a label that another command on the same dispatcher has, and one that is
+  empty or holds whitespace. A platform shares one instance between the registries of one
+  dispatcher.
 - `CommandBeans` adds a registry to a plugin context as its `SurfCommandRegistry<S>` bean. It
   registers the `SurfCommand` beans of the plugin's own contexts and takes the target of a proxied
   bean.
 - `CommandCompiler` builds the Brigadier nodes for the commands of one owner, for the source type of
-  a platform. Permissions and requirements guard each node and its suggestions. A raw node is added
-  as it is.
+  a platform. Permissions and requirements guard each node and its suggestions. The suggestion
+  provider of a guarded argument checks them itself, because Paper replaces argument nodes by plain
+  ones. A raw node is added as it is.
 - `CommandPlatform` is what a platform answers for those nodes, and `CommandInvoker` runs their
   executors.
 - `CommandExecution` is that invoker. It resolves the arguments and runs the executor in the scope

@@ -71,6 +71,18 @@ class CommandRegistryTest {
     }
 
     @Test
+    fun `a label that no command line can hold is rejected`() {
+        for (label in listOf("", "shop list", "shop\tlist")) {
+            assertFailsWith<CommandDefinitionException>("'$label'") {
+                registry.register(emptyCommand("shop", label))
+            }
+        }
+
+        registry.register(emptyCommand("shop"))
+        assertEquals(listOf("shop"), registry.completedNames())
+    }
+
+    @Test
     fun `a wrong definition is not registered and takes no label`() {
         assertFailsWith<CommandDefinitionException> { registry.register(command("warp") {}) }
 

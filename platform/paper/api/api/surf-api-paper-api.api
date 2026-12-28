@@ -117,6 +117,26 @@ public final class dev/slne/surf/api/paper/collections/LazyIntList {
 	public final fun set (II)V
 }
 
+public final class dev/slne/surf/api/paper/command/CommandRefreshKt {
+	public static final fun refreshCommands (Lorg/bukkit/Server;)V
+	public static final fun refreshCommands (Lorg/bukkit/entity/Player;)V
+}
+
+public final class dev/slne/surf/api/paper/command/PaperCommandContextKt {
+	public static final fun entityOrNull (Ldev/slne/surf/api/command/SurfCommandContext;)Lorg/bukkit/entity/Entity;
+	public static final fun entityOrThrow (Ldev/slne/surf/api/command/SurfCommandContext;)Lorg/bukkit/entity/Entity;
+	public static final fun getExecutor (Ldev/slne/surf/api/command/SurfCommandContext;)Lorg/bukkit/entity/Entity;
+	public static final fun getLocation (Ldev/slne/surf/api/command/SurfCommandContext;)Lorg/bukkit/Location;
+	public static final fun getSourceStack (Ldev/slne/surf/api/command/SurfCommandContext;)Lio/papermc/paper/command/brigadier/CommandSourceStack;
+	public static final fun playerOrNull (Ldev/slne/surf/api/command/SurfCommandContext;)Lorg/bukkit/entity/Player;
+	public static final fun playerOrThrow (Ldev/slne/surf/api/command/SurfCommandContext;)Lorg/bukkit/entity/Player;
+}
+
+public final class dev/slne/surf/api/paper/command/PaperCommandKt {
+	public static final fun command (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/command/SurfCommand;
+	public static final fun node (Ldev/slne/surf/api/command/CommandScope;Lkotlin/jvm/functions/Function0;)V
+}
+
 public final class dev/slne/surf/api/paper/command/args/AdventureCompoundBinaryTagArgument : dev/jorel/commandapi/arguments/SafeOverrideableArgument {
 	public fun <init> (Ljava/lang/String;)V
 	public fun getArgumentType ()Ldev/jorel/commandapi/arguments/CommandAPIArgumentType;

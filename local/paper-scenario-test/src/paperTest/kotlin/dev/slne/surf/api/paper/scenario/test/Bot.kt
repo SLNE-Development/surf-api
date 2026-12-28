@@ -18,10 +18,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.inventory.ContainerType
 import org.geysermc.mcprotocollib.protocol.data.game.item.HashedStack
 import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack
 import org.geysermc.mcprotocollib.protocol.data.game.item.component.DataComponentTypes
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundRespawnPacket
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundShowDialogGamePacket
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSystemChatPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.*
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundAddEntityPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundRemoveEntitiesPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundSetEntityDataPacket
@@ -85,8 +82,9 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
     private val removedEntityIds = ConcurrentHashMap.newKeySet<Int>()
 
     /**
-     * What the feature tour reads, in the order it arrived: scoreboard and sidebar packets, entity
-     * metadata, dialogs, the world clock and system messages. Empty until [packetMark] was called.
+     * What the feature tour and the command tests read, in the order it arrived: scoreboard and
+     * sidebar packets, entity metadata, dialogs, the world clock, system messages, command trees
+     * and suggestions. Empty until [packetMark] was called.
      */
     private val recording = PacketRecording()
 
@@ -400,6 +398,8 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
                     }
                 }
 
+                is ClientboundCommandSuggestionsPacket,
+                is ClientboundCommandsPacket,
                 is ClientboundResetScorePacket,
                 is ClientboundSetDisplayObjectivePacket,
                 is ClientboundSetEntityDataPacket,

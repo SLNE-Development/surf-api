@@ -102,11 +102,13 @@ class TourLog(private val server: PaperServer) {
          * What is no finding although it matches: the server logs the first line on every clean
          * boot before any plugin is loaded, and logs the second, with its stack, for the
          * deliberate check of `DispatchersProbe` that asks the tick-thread guard to accept an
-         * asynchronous thread.
+         * asynchronous thread. The third, also with its stack, is the requirement of
+         * `DslProbeCommand` that throws on purpose while Paper builds its help.
          */
         val KNOWN_SERVER_NOISE = listOf(
             "No key layers in MapLike",
             "Thread failed main thread check: the tour's async check",
+            "A requirement of '/dslprobe staff' of SurfScenarioProbe failed",
         )
 
         private val LEVEL = Regex("""^\[\d\d:\d\d:\d\d (ERROR|FATAL)]""")

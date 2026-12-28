@@ -29,20 +29,21 @@ does not compile. A module shared by a Paper and a Velocity plugin gets it with
 holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` returns a command, and
 a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
 defined when it is first needed, at the latest at registration, so `define` can read the properties
-of its class; a mistake throws `CommandDefinitionException` with the wrong path then. No platform
-registers or runs such a command yet. Once one does, commands register through
-`SurfCommandRegistry<S>`, a bean of each plugin context: surf-api registers the `SurfCommand` beans
-of the plugin itself, and a hook injects the registry for commands that it builds from data. A bean
-declares its sender type, in its class or as the return type of its `@Bean` method. The registry
-takes commands until the enable phase ends and never removes one. Two commands of one plugin with
-one label fail its start. `command/impl/.../registration/` holds the registry and the bean scan.
-The DSL's shared argument types are functions in `command.argument`
-(`word`, `integer`, `choice`, `enum`, `list`, `duration` and the others), and `offlinePlayer` is in
-`surf-api-core-api`; they use Brigadier's own types only. `offlinePlayer` takes a name or a
-dashed UUID. It asks the internal `KnownPlayers` bean of the root context for the online players,
-the cached players and the suggestions, and `PlayerLookupService` only for a name or UUID that bean
-does not know. `core-impl` provides the `@Fallback` bean `LookupKnownPlayers`; Paper, Velocity and
-Minestom replace it with a bean that adds their players. Only Paper hides players from a sender.
+of its class; a mistake throws `CommandDefinitionException` with the wrong path then. Paper
+registers and runs such commands (below); Velocity and Minestom do not yet. Commands register
+through `SurfCommandRegistry<S>`, a bean of each plugin context: surf-api registers the
+`SurfCommand` beans of the plugin itself, and a hook injects the registry for commands that it
+builds from data. A bean declares its sender type, in its class or as the return type of its
+`@Bean` method. The registry takes commands until the enable phase ends and never removes one. Two
+commands of one plugin with one label fail its start. `command/impl/.../registration/` holds the
+registry and the bean scan.
+The DSL's shared argument types are functions in `command.argument` (`word`, `integer`, `choice`,
+`enum`, `list`, `duration` and the others), and `offlinePlayer` is in `surf-api-core-api`; they use
+Brigadier's own types only. `offlinePlayer` takes a name or a dashed UUID. It asks the internal
+`KnownPlayers` bean of the root context for the online players, the cached players and the
+suggestions, and `PlayerLookupService` only for a name or UUID that bean does not know. `core-impl`
+provides the `@Fallback` bean `LookupKnownPlayers`; Paper, Velocity and Minestom replace it with a
+bean that adds their players. Only Paper hides players from a sender.
 A built-in failure has no text of surf-api: it is a translatable component with a Minecraft key,
 raised with `failTranslated`. A new one adds its key to `CommandFailureKey`, after you checked the
 key and its placeholders in the `en_us.json` of every supported Minecraft version.
@@ -60,6 +61,40 @@ provider, or in an argument that a read resolves, suggests nothing.
 What every platform of the DSL has to do is the `CommandContract` in the test fixtures of
 `surf-api-command-impl`. A change of shared behaviour adds or changes a case there; a platform runs
 the cases with a `CommandContractHarness` of its own.
+
+**The DSL on Paper** (`dev.slne.surf.api.paper.command`): `PaperCommand`, `PaperCommandScope`,
+`PaperCommandContext` and `PaperCommandRegistry` are aliases for `CommandSender`;
+`command(name) { }` there needs no type argument, and `node { }` adds a plain node of
+`CommandSourceStack`.
+
+```kotlin
+@Component
+class WarpCommand(private val warps: WarpService) : PaperCommand("warp") {
+    override fun PaperCommandScope.define() {
+        requires { warps.isOpen }
+        val name = argument("name", word())
+
+        executes { warps.teleport(playerOrThrow(), name()) }
+    }
+}
+
+warps.open()
+server.refreshCommands()
+```
+
+- The context has `sourceStack`, `executor`, `location`, `playerOrNull()`, `playerOrThrow()`,
+  `entityOrNull()` and `entityOrThrow()`. `sender` is who issued the command; the others follow
+  `/execute`.
+- A command runs on the thread of its executor. Without one, an unmoved console runs on the global
+  region and everything else on the region of its location.
+- Paper gets the commands after all plugins are enabled and again after each datapack reload, so
+  a registration after the plugin's enable phase throws. A label replaces a vanilla command; the
+  vanilla one stays at `minecraft:<label>`. An alias that another plugin holds is logged.
+- Providers, and `map` or `parse` of an earlier argument they read, run off the player's thread.
+- `Player.refreshCommands()` and `Server.refreshCommands()` resend the tree after a requirement
+  changed, once per tick and player. `requires` runs on Paper's command threads and also with a
+  placeholder sender, where a predicate that throws counts as false. surf-api does not guard a
+  requirement inside `node { }`, so that one must not throw.
 
 Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
 other two.

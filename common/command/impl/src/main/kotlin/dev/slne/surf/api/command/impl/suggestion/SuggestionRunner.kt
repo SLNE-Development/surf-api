@@ -20,12 +20,16 @@ import kotlinx.coroutines.launch
 import net.kyori.adventure.audience.Audience
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import java.util.function.Predicate
 
 private val log = logger()
 
 /**
  * Answers the suggestion requests of one argument node whose type has providers or leaves out the
- * suggestions of its Brigadier type.
+ * suggestions of its Brigadier type, and of every node that has a requirement.
+ *
+ * It checks [requirement] itself: a platform can replace the node by a plain one that keeps this
+ * provider, and not every Brigadier checks a requirement before it asks for suggestions.
  *
  * A request runs as a coroutine in the scope of the [owner] and reads the source that Brigadier
  * passes, which is the one from before `/execute`. Its future completes normally in every case,
@@ -39,6 +43,7 @@ private val log = logger()
  * @param path the path of the node in its command, for messages
  * @param nativeType the Brigadier type of the node
  * @param earlier the arguments before the one of the node, which its providers can read
+ * @param requirement the requirement of the node
  */
 internal class SuggestionRunner<Source, S : Audience>(
     private val platform: CommandPlatform<Source, S>,
@@ -48,18 +53,21 @@ internal class SuggestionRunner<Source, S : Audience>(
     private val type: CommandArgumentType<S, *>,
     private val nativeType: ArgumentType<*>,
     private val earlier: List<CommandArgumentDefinition<S>>,
+    private val requirement: Predicate<Source>,
 ) : SuggestionProvider<Source> {
     override fun getSuggestions(
         context: CommandContext<Source>,
         builder: SuggestionsBuilder,
     ): CompletableFuture<Suggestions> {
+        val requestKey = platform.requestKey(context.source)
+        if (!requirement.test(context.source)) {
+            requests.supersede(requestKey, builder.input)
+
+            return Suggestions.empty()
+        }
+
         val future = CompletableFuture<Suggestions>()
-        requests.track(
-            requestKey = platform.requestKey(context.source),
-            input = builder.input,
-            node = this,
-            future = future,
-        )
+        requests.track(requestKey, input = builder.input, node = this, future = future)
 
         val native = askNativeType(context, builder)
         var suggestions = NO_SUGGESTIONS

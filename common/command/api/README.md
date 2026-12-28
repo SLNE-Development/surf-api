@@ -10,7 +10,7 @@ The command types that name no CommandAPI type, so every platform sees them.
   `commandFailure` serve its executors, parsers and suggestions. A command class extends
   `SurfCommand` and overrides `CommandScope<S>.define()`, which runs when the command is first
   needed, not in the constructor. A mistake in a definition throws `CommandDefinitionException`
-  then. No platform registers or runs such a command yet.
+  then. Paper registers and runs such a command; Velocity and Minestom do not yet.
 - `SurfCommandRegistry<S>`, typed by the sender of a platform: a command for another platform's
   sender does not compile against it, a `SurfCommand<Audience>` compiles against every one. Code
   for every platform injects `SurfCommandRegistry<Audience>`. It takes commands until the enable
@@ -39,7 +39,7 @@ its receiver is the context already, and a second one makes `fail` ambiguous. Co
 context, such as a Brigadier `ArgumentType`, throws `commandFailure(message)`.
 
 `surf-api-command-impl` holds the registry of each owner, builds the Brigadier nodes of a command,
-answers their suggestion requests and runs it; no platform registers a command yet.
+answers their suggestion requests and runs it. The Paper runtime bundles it.
 `surf-api-command-api` compiles against Brigadier 1.3.10 and exports it at compile scope; whoever
 runs the code ships Brigadier. The helpers bound to upstream CommandAPI (`SurfCommandUtil` and
 others) live in `surf-api-command-upstream`, which only Paper and Velocity see. See the

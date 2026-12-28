@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.suggestion.SuggestionProvider
 import com.mojang.brigadier.tree.CommandNode
 import com.mojang.brigadier.tree.LiteralCommandNode
-import dev.slne.surf.api.command.CommandArgumentType
 import dev.slne.surf.api.command.CommandDefinitionException
 import dev.slne.surf.api.command.SurfCommand
 import dev.slne.surf.api.command.impl.registration.CommandOwner
@@ -72,12 +71,13 @@ class CommandCompiler<Source, S : Audience>(
         path: String,
     ): CommandNode<Source> {
         val nativeType = syntax.createType()
+        val requirement = requirementOf(node, path)
         val argumentNode = GuardedArgumentNode(
             name = node.names.single(),
             type = nativeType,
             command = commandOf(node),
-            requirement = requirementOf(node, path),
-            suggestions = suggestionsOf(argument.type, nativeType, earlier, path),
+            requirement = requirement,
+            suggestions = suggestionsOf(node, argument, nativeType, earlier, requirement, path),
             supersede = ::supersede,
         )
         for (child in compileChildren(node, earlier + argument, path)) {
@@ -135,17 +135,31 @@ class CommandCompiler<Source, S : Audience>(
 
     /**
      * Returns what answers the suggestion requests of an argument node, or `null` if the
-     * suggestions of its Brigadier type are all it offers.
+     * suggestions of its Brigadier type are all it offers and no requirement guards it.
      */
     private fun suggestionsOf(
-        type: CommandArgumentType<S, *>,
+        node: CommandNodeDefinition<S>,
+        argument: CommandArgumentDefinition<S>,
         nativeType: ArgumentType<*>,
         earlier: List<CommandArgumentDefinition<S>>,
+        requirement: NodeRequirement<Source>,
         path: String,
     ): SuggestionProvider<Source>? {
-        if (type.suggestions.isNativeKept && type.suggestions.providers.isEmpty()) return null
+        val type = argument.type
+        val isNativeOnly = type.suggestions.isNativeKept && type.suggestions.providers.isEmpty()
+        val isGuarded = node.permissions.isNotEmpty() || node.requirements.isNotEmpty()
+        if (isNativeOnly && !isGuarded) return null
 
-        return SuggestionRunner(platform, requests, owner, path, type, nativeType, earlier)
+        return SuggestionRunner(
+            platform = platform,
+            requests = requests,
+            owner = owner,
+            path = path,
+            type = type,
+            nativeType = nativeType,
+            earlier = earlier,
+            requirement = requirement,
+        )
     }
 
     private fun supersede(source: Source, input: String) {

@@ -3,6 +3,7 @@ package dev.slne.surf.api.command.impl
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
+import com.mojang.brigadier.tree.CommandNode
 import dev.slne.surf.api.command.*
 import dev.slne.surf.api.command.argument.boolean
 import dev.slne.surf.api.command.argument.greedyString
@@ -328,6 +329,29 @@ class CommandSuggestionsTest {
     }
 
     @Test
+    fun `a copy of an argument node keeps the guard of its suggestions`() {
+        val runs = AtomicInteger()
+        val counted = word().suggestsWith {
+            runs.incrementAndGet()
+            suggest("hub")
+        }
+        val command = RunnableCommand(
+            command("warp") {
+                argument("name", counted.requiresPermission("warp.other")) { executes { } }
+                argument("silent", boolean().requiresPermission("warp.silent")) { executes { } }
+            },
+        )
+        val copies = dispatcherOf(command.dispatcher.root.children.map { node -> node.copied() })
+
+        assertEquals(emptyList(), copies.suggestions("warp ", sourceWith()))
+        assertEquals(0, runs.get())
+        assertEquals(
+            listOf("false", "hub", "true"),
+            copies.suggestions("warp ", sourceWith("warp.other", "warp.silent")),
+        )
+    }
+
+    @Test
     fun `reading an argument that needs the executor fails with its name`() {
         val targets = nativeArgument("test:targets", needsExecutor = true) {
             StringArgumentType.word()
@@ -512,6 +536,18 @@ class CommandSuggestionsTest {
         }
 
         assertIs<TimeoutCancellationException>(logged.single().thrown)
+    }
+
+    /**
+     * The node and its children as Paper rebuilds them for the types of Brigadier.
+     */
+    private fun CommandNode<TestSource>.copied(): CommandNode<TestSource> {
+        val copy = createBuilder().build()
+        for (child in children) {
+            copy.addChild(child.copied())
+        }
+
+        return copy
     }
 
     private fun held(): CommandArgumentType<Audience, String> {

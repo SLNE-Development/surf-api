@@ -108,7 +108,8 @@ private class GuardedLiteralBuilder<Source>(
  * The argument counterpart of [GuardedLiteralNode].
  *
  * Brigadier's argument builder cannot be subclassed, so a copy made with [createBuilder] keeps the
- * requirement and [suggestions] and loses the guard of the suggestions and [supersede].
+ * requirement and [suggestions] and loses this guard and [supersede]. [suggestions] of a node with
+ * a requirement therefore have to check it themselves.
  *
  * @param suggestions answers the suggestion requests in place of [type], or `null` if [type]
  *   answers them itself
