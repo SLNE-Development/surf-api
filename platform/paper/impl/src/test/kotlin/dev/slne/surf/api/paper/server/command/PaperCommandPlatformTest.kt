@@ -10,6 +10,7 @@ import io.papermc.paper.command.brigadier.MessageComponentSerializer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import net.kyori.adventure.identity.Identity
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Location
@@ -104,10 +105,22 @@ class PaperCommandPlatformTest {
     fun `a player is the same requester for every source and another sender is itself`() {
         val playerUuid = UUID.randomUUID()
         val player = mockk<Player> { every { uniqueId } returns playerUuid }
-        val console = mockk<ConsoleCommandSender>()
+        val console = mockk<ConsoleCommandSender> {
+            every { get(Identity.UUID) } returns Optional.empty()
+        }
 
         assertEquals(playerUuid, platform.requestKey(sourceOf(player)))
         assertSame(console, platform.requestKey(sourceOf(console)))
+    }
+
+    @Test
+    fun `a sender that is no player but has a uuid is the requester with that uuid`() {
+        val senderUuid = UUID.randomUUID()
+        val sender = mockk<CommandSender> {
+            every { get(Identity.UUID) } returns Optional.of(senderUuid)
+        }
+
+        assertEquals(senderUuid, platform.requestKey(sourceOf(sender)))
     }
 
     @Test
