@@ -23,8 +23,9 @@ The command types that name no CommandAPI type, so every platform sees them.
   components with Minecraft's own keys, so a Minecraft client shows them in its language; the
   numbers and `boolean` fail with Brigadier's own messages.
 
-`fail` compiles only where a `CommandFailureContext` is in reach: in an executor, in the functions of
-an argument type and in a suggestion provider. A function of yours that fails declares the context:
+`fail` compiles only where a `CommandFailureContext` is in reach: in an executor, in the functions
+of an argument type and in a suggestion provider. A function of yours that fails declares the
+context:
 
 ```kotlin
 context(_: CommandFailureContext)
@@ -37,8 +38,8 @@ An extension of `SurfCommandContext`, `ArgumentContext` or `SuggestionContext` m
 its receiver is the context already, and a second one makes `fail` ambiguous. Code without a
 context, such as a Brigadier `ArgumentType`, throws `commandFailure(message)`.
 
-`surf-api-command-impl` holds the registry of each owner, builds the Brigadier nodes of a command
-and runs it; no platform registers a command yet.
+`surf-api-command-impl` holds the registry of each owner, builds the Brigadier nodes of a command,
+answers their suggestion requests and runs it; no platform registers a command yet.
 `surf-api-command-api` compiles against Brigadier 1.3.10 and exports it at compile scope; whoever
 runs the code ships Brigadier. The helpers bound to upstream CommandAPI (`SurfCommandUtil` and
 others) live in `surf-api-command-upstream`, which only Paper and Velocity see. See the

@@ -1,12 +1,18 @@
 package dev.slne.surf.api.command.impl
 
 import com.mojang.brigadier.Command
+import com.mojang.brigadier.arguments.ArgumentType
+import com.mojang.brigadier.suggestion.SuggestionProvider
 import com.mojang.brigadier.tree.CommandNode
 import com.mojang.brigadier.tree.LiteralCommandNode
+import dev.slne.surf.api.command.CommandArgumentType
 import dev.slne.surf.api.command.CommandDefinitionException
 import dev.slne.surf.api.command.SurfCommand
 import dev.slne.surf.api.command.impl.registration.CommandOwner
+import dev.slne.surf.api.command.impl.suggestion.SuggestionRequests
+import dev.slne.surf.api.command.impl.suggestion.SuggestionRunner
 import dev.slne.surf.api.command.internal.ArgumentSyntax
+import dev.slne.surf.api.command.internal.CommandArgumentDefinition
 import dev.slne.surf.api.command.internal.CommandNodeDefinition
 import dev.slne.surf.api.command.internal.pathSegment
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
@@ -17,12 +23,14 @@ import net.kyori.adventure.audience.Audience
  *
  * @param Source the source type of the platform's Brigadier nodes
  * @param S the sender type of the platform
+ * @param requests the pending suggestion requests of the platform
  */
 @InternalSurfApi
 class CommandCompiler<Source, S : Audience>(
     private val platform: CommandPlatform<Source, S>,
     private val invoker: CommandInvoker<Source, S>,
     private val owner: CommandOwner,
+    private val requests: SuggestionRequests,
 ) {
     /**
      * Returns new nodes for [command]: one literal for its name and one for each alias, in this
@@ -35,19 +43,20 @@ class CommandCompiler<Source, S : Audience>(
     fun compile(command: SurfCommand<S>): List<LiteralCommandNode<Source>> {
         val root = command.definition.root
 
-        return compileLiterals(root, path = "/${segmentOf(root)}")
+        return compileLiterals(root, earlier = emptyList(), path = "/${segmentOf(root)}")
     }
 
     private fun compileLiterals(
         node: CommandNodeDefinition<S>,
+        earlier: List<CommandArgumentDefinition<S>>,
         path: String,
     ): List<LiteralCommandNode<Source>> {
-        val children = compileChildren(node, path)
+        val children = compileChildren(node, earlier, path)
         val command = commandOf(node)
         val requirement = requirementOf(node, path)
 
         return node.names.map { name ->
-            val literal = GuardedLiteralNode(name, command, requirement)
+            val literal = GuardedLiteralNode(name, command, requirement, ::supersede)
             for (child in children) {
                 literal.addChild(child)
             }
@@ -57,24 +66,35 @@ class CommandCompiler<Source, S : Audience>(
 
     private fun <T : Any> compileArgument(
         node: CommandNodeDefinition<S>,
+        argument: CommandArgumentDefinition<S>,
         syntax: ArgumentSyntax<T>,
+        earlier: List<CommandArgumentDefinition<S>>,
         path: String,
     ): CommandNode<Source> {
-        val argument = GuardedArgumentNode(
+        val nativeType = syntax.createType()
+        val argumentNode = GuardedArgumentNode(
             name = node.names.single(),
-            type = syntax.createType(),
+            type = nativeType,
             command = commandOf(node),
             requirement = requirementOf(node, path),
+            suggestions = suggestionsOf(argument.type, nativeType, earlier, path),
+            supersede = ::supersede,
         )
-        for (child in compileChildren(node, path)) {
-            argument.addChild(child)
+        for (child in compileChildren(node, earlier + argument, path)) {
+            argumentNode.addChild(child)
         }
 
-        return argument
+        return argumentNode
     }
 
+    /**
+     * Returns the nodes for the children of [node], its raw nodes included.
+     *
+     * @param earlier the arguments of the path up to and including [node]
+     */
     private fun compileChildren(
         node: CommandNodeDefinition<S>,
+        earlier: List<CommandArgumentDefinition<S>>,
         path: String,
     ): List<CommandNode<Source>> {
         val children = ArrayList<CommandNode<Source>>()
@@ -84,9 +104,15 @@ class CommandCompiler<Source, S : Audience>(
             val childPath = "$path ${segmentOf(child)}"
 
             if (argument == null) {
-                children += compileLiterals(child, childPath)
+                children += compileLiterals(child, earlier, childPath)
             } else {
-                children += compileArgument(child, argument.type.syntax, childPath)
+                children += compileArgument(
+                    node = child,
+                    argument = argument,
+                    syntax = argument.type.syntax,
+                    earlier = earlier,
+                    path = childPath,
+                )
             }
         }
 
@@ -105,6 +131,25 @@ class CommandCompiler<Source, S : Audience>(
         }
 
         return children
+    }
+
+    /**
+     * Returns what answers the suggestion requests of an argument node, or `null` if the
+     * suggestions of its Brigadier type are all it offers.
+     */
+    private fun suggestionsOf(
+        type: CommandArgumentType<S, *>,
+        nativeType: ArgumentType<*>,
+        earlier: List<CommandArgumentDefinition<S>>,
+        path: String,
+    ): SuggestionProvider<Source>? {
+        if (type.suggestions.isNativeKept && type.suggestions.providers.isEmpty()) return null
+
+        return SuggestionRunner(platform, requests, owner, path, type, nativeType, earlier)
+    }
+
+    private fun supersede(source: Source, input: String) {
+        requests.supersede(platform.requestKey(source), input)
     }
 
     private fun commandOf(node: CommandNodeDefinition<S>): Command<Source>? {

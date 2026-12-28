@@ -94,8 +94,13 @@ interface ArgumentContext<out S : Audience> : SurfCommandContext<S> {
 /**
  * One request for suggestions for an argument.
  *
- * An earlier argument is resolved when it is first read. A [fail] in the provider or in such an
- * argument means that there is nothing to suggest.
+ * An earlier argument is resolved when it is first read, together with the arguments before it on
+ * the path. A [fail] in the provider or in one of these arguments means that there is nothing to
+ * suggest.
+ *
+ * A provider runs in the scope of the command's owner, not necessarily on the thread that asked. It
+ * is cancelled when a command of this DSL is asked for suggestions for another input of the sender,
+ * or when the sender leaves, so it has to stay cancellable.
  *
  * @param S the sender type of the platform
  */
@@ -113,7 +118,8 @@ interface SuggestionContext<out S : Audience> : CommandFailureContext {
     val input: String
 
     /**
-     * Returns the value of an earlier argument of the path, resolving it on the first read.
+     * Returns the value of an earlier argument of the path. The first read resolves it and the
+     * arguments before it, and the read fails if one of them does.
      *
      * @throws IllegalStateException if the argument does not precede the one being suggested or
      *   needs the executor

@@ -19,6 +19,10 @@ The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything i
 - `CommandExecution` is that invoker. It resolves the arguments and runs the executor in the scope
   of the owner, on the thread that owns the source, and turns failures into results, reports and
   log entries.
+- `SuggestionRequests` holds the pending suggestion requests of each sender. The suggestion
+  providers of an argument run in the scope of the owner. A node that is asked for another input of
+  the same sender cancels them. A platform shares one instance between its compilers and calls
+  `cancelAll` when a sender disconnects.
 - `CommandOwner` is who a set of commands belongs to, a plugin or surf-api itself: its name and the
   scope that its commands run in.
 

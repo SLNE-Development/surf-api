@@ -24,6 +24,13 @@ interface CommandPlatform<Source, S : Audience> {
     fun hasPermission(sender: S, permission: String): Boolean
 
     /**
+     * Returns what identifies the sender of [source] from one suggestion request to the next, such
+     * as the UUID of a player, or else the sender object. It is never the source, which a platform
+     * may create anew for every request.
+     */
+    fun requestKey(source: Source): Any
+
+    /**
      * Returns whether the calling thread owns [source], so that a command can start on it.
      */
     fun isOwned(source: Source): Boolean

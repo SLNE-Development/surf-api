@@ -8,6 +8,7 @@ import com.mojang.brigadier.tree.CommandNode
 import com.mojang.brigadier.tree.LiteralCommandNode
 import dev.slne.surf.api.command.SurfCommand
 import dev.slne.surf.api.command.impl.registration.CommandOwner
+import dev.slne.surf.api.command.impl.suggestion.SuggestionRequests
 import dev.slne.surf.api.command.internal.CommandExecutorDefinition
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +51,8 @@ internal object TestPlatform : CommandPlatform<TestSource, TestSender> {
         return permission in sender.permissions
     }
 
+    override fun requestKey(source: TestSource): Any = source.sender
+
     override fun isOwned(source: TestSource): Boolean = source.isOwned
 
     override fun dispatcherOf(source: TestSource, scope: CoroutineScope): CoroutineDispatcher? {
@@ -85,6 +88,7 @@ internal class CompiledCommand(command: SurfCommand<TestSender>) {
         platform = TestPlatform,
         invoker = invoker,
         owner = CommandOwner("Test", CoroutineScope(Job())),
+        requests = SuggestionRequests(),
     )
     val nodes: List<LiteralCommandNode<TestSource>> = compiler.compile(command)
     val dispatcher = dispatcherOf(nodes)

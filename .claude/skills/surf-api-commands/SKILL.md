@@ -52,6 +52,11 @@ The DSL's `fail` takes a `CommandFailureContext` as context parameter. `SurfComm
 `context(_: CommandFailureContext)`; an extension of one of the three contexts must not, because two
 contexts make `fail` ambiguous. Code without a context, such as a Brigadier `ArgumentType`, throws
 `commandFailure(message)`.
+A suggestion provider of the DSL runs in the scope of the command's owner and reads an earlier
+argument with `target()`, unless that argument needs the executor. The read also resolves the
+arguments before it. A sender has one pending request: a node of the DSL that is asked for
+suggestions for another input of the sender cancels the providers of the previous one. A `fail` in a
+provider, or in an argument that a read resolves, suggests nothing.
 
 Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
 other two.

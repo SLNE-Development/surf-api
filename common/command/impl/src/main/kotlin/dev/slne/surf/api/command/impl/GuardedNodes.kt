@@ -6,6 +6,7 @@ import com.mojang.brigadier.RedirectModifier
 import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
+import com.mojang.brigadier.suggestion.SuggestionProvider
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import com.mojang.brigadier.tree.ArgumentCommandNode
@@ -46,11 +47,15 @@ internal class NodeRequirement<Source>(
  * suggestions without checking its requirement.
  *
  * Its builder creates such a literal again.
+ *
+ * @param supersede receives the source and the input of every suggestion request, of a refused
+ *   sender as well
  */
 internal class GuardedLiteralNode<Source>(
     literal: String,
     command: Command<Source>?,
     requirement: Predicate<Source>,
+    private val supersede: (Source, String) -> Unit,
     redirect: CommandNode<Source>? = null,
     modifier: RedirectModifier<Source>? = null,
     isForking: Boolean = false,
@@ -59,13 +64,14 @@ internal class GuardedLiteralNode<Source>(
         context: CommandContext<Source>,
         builder: SuggestionsBuilder,
     ): CompletableFuture<Suggestions> {
+        supersede(context.source, builder.input)
         if (!canUse(context.source)) return Suggestions.empty()
 
         return super.listSuggestions(context, builder)
     }
 
     override fun createBuilder(): LiteralArgumentBuilder<Source> {
-        val copy = GuardedLiteralBuilder<Source>(literal)
+        val copy = GuardedLiteralBuilder(literal, supersede)
         copy.requires(requirement)
         copy.forward(redirect, redirectModifier, isFork)
         if (command != null) {
@@ -78,12 +84,14 @@ internal class GuardedLiteralNode<Source>(
 
 private class GuardedLiteralBuilder<Source>(
     literal: String,
+    private val supersede: (Source, String) -> Unit,
 ) : LiteralArgumentBuilder<Source>(literal) {
     override fun build(): LiteralCommandNode<Source> {
         val node = GuardedLiteralNode(
             literal = literal,
             command = command,
             requirement = requirement,
+            supersede = supersede,
             redirect = redirect,
             modifier = redirectModifier,
             isForking = isFork,
@@ -100,18 +108,35 @@ private class GuardedLiteralBuilder<Source>(
  * The argument counterpart of [GuardedLiteralNode].
  *
  * Brigadier's argument builder cannot be subclassed, so a copy made with [createBuilder] keeps the
- * requirement and loses the guard of the suggestions.
+ * requirement and [suggestions] and loses the guard of the suggestions and [supersede].
+ *
+ * @param suggestions answers the suggestion requests in place of [type], or `null` if [type]
+ *   answers them itself
+ * @param supersede receives the source and the input of every suggestion request, of a refused
+ *   sender as well
  */
 internal class GuardedArgumentNode<Source, T>(
     name: String,
     type: ArgumentType<T>,
     command: Command<Source>?,
     requirement: Predicate<Source>,
-) : ArgumentCommandNode<Source, T>(name, type, command, requirement, null, null, false, null) {
+    suggestions: SuggestionProvider<Source>?,
+    private val supersede: (Source, String) -> Unit,
+) : ArgumentCommandNode<Source, T>(
+    name,
+    type,
+    command,
+    requirement,
+    null,
+    null,
+    false,
+    suggestions,
+) {
     override fun listSuggestions(
         context: CommandContext<Source>,
         builder: SuggestionsBuilder,
     ): CompletableFuture<Suggestions> {
+        supersede(context.source, builder.input)
         if (!canUse(context.source)) return Suggestions.empty()
 
         return super.listSuggestions(context, builder)

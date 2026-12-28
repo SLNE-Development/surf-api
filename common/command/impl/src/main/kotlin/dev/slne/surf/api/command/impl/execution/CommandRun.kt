@@ -2,8 +2,6 @@ package dev.slne.surf.api.command.impl.execution
 
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.exceptions.CommandSyntaxException
-import dev.slne.surf.api.command.CommandArgument
-import dev.slne.surf.api.command.SurfCommandContext
 import dev.slne.surf.api.command.impl.CommandPlatform
 import dev.slne.surf.api.command.impl.registration.CommandOwner
 import dev.slne.surf.api.command.internal.CommandExecutorDefinition
@@ -89,7 +87,7 @@ internal class CommandRun<Source, S : Audience>(
 
     private suspend fun execute(): Int {
         val values = ArgumentValues(executor.arguments)
-        val context = RunContext(platform, brigadier, platform.senderOf(source), values)
+        val context = ValuesContext(platform, brigadier, platform.senderOf(source), values)
         values.resolve(context)
         currentCoroutineContext().ensureActive()
 
@@ -109,19 +107,4 @@ internal class CommandRun<Source, S : Audience>(
             platform.report(source, failure)
         }
     }
-}
-
-private class RunContext<Source, S : Audience>(
-    private val platform: CommandPlatform<Source, S>,
-    override val brigadier: CommandContext<Source>,
-    override val sender: S,
-    private val values: ArgumentValues<S>,
-) : SurfCommandContext<S> {
-    override val input: String get() = brigadier.input
-
-    override fun hasPermission(permission: String): Boolean {
-        return platform.hasPermission(sender, permission)
-    }
-
-    override fun <T> CommandArgument<T>.invoke(): T = values[this]
 }
