@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.coroutine
 
 import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import org.bukkit.World
 import org.bukkit.entity.Entity
@@ -10,10 +11,7 @@ import org.junit.jupiter.api.Test
 import java.lang.Runnable
 import java.lang.management.ManagementFactory
 import java.lang.reflect.Proxy
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -254,12 +252,12 @@ class PluginDispatchersTest {
 
         runBlocking {
             dispatchers.lifecycle {
-                // Removed after the work is routed into the loop, but before the loop runs it.
-                val job = withContext(Dispatchers.Default) {
-                    scope.launch(dispatchers.entity(entity)) { ran = true }.also {
-                        scheduler.retiredBeforehand += entity
-                    }
-                }
+                // The loop cannot run the routed work while its thread waits for the launch.
+                val job = CompletableFuture
+                    .supplyAsync { scope.launch(dispatchers.entity(entity)) { ran = true } }
+                    .join()
+                scheduler.retiredBeforehand += entity
+
                 withTimeout(TIMEOUT) { job.join() }
                 assertTrue(job.isCancelled)
             }
