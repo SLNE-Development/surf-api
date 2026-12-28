@@ -1,5 +1,6 @@
 plugins {
     id("surf.module-impl")
+    `java-test-fixtures`
 }
 
 val velocityBrigadier: Configuration = configurations.create("velocityBrigadier")
@@ -10,6 +11,9 @@ dependencies {
 
     compileOnly(libs.minestom.brigadier)
 
+    testFixturesImplementation(projects.surfApiCoreApi)
+
+    testImplementation(projects.surfApiCoreApi)
     testImplementation(libs.minestom.brigadier)
     testImplementation(libs.adventure.api)
     testRuntimeOnly(libs.adventure.text.minimessage)
@@ -19,6 +23,14 @@ dependencies {
     testRuntimeOnly(libs.flogger.slf4j.backend)
 
     velocityBrigadier(libs.velocity.brigadier)
+}
+
+val javaComponent = components["java"] as AdhocComponentWithVariants
+javaComponent.withVariantsFromConfiguration(configurations.testFixturesApiElements.get()) {
+    skip()
+}
+javaComponent.withVariantsFromConfiguration(configurations.testFixturesRuntimeElements.get()) {
+    skip()
 }
 
 val velocityBrigadierTest = tasks.register<Test>("velocityBrigadierTest") {

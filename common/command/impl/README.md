@@ -28,3 +28,13 @@ The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything i
 
 It compiles against Brigadier 1.3.10 and ships none. `check` runs the tests a second time against
 Velocity's fork of Brigadier (`velocityBrigadierTest`), so use only members that both have.
+
+## Contract suite
+
+The test fixtures hold `CommandContract`, the behaviour that every platform shows, as named cases
+without a test framework. A platform implements `CommandContractHarness` and runs each case with
+`CommandContract.run`. A harness names each `CommandContractFeature` that its platform lacks in
+`missingFeatures`, with a reason; the cases that need one are reported as not offered. No two cases
+use the same command label. `PlainBrigadierContractTest` runs the cases against plain Brigadier and
+against Velocity's fork. The fixtures are not published; a platform module depends on them with
+`testImplementation(testFixtures(projects.surfApiCommandImpl))`.

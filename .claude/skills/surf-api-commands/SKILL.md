@@ -57,6 +57,9 @@ argument with `target()`, unless that argument needs the executor. The read also
 arguments before it. A sender has one pending request: a node of the DSL that is asked for
 suggestions for another input of the sender cancels the providers of the previous one. A `fail` in a
 provider, or in an argument that a read resolves, suggests nothing.
+What every platform of the DSL has to do is the `CommandContract` in the test fixtures of
+`surf-api-command-impl`. A change of shared behaviour adds or changes a case there; a platform runs
+the cases with a `CommandContractHarness` of its own.
 
 Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
 other two.

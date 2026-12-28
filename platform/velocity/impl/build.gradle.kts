@@ -44,6 +44,15 @@ val checkContextContributors = tasks.register<CheckShadowServiceFile>("checkCont
 
 tasks.check { dependsOn(checkContextContributors) }
 
+val checkShadowJarExcludes = tasks.register<CheckShadowJarExcludes>("checkShadowJarExcludes") {
+    group = "verification"
+    description = "Checks that the shadow jar bundles no Brigadier."
+    jar.set(tasks.shadowJar.flatMap { it.archiveFile })
+    excludedPackages.add("com/mojang/brigadier")
+}
+
+tasks.check { dependsOn(checkShadowJarExcludes) }
+
 description = "surf-api-velocity-impl"
 
 kapt {

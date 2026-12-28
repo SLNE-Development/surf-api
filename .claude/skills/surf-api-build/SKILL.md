@@ -111,6 +111,10 @@ Each of the three registers `checkContextContributors`, a `CheckShadowServiceFil
 lacks the config, reflection, NATS or Redis contributor; a lost contributor otherwise shows up only as missing
 beans at startup.
 
+`platform/paper/impl` and `platform/velocity/impl` also register `checkShadowJarExcludes`, a
+`CheckShadowJarExcludes` task wired into `check`. It fails when the shadow jar holds a class of
+`com/mojang/brigadier`: both servers bring a Brigadier of their own.
+
 `platform/standalone/impl` merges the Spring registries in its `shadowJar` as well, but keeps
 spring-boot's logging files: `enable()` relies on `SpringBootPropertySource` turning off log4j's
 shutdown hook. Its `checkSpringFactories`, a `CheckShadowSpringFactories` task wired into `check`,

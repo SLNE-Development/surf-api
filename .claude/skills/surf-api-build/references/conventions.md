@@ -111,8 +111,9 @@ dynamically attached agent.
 
 `platform/minestom/impl` additionally applies `java-test-fixtures`; `npc-impl` and `plugins-impl`
 consume them with `testImplementation(testFixtures(projects.surfApiMinestomImpl))`.
-`common/npc/impl` applies it too, for the NPC contract suite, and leaves both fixture variants out
-of its publication with `withVariantsFromConfiguration(...) { skip() }`.
+`common/npc/impl` applies it too, for the NPC contract suite, and `common/command/impl` for the
+command contract suite. Both leave both fixture variants out of their publication with
+`withVariantsFromConfiguration(...) { skip() }`.
 
 ## publish-convention
 
@@ -317,6 +318,21 @@ tasks.check { dependsOn(checkContextContributors) }
 ```
 
 Covered by `buildSrc/src/test/kotlin/CheckShadowServiceFileTest.kt`.
+
+### CheckShadowJarExcludes.kt
+
+```kotlin
+abstract class CheckShadowJarExcludes : DefaultTask() {
+    abstract val jar: RegularFileProperty
+    abstract val excludedPackages: ListProperty<String>
+}
+```
+
+Fails with `<jar> bundles <count> classes of excluded packages, such as <class file>.` when the jar
+holds a class file of one of the packages or their subpackages, those of a multi-release jar
+included. A relocated copy passes. `platform/paper/impl` and `platform/velocity/impl` register it
+as `checkShadowJarExcludes` for `com/mojang/brigadier`, wired into `check`. Covered by
+`buildSrc/src/test/kotlin/CheckShadowJarExcludesTest.kt`.
 
 ### CheckShadowSpringFactories.kt
 
