@@ -2607,6 +2607,13 @@ GitHub release; their plain artifacts stay in the Maven repository. The `shadow`
 the `infra/` libraries, such as the `-all` jars of `surf-api-redis-api` and
 `surf-api-redis-spring`, are unchanged.
 
+**Velocity proxies run Velocity-CTD.** surf-api requires Velocity-CTD. On the original Velocity, or
+on any build without the virtual plugin `velocityctd`, surf-api logs one error that names the build
+and shuts the proxy down before the proxy opens its port, so no surf plugin starts. Move such a
+proxy to Velocity-CTD before you update.
+[platform/velocity/VELOCITY-CTD.md](platform/velocity/VELOCITY-CTD.md) lists what surf-api uses of
+Velocity-CTD.
+
 **Third-party libraries are compile-only.** The api modules, and with them `surf-api-core`,
 `surf-api-paper`, `surf-api-velocity` and `surf-api-minestom`, declare the Kotlin stdlib,
 kotlin-reflect, kotlinx-coroutines, kotlinx-serialization, Adventure, Adventure NBT, Configurate,
@@ -3550,7 +3557,8 @@ Component)`. It gains `RemoteSignedMessage.getSender` returning a `RemoteChatSen
     `reflectionProxy<T>()` or injection (section 20).
 22. Run `./gradlew check` and replace every internal API use that `checkInternalApiUsage` reports;
     pass your own internal markers to `withApiValidation(...)` (section 15).
-23. Run Paper servers on Minecraft 26.1 or newer (section 3).
+23. Run Paper servers on Minecraft 26.1 or newer (section 3), and Velocity proxies on Velocity-CTD
+    (section 19).
 24. Before the first start of 4.0 against an existing database, work through the persisted-data
     steps of section 14: back up, convert the time columns that an older surf-database-r2dbc wrote
     in a session zone other than UTC, create the missing PostgreSQL `updated_at` triggers, decide

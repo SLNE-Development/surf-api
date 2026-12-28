@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.*
 
 /**
- * Boots a real Velocity proxy with surf-api and two plugins of its own, and proves that a
+ * Boots a real Velocity-CTD proxy with surf-api and two plugins of its own, and proves that a
  * `@PluginApi` bean exported by one of them reaches the other through surf-api's Spring contexts.
  *
  * The unit tests of `surf-api-spring-impl` build plugin contexts inside one JVM class loader. What
@@ -52,7 +52,7 @@ import kotlin.io.path.*
  *
  * ### Why it skips rather than fails
  *
- * Its inputs are a 40 MB proxy jar and three third-party plugin jars from three hosts. A missing
+ * Its inputs are a 50 MB proxy jar and three third-party plugin jars from three hosts. A missing
  * network, a moved release or a changed checksum is not a defect in this repository, and a test
  * that goes red for one of those teaches people to ignore it, so each case aborts with the reason.
  * Everything downstream of a successful assembly -- a proxy that will not start, a plugin that will
@@ -74,7 +74,7 @@ import kotlin.io.path.*
 class VelocitySharedBeanBootTest {
 
     @Test
-    fun `a shared bean crosses from one plugin to another on a real Velocity proxy`() {
+    fun `a shared bean crosses from one plugin to another on a real Velocity-CTD proxy`() {
         val inputs = readInputs()
         val downloads = inputs.downloadsDir.createDirectories()
 

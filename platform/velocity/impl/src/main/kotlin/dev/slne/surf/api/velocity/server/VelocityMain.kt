@@ -67,6 +67,10 @@ class VelocityMain @Inject constructor(
     init {
         instance = this
 
+        if (!isVelocityCtdOrShutDownProxy(server, logger)) {
+            runBlocking { parkUntilProcessExit() }
+        }
+
         SuspendingEventHandler(server.eventManager, ::coroutineScopeOf).register()
 
         NatsPlatform.install(dataDirectory)
@@ -189,6 +193,31 @@ class VelocityMain @Inject constructor(
 }
 
 /**
+ * Logs an error and shuts [server] down unless it is Velocity-CTD, which surf-api requires.
+ *
+ * Velocity-CTD registers the virtual plugin [VELOCITY_CTD_PLUGIN_ID] before it loads the plugins.
+ * [ProxyServer.shutdown] runs on a thread of its own, so a caller that gets `false` must not
+ * return: the proxy would go on to load the surf plugins and to bind its port.
+ *
+ * @return whether [server] is Velocity-CTD
+ */
+internal fun isVelocityCtdOrShutDownProxy(server: ProxyServer, logger: Logger): Boolean {
+    if (server.pluginManager.isLoaded(VELOCITY_CTD_PLUGIN_ID)) return true
+
+    val version = server.version
+    logger.error(
+        "surf-api requires Velocity-CTD, but this proxy runs ${version.name} ${version.version}; " +
+            "shutting the proxy down. platform/velocity/VELOCITY-CTD.md in the surf-api " +
+            "repository lists what surf-api needs it for.",
+    )
+    server.shutdown()
+
+    return false
+}
+
+private const val VELOCITY_CTD_PLUGIN_ID = "velocityctd"
+
+/**
  * Runs [enable] and shuts [server] down when it throws, so that the proxy never accepts players
  * while surf plugins are loaded but not enabled.
  *
@@ -216,10 +245,11 @@ internal suspend fun enableOrShutDownProxy(
 }
 
 /**
- * Suspends the calling handler for good, so that Velocity never resumes the event it handles.
+ * Suspends the caller for good, so that a proxy that shuts down never binds its port.
  *
- * The suspension survives the cancellation of the handler's scope. The shutdown that follows a
- * failed enable cancels surf-api's scope, and a cancelled handler would resume the
+ * Velocity neither resumes the event of a suspended handler nor goes on past a plugin whose
+ * constructor blocks. The suspension survives the cancellation of the caller's scope. The shutdown
+ * that follows a failed enable cancels surf-api's scope, and a cancelled handler would resume the
  * `ProxyInitializeEvent`, which lets Velocity bind its port while the proxy shuts down.
  */
 internal suspend fun parkUntilProcessExit(): Nothing {

@@ -36,6 +36,11 @@ and its direct dependencies' exports, and never another plugin's private beans o
 dependency's dependency. Spring does not hand bean post-processors down to child contexts, so a
 `BeanPostProcessor` acts only on the context that declares it.
 
+On Velocity, surf-api requires Velocity-CTD: its plugin checks for the virtual plugin `velocityctd`
+before it starts anything and shuts any other proxy down. Every use of a member that only
+Velocity-CTD has goes through the internal object `VelocityCtd` in `platform/velocity/impl`, and
+each needs an entry in `platform/velocity/VELOCITY-CTD.md`, or `VelocityCtdListTest` fails.
+
 ## A bean is a Spring component
 
 Annotate the class with a Spring stereotype: `@Service`, `@Component` or `@Repository` from

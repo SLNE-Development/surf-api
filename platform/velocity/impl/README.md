@@ -6,3 +6,6 @@ contexts.
 - the plugin lifecycle and the Spring wiring
 - config support and reflective access to Velocity internals
 - the shadow jar that bundles Spring and the NATS and Redis integrations
+
+surf-api requires Velocity-CTD. On another Velocity build it shuts the proxy down before the proxy
+opens its port. [VELOCITY-CTD.md](../VELOCITY-CTD.md) lists what surf-api uses of Velocity-CTD.

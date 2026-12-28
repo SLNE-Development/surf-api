@@ -32,26 +32,22 @@ fun modrinthRelease(version: String): String = version.removePrefix("v").substri
 /**
  * Pins every artifact the test downloads, with the checksum of that exact version.
  *
- * The three plugin versions come from `gradle/libs.versions.toml`, so the test runs against the
- * versions the repository declares. None of them is obtainable as a usable Maven artifact: the
- * proxy itself is distributed only through PaperMC's download service, and the three plugins are
- * published to Maven as thin API jars rather than as the shaded plugins a proxy loads. So each one
- * is a pinned URL plus the checksum of that version, and bumping a version means updating the
- * checksum with it -- a mismatch makes the test skip and say so rather than run against something
- * unknown.
+ * The proxy and plugin versions come from `gradle/libs.versions.toml`, so the test runs against
+ * the versions the repository declares. Each one is a pinned URL plus the checksum of that version,
+ * and bumping a version means updating the checksum with it -- a mismatch makes the test skip and
+ * say so rather than run against something unknown. The plugins are published to Maven only as thin
+ * API jars, not as the shaded plugins a proxy loads.
  */
 val pinnedDownloads = listOf(
-    // Velocity 4.3.1 build 45, the release `velocity-api` in the version catalog names. The
-    // download path is keyed by the jar's own sha256; the build index is
-    // https://fill.papermc.io/v3/projects/velocity/versions/4.3.1/builds.
-    PinnedDownload(
-        id = "velocity",
-        fileName = "velocity-4.3.1-45.jar",
-        url = "https://fill-data.papermc.io/v1/objects/" +
-            "0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75/" +
-            "velocity-4.3.1-45.jar",
-        sha256 = "0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75",
-    ),
+    libs.versions.velocity.proxy.ctd.get().let { version ->
+        PinnedDownload(
+            id = "velocity",
+            fileName = "velocity-proxy-$version-all.jar",
+            url = "https://repo.velocityctd.com/releases/com/velocityctd/velocity-proxy/" +
+                "$version/velocity-proxy-$version-all.jar",
+            sha256 = "59c3930aff819a06a6586e5e439aaa5fd00d2eddb289733ed9fd359a13151526",
+        )
+    },
     libs.versions.commandapiplugin.get().let { version ->
         PinnedDownload(
             id = "commandapi",
@@ -185,13 +181,14 @@ val bootTestJvmArgs = providers.gradleProperty("surf.bootTest.jvmArgs")
     .orElse(emptyList())
 
 /**
- * Starts a real Velocity proxy with surf-api and the two test plugins, and asserts on its log.
+ * Starts a real Velocity-CTD proxy with surf-api and the two test plugins, and asserts on its log.
  *
  * Not wired into `check` and not wired into `test`: run it by name.
  */
 tasks.register<Test>("velocitySharedBeanBootTest") {
     group = "verification"
-    description = "Boots a real Velocity proxy and proves a @PluginApi bean crosses two plugins."
+    description =
+        "Boots a real Velocity-CTD proxy and proves a @PluginApi bean crosses two plugins."
 
     testClassesDirs = velocityTest.output.classesDirs
     classpath = velocityTest.runtimeClasspath

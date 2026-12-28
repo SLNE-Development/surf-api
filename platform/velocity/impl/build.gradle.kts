@@ -27,6 +27,12 @@ tasks {
         excludeSpringBootLogging()
         relocateNats()
     }
+
+    test {
+        inputs.file(layout.projectDirectory.file("../VELOCITY-CTD.md"))
+            .withPropertyName("velocityCtdList")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
 }
 
 val checkContextContributors = tasks.register<CheckShadowServiceFile>("checkContextContributors") {
