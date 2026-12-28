@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.server.impl.npc
 
 import dev.slne.surf.api.npc.NpcLocation
+import dev.slne.surf.api.npc.ViewerNpc
 import dev.slne.surf.api.npc.impl.ManagedNpc
 import dev.slne.surf.api.npc.impl.NpcBody
 import dev.slne.surf.api.npc.impl.NpcPlatform
@@ -74,7 +75,8 @@ internal class PaperNpcPlatform(
     override fun spawn(npc: ManagedNpc, state: NpcState): NpcBody? {
         val position = state.location.toLocation() ?: return null
         val mannequin = position.world.createEntity(position, Mannequin::class.java)
-        val body = PaperNpcBody(this, npc, mannequin, state.location)
+        val viewers = if (npc is ViewerNpc) PaperNpcViewers(server, plugin) else null
+        val body = PaperNpcBody(this, npc, mannequin, state.location, viewers)
 
         return if (body.spawn(state)) body else null
     }

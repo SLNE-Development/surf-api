@@ -15,7 +15,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 internal class NpcRepair(private val platform: NpcPlatform) {
 
-    private val flushes = ConcurrentHashMap.newKeySet<NpcFlush>()
+    val flushes: Set<NpcFlush>
+        field = ConcurrentHashMap.newKeySet<NpcFlush>()
+
     private val isStarted = AtomicBoolean()
 
     fun add(flush: NpcFlush) {

@@ -12,6 +12,10 @@ import java.util.*
  * bus. The event cannot be cancelled: surf-api always suppresses the vanilla action and the use of
  * the held item. A player who holds the right mouse button clicks about five times per second.
  *
+ * The click is not hidden from the platform's own events: the interaction with the held item that
+ * the client sends with it still reaches their listeners, denied. A listener that acts on a click
+ * into the air, such as one for Paper's `PlayerInteractEvent`, has to check `useItemInHand`.
+ *
  * A click on a deleted NPC, or on a [ViewerNpc] by a player who is not a viewer, fires nothing.
  *
  * @property audience the player, to answer without a platform type

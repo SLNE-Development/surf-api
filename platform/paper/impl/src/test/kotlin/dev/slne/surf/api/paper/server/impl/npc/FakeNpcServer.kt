@@ -14,6 +14,7 @@ import net.kyori.adventure.key.Key
 import org.bukkit.*
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Mannequin
+import org.bukkit.entity.Player
 import org.bukkit.entity.TextDisplay
 import org.bukkit.plugin.Plugin
 import java.util.*
@@ -37,6 +38,7 @@ internal class FakeNpcServer : AutoCloseable {
     private val valid = HashSet<Entity>()
     private val removed = HashSet<Entity>()
     private val passengers = ArrayList<Entity>()
+    private val onlinePlayers = HashMap<UUID, Player>()
 
     val mannequin = mockk<Mannequin>(relaxed = true)
     val nameTag = mockk<TextDisplay>(relaxed = true)
@@ -57,6 +59,7 @@ internal class FakeNpcServer : AutoCloseable {
         every { server.globalRegionScheduler } returns globalScheduler
         every { server.isStopping } returns false
         every { server.isOwnedByCurrentRegion(any<Entity>()) } returns true
+        every { server.getPlayer(any<UUID>()) } answers { onlinePlayers[firstArg()] }
         every { plugin.isEnabled } returns true
 
         stubEntity(mannequin)
@@ -81,6 +84,27 @@ internal class FakeNpcServer : AutoCloseable {
 
     fun npc(): ManagedNpc {
         return OwnedNpcs("test", NpcBodies(platform)).globalNpc("guide", location) as ManagedNpc
+    }
+
+    fun viewerNpc(viewers: Set<UUID>): ManagedNpc {
+        val npcs = OwnedNpcs("test", NpcBodies(platform))
+
+        return npcs.viewerNpc("guide", location, viewers) as ManagedNpc
+    }
+
+    /**
+     * A new [Player] object, as every join brings one, also for a player who was online before.
+     */
+    fun join(playerUuid: UUID = UUID.randomUUID()): Player {
+        val player = mockk<Player>(relaxed = true)
+        every { player.uniqueId } returns playerUuid
+        onlinePlayers[playerUuid] = player
+
+        return player
+    }
+
+    fun quit(player: Player) {
+        onlinePlayers.remove(player.uniqueId)
     }
 
     fun dismountNameTag() {

@@ -4,12 +4,13 @@ import dev.slne.surf.api.npc.impl.NpcPlatform
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import net.kyori.adventure.key.Key
 import org.springframework.stereotype.Component
+import java.util.*
 
 /**
  * The bodies of all NPCs of one server, which it keeps in line with the states of the NPCs.
  *
  * A server has one instance, shared by the NPCs of all plugins. The platform reports to it the
- * chunks that load.
+ * chunks that load and, if it shows bodies to each viewer on its own, the players who join.
  *
  * Thread-safe.
  */
@@ -27,6 +28,18 @@ class NpcBodies(internal val platform: NpcPlatform) {
     fun chunkLoaded(worldKey: Key, chunkX: Int, chunkZ: Int) {
         for (flush in chunkIndex.flushesIn(NpcChunk(worldKey, chunkX, chunkZ))) {
             flush.request()
+        }
+    }
+
+    /**
+     * Requests a flush for the NPCs that the player is a viewer of. To be called on every join by a
+     * platform that shows the body of a viewer NPC to each viewer on its own.
+     */
+    fun viewerJoined(playerUuid: UUID) {
+        for (flush in repair.flushes) {
+            if (playerUuid in flush.npc.state.viewers) {
+                flush.request()
+            }
         }
     }
 

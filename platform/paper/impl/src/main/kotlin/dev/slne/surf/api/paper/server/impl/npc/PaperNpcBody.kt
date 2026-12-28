@@ -19,6 +19,8 @@ import java.util.*
 /**
  * The mannequin of one NPC and, while the NPC has a name tag, the text display that rides it.
  *
+ * With [viewers] both entities are hidden by default and shown to the viewers of the NPC only.
+ *
  * The mannequin has no physics, so that the server does not move it when a pose or scale enlarges
  * it, which [isIntact] would report as a lost body. A portal or another block it stands in does not
  * act on it either.
@@ -31,10 +33,14 @@ internal class PaperNpcBody(
     private val npc: ManagedNpc,
     private val mannequin: Mannequin,
     private val spawnLocation: NpcLocation,
+    private val viewers: PaperNpcViewers?,
 ) : NpcBody {
 
     @Volatile
     private var nameTag: TextDisplay? = null
+
+    private val entities: List<Entity>
+        get() = listOfNotNull(mannequin, nameTag)
 
     override val isIntact: Boolean
         get() {
@@ -51,7 +57,7 @@ internal class PaperNpcBody(
      * @return `false` if the world refused one of them; neither is in the world then
      */
     fun spawn(state: NpcState): Boolean {
-        mannequin.setUpAsBodyEntity()
+        setUpAsBodyEntity(mannequin)
         mannequin.isImmovable = true
         mannequin.isCollidable = false
         mannequin.setGravity(false)
@@ -66,7 +72,12 @@ internal class PaperNpcBody(
             mannequin.addPassenger(tag)
         }
 
-        return addToWorld(mannequin)
+        val isSpawned = addToWorld(mannequin)
+        if (isSpawned) {
+            viewers?.update(state.viewers, entities)
+        }
+
+        return isSpawned
     }
 
     override fun execute(task: () -> Unit, retired: () -> Unit): Boolean {
@@ -81,6 +92,7 @@ internal class PaperNpcBody(
         }
 
         mannequin.show(change)
+        viewers?.update(change.state.viewers, entities)
         showNameTag(change)
     }
 
@@ -131,12 +143,14 @@ internal class PaperNpcBody(
         nameTag = tag
         mannequin.addPassenger(tag)
 
-        addToWorld(tag)
+        if (addToWorld(tag)) {
+            viewers?.show(tag)
+        }
     }
 
     private fun createNameTag(text: Component, hasBackground: Boolean): TextDisplay {
         val tag = mannequin.world.createEntity(mannequin.location, TextDisplay::class.java)
-        tag.setUpAsBodyEntity()
+        setUpAsBodyEntity(tag)
         tag.billboard = Display.Billboard.CENTER
         tag.lineWidth = Int.MAX_VALUE
         tag.backgroundColor = Color.fromARGB(0)
@@ -147,19 +161,32 @@ internal class PaperNpcBody(
     }
 
     /**
+     * Keeps [entity] out of the saved world, silent and invulnerable, and hides it by default if
+     * the body has [viewers].
+     */
+    private fun setUpAsBodyEntity(entity: Entity) {
+        entity.isPersistent = false
+        entity.isSilent = true
+        entity.isInvulnerable = true
+        if (viewers != null) {
+            entity.isVisibleByDefault = false
+        }
+    }
+
+    /**
      * Adds [entity] with its passengers to the world, and removes the whole body if the mannequin
      * or the name tag is not in the world afterwards.
      */
     private fun addToWorld(entity: Entity): Boolean {
-        val entities = listOfNotNull(mannequin, nameTag)
-        for (bodyEntity in entities) {
+        val added = entities
+        for (bodyEntity in added) {
             platform.bodyEntities[bodyEntity.uniqueId] = npc
         }
 
         var isComplete = false
         try {
             mannequin.world.addEntity(entity)
-            isComplete = entities.all { it.isValid }
+            isComplete = added.all { it.isValid }
         } finally {
             if (!isComplete) {
                 remove()
@@ -168,15 +195,6 @@ internal class PaperNpcBody(
 
         return isComplete
     }
-}
-
-/**
- * Keeps the entity out of the saved world, silent and invulnerable.
- */
-private fun Entity.setUpAsBodyEntity() {
-    isPersistent = false
-    isSilent = true
-    isInvulnerable = true
 }
 
 /**
