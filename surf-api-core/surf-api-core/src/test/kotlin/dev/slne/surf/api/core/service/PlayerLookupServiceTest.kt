@@ -13,25 +13,25 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /**
- * Sets the host property before [PlayerLookupService] is first used, because the service reads it
+ * Sets the discovery property before [PlayerLookupService] is first used, because the service reads it
  * only once per JVM.
  */
 class PlayerLookupServiceTest {
 
     @Test
-    fun `asks the host from the authlib property for a username`() = runTest {
+    fun `asks the auth server for a username`() = runTest {
         assertEquals("Notch", PlayerLookupService.getUsername(NOTCH))
         assertContains(requests, "/user/profile/069a79f444e94726a5befca90e38aaf5")
     }
 
     @Test
-    fun `asks the host from the authlib property for a UUID`() = runTest {
+    fun `asks the auth server for a UUID`() = runTest {
         assertEquals(NOTCH, PlayerLookupService.getUuid("Notch"))
         assertContains(requests, "/users/profiles/minecraft/Notch")
     }
 
     companion object {
-        private const val PROPERTY = "minecraft.api.profiles.host"
+        private const val PROPERTY = "minecraft.api.discovery.host"
         private val NOTCH = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5")
         private val requests = ConcurrentLinkedQueue<String>()
         private val server =
@@ -48,7 +48,7 @@ class PlayerLookupServiceTest {
                 exchange.use { it.responseBody.write(body) }
             }
             server.start()
-            System.setProperty(PROPERTY, "http://localhost:${server.address.port}")
+            System.setProperty(PROPERTY, "http://localhost:${server.address.port}/minecraft/client")
         }
 
         @JvmStatic

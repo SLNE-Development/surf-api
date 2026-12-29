@@ -5,6 +5,8 @@ import com.github.retrooper.packetevents.protocol.player.TextureProperty
 import com.google.gson.JsonParser
 import com.sksamuel.aedile.core.asLoadingCache
 import com.sksamuel.aedile.core.expireAfterWrite
+import dev.slne.surf.api.core.service.MojangHosts
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,12 +17,12 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Fetches signed player skins from Mojang and caches them for 10 minutes.
  *
- * The system property `minecraft.api.session.host`, which Minecraft's authlib defines, replaces the
- * Mojang host. It is read once, on first use.
+ * If the system property `minecraft.api.discovery.host` names an auth server, the fetcher asks that
+ * server instead of Mojang. The property is read once, on first use.
  */
+@OptIn(InternalSurfApi::class)
 object PlayerSkinFetcher {
-    private val SESSION_HOST =
-        System.getProperty("minecraft.api.session.host", "https://sessionserver.mojang.com")
+    private val SESSION_HOST = MojangHosts.current.session
     private val client = OkHttpClient.Builder().build()
     private val SKIN_CACHE =
         Caffeine.newBuilder()
