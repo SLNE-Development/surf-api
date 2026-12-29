@@ -694,9 +694,11 @@ registers the beans of the root context, which hosts the application, before its
 and `shutdown` unregisters them before the `onDisable` hooks. A failing enable unregisters them as
 well. Microservices adopt their context through `SurfApiStandaloneBootstrap.adopt` and take the same
 path. `CommandApiCommandBeans` registers the commands on Paper and Velocity, which run CommandAPI;
-Minestom registers its own `CommandAPICommand` and `CommandTree` beans. On Paper,
-`PlaceholderExpansionBeans` registers the `@PlaceholderExpansion` beans with the placeholder plugins
-in the same step and unregisters them on disable.
+Minestom registers its own `CommandAPICommand` and `CommandTree` beans. Command beans of the command
+DSL go to the `SurfCommandRegistry` of their context on every platform, and are offered once the
+enable succeeded; on Minestom, server code that is no bean uses `SurfMinestomServer.commands`. On
+Paper, `PlaceholderExpansionBeans` registers the `@PlaceholderExpansion` beans with the placeholder
+plugins in the same step and unregisters them on disable.
 
 On every platform, the runtime unregisters a plugin's `@SurfEventHandler` beans before the plugin's
 disable hooks run, so that no event fired from then on reaches a handler while the hooks tear down

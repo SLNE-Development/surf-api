@@ -2,6 +2,7 @@ package dev.slne.surf.api.command.impl.registration
 
 import dev.slne.surf.api.command.CommandDefinitionException
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The labels that are taken on one dispatcher.
@@ -12,12 +13,26 @@ import dev.slne.surf.api.shared.api.util.InternalSurfApi
  *
  * Any thread may use it.
  *
+ * @param holderElsewhere returns who holds a label outside these registries, or `null` if nobody
+ *   does
  * @param keyOf returns what the dispatcher tells labels apart by; two labels with one key are one
  *   label
  */
 @InternalSurfApi
-class CommandLabels(private val keyOf: (label: String) -> String = { label -> label }) {
-    private val holders = HashMap<String, String>()
+class CommandLabels(
+    private val holderElsewhere: (label: String) -> String? = { null },
+    private val keyOf: (label: String) -> String = { label -> label },
+) {
+    private val holders = ConcurrentHashMap<String, String>()
+
+    /**
+     * Returns whether a command of these registries holds [label].
+     *
+     * It does not wait for a registration, which defines its command.
+     */
+    fun isTaken(label: String): Boolean {
+        return holders.containsKey(keyOf(label))
+    }
 
     /**
      * Gives [command] of the owner [ownerName] all of its labels.
@@ -39,7 +54,7 @@ class CommandLabels(private val keyOf: (label: String) -> String = { label -> la
                 )
             }
 
-            val holder = holders[keyOf(label)] ?: continue
+            val holder = holders[keyOf(label)] ?: holderElsewhere(label) ?: continue
             throw CommandDefinitionException(
                 path = "/${command.command.name}",
                 problem = "the label '$label' of $command is already taken by $holder",

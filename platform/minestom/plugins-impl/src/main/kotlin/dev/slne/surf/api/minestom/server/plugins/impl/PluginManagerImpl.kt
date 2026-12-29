@@ -1,9 +1,11 @@
 package dev.slne.surf.api.minestom.server.plugins.impl
 
+import dev.slne.surf.api.command.impl.registration.CommandBeans
 import dev.slne.surf.api.minestom.plugin.PluginManager
 import dev.slne.surf.api.minestom.plugin.PluginMeta
 import dev.slne.surf.api.minestom.plugin.SurfMinestomPlugin
 import dev.slne.surf.api.minestom.server.impl.command.PluginCommands
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import dev.slne.surf.api.spring.PluginPresence
 import dev.slne.surf.api.spring.context.*
 import kotlinx.coroutines.CoroutineScope
@@ -28,10 +30,11 @@ import kotlin.io.path.div
  * Every plugin gets a Spring context below [root], built by a [SurfContextManager] in dependency
  * order. The load phase creates the plugin, builds its context and runs the load hooks of its
  * beans. The enable phase attaches the plugin's [EventNode] beans to its event node, registers its
- * commands and event bus listeners, and runs the enable hooks. The disable phase unregisters the
- * event bus listeners, so that no event fired from then on reaches them, runs the disable hooks,
- * removes the rest of what the enable phase registered and closes the context. [disableAll] closes
- * the class loaders of the plugin jars once every context is closed.
+ * commands and event bus listeners, and runs the enable hooks; the commands of the DSL are offered
+ * once that succeeded. The disable phase unregisters the event bus listeners, so that no event
+ * fired from then on reaches them, runs the disable hooks, removes the rest of what the enable
+ * phase registered and closes the context. [disableAll] closes the class loaders of the plugin
+ * jars once every context is closed.
  *
  * Phases run to completion on the calling thread. A plugin that fails to load is cleaned up and
  * removed, and plugins that require it are not loaded. A plugin that fails to enable is disabled
@@ -43,12 +46,14 @@ import kotlin.io.path.div
  * plugin's class loader.
  *
  * @param root surf-api's root context, the ancestor of every plugin context
+ * @param commands takes the commands of the DSL of every plugin
  */
 internal class PluginManagerImpl(
     private val directory: Path,
     private val parentNode: EventNode<Event>,
     private val serverClassLoader: ClassLoader,
     root: ConfigurableApplicationContext,
+    private val commands: MinestomCommandRegistrar,
 ) : PluginManager {
     private val loaded = mutableListOf<LoadedPlugin>()
     private val contexts = SurfContextManager(root, PluginPresence(::isLoaded))
@@ -166,6 +171,7 @@ internal class PluginManagerImpl(
                 ComponentLogger::class.java,
                 loadedPlugin.plugin.logger,
             )
+            CommandBeans.define(context, loadedPlugin.registrations.commands)
         }
         loadedPlugin.context = pluginContext
 
@@ -209,6 +215,7 @@ internal class PluginManagerImpl(
                 // Before the hooks, so that a hook can rely on the plugin's listeners and commands
                 loadedPlugin.registrations.register(pluginContext.beanContexts)
                 pluginContext.enable()
+                commands.publish(loadedPlugin.registrations.commands)
             }
 
             if (enableFailure != null) {
@@ -306,7 +313,12 @@ internal class PluginManagerImpl(
             }
             parentNode.addChild(eventNode)
 
-            return LoadedPlugin(plugin, classLoader, pluginScope, PluginRegistrations(eventNode))
+            val registrations = PluginRegistrations(
+                pluginNode = eventNode,
+                commands = commands.registryFor(meta.id, pluginScope),
+            )
+
+            return LoadedPlugin(plugin, classLoader, pluginScope, registrations)
         } catch (failure: Throwable) {
             scope?.cancel()
             loaders -= meta.id

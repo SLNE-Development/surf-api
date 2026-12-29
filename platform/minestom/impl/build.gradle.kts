@@ -7,6 +7,7 @@ plugins {
 dependencies {
     api(projects.surfApiMinestomApi)
     implementation(projects.surfApiCoreImpl)
+    implementation(projects.surfApiCommandImpl)
     implementation(shadowed(projects.surfApiRedis.surfApiRedisSpring))
     implementation(projects.surfApiNats.surfApiNatsCore)
     implementation(projects.surfApiNats.surfApiNatsSpring)
@@ -29,6 +30,7 @@ dependencies {
 
     testImplementation(libs.minestom.server)
     testImplementation(libs.minestom.testing)
+    testImplementation(testFixtures(projects.surfApiCommandImpl))
     testImplementation(libs.log4j.core)
     testImplementation(libs.log4j.slf4j2.impl)
     testImplementation(libs.minestom.miniplaceholders) { isTransitive = false }

@@ -127,6 +127,10 @@ public final class dev/slne/surf/api/minestom/command/CommandAPICommand : dev/sl
 	public final fun withSubcommands ([Ldev/slne/surf/api/minestom/command/CommandAPICommand;)Ldev/slne/surf/api/minestom/command/CommandAPICommand;
 }
 
+public final class dev/slne/surf/api/minestom/command/CommandRefreshKt {
+	public static final fun refreshCommands (Lnet/minestom/server/network/ConnectionManager;)V
+}
+
 public final class dev/slne/surf/api/minestom/command/CommandTree : dev/slne/surf/api/minestom/command/executor/CommandExecutable {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun getName ()Ljava/lang/String;
@@ -136,6 +140,44 @@ public final class dev/slne/surf/api/minestom/command/CommandTree : dev/slne/sur
 	public final fun withAliases ([Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public final fun withPermission (Ljava/lang/String;)Ldev/slne/surf/api/minestom/command/CommandTree;
 	public final fun withRequirement (Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/minestom/command/CommandTree;
+}
+
+public final class dev/slne/surf/api/minestom/command/MinestomCommandContextKt {
+	public static final fun entityOrNull (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/entity/Entity;
+	public static final fun entityOrThrow (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/entity/Entity;
+	public static final fun getCommandSource (Ldev/slne/surf/api/command/SurfCommandContext;)Ldev/slne/surf/api/minestom/command/MinestomCommandSource;
+	public static final fun getExecutor (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/entity/Entity;
+	public static final fun getInstance (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/instance/Instance;
+	public static final fun getPosition (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/coordinate/Pos;
+	public static final fun playerOrNull (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/entity/Player;
+	public static final fun playerOrThrow (Ldev/slne/surf/api/command/SurfCommandContext;)Lnet/minestom/server/entity/Player;
+}
+
+public final class dev/slne/surf/api/minestom/command/MinestomCommandKt {
+	public static final fun command (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/command/SurfCommand;
+	public static final fun node (Ldev/slne/surf/api/command/CommandScope;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/slne/surf/api/minestom/command/MinestomCommandSource {
+	public fun <init> (Lnet/minestom/server/command/CommandSender;)V
+	public fun <init> (Lnet/minestom/server/command/CommandSender;Lnet/minestom/server/entity/Entity;Lnet/minestom/server/coordinate/Pos;Lnet/minestom/server/instance/Instance;)V
+	public final fun component1 ()Lnet/minestom/server/command/CommandSender;
+	public final fun component2 ()Lnet/minestom/server/entity/Entity;
+	public final fun component3 ()Lnet/minestom/server/coordinate/Pos;
+	public final fun component4 ()Lnet/minestom/server/instance/Instance;
+	public final fun copy (Lnet/minestom/server/command/CommandSender;Lnet/minestom/server/entity/Entity;Lnet/minestom/server/coordinate/Pos;Lnet/minestom/server/instance/Instance;)Ldev/slne/surf/api/minestom/command/MinestomCommandSource;
+	public static synthetic fun copy$default (Ldev/slne/surf/api/minestom/command/MinestomCommandSource;Lnet/minestom/server/command/CommandSender;Lnet/minestom/server/entity/Entity;Lnet/minestom/server/coordinate/Pos;Lnet/minestom/server/instance/Instance;ILjava/lang/Object;)Ldev/slne/surf/api/minestom/command/MinestomCommandSource;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExecutor ()Lnet/minestom/server/entity/Entity;
+	public final fun getInstance ()Lnet/minestom/server/instance/Instance;
+	public final fun getPosition ()Lnet/minestom/server/coordinate/Pos;
+	public final fun getSender ()Lnet/minestom/server/command/CommandSender;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/minestom/command/MinestomCommandSourceKt {
+	public static final fun execute (Ldev/slne/surf/api/minestom/command/MinestomCommandSource;Ljava/lang/String;)I
 }
 
 public final class dev/slne/surf/api/minestom/command/RegisteredCommand {
@@ -2053,6 +2095,7 @@ public class dev/slne/surf/api/minestom/player/SurfMinestomPlayer : net/minestom
 	public fun deleteMessage (Lnet/kyori/adventure/chat/SignedMessage$Signature;)V
 	protected fun getAddPlayerToList ()Lnet/minestom/server/network/packet/server/play/PlayerInfoUpdatePacket;
 	public fun pointers ()Lnet/kyori/adventure/pointer/Pointers;
+	public fun refreshCommands ()V
 	public fun setGameMode (Lnet/minestom/server/entity/GameMode;)Z
 	public final fun updateViewableRule ()V
 	public final fun updateViewableRule (Ljava/util/function/Predicate;)V

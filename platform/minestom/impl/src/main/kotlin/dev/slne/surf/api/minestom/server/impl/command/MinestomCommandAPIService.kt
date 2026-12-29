@@ -3,12 +3,14 @@ package dev.slne.surf.api.minestom.server.impl.command
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.minestom.command.CommandAPI
 import dev.slne.surf.api.minestom.extension.CommandManager
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.utils.callback.CommandCallback
 
 /**
- * Installs and removes the CommandAPI on Minestom.
+ * Installs and removes the command handling of surf-api on Minestom: the CommandAPI and the
+ * commands of the DSL.
  *
  * Dispatch and declaration merging depend on `CommandManagerMixin`, so the server must run with the
  * surf Mixin agent. [start] and [stop] are not thread-safe and belong to the server lifecycle.
@@ -19,12 +21,12 @@ internal class MinestomCommandAPIService {
     private var previousUnknownCommandCallback: CommandCallback? = null
 
     /**
-     * Installs the platform, registers tab completion on [node] and replaces the manager's unknown
-     * command callback.
+     * Installs the platform, hands the commands of [commands] to the manager, registers tab
+     * completion on [node] and replaces the manager's unknown command callback.
      *
      * @throws IllegalStateException if the service is already started
      */
-    fun start(node: EventNode<Event>) {
+    fun start(node: EventNode<Event>, commands: MinestomCommandRegistrar) {
         check(platform == null) { "Minestom CommandAPI is already installed" }
 
         CommandAPITranslations.register()
@@ -48,9 +50,10 @@ internal class MinestomCommandAPIService {
         }
 
         platform = installed
+        MinestomCommandRegistrar.active = commands
 
         previousUnknownCommandCallback = CommandManager.unknownCommandCallback
-        MinestomSuggestionListener(ownership).register(node)
+        MinestomSuggestionListener(ownership, commands).register(node)
 
         CommandManager.unknownCommandCallback = CommandCallback(CommandAPIHook::reportUnknown)
     }
@@ -64,6 +67,7 @@ internal class MinestomCommandAPIService {
         val installed = platform ?: return
 
         platform = null
+        MinestomCommandRegistrar.active = null
 
         CommandManager.unknownCommandCallback = previousUnknownCommandCallback
         previousUnknownCommandCallback = null

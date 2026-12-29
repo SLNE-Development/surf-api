@@ -121,6 +121,22 @@ class CommandRegistryTest {
     }
 
     @Test
+    fun `asking whether a label is taken does not wait for a command that is being defined`() {
+        var isAnswered = false
+        val slow = command<TestSender>("slow") {
+            val reader = thread { labels.isTaken("warp") }
+            reader.join(5_000)
+            isAnswered = !reader.isAlive
+            executes { }
+        }
+
+        registry.register(slow)
+
+        assertTrue(isAnswered)
+        assertTrue(labels.isTaken("slow"))
+    }
+
+    @Test
     fun `one of many registrations of a label at the same time succeeds`() {
         val registries = List(32) { index -> registryOf("Plugin$index", labels) }
 

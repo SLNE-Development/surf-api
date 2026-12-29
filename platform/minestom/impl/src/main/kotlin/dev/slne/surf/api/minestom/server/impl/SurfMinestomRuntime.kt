@@ -1,8 +1,11 @@
 package dev.slne.surf.api.minestom.server.impl
 
 import com.github.retrooper.packetevents.PacketEvents
+import dev.slne.surf.api.command.impl.registration.CommandBeans
+import dev.slne.surf.api.command.impl.registration.OwnedCommandRegistry
 import dev.slne.surf.api.core.extensions.packetEvents
 import dev.slne.surf.api.core.server.packet.NoopPacketEvents
+import dev.slne.surf.api.minestom.command.MinestomCommandRegistry
 import dev.slne.surf.api.minestom.extension.GlobalEventHandler
 import dev.slne.surf.api.minestom.extension.SchedulerManager
 import dev.slne.surf.api.minestom.permission.MinestomPermissions
@@ -14,6 +17,7 @@ import dev.slne.surf.api.minestom.server.exitFlushingLogs
 import dev.slne.surf.api.minestom.server.impl.SurfMinestomRuntime.Companion.isShutdownHookInstalled
 import dev.slne.surf.api.minestom.server.impl.command.MinestomCommandAPIService
 import dev.slne.surf.api.minestom.server.impl.command.SignedCommandArguments
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import dev.slne.surf.api.minestom.server.impl.configuration.ConfigurationPhase
 import dev.slne.surf.api.minestom.server.impl.dialog.DialogCallbackListener
 import dev.slne.surf.api.minestom.server.impl.mixin.SurfMixinAgent
@@ -31,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import net.minestom.server.MinecraftServer
+import net.minestom.server.command.CommandSender
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import net.minestom.server.property.ServerProperties
@@ -69,6 +74,19 @@ internal class SurfMinestomRuntime private constructor(
 
     private val instance = SurfMinestomInstance()
     private val commandApi = MinestomCommandAPIService()
+
+    /**
+     * The commands of the DSL; set in [load].
+     */
+    private lateinit var commandRegistrar: MinestomCommandRegistrar
+
+    /**
+     * The command registry of surf-api's root context; set in [load].
+     */
+    private lateinit var rootCommands: OwnedCommandRegistry<CommandSender>
+
+    override val commands: MinestomCommandRegistry
+        get() = commandRegistrar.serverCommands
 
     private val loaded = mutableListOf<SurfMinestomFeature>()
 
@@ -114,11 +132,14 @@ internal class SurfMinestomRuntime private constructor(
 
         runBlocking {
             val classLoader = SurfMinestomRuntime::class.java.classLoader
-            val root = SurfRootContext.create(
-                classLoader,
-                surfCoroutineScope("surf-api", classLoader, Dispatchers.Default),
-            ) { context ->
+            val scope = surfCoroutineScope("surf-api", classLoader, Dispatchers.Default)
+            commandRegistrar = MinestomCommandRegistrar(scope)
+            rootCommands = commandRegistrar.registryFor("surf-api", scope)
+
+            val root = SurfRootContext.create(classLoader, scope) { context ->
                 context.beanFactory.registerSingleton(SERVER_BEAN, this@SurfMinestomRuntime)
+                context.beanFactory.registerSingleton(COMMANDS_BEAN, commandRegistrar)
+                CommandBeans.define(context, rootCommands)
             }
             this@SurfMinestomRuntime.root = root
             SurfContexts.install(root.context)
@@ -135,7 +156,7 @@ internal class SurfMinestomRuntime private constructor(
         PlayerLimit.instance.maxPlayers = builder.maxPlayers
         EntityTickFilter.configure(builder.disabledEntityTicks)
         PlayerEvents.install(eventNode, configurationPhase = builder.configurationPhase != null)
-        commandApi.start(eventNode)
+        commandApi.start(eventNode, commandRegistrar)
 
         builder.configurationPhase?.let { phase ->
             ConfigurationPhase.install(
@@ -168,7 +189,10 @@ internal class SurfMinestomRuntime private constructor(
 
     private fun enable() {
         runBlocking {
-            checkNotNull(root) { "surf-api's root context is not loaded" }.enable()
+            val root = checkNotNull(root) { "surf-api's root context is not loaded" }
+            CommandBeans.register(listOf(root.context), rootCommands)
+            root.enable()
+            commandRegistrar.publish(rootCommands)
 
             instance.onEnable()
         }
@@ -395,6 +419,7 @@ internal class SurfMinestomRuntime private constructor(
         private val SURF_API_DATA_DIRECTORY: Path = PluginsDirectory.dataFolder("surf-api")
 
         private const val SERVER_BEAN = "surfMinestomServer"
+        private const val COMMANDS_BEAN = "surfMinestomCommands"
 
         /**
          * Fails startup when Mixin is not installed or a class failed to transform, since the

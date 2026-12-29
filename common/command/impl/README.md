@@ -1,14 +1,16 @@
 # surf-api-command-impl
 
 The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything in it is
-`@InternalSurfApi`. The Paper and Velocity runtimes bundle it.
+`@InternalSurfApi`. The Paper, Velocity and Minestom runtimes bundle it.
 
 - `OwnedCommandRegistry` is the `SurfCommandRegistry` of one owner. It collects commands while the
   owner starts. The platform calls `complete` once the enable has succeeded and offers the commands
   it returns, so a failed enable leaves none behind.
 - `CommandLabels` rejects a label that another command on the same dispatcher has, and one that is
   empty or holds whitespace. A platform shares one instance between the registries of one
-  dispatcher and says what the dispatcher tells labels apart by: Velocity ignores their case.
+  dispatcher and says what the dispatcher tells labels apart by: Velocity and Minestom ignore
+  their case. Minestom also names who holds a label outside these registries, the CommandAPI or
+  Minestom itself.
 - `CommandBeans` adds a registry to a plugin context as its `SurfCommandRegistry<S>` bean. It
   registers the `SurfCommand` beans of the plugin's own contexts and takes the target of a proxied
   bean.

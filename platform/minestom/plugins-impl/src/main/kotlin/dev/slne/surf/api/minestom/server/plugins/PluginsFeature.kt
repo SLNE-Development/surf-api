@@ -6,10 +6,12 @@ import dev.slne.surf.api.minestom.server.SurfMinestomServer
 import dev.slne.surf.api.minestom.server.SurfMinestomServerBuilder
 import dev.slne.surf.api.minestom.server.SurfMinestomServerDsl
 import dev.slne.surf.api.minestom.server.impl.PluginsDirectory
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginDiscovery
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginManagerImpl
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import dev.slne.surf.api.spring.SurfContexts
+import org.springframework.beans.factory.getBean
 import org.springframework.context.ConfigurableApplicationContext
 import java.io.File
 import java.nio.file.Path
@@ -114,7 +116,13 @@ class PluginsFeature internal constructor(
         val root = checkNotNull(SurfContexts.rootOrNull as? ConfigurableApplicationContext) {
             "The plugins feature needs surf-api's root context, which surfMinestomServer installs before it loads features"
         }
-        val manager = PluginManagerImpl(directory, api.eventNode, serverClassLoader, root)
+        val manager = PluginManagerImpl(
+            directory = directory,
+            parentNode = api.eventNode,
+            serverClassLoader = serverClassLoader,
+            root = root,
+            commands = root.getBean<MinestomCommandRegistrar>(),
+        )
         this.manager = manager
         PluginManager.install(manager)
 

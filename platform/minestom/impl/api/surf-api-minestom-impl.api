@@ -18,6 +18,7 @@ public abstract interface class dev/slne/surf/api/minestom/server/SurfMinestomSe
 	public abstract fun exit (I)V
 	public static synthetic fun exit$default (Ldev/slne/surf/api/minestom/server/SurfMinestomServer;IILjava/lang/Object;)V
 	public abstract fun feature (Ljava/lang/String;)Ldev/slne/surf/api/minestom/server/SurfMinestomFeature;
+	public abstract fun getCommands ()Ldev/slne/surf/api/command/SurfCommandRegistry;
 	public abstract fun getEventNode ()Lnet/minestom/server/event/EventNode;
 	public abstract fun getFeatures ()Ljava/util/Collection;
 	public abstract fun shutdown ()V

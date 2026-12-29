@@ -17,6 +17,7 @@ import net.minestom.server.network.packet.server.play.PlayerInfoUpdatePacket
 import net.minestom.server.network.player.GameProfile
 import net.minestom.server.network.player.PlayerConnection
 import net.minestom.server.potion.PotionEffect
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Predicate
 
 /**
@@ -29,6 +30,7 @@ import java.util.function.Predicate
  *   spectators, leaves its vehicle and stops using its item.
  * - The entries of the player-list packet keep the signed chat session, and signed messages are
  *   deleted through the signed chat of the server.
+ * - [refreshCommands] sends once for calls that arrive together.
  *
  * The surf server creates every player as this class or a subclass, using the factory set in
  * `surfMinestomServer { playerFactory { ... } }`. The viewer and viewable rule methods are final:
@@ -56,8 +58,30 @@ open class SurfMinestomPlayer(
         MinestomPermissions.permissionValue(this, permission)
     }
 
+    private val isRefreshPending = AtomicBoolean(false)
+
     override fun pointers(): Pointers {
         return POINTERS_SUPPLIER.view(this)
+    }
+
+    /**
+     * Sends the player the commands again on its next tick, once for calls that arrive until then.
+     * A player who is in no instance yet gets them at once.
+     *
+     * Any thread may call it.
+     */
+    override fun refreshCommands() {
+        if (instance == null) {
+            super.refreshCommands()
+            return
+        }
+
+        if (!isRefreshPending.compareAndSet(false, true)) return
+
+        scheduler().scheduleNextTick {
+            isRefreshPending.set(false)
+            super.refreshCommands()
+        }
     }
 
     override fun setGameMode(gameMode: GameMode): Boolean {

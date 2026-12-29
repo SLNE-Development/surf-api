@@ -29,8 +29,8 @@ does not compile. A module shared by a Paper and a Velocity plugin gets it with
 holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` returns a command, and
 a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
 defined when it is first needed, at the latest at registration, so `define` can read the properties
-of its class; a mistake throws `CommandDefinitionException` with the wrong path then. Paper and
-Velocity register and run such commands (below); Minestom does not yet. Commands register
+of its class; a mistake throws `CommandDefinitionException` with the wrong path then. Paper,
+Velocity and Minestom register and run such commands (below). Commands register
 through `SurfCommandRegistry<S>`, a bean of each plugin context: surf-api registers the
 `SurfCommand` beans of the plugin itself, and a hook injects the registry for commands that it
 builds from data. A bean declares its sender type, in its class or as the return type of its
@@ -138,8 +138,48 @@ What differs from Paper:
 - A sender that is no player, such as the console, reads a built-in failure in English with the
   typed text, because the proxy has no Minecraft language files.
 
-Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
-other two.
+**The DSL on Minestom** (`dev.slne.surf.api.minestom.command`): `MinestomCommand`,
+`MinestomCommandScope`, `MinestomCommandContext` and `MinestomCommandRegistry` are aliases for
+Minestom's `CommandSender`; `command(name) { }` and `node { }` work as on Paper, and `node` adds a
+node of `MinestomCommandSource`.
+
+```kotlin
+@Component
+class WarpCommand(private val warps: WarpService) : MinestomCommand("warp") {
+    override fun MinestomCommandScope.define() {
+        val name = argument("name", word())
+
+        executes { warps.teleport(playerOrThrow(), name()) }
+    }
+}
+
+surfServer.commands.register(command("ping") { executes { sender.sendMessage(pong) } })
+
+commandSource.copy(position = spawn).execute("warp hub")
+```
+
+What differs from Paper:
+
+- There is no `sourceStack` and no `/execute`: the context has `commandSource`, `executor`,
+  `position`, `instance`, `playerOrNull()`, `playerOrThrow()`, `entityOrNull()` and
+  `entityOrThrow()`. A player runs a command as itself; the console has no executor.
+- A plugin changes a source with `copy` and runs a line of the DSL with `source.execute(line)`. It
+  throws Brigadier's `CommandSyntaxException` for a line that cannot be parsed.
+- The console and every other sender that is no player read a built-in failure in English, with the
+  typed text.
+- A command starts on the thread that receives its line and resumes on the dispatcher of the
+  plugin's scope.
+- Server code that is no bean registers with `SurfMinestomServer.commands`, until the server is
+  bound. A plugin's commands are offered once its enable succeeded.
+- A label is unique across the DSL, the CommandAPI and Minestom's own commands, ignoring case. A
+  failed enable keeps its labels taken, and its lines are reported as unknown commands.
+- `ConnectionManager.refreshCommands()` sends every player the commands again. On a surf server
+  `Player.refreshCommands()` sends on the player's next tick, once for calls that arrive together.
+- The client is declared Brigadier's own argument types with their vanilla parsers; another type is
+  declared as a greedy string. Redirects of a `node { }` are not declared.
+
+Everything below is Minestom's CommandAPI port unless it says otherwise;
+`references/paper-and-velocity.md` covers Paper and Velocity.
 
 ## `CommandAPICommand` or `CommandTree`
 
@@ -362,7 +402,8 @@ phase.
 Only beans of the plugin's own contexts count. Paper and Velocity register them through
 `CommandApiCommandBeans` in `surf-api-core-impl` and never unregister them, because plugins are not
 reloaded. Minestom registers them through the plugin manager's `PluginRegistrations` and removes
-them with the plugin's other commands when the plugin is disabled.
+them with the plugin's other commands when the plugin is disabled. Commands of the DSL are never
+removed.
 
 | Platform | Underneath |
 | --- | --- |

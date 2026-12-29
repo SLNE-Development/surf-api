@@ -13,6 +13,7 @@ import dev.slne.surf.api.minestom.chat.AsyncPlayerChatEvent
 import dev.slne.surf.api.minestom.chat.ChatRenderer
 import dev.slne.surf.api.minestom.plugin.PluginDependency
 import dev.slne.surf.api.minestom.plugin.PluginMeta
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginCandidate
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginManagerImpl
 import dev.slne.surf.api.minestom.server.surfMinestomServer
@@ -28,6 +29,7 @@ import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.springframework.beans.factory.getBean
 import org.springframework.context.ConfigurableApplicationContext
 import java.nio.file.Path
 
@@ -75,6 +77,7 @@ class PluginContextsTest {
                 server.eventNode,
                 javaClass.classLoader,
                 root,
+                root.getBean<MinestomCommandRegistrar>(),
             )
 
             try {

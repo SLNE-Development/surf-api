@@ -1,5 +1,6 @@
 package dev.slne.surf.api.minestom.server
 
+import dev.slne.surf.api.minestom.command.MinestomCommandRegistry
 import dev.slne.surf.api.minestom.event.EventRegistrar
 import dev.slne.surf.api.minestom.permission.PermissionProvider
 import dev.slne.surf.api.minestom.player.SurfMinestomPlayer
@@ -241,6 +242,13 @@ interface SurfMinestomServer {
     fun feature(id: String): SurfMinestomFeature?
 
     /**
+     * Registers the commands of the server's own code, which is no bean. A command is offered at
+     * once, and a registration after the server was bound throws. A plugin registers its commands
+     * with its own registry.
+     */
+    val commands: MinestomCommandRegistry
+
+    /**
      * Disables every feature and the surf api itself.
      *
      * Runs automatically when Minestom stops, see [stop] for stopping the whole server. Does
@@ -314,7 +322,7 @@ interface SurfMinestomServer {
  *
  * Every feature is loaded and enabled, and with them every plugin, before this returns, so the
  * server is ready for players once it is started. The CommandAPI is ready as well, so commands can
- * be registered right after it.
+ * be registered right after it, and those of the command DSL with [SurfMinestomServer.commands].
  *
  * @throws IllegalStateException when the server is not initialized, the api is already running,
  * or Mixin is not installed (tests excepted)

@@ -1,10 +1,13 @@
 package dev.slne.surf.api.minestom.server.impl.command.brigadier
 
+import com.mojang.brigadier.Message
 import com.mojang.brigadier.exceptions.CommandSyntaxException
+import dev.slne.surf.api.command.impl.CommandTranslations
 import dev.slne.surf.api.minestom.command.exception.componentOrNull
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.Component.text
 import net.kyori.adventure.text.Component.translatable
+import net.kyori.adventure.text.ComponentLike
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
@@ -31,12 +34,20 @@ internal fun reportSyntaxFailure(
     failure: CommandSyntaxException,
 ) {
     val raw = failure.rawMessage
-    val message = raw?.componentOrNull()
+    val message = raw?.formattedComponentOrNull()
         ?: raw?.string?.takeIf(String::isNotBlank)?.let { text ->
             text(text, NamedTextColor.RED)
         }
 
     report(sender, input, failure.cursor, message)
+}
+
+/**
+ * Returns the component that this message holds, of the CommandAPI or of the command DSL, or `null`
+ * if it holds only text.
+ */
+internal fun Message.formattedComponentOrNull(): Component? {
+    return componentOrNull() ?: (this as? ComponentLike)?.asComponent()
 }
 
 /**
@@ -102,12 +113,14 @@ private fun contextOf(input: String, cursor: Int): Component {
 
 /**
  * Sends [message] with its translation keys resolved on the server, except to a player, whose
- * client resolves them in its own language.
+ * client resolves them in its own language. The keys of the command DSL are resolved in English.
  */
-private fun CommandSender.sendTranslated(message: Component) {
+internal fun CommandSender.sendTranslated(message: Component) {
     if (this is Player) {
         sendMessage(message)
     } else {
-        sendMessage(GlobalTranslator.render(message, MinestomAdventure.getDefaultLocale()))
+        val english = CommandTranslations.render(message)
+
+        sendMessage(GlobalTranslator.render(english, MinestomAdventure.getDefaultLocale()))
     }
 }

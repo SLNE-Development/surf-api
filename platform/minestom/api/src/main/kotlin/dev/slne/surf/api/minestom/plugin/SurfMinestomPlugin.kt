@@ -34,11 +34,12 @@ import java.nio.file.Path
  * package.
  *
  * In the plugin's enable phase, before the `onEnable` hooks run, beans of type [EventNode] are
- * added as children of [eventNode], and the plugin's commands are registered: beans of type
- * `CommandAPICommand` or `CommandTree`, and `CommandRegistrar` beans. Listeners registered on
- * [eventNode], coroutines launched in [scope] and commands registered while a hook runs, or from
- * within [scope], belong to the plugin. They are removed or, for coroutines, cancelled once the
- * plugin is disabled.
+ * added as children of [eventNode], and the plugin's commands are registered: command beans of the
+ * command DSL, which are offered once the enable succeeded, beans of type `CommandAPICommand` or
+ * `CommandTree`, and `CommandRegistrar` beans. Listeners registered on [eventNode], coroutines
+ * launched in [scope] and CommandAPI commands registered while a hook runs, or from within
+ * [scope], belong to the plugin. They are removed or, for coroutines, cancelled once the plugin is
+ * disabled.
  *
  * The hooks run blocking: `onLoad` and then `onEnable` while the server starts, before it accepts
  * players, and `onDisable` during shutdown. They must not wait for work dispatched to

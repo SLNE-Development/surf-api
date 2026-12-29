@@ -6,6 +6,7 @@ plugins {
 dependencies {
     api(projects.surfApiMinestomImpl)
     implementation(projects.surfApiCoreImpl)
+    implementation(projects.surfApiCommandImpl)
     compileOnlyApi(libs.minestom.server)
 
     testImplementation(libs.minestom.server)

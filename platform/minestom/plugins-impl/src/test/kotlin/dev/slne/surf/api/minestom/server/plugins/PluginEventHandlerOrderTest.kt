@@ -3,9 +3,12 @@ package dev.slne.surf.api.minestom.server.plugins
 import dev.slne.minestom.fixtures.disableorder.DisableOrderPlugin
 import dev.slne.surf.api.core.server.impl.event.SurfEventBusImpl
 import dev.slne.surf.api.minestom.plugin.PluginMeta
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginCandidate
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginManagerImpl
 import dev.slne.surf.api.spring.SurfContexts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import net.minestom.server.event.EventNode
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -81,6 +84,7 @@ class PluginEventHandlerOrderTest {
             EventNode.all("test"),
             PluginEventHandlerOrderTest::class.java.classLoader,
             root,
+            MinestomCommandRegistrar(CoroutineScope(Dispatchers.Default)),
         )
     }
 

@@ -66,20 +66,6 @@ internal class DeclareCommandsMerger(
         return type == DeclareCommandsPacket.TYPE_LITERAL
     }
 
-    private fun DeclareCommandsPacket.Node.withChildren(
-        children: IntArray,
-    ): DeclareCommandsPacket.Node {
-        return declareCommandsNode(
-            flags = flags(),
-            children = children,
-            name = name(),
-            parser = parser(),
-            properties = properties(),
-            suggestionsType = suggestionsType(),
-            redirectedNode = redirectedNode(),
-        )
-    }
-
     /**
      * Appends [source] and its subtree to [nodes] in pre-order and returns the index of [source].
      *
@@ -130,26 +116,6 @@ internal class DeclareCommandsMerger(
             properties = declaration.properties,
             suggestionsType = suggestionsType ?: "",
         )
-    }
-
-    /**
-     * The flags of a node: its type, its executable bit and whether it carries a suggestions type.
-     * The packet writes a suggestions type only when its flag is set.
-     */
-    private fun flagsOf(
-        type: Int,
-        executable: Boolean,
-        hasSuggestionsType: Boolean = false,
-    ): Byte {
-        var flags = type
-        if (executable) {
-            flags = flags or DeclareCommandsPacket.IS_EXECUTABLE
-        }
-        if (hasSuggestionsType) {
-            flags = flags or DeclareCommandsPacket.HAS_SUGGESTION_TYPE
-        }
-
-        return flags.toByte()
     }
 
     /**
@@ -214,6 +180,43 @@ internal class DeclareCommandsMerger(
             }
         }
     }
+}
+
+/**
+ * The flags of a node: its type, its executable bit and whether it carries a suggestions type.
+ * The packet writes a suggestions type only when its flag is set.
+ */
+internal fun flagsOf(
+    type: Int,
+    executable: Boolean,
+    hasSuggestionsType: Boolean = false,
+): Byte {
+    var flags = type
+    if (executable) {
+        flags = flags or DeclareCommandsPacket.IS_EXECUTABLE
+    }
+    if (hasSuggestionsType) {
+        flags = flags or DeclareCommandsPacket.HAS_SUGGESTION_TYPE
+    }
+
+    return flags.toByte()
+}
+
+/**
+ * Returns this node with [children] in place of its own.
+ */
+internal fun DeclareCommandsPacket.Node.withChildren(
+    children: IntArray,
+): DeclareCommandsPacket.Node {
+    return declareCommandsNode(
+        flags = flags(),
+        children = children,
+        name = name(),
+        parser = parser(),
+        properties = properties(),
+        suggestionsType = suggestionsType(),
+        redirectedNode = redirectedNode(),
+    )
 }
 
 /**

@@ -7,6 +7,7 @@ import dev.slne.surf.api.minestom.command.internal.CommandAPIPlatform
 import dev.slne.surf.api.minestom.coroutine.minestomAsyncScope
 import dev.slne.surf.api.minestom.server.impl.command.brigadier.BrigadierCommandTree
 import dev.slne.surf.api.minestom.server.impl.command.brigadier.DeclareCommandsMerger
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import kotlinx.coroutines.CoroutineScope
 import net.minestom.server.command.CommandManager
 import net.minestom.server.command.CommandSender
@@ -19,8 +20,8 @@ import kotlin.concurrent.withLock
  *
  * Commands are not registered with Minestom's [CommandManager]; the manager reaches them through
  * [CommandAPIHook] from `CommandManagerMixin`. The platform queries the manager only at
- * registration, so that a label already used by a Minestom command is rejected instead of
- * shadowed.
+ * registration, so that a label already used by a Minestom command or a command of the DSL is
+ * rejected instead of shadowed.
  *
  * Registration state is guarded by a lock, and a failed registration is rolled back completely.
  * Constructing a platform makes it the active one that the accessors in the companion expose;
@@ -59,15 +60,16 @@ internal class MinestomCommandAPIPlatform(
         definition: CommandDefinition,
         namespace: String?,
     ): RegisteredCommand {
-        return lock.withLock {
+        lock.withLock {
             check(!closed) { "The Minestom CommandAPI platform is closed" }
 
             val compiled = compiler.compile(definition, namespace)
 
             for (name in compiled.names) {
-                check(!ownership.contains(name) && commandManager.getCommand(name) == null) {
-                    "Command name '$name' is already registered"
-                }
+                val isTaken = ownership.contains(name) ||
+                        commandManager.getCommand(name) != null ||
+                        MinestomCommandRegistrar.active?.owns(name) == true
+                check(!isTaken) { "Command name '$name' is already registered" }
             }
 
             var treeRegistered = false
@@ -111,7 +113,7 @@ internal class MinestomCommandAPIPlatform(
      * Returns `false` when no command of this platform owns it.
      */
     override fun unregister(name: String): Boolean {
-        return lock.withLock {
+        lock.withLock {
             val compiled = ownership.find(name) ?: return false
             if (compiled !in registrations) return false
 

@@ -12,10 +12,13 @@ import dev.slne.surf.api.minestom.plugin.PluginDependency
 import dev.slne.surf.api.minestom.plugin.PluginManager
 import dev.slne.surf.api.minestom.plugin.PluginMeta
 import dev.slne.surf.api.minestom.server.SurfMinestomServer
+import dev.slne.surf.api.minestom.server.impl.command.surf.MinestomCommandRegistrar
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginCandidate
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginDiscovery
 import dev.slne.surf.api.minestom.server.plugins.impl.PluginManagerImpl
 import dev.slne.surf.api.spring.SurfContexts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import net.minestom.server.event.EventNode
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.*
@@ -54,7 +57,11 @@ class PluginsRequireAllTest {
      */
     @BeforeEach
     fun installRoot() {
-        root = AnnotationConfigApplicationContext().apply { refresh() }
+        root = AnnotationConfigApplicationContext().apply {
+            val commands = MinestomCommandRegistrar(CoroutineScope(Dispatchers.Default))
+            beanFactory.registerSingleton("commands", commands)
+            refresh()
+        }
         SurfContexts.install(root)
     }
 
@@ -356,6 +363,7 @@ class PluginsRequireAllTest {
             EventNode.all("test"),
             PluginsRequireAllTest::class.java.classLoader,
             root,
+            MinestomCommandRegistrar(CoroutineScope(Dispatchers.Default)),
         )
 
         try {

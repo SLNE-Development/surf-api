@@ -2396,6 +2396,13 @@ and `location2DArgument` on three receivers with their `$default` bridges, the r
 `subcommand(String, Function1)` with its `$default`, and the four provider overloads; it gains
 `positionArgument`, `position2DArgument` and `CommandAPICommand.subcommand`, which returns `void`.
 
+### `refreshCommands()` on a surf Minestom server sends on the next tick
+
+`Player.refreshCommands()` of a `SurfMinestomPlayer` used to send the command tree at once, on every
+call. It now sends it on the player's next tick, once for calls that arrive until then. A player who
+is in no instance yet still gets it at once. Code that reads the packet right after the call has to
+wait for a tick.
+
 ### Bukkit listener helpers
 
 `listen<T> { }` was an extension on `Any` that registered under the plugin which provided the

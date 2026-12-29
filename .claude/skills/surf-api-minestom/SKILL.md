@@ -100,12 +100,14 @@ class, and the plugin instance is a bean of its own context: a bean injects it b
 or as `SurfMinestomPlugin` when the main class is the generated one.
 `SurfLifecycle` beans get `onLoad`, `onEnable` and `onDisable`. In the enable phase, before the
 `onEnable` hooks, surf-api attaches every `EventNode` bean to the plugin's `eventNode`, gives every
-`EventRegistrar` bean a child node of it, and registers the plugin's commands (`CommandAPICommand`
-and `CommandTree` beans, `CommandRegistrar` beans) and `@SurfEventHandler` beans.
+`EventRegistrar` bean a child node of it, and registers the plugin's commands (`MinestomCommand`
+beans of the command DSL, `CommandAPICommand` and `CommandTree` beans, `CommandRegistrar` beans) and
+`@SurfEventHandler` beans. Commands of the DSL are offered once the enable succeeded.
 `@ManualListenerRegistration` on an `EventNode` or `EventRegistrar` bean leaves it to its owner.
-Listeners on `eventNode`, coroutines in `scope` and commands registered while a hook runs are
-removed, cancelled or unregistered when the plugin is disabled. The `@SurfEventHandler` beans are
-unregistered first, before the `onDisable` hooks, so an event fired by a hook does not reach them.
+Listeners on `eventNode`, coroutines in `scope` and CommandAPI commands registered while a hook
+runs are removed, cancelled or unregistered when the plugin is disabled. The `@SurfEventHandler`
+beans are unregistered first, before the `onDisable` hooks, so an event fired by a hook does not
+reach them.
 
 The plugin's package must lie outside `dev.slne.surf.api`: a plugin shaded into the server shares
 surf-api's class loader, and surf-api's root context scans that package. The Gradle plugin fails the
@@ -170,6 +172,7 @@ Details and examples: **`references/minestom-features.md`**.
 | `player/` | `SurfMinestomPlayer`, the player class a surf server creates: it resolves Adventure's `PermissionChecker` pointer, completes game-mode switches the way vanilla does, and keeps the signed chat session in the player-list packet. Plus the root bean `PlayerLimit` and the surf player events (`AsyncPlayerCountEvent`, `AsyncPlayerSpawnLocationEvent`, `PlayerJoinEvent`, `PlayerQuitEvent`, `PlayerToggleFlightEvent`). |
 | `chat/` | chat that Minestom has no api for: `AsyncPlayerChatEvent` (a `SurfAsyncEvent`: `@SurfEventHandler` beans run off the tick thread and may suspend or block), `ChatRenderer` / `ChatRenderer.viewerUnaware`, and signed-message handling (`sendSignedMessage`, the root bean `SignedChat`, `ChatSessionHolder`, and `RemoteSignedMessage` with `encode()`/`decode()` for forwarding between servers). Needs `withSignedChat()`. |
 | `visibility/` | the root bean `PlayerVisibility` - restrict what a player sees while the server limits how many players each player sees. Go through it rather than `Player#updateViewerRule`, which would drop the limit. Needs `withPlayerVisibility()`. |
+| `command/` | the command DSL (`MinestomCommand`, `command(name) { }`, `source.execute(line)`, `ConnectionManager.refreshCommands()`) beside the CommandAPI port. Server code registers with `SurfMinestomServer.commands` before the server is bound. See `surf-api-commands`. |
 | `npc/` | `mannequinNpc(name, instance, pos) { }` builds and spawns a `MannequinNpc` - an interface over a mannequin entity with a hologram, equipment, scale and click handlers; StomNPCs stays inside the feature. Needs `withNpc()`. |
 | `highlight/` | `BlockHighlights.show(viewer, instance, position, color)` outlines one block for one player with a block display; `hide`/`hideAll` take it back. No feature needed. |
 | `coroutine/` | `MinestomDispatchers.Main` (the next tick, with working `delay`) and `.Blocking` (virtual threads), `entity.withEntity { }` to run on an entity's own scheduler and get its result back, and `delayTicks(n)` / `entity.delayTicks(n)` to wait for `n` real ticks. Work starts in the plugin's own `CoroutineScope`; the server-wide scopes are internal. |
@@ -186,7 +189,7 @@ Platform-independent, or with a skill of their own:
 
 - `inventory/framework/` → **`surf-api-inventory`**
 - `dialog/` → **`surf-api-dialogs`**
-- `command/` (the Minestom CommandAPI port) → **`surf-api-commands`**
+- `command/` (the command DSL and the Minestom CommandAPI port) → **`surf-api-commands`**
 - messages, `Colors`, MiniMessage → **`surf-api-messages`**
 - Configurate config classes and serializers → **`surf-api-config`**
 - the surf event bus → **`surf-api-events`**

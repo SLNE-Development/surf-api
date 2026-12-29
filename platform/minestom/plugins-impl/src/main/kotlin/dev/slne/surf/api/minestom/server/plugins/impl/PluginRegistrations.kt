@@ -1,12 +1,15 @@
 package dev.slne.surf.api.minestom.server.plugins.impl
 
 import dev.slne.surf.api.command.CommandRegistrar
+import dev.slne.surf.api.command.impl.registration.CommandBeans
+import dev.slne.surf.api.command.impl.registration.OwnedCommandRegistry
 import dev.slne.surf.api.core.server.spring.SurfEventHandlerBeans
 import dev.slne.surf.api.minestom.command.CommandAPICommand
 import dev.slne.surf.api.minestom.command.CommandTree
 import dev.slne.surf.api.minestom.event.EventRegistrar
 import dev.slne.surf.api.spring.ManualListenerRegistration
 import dev.slne.surf.api.spring.util.FailureCollector
+import net.minestom.server.command.CommandSender
 import net.minestom.server.event.Event
 import net.minestom.server.event.EventNode
 import org.springframework.beans.factory.findAnnotationOnBean
@@ -23,9 +26,10 @@ import org.springframework.context.ConfigurableApplicationContext
  * Registers beans of type [EventNode] as children of the plugin's event node, and gives each
  * [EventRegistrar] bean a child node of its own, named after the bean, to register on. Beans of
  * type [CommandAPICommand] and [CommandTree] and [CommandRegistrar] beans are registered as
- * commands, and beans with `@SurfEventHandler` methods as listeners of the `SurfEventBus`. Beans
- * marked with [ManualListenerRegistration], event nodes and registrars alike, are left to their
- * owner. Only beans defined in a context itself count, never those of its ancestors.
+ * commands, command beans of the DSL with [commands], which the plugin manager publishes once the
+ * enable succeeded, and beans with `@SurfEventHandler` methods as listeners of the `SurfEventBus`.
+ * Beans marked with [ManualListenerRegistration], event nodes and registrars alike, are left to
+ * their owner. Only beans defined in a context itself count, never those of its ancestors.
  *
  * Commands are attributed to the plugin that is current on the calling thread, so [register] has to
  * run while the plugin's lifecycle runs. What [register] did stays recorded when it fails halfway,
@@ -37,7 +41,10 @@ import org.springframework.context.ConfigurableApplicationContext
  * Minestom's commands are surf's own, not CommandAPI's, so they are registered here rather than
  * through `CommandApiCommandBeans` of the core module.
  */
-internal class PluginRegistrations(private val pluginNode: EventNode<Event>) {
+internal class PluginRegistrations(
+    private val pluginNode: EventNode<Event>,
+    val commands: OwnedCommandRegistry<CommandSender>,
+) {
 
     private val attachedNodes = ArrayList<EventNode<*>>()
     private val surfEventListeners = ArrayList<Any>()
@@ -48,6 +55,7 @@ internal class PluginRegistrations(private val pluginNode: EventNode<Event>) {
     fun register(contexts: List<ConfigurableApplicationContext>) {
         contexts.forEach(::attachEventListeners)
         contexts.forEach(::registerCommands)
+        CommandBeans.register(contexts, commands)
         SurfEventHandlerBeans.register(contexts, surfEventListeners)
     }
 
