@@ -20,6 +20,7 @@ import java.util.*
  * The mannequin of one NPC and, while the NPC has a name tag, the text display that rides it.
  *
  * With [viewers] both entities are hidden by default and shown to the viewers of the NPC only.
+ * [rotation] turns the mannequin towards single players.
  *
  * The mannequin has no physics, so that the server does not move it when a pose or scale enlarges
  * it, which [isIntact] would report as a lost body. A portal or another block it stands in does not
@@ -34,6 +35,7 @@ internal class PaperNpcBody(
     private val mannequin: Mannequin,
     private val spawnLocation: NpcLocation,
     private val viewers: PaperNpcViewers?,
+    private val rotation: PaperNpcRotation,
 ) : NpcBody {
 
     @Volatile
@@ -72,9 +74,12 @@ internal class PaperNpcBody(
             mannequin.addPassenger(tag)
         }
 
+        platform.rotations[mannequin.uniqueId] = rotation
+
         val isSpawned = addToWorld(mannequin)
         if (isSpawned) {
             viewers?.update(state.viewers, entities)
+            rotation.show(state, isRotationChanged = false)
         }
 
         return isSpawned
@@ -94,6 +99,7 @@ internal class PaperNpcBody(
         mannequin.show(change)
         viewers?.update(change.state.viewers, entities)
         showNameTag(change)
+        rotation.show(change.state, change.isRotationChanged)
     }
 
     override fun play(animation: NpcAnimation) {
@@ -190,6 +196,7 @@ internal class PaperNpcBody(
         } finally {
             if (!isComplete) {
                 remove()
+                platform.rotations.remove(mannequin.uniqueId)
             }
         }
 

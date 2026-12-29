@@ -20,13 +20,13 @@ are looking at a version module.
 | Path | Contents |
 | --- | --- |
 | `V26_3NmsConfiguration.kt` | the `@ConditionalOnMinecraftVersion(NmsVersion.V26_3)` configuration: scans the `@NmsComponent` classes and publishes the `PacketHandlerRegistry`, the scoreboard factory and the player data edit guard through `@Bean` methods |
-| `bridges/V26_3SurfPaperNms*BridgeImpl.kt` | one per contract: `CommonBridge`, `EntityBridge`, `PortalBridge`, `PlayerBridge`, `ItemBridge`, `NbtBridge`, `GlowingBridge`, `StatsBridge`, `LootTableBridge`, `CommandArgumentTypesBridge` |
+| `bridges/V26_3SurfPaperNms*BridgeImpl.kt` | one per contract: `CommonBridge`, `EntityBridge`, `PortalBridge`, `PlayerBridge`, `ItemBridge`, `NbtBridge`, `GlowingBridge`, `StatsBridge`, `LootTableBridge`, `ViewerRotationBridge`, `CommandArgumentTypesBridge` |
 | `bridges/packets/` | `V26_3PacketOperationImpl`, `V26_3SurfPaperNmsPacketBridgesImpl`, then `block/`, `entity/`, `player/` (`PlayerPackets`, `PlayerChatPackets`, `PlayerToastPackets`) |
 | `extensions/nms-extensions.kt` | the `toNms()` / `toBukkit()` conversion layer — `CraftPlayer`, `CraftWorld`, `CraftItemStack`, `CraftBlockData`, `CraftMagicNumbers`, `PaperAdventure` |
 | `extensions/AdventureNBT.kt` | Adventure ↔ NMS NBT conversion |
 | `glow/` | `V26_3SurfGlowingApiImpl`, `V26_3GlowingLifecycleHandler`, `V26_3TeamData`, `V26_3TeamRegistry`, `block/BlockGlowingData`, `block/BlockPlayerData`, `entity/V26_3EntityGlowingData`, `entity/EntityPlayerData` |
 | `listener/packets/` | `V26_3NmsPacketImpl`, `V26_3PacketRegistry`, then `clientbound/` and `serverbound/` wrapper impls |
-| `packet/listener/` | `V26_3ChannelInjector`, `V26_3GlowingPacketListener`, a `@PacketHandler` bean with raw handlers |
+| `packet/listener/` | `V26_3ChannelInjector`; the `@PacketHandler` beans with raw handlers `V26_3GlowingPacketListener` and `V26_3ViewerRotationPacketListener` |
 | `packet/lore/` | `V26_3PacketLoreListener`, a `@PacketHandler` bean with raw handlers, and `V26_3PacketLoreRegistry` |
 | `reflection/` | `V26_3NmsReflections`: one `@ReflectionProxy` interface per target class and the facade `object` that delegates to them |
 | `region/V26_3TickThreadGuard.kt` | Folia tick-thread checks |

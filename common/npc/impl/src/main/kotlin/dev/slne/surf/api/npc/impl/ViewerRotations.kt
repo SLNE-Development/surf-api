@@ -2,13 +2,14 @@ package dev.slne.surf.api.npc.impl
 
 import dev.slne.surf.api.npc.NpcPose
 import dev.slne.surf.api.npc.NpcRotationType
+import dev.slne.surf.api.npc.impl.ViewerRotations.Companion.STALE
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.floor
-import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /**
  * A rotation of an NPC for one viewer.
@@ -29,14 +30,19 @@ data class NpcRotation(
  * The rotations that one NPC body has sent to its viewers.
  *
  * With [NpcRotationType.PER_PLAYER] the NPC turns towards every viewer within 20 blocks, unless it
- * sleeps. The platform asks for every viewer of the body each [PERIOD_TICKS] ticks.
+ * sleeps. The platform asks for every viewer of the body each [PERIOD_TICKS] ticks. Most of these
+ * calls have nothing to send; such a call allocates nothing and takes no lock.
  *
  * Thread-safe.
  */
 @InternalSurfApi
 class ViewerRotations {
 
-    private val sentByViewer = ConcurrentHashMap<UUID, SentRotation>()
+    /**
+     * The packed yaw and pitch steps sent to each viewer who was turned to, with [STALE] if they
+     * have to be sent again.
+     */
+    private val sentByViewer = ConcurrentHashMap<UUID, Int>()
 
     /**
      * Returns what to send to the viewer now, and remembers it as sent.
@@ -61,30 +67,23 @@ class ViewerRotations {
         val isTurning = state.rotationType == NpcRotationType.PER_PLAYER &&
             state.pose != NpcPose.SLEEPING &&
             squaredDistance <= RANGE * RANGE
-        val target = if (isTurning) {
-            rotationTowards(offsetX = offsetX, offsetY = offsetY, offsetZ = offsetZ)
-        } else {
-            ownRotation(state)
-        }
+        if (!isTurning) return endTurning(playerUuid, state)
+
+        val yaw = Math.toDegrees(atan2(-offsetX, offsetZ)).toFloat()
+        val horizontalDistance = sqrt(offsetX * offsetX + offsetZ * offsetZ)
+        val pitch = Math.toDegrees(-atan2(offsetY, horizontalDistance)).toFloat()
+        val steps = packedSteps(yaw = yaw, pitch = pitch)
+        val sent = sentByViewer[playerUuid]
+        if (sent != null && !needsSending(sent, steps)) return null
 
         var toSend: NpcRotation? = null
-        sentByViewer.compute(playerUuid) { _, sent ->
-            when {
-                !isTurning -> {
-                    if (sent != null) {
-                        toSend = target
-                    }
+        sentByViewer.compute(playerUuid) { _, current ->
+            if (current != null && !needsSending(current, steps)) {
+                current
+            } else {
+                toSend = NpcRotation(yaw = yaw, pitch = pitch, isTowardsViewer = true)
 
-                    null
-                }
-
-                sent != null && !sent.isStale && !sent.rotation.differsFrom(target) -> sent
-
-                else -> {
-                    toSend = target
-
-                    SentRotation(target)
-                }
+                steps
             }
         }
 
@@ -104,7 +103,7 @@ class ViewerRotations {
      * client.
      */
     fun markStale(playerUuid: UUID) {
-        sentByViewer.computeIfPresent(playerUuid) { _, sent -> sent.copy(isStale = true) }
+        sentByViewer.computeIfPresent(playerUuid) { _, sent -> sent or STALE }
     }
 
     /**
@@ -116,38 +115,47 @@ class ViewerRotations {
         }
     }
 
-    private fun ownRotation(state: NpcState): NpcRotation {
+    /**
+     * Returns the rotation of the NPC itself if the viewer was turned to before.
+     */
+    private fun endTurning(playerUuid: UUID, state: NpcState): NpcRotation? {
+        if (!sentByViewer.containsKey(playerUuid)) return null
+        sentByViewer.remove(playerUuid) ?: return null
+
         return NpcRotation(
             yaw = state.location.yaw,
-            pitch = state.location.pitch,
+            pitch = state.location.pitch.coerceIn(-MAX_PITCH, MAX_PITCH),
             isTowardsViewer = false,
         )
     }
 
-    private fun rotationTowards(offsetX: Double, offsetY: Double, offsetZ: Double): NpcRotation {
-        val yaw = Math.toDegrees(atan2(-offsetX, offsetZ))
-        val pitch = Math.toDegrees(-atan2(offsetY, hypot(offsetX, offsetZ)))
+    private fun packedSteps(yaw: Float, pitch: Float): Int {
+        val yawStep = angleStep(yaw) and STEP_MASK
+        val pitchStep = angleStep(pitch) and STEP_MASK
 
-        return NpcRotation(yaw = yaw.toFloat(), pitch = pitch.toFloat(), isTowardsViewer = true)
+        return yawStep or (pitchStep shl Byte.SIZE_BITS)
     }
 
-    private fun NpcRotation.differsFrom(other: NpcRotation): Boolean {
-        return stepsBetween(yaw, other.yaw) >= THRESHOLD_STEPS ||
-            stepsBetween(pitch, other.pitch) >= THRESHOLD_STEPS
+    private fun needsSending(sent: Int, steps: Int): Boolean {
+        return sent and STALE != 0 ||
+            stepsBetween(sent, steps) >= THRESHOLD_STEPS ||
+            stepsBetween(sent shr Byte.SIZE_BITS, steps shr Byte.SIZE_BITS) >= THRESHOLD_STEPS
     }
 
     /**
-     * The distance between two angles around the circle, in the steps that the protocol sends.
+     * The distance around the circle between the angle steps in the lowest byte of [first] and of
+     * [second].
      */
-    private fun stepsBetween(first: Float, second: Float): Int {
-        val difference = (angleStep(first) - angleStep(second)).toByte()
+    private fun stepsBetween(first: Int, second: Int): Int {
+        val difference = (first - second).toByte()
 
         return abs(difference.toInt())
     }
 
+    /**
+     * The angle in the steps of 1/256 of a turn that the protocol sends.
+     */
     private fun angleStep(degrees: Float): Int = floor(degrees * 256 / 360).toInt()
-
-    private data class SentRotation(val rotation: NpcRotation, val isStale: Boolean = false)
 
     @InternalSurfApi
     companion object {
@@ -158,5 +166,8 @@ class ViewerRotations {
 
         private const val RANGE = 20.0
         private const val THRESHOLD_STEPS = 2
+        private const val MAX_PITCH = 90f
+        private const val STEP_MASK = 0xFF
+        private const val STALE = 1 shl 16
     }
 }

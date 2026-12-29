@@ -23,7 +23,8 @@ import java.util.*
  * Stands in for a server with one world, in which a spawn creates [mannequin] and [nameTag].
  *
  * An entity is valid once it was added to the world and until it is removed. [isRefused] makes the
- * world refuse an entity, as a cancelled spawn event does.
+ * world refuse an entity, as a cancelled spawn event does. The tasks of the entity scheduler of
+ * [mannequin] run in [runTicks].
  */
 internal class FakeNpcServer : AutoCloseable {
     val worldKey = Key.key("minecraft", "overworld")
@@ -39,6 +40,7 @@ internal class FakeNpcServer : AutoCloseable {
     private val removed = HashSet<Entity>()
     private val passengers = ArrayList<Entity>()
     private val onlinePlayers = HashMap<UUID, Player>()
+    private val mannequinTasks = FakeEntityTasks()
 
     val mannequin = mockk<Mannequin>(relaxed = true)
     val nameTag = mockk<TextDisplay>(relaxed = true)
@@ -46,7 +48,8 @@ internal class FakeNpcServer : AutoCloseable {
     var isRefused: (Entity) -> Boolean = { false }
     var duringAdd: () -> Unit = {}
 
-    val platform = PaperNpcPlatform(server, plugin)
+    val rotationBridge = FakeViewerRotationBridge()
+    val platform = PaperNpcPlatform(server, plugin, rotationBridge)
 
     init {
         mockkStatic(Bukkit::class)
@@ -64,6 +67,12 @@ internal class FakeNpcServer : AutoCloseable {
 
         stubEntity(mannequin)
         stubEntity(nameTag)
+
+        every { mannequin.scheduler } returns mannequinTasks.scheduler
+        every { mannequin.x } returns location.x
+        every { mannequin.y } returns location.y
+        every { mannequin.z } returns location.z
+        every { mannequin.eyeHeight } returns EYE_HEIGHT
 
         every { mannequin.passengers } answers { ArrayList(passengers) }
         every { mannequin.addPassenger(nameTag) } answers { passengers.add(nameTag) }
@@ -92,12 +101,28 @@ internal class FakeNpcServer : AutoCloseable {
         return npcs.viewerNpc("guide", location, viewers) as ManagedNpc
     }
 
+    fun runTicks(ticks: Int) {
+        mannequinTasks.runTicks(ticks)
+    }
+
+    /**
+     * Puts [player] on the level of the mannequin, [east] blocks east and [south] blocks south of
+     * it.
+     */
+    fun stand(player: Player, east: Double = 0.0, south: Double = 0.0) {
+        every { player.x } returns location.x + east
+        every { player.y } returns location.y
+        every { player.z } returns location.z + south
+        every { player.eyeHeight } returns EYE_HEIGHT
+    }
+
     /**
      * A new [Player] object, as every join brings one, also for a player who was online before.
      */
     fun join(playerUuid: UUID = UUID.randomUUID()): Player {
         val player = mockk<Player>(relaxed = true)
         every { player.uniqueId } returns playerUuid
+        every { player.canSee(any<Entity>()) } returns true
         onlinePlayers[playerUuid] = player
 
         return player
@@ -133,5 +158,9 @@ internal class FakeNpcServer : AutoCloseable {
             valid.remove(entity)
             passengers.remove(entity)
         }
+    }
+
+    private companion object {
+        const val EYE_HEIGHT = 1.62
     }
 }

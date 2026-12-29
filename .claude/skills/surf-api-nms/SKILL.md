@@ -89,12 +89,12 @@ and record the change in `MIGRATION-4.0.md`. Everything not under the marker kee
    [Filter(NmsComponent::class)])` registers the module's `@NmsComponent` classes: the bridge
    implementations, `TickThreadGuard`, `PacketLoreRegistry` and `GlowingLifecycleHandler`.
    `@NmsComponent` is no Spring stereotype, so the root scan skips these classes, also the packet
-   registry (`PacketWrapping`), the glowing bridge and API, the channel injector and the lore and
-   glowing packet listeners, which get their collaborators through constructor injection. Only
-   `PacketHandlerRegistry`, `PlayerNmsScoreboardFactory` and `PlayerDataEditGuard` come from `@Bean`
-   methods of the configuration.
+   registry (`PacketWrapping`), the glowing bridge and API, the channel injector and the lore,
+   glowing and viewer rotation packet listeners, which get their collaborators through constructor
+   injection. Only `PacketHandlerRegistry`, `PlayerNmsScoreboardFactory` and `PlayerDataEditGuard`
+   come from `@Bean` methods of the configuration.
 4. Consumers inject the bridge interface; surf-api's static code reads `X.instance` (`surfBean`).
-   The lore and glowing listeners are `@PacketHandler` beans with raw handlers
+   The lore, glowing and viewer rotation listeners are `@PacketHandler` beans with raw handlers
    (`RawPacketEvent<ClientboundX>`); the root context registers them before its enable hooks, so
    they are in the `PacketHandlerRegistry` when `PacketApiLoader.onEnable()` calls
    `AbstractChannelInjector.instance.register(plugin)`. A plugin's packet handlers do not come from

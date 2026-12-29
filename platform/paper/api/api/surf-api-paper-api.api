@@ -1608,6 +1608,12 @@ public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNms
 	public abstract fun savePlayerStatsToFile (Lorg/bukkit/entity/Player;)V
 }
 
+public abstract interface class dev/slne/surf/api/paper/nms/bridges/SurfPaperNmsViewerRotationBridge {
+	public abstract fun clearViewerRotation (Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;)V
+	public abstract fun clearViewerRotations (Lorg/bukkit/entity/Entity;)V
+	public abstract fun setViewerRotation (Lorg/bukkit/entity/Entity;Lorg/bukkit/entity/Player;FF)V
+}
+
 public final class dev/slne/surf/api/paper/nms/bridges/data/chat/IncomingChatChainMirror {
 	public static final field Companion Ldev/slne/surf/api/paper/nms/bridges/data/chat/IncomingChatChainMirror$Companion;
 	public fun <init> (Ljava/lang/Integer;Ljava/time/Instant;)V
