@@ -41,6 +41,8 @@ dependencies {
     api(libs.bundles.ktor.client)
 
     api(libs.datafixerupper) { isTransitive = false }
+
+    testRuntimeOnly(libs.flogger.slf4j.backend)
 }
 
 tasks {

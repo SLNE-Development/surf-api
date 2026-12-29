@@ -27,6 +27,9 @@ import kotlin.time.Duration.Companion.minutes
  *
  * This service fetches player data primarily from Mojang's API with fallback support via Minetools.
  * It employs caching to minimize API calls and enhance performance.
+ *
+ * The system properties `minecraft.api.profiles.host` and `minecraft.api.services.host`, which
+ * Minecraft's authlib defines, replace the Mojang hosts. They are read once, on first use.
  */
 object PlayerLookupService {
 
@@ -222,7 +225,8 @@ object PlayerLookupService {
     }
 
     private object MojangApi {
-        private const val BASE_URL = "https://api.mojang.com"
+        private val BASE_URL =
+            System.getProperty("minecraft.api.profiles.host", "https://api.mojang.com")
 
         suspend fun getUsername(uuid: UUID): Pair<HttpStatusCode, String?> {
             val response = client.get("$BASE_URL/user/profile/${UUIDSerializer.fromUUID(uuid)}")
@@ -240,7 +244,8 @@ object PlayerLookupService {
     }
 
     private object MinecraftServicesApi {
-        private const val BASE_URL = "https://api.minecraftservices.com"
+        private val BASE_URL =
+            System.getProperty("minecraft.api.services.host", "https://api.minecraftservices.com")
 
         suspend fun getUsername(uuid: UUID): Pair<HttpStatusCode, String?> {
             val response =
