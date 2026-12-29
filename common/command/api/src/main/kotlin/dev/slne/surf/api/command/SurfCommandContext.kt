@@ -66,6 +66,27 @@ interface SurfCommandContext<out S : Audience> : CommandFailureContext {
     fun hasPermission(permission: String): Boolean
 
     /**
+     * Answers the command with [message], as Minecraft's own commands do.
+     *
+     * On Paper and Minestom the reply goes to the executor, the entity that `/execute as` sets,
+     * if that is a player, and to the [sender] otherwise; on Velocity and in a service it goes to
+     * the [sender]. On Paper a silent source, such as a function, gets nothing. No gamerule hides
+     * the reply, and nobody else gets a copy. A message that has to reach the sender in any case
+     * goes to `sender.sendMessage`.
+     */
+    fun sendReply(message: Component)
+
+    /**
+     * Answers the command like [sendReply] with one message, and gives the [sender] a second text
+     * if the reply goes to another player, as with `/execute as`.
+     *
+     * A silent source sends neither.
+     *
+     * @param toSender builds the text for the sender; it runs only if that text is sent
+     */
+    fun sendReply(message: Component, toSender: () -> Component)
+
+    /**
      * Returns the value of this argument in this execution.
      *
      * @throws IllegalStateException if the argument is not on the path of this command line or is

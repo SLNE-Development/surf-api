@@ -148,6 +148,17 @@ class VelocityCommandRegistrarTest {
     }
 
     @Test
+    fun `the console reads a reply with a key of the dsl in english`() {
+        val message = Component.translatable("permissions.requires.entity")
+        proxy.publish(command("shop") { executes { sendReply(message) } })
+
+        proxy.run("shop")
+
+        val reply = assertNotNull(proxy.nextMessage())
+        assertEquals("An entity is required to run this command here", reply.plain())
+    }
+
+    @Test
     fun `a tooltip of a suggestion keeps its formatting`() {
         val tooltip = Component.text("The spawn", NamedTextColor.GOLD)
         proxy.publish(

@@ -45,6 +45,12 @@ public abstract interface class dev/slne/surf/api/command/CommandRegistrar {
 	public abstract fun register ()V
 }
 
+public final class dev/slne/surf/api/command/CommandRepliesKt {
+	public static final fun sendReply (Ldev/slne/surf/api/command/SurfCommandContext;Lkotlin/jvm/functions/Function1;)V
+	public static final fun sendReply (Ldev/slne/surf/api/command/SurfCommandContext;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public static final fun sendReply (Ldev/slne/surf/api/command/SurfCommandContext;Lnet/kyori/adventure/text/Component;Lnet/kyori/adventure/text/Component;)V
+}
+
 public final class dev/slne/surf/api/command/CommandScope {
 	public final fun argument (Ljava/lang/String;Ldev/slne/surf/api/command/CommandArgumentType;)Ldev/slne/surf/api/command/CommandArgument;
 	public final fun argument (Ljava/lang/String;Ldev/slne/surf/api/command/CommandArgumentType;Lkotlin/jvm/functions/Function2;)V
@@ -85,6 +91,8 @@ public abstract interface class dev/slne/surf/api/command/SurfCommandContext : d
 	public abstract fun getSender ()Lnet/kyori/adventure/audience/Audience;
 	public abstract fun hasPermission (Ljava/lang/String;)Z
 	public abstract fun invoke (Ldev/slne/surf/api/command/CommandArgument;)Ljava/lang/Object;
+	public abstract fun sendReply (Lnet/kyori/adventure/text/Component;)V
+	public abstract fun sendReply (Lnet/kyori/adventure/text/Component;Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class dev/slne/surf/api/command/SurfCommandKt {

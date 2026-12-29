@@ -6,6 +6,7 @@ import dev.slne.surf.api.command.impl.execution.CommandExecution
 import dev.slne.surf.api.command.impl.registration.OwnedCommandRegistry
 import dev.slne.surf.api.command.impl.suggestion.SuggestionRequests
 import dev.slne.surf.api.common.util.logger
+import dev.slne.surf.api.paper.nms.common.CommandSourceMessenger
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
 import io.papermc.paper.plugin.configuration.PluginMeta
@@ -24,14 +25,14 @@ import java.util.concurrent.CopyOnWriteArrayList
  * new nodes, because a native argument type holds the registries of one datapack load.
  */
 @Component
-internal class PaperCommandRegistrar(server: Server) {
+internal class PaperCommandRegistrar(server: Server, messenger: CommandSourceMessenger) {
 
     /**
      * The pending suggestion requests of all commands.
      */
     val requests = SuggestionRequests()
 
-    private val platform = PaperCommandPlatform(server)
+    private val platform = PaperCommandPlatform(server, messenger)
     private val invoker = CommandExecution(platform)
     private val owners = CopyOnWriteArrayList<PublishedCommands>()
     private val log = logger()

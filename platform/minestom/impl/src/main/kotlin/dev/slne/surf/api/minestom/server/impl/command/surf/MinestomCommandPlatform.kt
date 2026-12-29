@@ -45,7 +45,7 @@ internal object MinestomCommandPlatform : CommandPlatform<MinestomCommandSource,
         return null
     }
 
-    override fun failureMessageFor(source: MinestomCommandSource, message: Component): Component {
+    override fun messageFor(source: MinestomCommandSource, message: Component): Component {
         if (source.sender is Player) return message
 
         return CommandTranslations.render(message)
@@ -60,5 +60,19 @@ internal object MinestomCommandPlatform : CommandPlatform<MinestomCommandSource,
         val message = raw.formattedComponentOrNull() ?: Component.text(raw.string)
 
         source.sender.sendTranslated(message.colorIfAbsent(NamedTextColor.RED))
+    }
+
+    override fun reply(
+        source: MinestomCommandSource,
+        message: Component,
+        toSender: (() -> Component)?,
+    ) {
+        val sender = source.sender
+        val player = source.executor as? Player
+        (player ?: sender).sendTranslated(message)
+
+        if (toSender == null || player == null || player == sender) return
+
+        sender.sendTranslated(toSender())
     }
 }

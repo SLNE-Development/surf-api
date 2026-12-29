@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.command.impl.CommandPlatform
 import dev.slne.surf.api.messages.adventure.uuidOrNull
 import dev.slne.surf.api.paper.coroutine.PaperDispatchersElement
+import dev.slne.surf.api.paper.nms.common.CommandSourceMessenger
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.MessageComponentSerializer
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,10 +25,12 @@ import org.bukkit.entity.Player
  * is a console whose location no `/execute` changed, and to the region at its location otherwise.
  * On Paper the server thread is all of them.
  *
- * It calls only what every supported version has on [CommandSourceStack].
+ * It calls only what every supported version has on [CommandSourceStack]; answers and failures go
+ * through the [messenger] of the running version, except a failure for the console, see [report].
  */
 internal class PaperCommandPlatform(
     private val server: Server,
+    private val messenger: CommandSourceMessenger,
 ) : CommandPlatform<CommandSourceStack, CommandSender> {
 
     override fun senderOf(source: CommandSourceStack): CommandSender = source.sender
@@ -69,10 +72,47 @@ internal class PaperCommandPlatform(
         return MessageComponentSerializer.message().serialize(component)
     }
 
+    /**
+     * Shows [failure] in red to whoever issued the line, and to nobody if [source] is silent.
+     *
+     * The console takes every failure and gets it as a plain message: the server logs what its own
+     * failure path sends there with a `System chat:` prefix.
+     */
     override fun report(source: CommandSourceStack, failure: CommandSyntaxException) {
         val message = MessageComponentSerializer.message().deserialize(failure.rawMessage)
+        val sender = source.sender
 
-        source.sender.sendMessage(message.colorIfAbsent(NamedTextColor.RED))
+        if (sender !is ConsoleCommandSender) {
+            messenger.sendFailure(source, message)
+        } else if (!messenger.isSilent(source)) {
+            sender.sendMessage(message.colorIfAbsent(NamedTextColor.RED))
+        }
+    }
+
+    /**
+     * Sends [message] to the executor of [source] if it is a player, else to its sender, and
+     * [toSender] to the sender if another player got the reply. A silent source sends nothing.
+     *
+     * The console gets a plain message, as in [report].
+     */
+    override fun reply(
+        source: CommandSourceStack,
+        message: Component,
+        toSender: (() -> Component)?,
+    ) {
+        if (messenger.isSilent(source)) return
+
+        val sender = source.sender
+        val player = source.executor as? Player
+        if (player == null && sender is ConsoleCommandSender) {
+            sender.sendMessage(message)
+        } else {
+            messenger.sendReply(source, message)
+        }
+
+        if (toSender == null || player == null || player == sender) return
+
+        sender.sendMessage(toSender())
     }
 
     /**

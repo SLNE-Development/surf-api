@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import net.kyori.adventure.audience.Audience
+import net.kyori.adventure.text.Component
 
 /**
  * The argument values of one run or of one suggestion request.
@@ -139,6 +140,14 @@ internal class ValuesContext<Source, S : Audience>(
 
     override fun hasPermission(permission: String): Boolean {
         return platform.hasPermission(sender, permission)
+    }
+
+    override fun sendReply(message: Component) {
+        platform.reply(brigadier.source, message, toSender = null)
+    }
+
+    override fun sendReply(message: Component, toSender: () -> Component) {
+        platform.reply(brigadier.source, message, toSender)
     }
 
     override fun <T> CommandArgument<T>.invoke(): T = values[this]

@@ -44,10 +44,10 @@ interface CommandPlatform<Source, S : Audience> {
     fun dispatcherOf(source: Source, scope: CoroutineScope): CoroutineDispatcher?
 
     /**
-     * Returns [message], the message of a failure, as the sender of [source] has to receive it. A
+     * Returns [message], a failure or a reply, as the sender of [source] has to receive it. A
      * platform renders it for a sender whose client cannot translate it.
      */
-    fun failureMessageFor(source: Source, message: Component): Component {
+    fun messageFor(source: Source, message: Component): Component {
         return message
     }
 
@@ -62,6 +62,19 @@ interface CommandPlatform<Source, S : Audience> {
      * component.
      */
     fun report(source: Source, failure: CommandSyntaxException)
+
+    /**
+     * Answers the command of [source] with [message].
+     *
+     * The default sends it to the sender, as [messageFor] returns it, and never runs [toSender],
+     * which fits a platform on which nobody runs a command for someone else.
+     *
+     * @param toSender builds the text for the sender of a reply that goes to another player, or is
+     *   `null` without one
+     */
+    fun reply(source: Source, message: Component, toSender: (() -> Component)?) {
+        senderOf(source).sendMessage(messageFor(source, message))
+    }
 
     /**
      * Returns the command that a compiled node holds to run [command], for a platform that reads

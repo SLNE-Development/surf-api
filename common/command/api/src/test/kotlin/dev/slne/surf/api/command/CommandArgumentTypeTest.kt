@@ -209,6 +209,14 @@ internal class FakeArgumentContext(override val argumentInput: String) : Argumen
 
     override fun hasPermission(permission: String): Boolean = false
 
+    override fun sendReply(message: Component) {
+        throw UnsupportedOperationException()
+    }
+
+    override fun sendReply(message: Component, toSender: () -> Component) {
+        throw UnsupportedOperationException()
+    }
+
     override fun <T> CommandArgument<T>.invoke(): T = throw UnsupportedOperationException()
 }
 

@@ -19,8 +19,9 @@ The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything i
   provider of a guarded argument checks them itself, because Paper replaces argument nodes by plain
   ones. A raw node is added as it is.
 - `CommandPlatform` is what a platform answers for those nodes, and `CommandInvoker` runs their
-  executors. Its `nodeCommand` returns the command that a node holds; Velocity wraps it there to
-  name the plugin.
+  executors. Its `reply` decides who gets the answer of `sendReply`; the default sends it to the
+  sender. Its `nodeCommand` returns the command that a node holds; Velocity wraps it there to name
+  the plugin.
 - `CommandExecution` is that invoker. It resolves the arguments and runs the executor in the scope
   of the owner, on the thread that owns the source, and turns failures into results, reports and
   log entries.
@@ -31,8 +32,8 @@ The runtime of the Brigadier command DSL of `surf-api-command-api`. Everything i
 - `CommandOwner` is who a set of commands belongs to, a plugin or surf-api itself: its name and the
   scope that its commands run in.
 - `CommandTranslations` holds the English texts of the translation keys that the DSL sends. A
-  platform without Minecraft's language files renders a failure with it for a sender that is no
-  player, in `CommandPlatform.failureMessageFor`.
+  platform without Minecraft's language files renders a message with it for a sender that is no
+  player, in `CommandPlatform.messageFor`.
 
 It compiles against Brigadier 1.3.10 and ships none. `check` runs the tests a second time against
 Velocity's fork of Brigadier (`velocityBrigadierTest`), so use only members that both have.

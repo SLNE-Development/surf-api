@@ -28,6 +28,8 @@ import net.minestom.server.command.CommandSender
 import net.minestom.server.command.builder.Command
 import net.minestom.server.command.builder.CommandResult
 import net.minestom.server.coordinate.Pos
+import net.minestom.server.entity.Entity
+import net.minestom.server.entity.EntityType
 import net.minestom.server.event.EventNode
 import net.minestom.server.network.packet.server.play.DeclareCommandsPacket
 import net.minestom.testing.Env
@@ -258,6 +260,34 @@ class MinestomCommandRegistrarTest {
             assertEquals("argument.enum.invalid", translation.key())
             assertEquals("abc", translation.arguments().single().asComponent().plain())
             assertNull(translation.fallback())
+        }
+    }
+
+    @Test
+    fun `a reply goes to the player a line runs as and the second text to the sender`(env: Env) {
+        withCommands(env) { commands ->
+            val reply = Component.text("Warp created.")
+            val textForSender = Component.text("The warp of another was created.")
+            commands.serverCommands.register(
+                command("warp") {
+                    executes { sendReply(reply, toSender = textForSender) }
+                },
+            )
+            val instance = env.createFlatInstance()
+            val issuer = env.recordingPlayer(instance)
+            val other = env.recordingPlayer(instance)
+            val source = MinestomCommandSource(issuer)
+
+            commands.dispatch(source, "warp")
+            commands.dispatch(source.copy(executor = Entity(EntityType.ZOMBIE)), "warp")
+
+            assertEquals(listOf(reply, reply), issuer.messages)
+            assertEquals(emptyList<Component>(), other.messages)
+
+            commands.dispatch(source.copy(executor = other), "warp")
+
+            assertEquals(listOf(reply, reply, textForSender), issuer.messages)
+            assertEquals(listOf(reply), other.messages)
         }
     }
 

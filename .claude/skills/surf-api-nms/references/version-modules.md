@@ -21,6 +21,7 @@ are looking at a version module.
 | --- | --- |
 | `V26_3NmsConfiguration.kt` | the `@ConditionalOnMinecraftVersion(NmsVersion.V26_3)` configuration: scans the `@NmsComponent` classes and publishes the `PacketHandlerRegistry`, the scoreboard factory and the player data edit guard through `@Bean` methods |
 | `bridges/V26_3SurfPaperNms*BridgeImpl.kt` | one per contract: `CommonBridge`, `EntityBridge`, `PortalBridge`, `PlayerBridge`, `ItemBridge`, `NbtBridge`, `GlowingBridge`, `StatsBridge`, `LootTableBridge`, `ViewerRotationBridge`, `CommandArgumentTypesBridge` |
+| `bridges/V26_3CommandSourceMessengerImpl.kt` | the `CommandSourceMessenger` of the command DSL, a contract of `platform/paper/nms/api` |
 | `bridges/packets/` | `V26_3PacketOperationImpl`, `V26_3SurfPaperNmsPacketBridgesImpl`, then `block/`, `entity/`, `player/` (`PlayerPackets`, `PlayerChatPackets`, `PlayerToastPackets`) |
 | `extensions/nms-extensions.kt` | the `toNms()` / `toBukkit()` conversion layer — `CraftPlayer`, `CraftWorld`, `CraftItemStack`, `CraftBlockData`, `CraftMagicNumbers`, `PaperAdventure` |
 | `extensions/AdventureNBT.kt` | Adventure ↔ NMS NBT conversion |

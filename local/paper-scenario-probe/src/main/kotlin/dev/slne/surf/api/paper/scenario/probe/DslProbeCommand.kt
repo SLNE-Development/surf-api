@@ -1,11 +1,8 @@
 package dev.slne.surf.api.paper.scenario.probe
 
-import dev.slne.surf.api.command.SuggestionContext
+import dev.slne.surf.api.command.*
 import dev.slne.surf.api.command.argument.greedyString
 import dev.slne.surf.api.command.argument.word
-import dev.slne.surf.api.command.fail
-import dev.slne.surf.api.command.parse
-import dev.slne.surf.api.command.suggestsWith
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.paper.command.*
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
@@ -37,6 +34,29 @@ class DslProbeCommand(private val switch: DslProbeSwitch) : PaperCommand("dslpro
             executes { sender.sendMessage(Component.text("echo ${text()}")) }
         }
         literal("fail") { executes { fail(Component.text("No shop is open.")) } }
+        literal("reply") { executes { sendReply { success("Warp created.") } } }
+        literal("warp") {
+            executes {
+                val owner = executor?.name
+
+                sendReply(
+                    toSender = {
+                        log.atInfo()
+                            .log("%s dsl-to-sender %s", ProbeProtocol.EVENT, owner)
+
+                        success("$owner's warp was created.")
+                    },
+                ) {
+                    success("Your warp was created.")
+                }
+            }
+        }
+        literal("later") {
+            executes {
+                delay(DELAY_MILLIS)
+                sendReply(Component.text("Warp created later."))
+            }
+        }
         literal("me") {
             executes {
                 val player = playerOrThrow()

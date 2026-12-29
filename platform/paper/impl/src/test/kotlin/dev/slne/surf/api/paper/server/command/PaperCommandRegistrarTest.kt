@@ -28,7 +28,7 @@ import kotlin.test.*
 class PaperCommandRegistrarTest {
 
     private val scope = CoroutineScope(SupervisorJob())
-    private val registrar = PaperCommandRegistrar(mockk())
+    private val registrar = PaperCommandRegistrar(mockk(), mockk())
     private val meta = mockk<PluginMeta> { every { name } returns "Shop" }
     private val registered = ArrayList<LiteralCommandNode<CommandSourceStack>>()
     private val descriptions = ArrayList<String?>()

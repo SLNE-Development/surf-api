@@ -139,8 +139,7 @@ internal class PlainBrigadierContractHarness(
 
         override val audience: Audience get() = sender
 
-        override val messages: List<Component>
-            get() = (ownSource.reports + foreignSource.reports).map(::messageOf)
+        override val messages: List<Component> get() = sender.messages.toList()
 
         override fun run(line: String): Int? {
             val task = Callable { execute(line, ownSource) }
@@ -189,19 +188,9 @@ internal class PlainBrigadierContractHarness(
                 val isForwarded = forwardsUnknownCommands && failure.type == unknownCommand
 
                 if (!isForwarded) {
-                    source.reports.add(failure)
+                    TestPlatform.report(source, failure)
                 }
                 null
-            }
-        }
-
-        private fun messageOf(failure: CommandSyntaxException): Component {
-            val message = failure.rawMessage
-
-            return if (message is PlatformMessage) {
-                message.component
-            } else {
-                Component.text(message.string)
             }
         }
     }

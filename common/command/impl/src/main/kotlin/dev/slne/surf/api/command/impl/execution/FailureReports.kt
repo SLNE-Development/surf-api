@@ -36,7 +36,7 @@ internal class FailureReports<Source>(private val platform: CommandPlatform<Sour
      */
     fun forPlatform(failure: CommandSyntaxException, source: Source): CommandSyntaxException {
         val message = failure.rawMessage as? ComponentMessage ?: return failure
-        val shown = platform.failureMessageFor(source, message.asComponent())
+        val shown = platform.messageFor(source, message.asComponent())
 
         return CommandSyntaxException(
             failure.type,

@@ -42,7 +42,7 @@ internal class VelocityCommandPlatform(
         return null
     }
 
-    override fun failureMessageFor(source: CommandSource, message: Component): Component {
+    override fun messageFor(source: CommandSource, message: Component): Component {
         if (source is Player) return message
 
         return CommandTranslations.render(message)

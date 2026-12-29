@@ -57,6 +57,14 @@ The DSL's `fail` takes a `CommandFailureContext` as context parameter. `SurfComm
 `context(_: CommandFailureContext)`; an extension of one of the three contexts must not, because two
 contexts make `fail` ambiguous. Code without a context, such as a Brigadier `ArgumentType`, throws
 `commandFailure(message)`.
+A command of the DSL answers with `sendReply(component)` or `sendReply { success(…) }`, not with
+`sender.sendMessage`, which reaches the sender under `/execute` and from a silent source too.
+`sendReply(toSender = { }) { }` gives the sender a second text when the reply goes to another
+player; that block runs only then. `CommandPlatform.reply` implements it: Paper sends to the
+executor if it is a player, else to the source, and nothing for a silent source, through
+`CommandSourceMessenger` (`paper/nms/api`, implemented in `paper/nms/shared-26`); Minestom sends to
+the executor if it is a player, else to the sender; Velocity keeps the default, the sender. No
+platform uses `sendSuccess`, which a gamerule hides and which informs the other operators.
 A suggestion provider of the DSL runs in the scope of the command's owner and reads an earlier
 argument with `target()`, unless that argument needs the executor. The read also resolves the
 arguments before it. A sender has one pending request: a node of the DSL that is asked for
@@ -91,6 +99,11 @@ server.refreshCommands()
   `/execute`.
 - A command runs on the thread of its executor. Without one, an unmoved console runs on the global
   region and everything else on the region of its location.
+- A failure of `fail` takes the server's `sendFailure`, so it reaches whoever issued the command,
+  and a silent source or one that takes no failures gets none. Paper's `sendFailure` in the API
+  does not color the message, and 26.1 and 26.2 have none. The console is the exception: unless
+  the source is silent, it gets failures and replies through `sender.sendMessage`, because the
+  server logs its own system messages there with a `System chat:` prefix.
 - Paper gets the commands after all plugins are enabled and again after each datapack reload, so
   a registration after the plugin's enable phase throws. A label replaces a vanilla command; the
   vanilla one stays at `minecraft:<label>`. An alias that another plugin holds is logged.
@@ -153,7 +166,7 @@ class WarpCommand(private val warps: WarpService) : MinestomCommand("warp") {
     }
 }
 
-surfServer.commands.register(command("ping") { executes { sender.sendMessage(pong) } })
+surfServer.commands.register(command("ping") { executes { sendReply(pong) } })
 
 commandSource.copy(position = spawn).execute("warp hub")
 ```

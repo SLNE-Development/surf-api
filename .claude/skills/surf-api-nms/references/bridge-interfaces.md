@@ -83,6 +83,7 @@ Adventure types in the parameter list, with
 | `ConditionalOnMinecraftVersion.kt` | the condition on each version module's configuration, and `OnMinecraftVersionCondition`, which compares it with the `surfNmsVersion` bean |
 | `NmsComponent.kt` | the marker the version configurations scan for; no Spring stereotype, so the root scan skips it |
 | `NmsVersionResolver.kt` | `resolve(minecraftVersion)` through `NmsVersion.select`, and `BEAN_NAME` of the selected-version bean |
+| `CommandSourceMessenger.kt` | `isSilent`, `sendReply` and `sendFailure` on the server's own command source, because Paper's API lacks the last two before 26.3; `PaperCommandRegistrar` injects it |
 | `PacketHandlerRegistry.kt` | every packet handler, raw and wrapper, ordered by priority then registration; `dispatch` runs them on one packet, `registerAll` publishes the handlers of one registration in a single state, `closeOwner` removes an owner's handlers and returns the drain future |
 | `PacketHandlerDiscovery.kt` | reads the `@PacketHandler` methods of a bean, validates them and builds their invokers before anything is published; a discovery without a raw packet direction rejects `RawPacketEvent` handlers |
 | `PacketHandlerInvokerFactory.kt` | the hidden-class invoker of one handler method |
@@ -112,8 +113,8 @@ player chat and player toast packets, `V<prefix>PacketRegistry` (`PacketWrapping
 `V<prefix>TickThreadGuard`, `V<prefix>PacketLoreRegistry`, `V<prefix>GlowingLifecycleHandler`,
 `V<prefix>SurfPaperNmsGlowingBridgeImpl`, `V<prefix>TeamRegistry` (the glow team of each color),
 `V<prefix>SurfGlowingApiImpl` (which injects surf-api's own `Plugin`, a fallback bean of the root
-context), `V<prefix>SurfPaperNmsViewerRotationBridgeImpl`, `V<prefix>ChannelInjector`,
-`V<prefix>PacketLoreListener`, `V<prefix>GlowingPacketListener` and
+context), `V<prefix>SurfPaperNmsViewerRotationBridgeImpl`, `V<prefix>CommandSourceMessengerImpl`,
+`V<prefix>ChannelInjector`, `V<prefix>PacketLoreListener`, `V<prefix>GlowingPacketListener` and
 `V<prefix>ViewerRotationPacketListener`.
 
 `@Bean` methods: `packetHandlerRegistry`, `nmsPlayerScoreboardFactory` and `playerDataEditGuard`.

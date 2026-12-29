@@ -19,6 +19,15 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 internal class TestSender(vararg permissions: String) : Audience {
     val permissions = setOf(*permissions)
+
+    /**
+     * What the sender got, reported failures included, in order.
+     */
+    val messages = ConcurrentLinkedQueue<Component>()
+
+    override fun sendMessage(message: Component) {
+        messages.add(message)
+    }
 }
 
 /**
@@ -63,6 +72,13 @@ internal object TestPlatform : CommandPlatform<TestSource, TestSender> {
 
     override fun report(source: TestSource, failure: CommandSyntaxException) {
         source.reports.add(failure)
+        source.sender.messages.add(messageOf(failure))
+    }
+
+    private fun messageOf(failure: CommandSyntaxException): Component {
+        val message = failure.rawMessage
+
+        return if (message is PlatformMessage) message.component else Component.text(message.string)
     }
 }
 

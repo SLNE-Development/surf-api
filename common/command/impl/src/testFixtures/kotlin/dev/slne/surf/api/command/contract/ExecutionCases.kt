@@ -128,6 +128,40 @@ private val executorKeepsThread = CommandContractCase(
     expectEquals(List(4) { true }, recorder.values, "whether the sender's thread ran the executor")
 }
 
+private val replyReachesCaller = CommandContractCase(
+    "a reply reaches whoever ran the line, before and after a suspension, without a second text",
+) {
+    val recorder = Recorder()
+    val created = Component.text("Warp created.", NamedTextColor.GOLD)
+    started(
+        command("contract-reply") {
+            literal("now") {
+                executes { sendReply(created) }
+            }
+            literal("later") {
+                executes {
+                    yield()
+                    sendReply(created) {
+                        recorder.record("a text for the sender")
+
+                        Component.text("A warp was created.")
+                    }
+                }
+            }
+        },
+    )
+    val player = newSender()
+
+    for (line in listOf("contract-reply now", "contract-reply later")) {
+        val before = player.messages.size
+        player.run(line)
+
+        await("the reply of '$line'") { player.messages.size > before }
+        expectEquals(listOf(created), player.messages.drop(before), "the reply of '$line'")
+    }
+    expectEquals(emptyList(), recorder.values, "the texts built for the sender")
+}
+
 private val failureKeepsFormatting = CommandContractCase(
     "a failure reaches the sender with its formatting, before and after a suspension",
 ) {
@@ -204,6 +238,7 @@ internal val executionCases: List<CommandContractCase> = listOf(
     executorReportsNumber,
     executionsKeepValues,
     executorKeepsThread,
+    replyReachesCaller,
     failureKeepsFormatting,
     resultFailureReachesCaller,
     exceptionReachesSender,

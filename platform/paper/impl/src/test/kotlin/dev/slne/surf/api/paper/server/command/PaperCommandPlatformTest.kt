@@ -1,9 +1,11 @@
 package dev.slne.surf.api.paper.server.command
 
 import com.mojang.brigadier.LiteralMessage
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import dev.slne.surf.api.paper.coroutine.PaperDispatchers
 import dev.slne.surf.api.paper.coroutine.PaperDispatchersElement
+import dev.slne.surf.api.paper.nms.common.CommandSourceMessenger
 import io.mockk.*
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.MessageComponentSerializer
@@ -42,7 +44,12 @@ class PaperCommandPlatformTest {
         every { region(any<Location>()) } returns regionThread
     }
     private val scope = CoroutineScope(Job() + PaperDispatchersElement(dispatchers))
-    private val platform = PaperCommandPlatform(server)
+    private val messenger = mockk<CommandSourceMessenger>(relaxUnitFun = true) {
+        every { isSilent(any()) } returns false
+    }
+    private val platform = PaperCommandPlatform(server, messenger)
+    private val reply = Component.text("Warp created.")
+    private val textForSender = Component.text("The warp of another was created.")
 
     @AfterTest
     fun restore() {
@@ -124,18 +131,105 @@ class PaperCommandPlatformTest {
     }
 
     @Test
-    fun `a failure reaches the sender in red`() {
+    fun `a failure takes the failure path of the server`() {
+        val source = sourceOf(mockk<CommandSender>())
+
+        platform.report(source, noShopFailureWithMockedSerializer())
+
+        verify { messenger.sendFailure(source, Component.text("No shop.")) }
+    }
+
+    @Test
+    fun `a failure reaches the console as a plain message in red`() {
+        val console = mockk<ConsoleCommandSender>(relaxUnitFun = true)
+        val source = sourceOf(console, executor = playerWith(UUID.randomUUID()))
+
+        platform.report(source, noShopFailureWithMockedSerializer())
+
+        verify { console.sendMessage(Component.text("No shop.", NamedTextColor.RED)) }
+        verify(exactly = 0) { messenger.sendFailure(any(), any()) }
+    }
+
+    @Test
+    fun `a silent console source gets no failure`() {
+        val source = sourceOf(mockk<ConsoleCommandSender>())
+        every { messenger.isSilent(source) } returns true
+
+        platform.report(source, noShopFailureWithMockedSerializer())
+
+        verify(exactly = 0) { messenger.sendFailure(any(), any()) }
+    }
+
+    @Test
+    fun `a reply of another player gives the sender its own text`() {
+        val console = mockk<ConsoleCommandSender>(relaxUnitFun = true)
+        val source = sourceOf(console, executor = playerWith(UUID.randomUUID()))
+
+        platform.reply(source, reply) { textForSender }
+
+        verifyOrder {
+            messenger.sendReply(source, reply)
+            console.sendMessage(textForSender)
+        }
+    }
+
+    @Test
+    fun `a sender that is the recipient gets only the reply`() {
+        val player = playerWith(UUID.randomUUID())
+        val sources = listOf(
+            sourceOf(player, executor = player),
+            sourceOf(mockk<BlockCommandSender>()),
+        )
+
+        for (source in sources) {
+            platform.reply(source, reply) { fail("No text for the sender is needed.") }
+
+            verify { messenger.sendReply(source, reply) }
+        }
+    }
+
+    @Test
+    fun `a console that is the recipient gets the reply as a plain message`() {
+        val console = mockk<ConsoleCommandSender>(relaxUnitFun = true)
+        val sources = listOf(sourceOf(console, executor = mockk<Entity>()), sourceOf(console))
+
+        for (source in sources) {
+            platform.reply(source, reply) { fail("No text for the sender is needed.") }
+        }
+
+        verify(exactly = 2) { console.sendMessage(reply) }
+        verify(exactly = 0) { messenger.sendReply(any(), any()) }
+    }
+
+    @Test
+    fun `a silent console source gets no reply`() {
+        val source = sourceOf(mockk<ConsoleCommandSender>())
+        every { messenger.isSilent(source) } returns true
+
+        platform.reply(source, reply) { fail("A silent source sends no text.") }
+    }
+
+    @Test
+    fun `a silent source builds no text for its sender`() {
+        val source = sourceOf(mockk(), executor = playerWith(UUID.randomUUID()))
+        every { messenger.isSilent(source) } returns true
+
+        platform.reply(source, reply) { fail("A silent source sends no text.") }
+    }
+
+    private fun noShopFailureWithMockedSerializer(): CommandSyntaxException {
         val failure = SimpleCommandExceptionType(LiteralMessage("No shop.")).create()
         val serializer = mockk<MessageComponentSerializer> {
             every { deserialize(failure.rawMessage) } returns Component.text("No shop.")
         }
         mockkStatic(MessageComponentSerializer::class)
         every { MessageComponentSerializer.message() } returns serializer
-        val sender = mockk<CommandSender>(relaxed = true)
 
-        platform.report(sourceOf(sender), failure)
+        return failure
+    }
 
-        verify { sender.sendMessage(Component.text("No shop.", NamedTextColor.RED)) }
+    private fun playerWith(playerUuid: UUID): Player {
+        return mockk { every { uniqueId } returns playerUuid }
     }
 
     private fun worldWithSpawnAt(x: Double): World {
