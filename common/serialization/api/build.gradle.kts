@@ -4,6 +4,8 @@ plugins {
 }
 
 dependencies {
+    api(projects.surfApiAnnotations)
+
     compileOnlyApi(libs.kotlin.stdlib)
     compileOnlyApi(libs.bundles.kotlin.serialization)
 

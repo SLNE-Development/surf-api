@@ -1,5 +1,6 @@
 package dev.slne.surf.api.serialization.java.ip.inet
 
+import dev.slne.surf.api.serialization.Base64InJsonByteArraySerializer
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ByteArraySerializer
@@ -10,7 +11,7 @@ import java.net.InetAddress
 
 /**
  * Serializes an [InetAddress] as its raw address in network byte order: 4 bytes for IPv4, 16 bytes
- * for IPv6.
+ * for IPv6. In JSON the bytes are a Base64 string.
  *
  * The host name and the IPv6 scope are not written, so a decoded address has neither and decoding
  * never performs a DNS lookup. Decoding throws [SerializationException] for any other length.
@@ -19,19 +20,17 @@ object InetAddressBytesSerializer : KSerializer<InetAddress> {
     private const val IPV4_BYTES = 4
     private const val IPV6_BYTES = 16
 
-    private val byteArraySerializer = ByteArraySerializer()
-
     override val descriptor = SerialDescriptor(
         "surf.api.java.ip.InetAddressBytes",
-        byteArraySerializer.descriptor,
+        ByteArraySerializer().descriptor,
     )
 
     override fun serialize(encoder: Encoder, value: InetAddress) {
-        encoder.encodeSerializableValue(byteArraySerializer, value.address)
+        encoder.encodeSerializableValue(Base64InJsonByteArraySerializer, value.address)
     }
 
     override fun deserialize(decoder: Decoder): InetAddress {
-        val bytes = decoder.decodeSerializableValue(byteArraySerializer)
+        val bytes = decoder.decodeSerializableValue(Base64InJsonByteArraySerializer)
 
         if (bytes.size != IPV4_BYTES && bytes.size != IPV6_BYTES) {
             throw SerializationException(

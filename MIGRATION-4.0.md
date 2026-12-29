@@ -2934,9 +2934,11 @@ so that none writes a byte-array value again. Then delete:
 - every key under `surf-redis:sync:`, the keys of all `SyncValue`, `SyncList`, `SyncSet` and
   `SyncMap` structures, including their snapshots and streams;
 - every key of each `SimpleRedisCache` and `SimpleSetRedisCache` namespace whose values contain a
-  `Location`, `OfflinePlayer`, `Player`, `AdventureResourcePackInfo`, `OffsetDateTime` or
-  `ZonedDateTime`. In 3.x the keys have the form `<namespace>:{<namespace>}:*`, with each `:` of
-  the namespace written as `_`; from 4.0 the namespace is used verbatim.
+  `Location`, `OfflinePlayer`, `Player`, `AdventureResourcePackInfo`, `OffsetDateTime`,
+  `ZonedDateTime`, `ItemStack`, `PublicKey`, or an `InetAddress` that `InetAddressBytesSerializer`
+  writes; for the last three see "JSON holds byte arrays as Base64" below. In 3.x the keys have
+  the form `<namespace>:{<namespace>}:*`, with each `:` of the namespace written as `_`; from 4.0
+  the namespace is used verbatim.
 
 ```bash
 redis-cli --scan --pattern 'surf-redis:sync:*' |
@@ -3046,6 +3048,32 @@ Further serializer changes:
   `IpAddressSerializer`, `BigIntegerSerializer`, `BigDecimalSerializer` and the Paper
   `ItemStackSerializer`) wrap the surf-api serializers in `ProtoWrapperSerializer`. Their names
   and wire format are unchanged.
+
+### JSON holds byte arrays as Base64
+
+`ItemStackSerializer`, `PublicKeySerializer` (its `encoded` field) and `InetAddressBytesSerializer`
+write their bytes to JSON as a Base64 string (standard alphabet, with padding), where they wrote a
+list of numbers. Protobuf, CBOR and every other format are unchanged.
+
+```json
+// before
+[10,0,0,-3]
+{"algorithm":"EdDSA","encoded":[48,42,48,5,6,3,...]}
+// after
+"CgAA/Q=="
+{"algorithm":"EdDSA","encoded":"MCowBQYD..."}
+```
+
+4.0 reads both forms, so a value that 3.x stored in a database column or a file still decodes and
+is written as a string the next time. `InetAddressBytesSerializer` is new in 4.0, so only an
+earlier 4.0 build wrote an address as a list. Three things still need attention:
+
+- **Redis:** delete the keys named under "Required step" above. The sync structures compare the
+  stored text, so a removal or a membership test does not match an element in the old form.
+- **Lookups by the stored text,** such as a database condition or a unique index on the JSON value,
+  do not match a row in the old form. Rewrite such rows.
+- **Other readers of the JSON,** such as a script or a service that does not use surf-api, have to
+  decode Base64.
 
 ### The `Serializable…` type aliases were removed
 
