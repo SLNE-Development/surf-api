@@ -6,6 +6,7 @@ import com.velocitypowered.api.plugin.PluginManager
 import com.velocitypowered.api.proxy.ProxyServer
 import dev.slne.surf.api.core.server.impl.event.SurfEventBusImpl
 import dev.slne.surf.api.spring.SurfContexts
+import dev.slne.surf.api.velocity.server.command.velocityCommandLabels
 import disableorder.DisableOrderPlugin
 import io.mockk.every
 import io.mockk.mockk
@@ -42,7 +43,7 @@ class VelocitySpringRuntimeEventHandlerOrderTest {
         root.registerBean<SurfEventBusImpl>()
         root.refresh()
         SurfContexts.install(root)
-        runtime = VelocitySpringRuntime(server, root, pluginsDirectory)
+        runtime = VelocitySpringRuntime(server, root, pluginsDirectory, velocityCommandLabels())
     }
 
     @AfterEach

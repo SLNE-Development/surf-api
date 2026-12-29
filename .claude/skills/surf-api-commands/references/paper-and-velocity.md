@@ -121,7 +121,8 @@ use `idOrFail()`: a profile without an id fails the command through
 
 ## Velocity additions
 
-`platform/velocity/api/src/main/kotlin/dev/slne/surf/api/velocity/command/` — two files.
+`platform/velocity/api/src/main/kotlin/dev/slne/surf/api/velocity/command/` — the CommandAPI
+additions are two files; the files beside them belong to the DSL of the main skill.
 
 - `args/MiniMessageArgument(nodeName, greedy = false, parser = miniMessage)`: a plain
   `Argument<Component>` over `StringArgumentType.string()`, or `greedyString()` with `greedy`, with

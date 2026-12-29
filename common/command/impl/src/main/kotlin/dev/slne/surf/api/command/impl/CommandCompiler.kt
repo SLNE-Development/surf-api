@@ -169,7 +169,7 @@ class CommandCompiler<Source, S : Audience>(
     private fun commandOf(node: CommandNodeDefinition<S>): Command<Source>? {
         val executor = node.executor ?: return null
 
-        return Command { context -> invoker.invoke(context, owner, executor) }
+        return platform.nodeCommand { context -> invoker.invoke(context, owner, executor) }
     }
 
     private fun requirementOf(

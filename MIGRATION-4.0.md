@@ -165,6 +165,11 @@ Brigadier moves with the command DSL. `surf-api-messages-api` no longer exports 
 compile scope, because the DSL names Brigadier's types. Paper, Velocity and Minestom bring a
 Brigadier at runtime, and the standalone runtime now ships it too.
 
+On Velocity, that Brigadier is Velocity's own fork in the same packages, so
+`surf-api-velocity-api` and the Velocity Gradle plugin leave `com.mojang:brigadier` off every class
+path of a Velocity project. Code that uses something only Mojang's Brigadier has, such as
+`ContextChain`, does not compile there.
+
 Every module that applies `dev.slne.surf.api.gradle.core` loses `surf-api-command-upstream` as well.
 That is the shared module of a Paper plus Velocity plugin: it compiled against these types before
 and ran because the plugin loads it on Paper or Velocity. A shared module that uses

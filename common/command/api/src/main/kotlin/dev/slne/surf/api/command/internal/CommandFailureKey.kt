@@ -13,12 +13,12 @@ import net.kyori.adventure.text.Component
  * The translation key of every failure that surf-api words itself, in an argument or while a
  * command runs.
  *
- * Each key is one of Minecraft, so a Minecraft client shows it in its own language. A platform
- * without Minecraft's language files registers a text for every entry.
+ * Each key is one of Minecraft, so a Minecraft client shows it in its own language. For a reader
+ * without such a client, such as the console of a proxy, surf-api renders it in English.
  *
- * [INVALID_VALUE], [INVALID_INTEGER], [INVALID_DOUBLE], [INVALID_MINI_MESSAGE],
- * [UNRESOLVED_PLAYER] and [UNRESOLVED_PLAYER_UUID] have one placeholder, which takes the typed
- * text. The others have none.
+ * The translations of [INVALID_VALUE], [INVALID_INTEGER], [INVALID_DOUBLE],
+ * [INVALID_MINI_MESSAGE], [UNRESOLVED_PLAYER] and [UNRESOLVED_PLAYER_UUID] have one placeholder,
+ * which takes the typed text. The others have none.
  */
 @InternalSurfApi
 enum class CommandFailureKey(val key: String) {
@@ -69,7 +69,7 @@ fun translatedFailure(
         .map { text -> Component.text(text, Colors.VARIABLE_VALUE) }
     val message = buildText {
         appendErrorPrefix()
-        append(Component.translatable(failure.key, Colors.ERROR, arguments))
+        append(Component.translatable(failure.key, Colors.ERROR).arguments(arguments))
         details()
     }
 

@@ -3,6 +3,7 @@ package dev.slne.surf.api.core.command
 import dev.slne.surf.api.command.*
 import dev.slne.surf.api.command.argument.word
 import dev.slne.surf.api.command.internal.CommandFailureKey
+import dev.slne.surf.api.command.internal.dashedUuidOrNull
 import dev.slne.surf.api.command.internal.failTranslated
 import dev.slne.surf.api.core.service.PlayerLookupResult
 import dev.slne.surf.api.core.service.PlayerLookupService
@@ -10,11 +11,6 @@ import net.kyori.adventure.audience.Audience
 import java.util.*
 
 private val USERNAME_PATTERN = Regex("[A-Za-z0-9_]{1,16}")
-
-private val DASHED_UUID_PATTERN = Regex(
-    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-    RegexOption.IGNORE_CASE,
-)
 
 private const val MAX_CACHED_SUGGESTIONS = 100
 
@@ -63,12 +59,6 @@ internal fun offlinePlayer(
             }
         }
         .suggestsWith { suggestPlayers(knownPlayers()) }
-}
-
-private fun dashedUuidOrNull(text: String): UUID? {
-    if (!DASHED_UUID_PATTERN.matches(text)) return null
-
-    return UUID.fromString(text)
 }
 
 private suspend fun ArgumentContext<Audience>.requirePlayer(

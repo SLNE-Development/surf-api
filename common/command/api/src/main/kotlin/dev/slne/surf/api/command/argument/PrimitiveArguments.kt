@@ -3,6 +3,7 @@ package dev.slne.surf.api.command.argument
 import com.mojang.brigadier.arguments.*
 import dev.slne.surf.api.command.CommandArgumentType
 import dev.slne.surf.api.command.internal.CommandFailureKey
+import dev.slne.surf.api.command.internal.dashedUuidOrNull
 import dev.slne.surf.api.command.internal.failTranslated
 import dev.slne.surf.api.command.map
 import dev.slne.surf.api.command.nativeArgument
@@ -11,11 +12,6 @@ import java.math.BigDecimal
 import java.util.*
 
 private const val BOUNDS_IN_WRONG_ORDER = "The minimum must not exceed the maximum."
-
-private val UUID_PATTERN = Regex(
-    "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-    RegexOption.IGNORE_CASE,
-)
 
 /**
  * A boolean written as `true` or `false`.
@@ -92,11 +88,7 @@ fun uuid(): CommandArgumentType<Audience, UUID> {
     return word().map(
         format = UUID::toString,
         mapper = { text ->
-            if (!UUID_PATTERN.matches(text)) {
-                failTranslated(CommandFailureKey.INVALID_UUID)
-            }
-
-            UUID.fromString(text)
+            dashedUuidOrNull(text) ?: failTranslated(CommandFailureKey.INVALID_UUID)
         },
     )
 }

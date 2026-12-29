@@ -29,8 +29,8 @@ does not compile. A module shared by a Paper and a Velocity plugin gets it with
 holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` returns a command, and
 a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
 defined when it is first needed, at the latest at registration, so `define` can read the properties
-of its class; a mistake throws `CommandDefinitionException` with the wrong path then. Paper
-registers and runs such commands (below); Velocity and Minestom do not yet. Commands register
+of its class; a mistake throws `CommandDefinitionException` with the wrong path then. Paper and
+Velocity register and run such commands (below); Minestom does not yet. Commands register
 through `SurfCommandRegistry<S>`, a bean of each plugin context: surf-api registers the
 `SurfCommand` beans of the plugin itself, and a hook injects the registry for commands that it
 builds from data. A bean declares its sender type, in its class or as the return type of its
@@ -44,9 +44,13 @@ Brigadier's own types only. `offlinePlayer` takes a name or a dashed UUID. It as
 suggestions, and `PlayerLookupService` only for a name or UUID that bean does not know. `core-impl`
 provides the `@Fallback` bean `LookupKnownPlayers`; Paper, Velocity and Minestom replace it with a
 bean that adds their players. Only Paper hides players from a sender.
-A built-in failure has no text of surf-api: it is a translatable component with a Minecraft key,
-raised with `failTranslated`. A new one adds its key to `CommandFailureKey`, after you checked the
-key and its placeholders in the `en_us.json` of every supported Minecraft version.
+A built-in failure is a translatable component with a Minecraft key and no fallback, raised with
+`failTranslated`. A Minecraft client shows its own translation of the key, and so does a Paper
+server for its console. Where neither translates it, the platform renders it in English with
+`CommandTranslations` of `surf-api-command-impl`. A new failure adds its key to `CommandFailureKey`
+and its English text to `CommandTranslations`, after you checked the key and its placeholders in the
+`en_us.json` of every supported Minecraft version. Those texts never go into `GlobalTranslator`:
+Velocity renders each message to a player with it, so every player would read English.
 The DSL's `fail` takes a `CommandFailureContext` as context parameter. `SurfCommandContext`,
 `ArgumentContext` and `SuggestionContext` are one, so it compiles in executors, `map`, `parse`,
 `filter` and suggestion providers only. A helper that fails declares
@@ -95,6 +99,44 @@ server.refreshCommands()
   changed, once per tick and player. `requires` runs on Paper's command threads and also with a
   placeholder sender, where a predicate that throws counts as false. surf-api does not guard a
   requirement inside `node { }`, so that one must not throw.
+
+**The DSL on Velocity** (`dev.slne.surf.api.velocity.command`): `VelocityCommand`,
+`VelocityCommandScope`, `VelocityCommandContext` and `VelocityCommandRegistry` are aliases for
+`CommandSource`; `command(name) { }` and `node { }` work as on Paper.
+
+```kotlin
+@Component
+class HubCommand : VelocityCommand("hub") {
+    override fun VelocityCommandScope.define() {
+        argument("server", server()) { target ->
+            executes { playerOrThrow().createConnectionRequest(target()).fireAndForget() }
+        }
+
+        literal("menu") {
+            executesResult { FORWARD_TO_SERVER }
+        }
+    }
+}
+```
+
+What differs from Paper:
+
+- A proxy has no `/execute`: the context has `playerOrNull()` and `playerOrThrow()`, which read the
+  `sender`, and no `executor`, `location` or `entity…`.
+- `player()` (online, by name or UUID) and `server()` are the Velocity arguments; both can precede
+  `executesResult`.
+- `executesResult { FORWARD_TO_SERVER }` sends the line on to the backend server. `executes`
+  cannot forward.
+- An executor starts on the executor of its plugin and resumes on the dispatcher of the plugin's
+  scope after a suspension. A command of a `node { }` runs on an executor of the proxy.
+- Commands are offered once the enable of their plugin succeeded. Labels ignore case, so two surf
+  plugins cannot hold `shop` and `Shop`; a label of another command of the proxy is replaced and
+  logged.
+- `Player.refreshCommands()` and `ProxyServer.refreshCommands()` send the list again, 50 ms later at
+  the earliest and once for calls that arrive together. It keeps the commands of the backend
+  server. `requires` runs on the proxy's network threads, so it must not block.
+- A sender that is no player, such as the console, reads a built-in failure in English with the
+  typed text, because the proxy has no Minecraft language files.
 
 Everything below is Minestom unless it says otherwise; `references/paper-and-velocity.md` covers the
 other two.

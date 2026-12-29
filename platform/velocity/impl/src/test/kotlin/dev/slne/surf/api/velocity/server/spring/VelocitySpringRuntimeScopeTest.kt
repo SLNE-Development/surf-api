@@ -3,6 +3,7 @@ package dev.slne.surf.api.velocity.server.spring
 import com.velocitypowered.api.plugin.PluginContainer
 import com.velocitypowered.api.plugin.PluginDescription
 import com.velocitypowered.api.proxy.ProxyServer
+import dev.slne.surf.api.velocity.server.command.velocityCommandLabels
 import dev.slne.surf.api.velocity.server.suspendingEventTask
 import io.mockk.every
 import io.mockk.mockk
@@ -29,6 +30,7 @@ class VelocitySpringRuntimeScopeTest {
         mockk<ProxyServer>(relaxed = true),
         root,
         pluginsDirectory,
+        velocityCommandLabels(),
     )
 
     @AfterEach

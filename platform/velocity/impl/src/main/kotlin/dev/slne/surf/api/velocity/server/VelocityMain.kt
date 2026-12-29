@@ -10,6 +10,7 @@ import com.velocitypowered.api.plugin.Plugin
 import com.velocitypowered.api.plugin.PluginContainer
 import com.velocitypowered.api.plugin.annotation.DataDirectory
 import com.velocitypowered.api.proxy.ProxyServer
+import dev.slne.surf.api.command.impl.registration.CommandBeans
 import dev.slne.surf.api.core.server.CoreInstance
 import dev.slne.surf.api.nats.NatsPlatform
 import dev.slne.surf.api.redis.RedisPlatform
@@ -18,6 +19,8 @@ import dev.slne.surf.api.spring.context.SurfRootContext
 import dev.slne.surf.api.spring.context.surfCoroutineScope
 import dev.slne.surf.api.velocity.api.metrics.Metrics
 import dev.slne.surf.api.velocity.plugin.SurfVelocityPluginRuntime
+import dev.slne.surf.api.velocity.server.command.velocityCommandLabels
+import dev.slne.surf.api.velocity.server.command.velocityCommandRegistry
 import dev.slne.surf.api.velocity.server.generated.BuildConfig
 import dev.slne.surf.api.velocity.server.spring.VelocitySpringRuntime
 import kotlinx.coroutines.*
@@ -56,6 +59,13 @@ class VelocityMain @Inject constructor(
         Dispatchers.Default,
     )
 
+    private val commandLabels = velocityCommandLabels()
+
+    /**
+     * The registry of surf-api's own commands of the DSL, a bean of the root context.
+     */
+    private val rootCommands = velocityCommandRegistry("surf-api", surfApiScope, commandLabels)
+
     /**
      * surf-api's root Spring context on this proxy, holding surf-api's own beans.
      */
@@ -81,11 +91,22 @@ class VelocityMain @Inject constructor(
 
         runBlocking {
             val classLoader = VelocityMain::class.java.classLoader
-            root = SurfRootContext.create(classLoader, surfApiScope)
+            root = SurfRootContext.create(
+                classLoader = classLoader,
+                coroutineScope = surfApiScope,
+                configure = { context ->
+                    VelocitySpringRuntime.registerRootBeans(context, server, rootCommands)
+                },
+            )
             SurfContexts.install(root.context)
             root.load()
 
-            springRuntime = VelocitySpringRuntime(server, root.context, dataDirectory.parent)
+            springRuntime = VelocitySpringRuntime(
+                server = server,
+                rootContext = root.context,
+                pluginsDirectory = dataDirectory.parent,
+                commandLabels = commandLabels,
+            )
             SurfVelocityPluginRuntime.install(springRuntime)
 
             bootstrap()
@@ -119,7 +140,9 @@ class VelocityMain @Inject constructor(
     suspend fun onProxyInitialization(unused: ProxyInitializeEvent) {
         val isEnabled = enableOrShutDownProxy(server, logger) {
             springRuntime.registerRootListeners(this)
+            CommandBeans.register(listOf(root.context), rootCommands)
             root.enable()
+            springRuntime.publishCommands(this, rootCommands)
 
             onEnable()
 

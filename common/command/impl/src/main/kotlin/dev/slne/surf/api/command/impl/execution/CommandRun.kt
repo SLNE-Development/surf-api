@@ -76,12 +76,12 @@ internal class CommandRun<Source, S : Audience>(
                 resultForCaller = result
             }
         } catch (failure: CommandSyntaxException) {
-            fail(failures.forPlatform(failure))
+            fail(failures.forPlatform(failure, source))
         } catch (cancellation: CancellationException) {
             currentCoroutineContext().ensureActive()
-            fail(failures.unexpected(cancellation, ownerName = owner.name, line = brigadier.input))
+            failUnexpected(cancellation)
         } catch (error: Throwable) {
-            fail(failures.unexpected(error, ownerName = owner.name, line = brigadier.input))
+            failUnexpected(error)
         }
     }
 
@@ -98,6 +98,10 @@ internal class CommandRun<Source, S : Audience>(
                 STARTED_RESULT
             }
         }
+    }
+
+    private fun failUnexpected(error: Throwable) {
+        fail(failures.unexpected(error, source, ownerName = owner.name, line = brigadier.input))
     }
 
     private fun fail(failure: CommandSyntaxException) {

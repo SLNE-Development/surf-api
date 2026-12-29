@@ -567,8 +567,8 @@ receives, in this order:
    `PluginContainer` on Velocity.
 
 The root context holds the platform's server: `org.bukkit.Server` on Paper, `SurfMinestomServer`
-on Minestom; on Velocity every plugin context holds `ProxyServer`. surf-api registers no `Path`
-bean: the data folder is no unique type, and a plugin reads it from its platform.
+on Minestom, `ProxyServer` on Velocity, where every plugin context holds it too. surf-api registers
+no `Path` bean: the data folder is no unique type, and a plugin reads it from its platform.
 
 surf-api ships four contributors in its Paper and Velocity plugin jars and its Minestom runtime:
 `SurfConfigContributor` registers a `ConfigHandle` for every `@SurfConfig` class,

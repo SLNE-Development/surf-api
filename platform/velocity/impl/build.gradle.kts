@@ -7,6 +7,7 @@ plugins {
 dependencies {
     api(projects.surfApiCoreImpl)
     api(projects.surfApiVelocityApi)
+    implementation(projects.surfApiCommandImpl)
     implementation(shadowed(projects.surfApiRedis.surfApiRedisSpring))
     implementation(projects.surfApiNats.surfApiNatsCore)
     implementation(projects.surfApiNats.surfApiNatsSpring)
@@ -18,7 +19,18 @@ dependencies {
     compileOnly(libs.velocity.proxy.ctd)
 
     testImplementation(libs.velocity.api)
+    testImplementation(libs.velocity.proxy.ctd) {
+        isTransitive = false
+    }
+    testRuntimeOnly(platform(libs.netty.bom))
+    testRuntimeOnly(libs.netty.common)
+    testRuntimeOnly(libs.log4j.api)
+    testRuntimeOnly(libs.lmbda)
     testRuntimeOnly(libs.commandapi.core)
+}
+
+configurations.configureEach {
+    exclude(group = "com.mojang", module = "brigadier")
 }
 
 tasks {

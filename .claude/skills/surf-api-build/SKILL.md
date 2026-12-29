@@ -115,6 +115,9 @@ beans at startup.
 `CheckShadowJarExcludes` task wired into `check`. It fails when the shadow jar holds a class of
 `com/mojang/brigadier`: both servers bring a Brigadier of their own.
 
+The Velocity modules and the Velocity Gradle plugin also exclude `com.mojang:brigadier` from their
+configurations: `surf-api-command-api` exports it, and Velocity's fork has the same packages.
+
 `platform/standalone/impl` merges the Spring registries in its `shadowJar` as well, but keeps
 spring-boot's logging files: `enable()` relies on `SpringBootPropertySource` turning off log4j's
 shutdown hook. Its `checkSpringFactories`, a `CheckShadowSpringFactories` task wired into `check`,

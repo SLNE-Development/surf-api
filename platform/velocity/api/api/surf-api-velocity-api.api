@@ -84,6 +84,27 @@ public class dev/slne/surf/api/velocity/api/metrics/Metrics$SingleLineChart : de
 	protected fun getChartData ()Ldev/slne/surf/api/velocity/api/metrics/Metrics$JsonObjectBuilder$JsonObject;
 }
 
+public final class dev/slne/surf/api/velocity/command/CommandRefreshKt {
+	public static final fun refreshCommands (Lcom/velocitypowered/api/proxy/Player;)V
+	public static final fun refreshCommands (Lcom/velocitypowered/api/proxy/ProxyServer;)V
+}
+
+public final class dev/slne/surf/api/velocity/command/VelocityArgumentsKt {
+	public static final fun player ()Ldev/slne/surf/api/command/CommandArgumentType;
+	public static final fun server ()Ldev/slne/surf/api/command/CommandArgumentType;
+}
+
+public final class dev/slne/surf/api/velocity/command/VelocityCommandContextKt {
+	public static final field FORWARD_TO_SERVER I
+	public static final fun playerOrNull (Ldev/slne/surf/api/command/SurfCommandContext;)Lcom/velocitypowered/api/proxy/Player;
+	public static final fun playerOrThrow (Ldev/slne/surf/api/command/SurfCommandContext;)Lcom/velocitypowered/api/proxy/Player;
+}
+
+public final class dev/slne/surf/api/velocity/command/VelocityCommandKt {
+	public static final fun command (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/command/SurfCommand;
+	public static final fun node (Ldev/slne/surf/api/command/CommandScope;Lkotlin/jvm/functions/Function0;)V
+}
+
 public class dev/slne/surf/api/velocity/command/args/MiniMessageArgument : dev/jorel/commandapi/arguments/Argument {
 	public fun <init> (Ljava/lang/String;ZLnet/kyori/adventure/text/minimessage/MiniMessage;)V
 	public synthetic fun <init> (Ljava/lang/String;ZLnet/kyori/adventure/text/minimessage/MiniMessage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

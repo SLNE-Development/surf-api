@@ -13,4 +13,8 @@ dependencies {
     compileOnlyApi(libs.commandapi.velocity.kotlin)
 }
 
+configurations.configureEach {
+    exclude(group = "com.mojang", module = "brigadier")
+}
+
 description = "surf-api-velocity-api"

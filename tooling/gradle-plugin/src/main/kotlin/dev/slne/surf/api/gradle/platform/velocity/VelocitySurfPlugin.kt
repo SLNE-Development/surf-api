@@ -31,6 +31,11 @@ internal class VelocitySurfPlugin :
     override val dtoSerializer = VelocityPluginFileDto.serializer()
 
     override fun Project.configure0() {
+        // Velocity brings its own fork of Brigadier in the same packages.
+        configurations.configureEach {
+            exclude(mapOf("group" to "com.mojang", "module" to "brigadier"))
+        }
+
         dependencies {
             add(COMPILE_ONLY, Constants.VELOCITY_API)
         }

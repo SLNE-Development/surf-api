@@ -11,9 +11,12 @@ import dev.slne.surf.api.shared.api.util.InternalSurfApi
  * all registries whose commands reach the same dispatcher.
  *
  * Any thread may use it.
+ *
+ * @param keyOf returns what the dispatcher tells labels apart by; two labels with one key are one
+ *   label
  */
 @InternalSurfApi
-class CommandLabels {
+class CommandLabels(private val keyOf: (label: String) -> String = { label -> label }) {
     private val holders = HashMap<String, String>()
 
     /**
@@ -36,7 +39,7 @@ class CommandLabels {
                 )
             }
 
-            val holder = holders[label] ?: continue
+            val holder = holders[keyOf(label)] ?: continue
             throw CommandDefinitionException(
                 path = "/${command.command.name}",
                 problem = "the label '$label' of $command is already taken by $holder",
@@ -45,7 +48,7 @@ class CommandLabels {
         }
 
         for (label in labels) {
-            holders[label] = "$command of $ownerName"
+            holders[keyOf(label)] = "$command of $ownerName"
         }
     }
 }

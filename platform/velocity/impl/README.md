@@ -4,6 +4,7 @@ The surf-api plugin for Velocity: the runtime that hosts surf-api's root context
 contexts.
 
 - the plugin lifecycle and the Spring wiring
+- registration of the commands of the Brigadier DSL and the refresh of a player's command list
 - config support and reflective access to Velocity internals
 - the shadow jar that bundles Spring and the NATS and Redis integrations
 

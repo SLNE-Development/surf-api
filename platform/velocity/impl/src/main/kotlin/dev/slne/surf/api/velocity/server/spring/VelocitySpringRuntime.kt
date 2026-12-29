@@ -1,8 +1,12 @@
 package dev.slne.surf.api.velocity.server.spring
 
+import com.velocitypowered.api.command.CommandSource
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.plugin.PluginContainer
 import com.velocitypowered.api.proxy.ProxyServer
+import dev.slne.surf.api.command.impl.registration.CommandBeans
+import dev.slne.surf.api.command.impl.registration.CommandLabels
+import dev.slne.surf.api.command.impl.registration.OwnedCommandRegistry
 import dev.slne.surf.api.common.util.logger
 import dev.slne.surf.api.core.server.spring.CommandApiCommandBeans
 import dev.slne.surf.api.core.server.spring.SurfEventHandlerBeans
@@ -13,14 +17,18 @@ import dev.slne.surf.api.spring.context.*
 import dev.slne.surf.api.velocity.event.VelocityListener
 import dev.slne.surf.api.velocity.plugin.SurfVelocityPlugin
 import dev.slne.surf.api.velocity.plugin.SurfVelocityPluginRuntime
+import dev.slne.surf.api.velocity.server.command.VelocityCommandRegistrar
+import dev.slne.surf.api.velocity.server.command.velocityCommandRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
 import org.springframework.beans.factory.findAnnotationOnBean
+import org.springframework.beans.factory.getBean
 import org.springframework.beans.factory.getBeanNamesForAnnotation
 import org.springframework.beans.factory.support.RootBeanDefinition
 import org.springframework.context.ConfigurableApplicationContext
+import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.nio.file.Path
 import java.util.*
 
@@ -42,6 +50,10 @@ import java.util.*
  * continue. A plugin whose creation failed after its context loaded is closed without being
  * enabled.
  *
+ * Every plugin context and surf-api's root context hold a command registry of their own. Its
+ * commands of the DSL reach [VelocityCommandRegistrar] once the enable succeeded, so a failed
+ * enable offers none.
+ *
  * A plugin's event bus listeners are unregistered before its disable hooks run, so an event fired
  * from then on, also by a hook, does not reach them. A failure to unregister is logged and does not
  * stop the hooks. Velocity's own listeners stay registered until the hooks have run.
@@ -53,11 +65,13 @@ import java.util.*
  *
  * @param pluginsDirectory the directory Velocity loads plugins from; a plugin's data folder is the
  * folder named after its id in it
+ * @param commandLabels the labels of the proxy's dispatcher, shared by all command registries
  */
 internal class VelocitySpringRuntime(
     private val server: ProxyServer,
     private val rootContext: ConfigurableApplicationContext,
     private val pluginsDirectory: Path,
+    private val commandLabels: CommandLabels,
 ) : SurfVelocityPluginRuntime {
 
     private val log = logger()
@@ -81,6 +95,7 @@ internal class VelocitySpringRuntime(
             descriptor.classLoader,
             Dispatchers.Default,
         )
+        val commands = velocityCommandRegistry(descriptor.name, coroutineScope, commandLabels)
         val pluginContext = contexts.start(descriptor, coroutineScope) { context ->
             context.beanFactory.registerSingleton(PROXY_BEAN, server)
             context.beanFactory.registerSingleton(PLUGIN_CONTAINER_BEAN, container)
@@ -90,6 +105,7 @@ internal class VelocitySpringRuntime(
                 ComponentLogger.logger(descriptor.name),
             )
             context.registerBeanDefinition(PLUGIN_INSTANCE_BEAN, instanceDefinition(plugin))
+            CommandBeans.define(context, commands)
         }
 
         try {
@@ -100,7 +116,7 @@ internal class VelocitySpringRuntime(
         }
 
         synchronized(loaded) {
-            loaded[descriptor.name] = VelocityPluginState(plugin, pluginContext)
+            loaded[descriptor.name] = VelocityPluginState(plugin, pluginContext, commands)
             listening[descriptor.name] = pluginContext
         }
     }
@@ -113,6 +129,16 @@ internal class VelocitySpringRuntime(
         for (listener in velocityListeners(listOf(rootContext), plugin)) {
             server.eventManager.register(plugin, listener)
         }
+    }
+
+    /**
+     * Completes [registry] and offers its commands, which run on the executor of [plugin]. Call it
+     * once the enable of their owner succeeded.
+     */
+    fun publishCommands(plugin: Any, registry: OwnedCommandRegistry<CommandSource>) {
+        if (registry.complete().isEmpty()) return
+
+        rootContext.getBean<VelocityCommandRegistrar>().publish(plugin, registry)
     }
 
     /**
@@ -196,9 +222,11 @@ internal class VelocitySpringRuntime(
         }
 
         CommandApiCommandBeans.register(beanContexts)
+        CommandBeans.register(beanContexts, state.commands)
         SurfEventHandlerBeans.register(beanContexts, state.surfEventListeners)
 
         state.pluginContext.enable()
+        publishCommands(state.plugin, state.commands)
     }
 
     private suspend fun disableLogging(state: VelocityPluginState) {
@@ -306,11 +334,23 @@ internal class VelocitySpringRuntime(
         }
     }
 
-    private companion object {
-        const val PROXY_BEAN = "surfProxyServer"
-        const val PLUGIN_CONTAINER_BEAN = "surfPluginContainer"
-        const val PLUGIN_INSTANCE_BEAN = "surfPluginInstance"
-        const val PLUGIN_LOGGER_BEAN = "surfPluginLogger"
+    companion object {
+        private const val PROXY_BEAN = "surfProxyServer"
+        private const val PLUGIN_CONTAINER_BEAN = "surfPluginContainer"
+        private const val PLUGIN_INSTANCE_BEAN = "surfPluginInstance"
+        private const val PLUGIN_LOGGER_BEAN = "surfPluginLogger"
+
+        /**
+         * Adds [server] and [commands], the command registry of surf-api, to its root [context].
+         */
+        fun registerRootBeans(
+            context: AnnotationConfigApplicationContext,
+            server: ProxyServer,
+            commands: OwnedCommandRegistry<CommandSource>,
+        ) {
+            context.beanFactory.registerSingleton(PROXY_BEAN, server)
+            CommandBeans.define(context, commands)
+        }
     }
 }
 
@@ -320,6 +360,7 @@ internal class VelocitySpringRuntime(
 private class VelocityPluginState(
     val plugin: SurfVelocityPlugin,
     val pluginContext: PluginContext,
+    val commands: OwnedCommandRegistry<CommandSource>,
 ) {
     val name: String get() = pluginContext.descriptor.name
 

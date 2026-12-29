@@ -16,8 +16,9 @@ Every use of a member that only Velocity-CTD has goes through the internal objec
 
 ### `sendAvailableCommands`
 
-- **What surf-api does with it:** sends a player the command list again, so that a change of the
-  proxy's commands reaches the client without a server switch. No surf-api feature calls it yet.
+- **What surf-api does with it:** sends a player the command list again, so that a changed
+  requirement of a proxy command reaches the client without a server switch.
+  `Player.refreshCommands()` and `ProxyServer.refreshCommands()` end in it.
 - **Velocity-CTD:** `ConnectedPlayer.sendAvailableCommands()` of
   `com.velocitypowered.proxy.connection.client`. Velocity-CTD keeps the command list of the backend
   server in `VelocityServerConnection.backendCommandsNode` and merges it with the commands of the
@@ -31,11 +32,13 @@ Every use of a member that only Velocity-CTD has goes through the internal objec
 
 ## Velocity internals that both builds have
 
-The original Velocity has these too, so they are not part of `VelocityCtd`. A change of the fork can
-break them as well. All are in `com.velocitypowered.proxy.event`.
+The original Velocity has these too, so they need no entry above. A change of the fork can break
+them as well. All are below `com.velocitypowered.proxy`.
 
 | Internal | What surf-api does with it | surf-api class |
 |---|---|---|
-| `VelocityEventManager` | requires it as the event manager | `SuspendingEventHandler` |
-| `VelocityEventManager.handlerAdapters` | adds its own adapter | `VelocityEventManagerProxy` |
-| `CustomHandlerAdapter` | creates one, for `suspend` handlers | `CustomHandlerAdapterProxy` |
+| `event.VelocityEventManager` | requires it as the event manager | `SuspendingEventHandler` |
+| `event.VelocityEventManager.handlerAdapters` | adds its own adapter | `VelocityEventManagerProxy` |
+| `event.CustomHandlerAdapter` | creates one, for `suspend` handlers | `CustomHandlerAdapterProxy` |
+| `command.brigadier.VelocityBrigadierCommandWrapper` | wraps each executor of a command of the DSL, so that it runs on the executor of its plugin | `VelocityCommandPlatform` |
+| `connection.client.ConnectedPlayer.getConnection().eventLoop()` | builds a command list on the thread of the player's connection | `VelocityCtd` |

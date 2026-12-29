@@ -83,6 +83,18 @@ class CommandRegistryTest {
     }
 
     @Test
+    fun `labels with the same key are one label`() {
+        val ignoringCase = CommandLabels { label -> label.lowercase() }
+        registryOf("Shop", ignoringCase).register(emptyCommand("Warp"))
+
+        val failure = assertFailsWith<CommandDefinitionException> {
+            registryOf("Jobs", ignoringCase).register(emptyCommand("warp"))
+        }
+
+        assertContains(assertNotNull(failure.message), "is already taken by /Warp")
+    }
+
+    @Test
     fun `a wrong definition is not registered and takes no label`() {
         assertFailsWith<CommandDefinitionException> { registry.register(command("warp") {}) }
 

@@ -1,5 +1,6 @@
 package dev.slne.surf.api.command.impl
 
+import com.mojang.brigadier.Command
 import com.mojang.brigadier.Message
 import com.mojang.brigadier.exceptions.CommandSyntaxException
 import dev.slne.surf.api.shared.api.util.InternalSurfApi
@@ -43,6 +44,14 @@ interface CommandPlatform<Source, S : Audience> {
     fun dispatcherOf(source: Source, scope: CoroutineScope): CoroutineDispatcher?
 
     /**
+     * Returns [message], the message of a failure, as the sender of [source] has to receive it. A
+     * platform renders it for a sender whose client cannot translate it.
+     */
+    fun failureMessageFor(source: Source, message: Component): Component {
+        return message
+    }
+
+    /**
      * Returns the message of the platform that shows [component] with its formatting.
      */
     fun toMessage(component: Component): Message
@@ -53,4 +62,12 @@ interface CommandPlatform<Source, S : Audience> {
      * component.
      */
     fun report(source: Source, failure: CommandSyntaxException)
+
+    /**
+     * Returns the command that a compiled node holds to run [command], for a platform that reads
+     * from the command of a node where to run a line.
+     */
+    fun nodeCommand(command: Command<Source>): Command<Source> {
+        return command
+    }
 }
