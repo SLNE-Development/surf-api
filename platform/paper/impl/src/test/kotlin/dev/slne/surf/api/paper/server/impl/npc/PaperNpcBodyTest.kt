@@ -1,6 +1,8 @@
 package dev.slne.surf.api.paper.server.impl.npc
 
+import com.destroystokyo.paper.SkinParts
 import dev.slne.surf.api.npc.NpcPose
+import dev.slne.surf.api.npc.NpcSkinPart
 import dev.slne.surf.api.npc.impl.*
 import io.mockk.*
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler
@@ -27,6 +29,7 @@ class PaperNpcBodyTest {
     @AfterEach
     fun closeServer() {
         unmockkStatic(BODY_FILE)
+        unmockkStatic(SkinParts::class)
         fake.close()
     }
 
@@ -148,6 +151,22 @@ class PaperNpcBodyTest {
             fake.mannequin.getAttribute(any())
             fake.mannequin.setSkinParts(any())
         }
+    }
+
+    /**
+     * A spawn leaves out a value equal to the default of the entity, which is `0` for the skin
+     * layers, and a client then shows all of them.
+     */
+    @Test
+    fun `hiding every skin layer writes a value that a spawn carries`() {
+        mockkStatic(SkinParts::class)
+        every { SkinParts.allParts() } returns mockk(relaxed = true) { every { raw } returns 0 }
+        val written = slot<SkinParts>()
+
+        fake.platform.spawn(npc, untagged.copy(hiddenSkinParts = NpcSkinPart.entries.toSet()))
+
+        verify { fake.mannequin.setSkinParts(capture(written)) }
+        assertEquals(0x80, written.captured.raw)
     }
 
     @Test

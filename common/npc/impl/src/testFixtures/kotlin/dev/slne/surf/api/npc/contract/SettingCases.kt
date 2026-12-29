@@ -42,7 +42,7 @@ private val createdWithEverySetting = NpcContractCase(
         }
     }
 
-    val seen = awaitNpc(player)
+    val seen = awaitNpc(player, "an NPC with a name tag") { it.nameTag != null }
 
     expectEquals(NAME_TAG, seen.nameTag, "the name tag")
     expectEquals(true, seen.hasNameTagBackground, "the name tag background")
@@ -53,6 +53,20 @@ private val createdWithEverySetting = NpcContractCase(
     expectEquals(ITEM_TYPES, seen.equipment, "the equipment")
     expect(isTurnedTo(seen, yaw = 90f, pitch = 20f)) { "The NPC is turned to ${seen.location}." }
     expectEquals(0, player.strayNameTags, "the name tags without a mannequin")
+}
+
+private val everySkinPartHidden = NpcContractCase(
+    "a player who arrives later sees no skin layer of an NPC that hides all of them",
+) {
+    val allParts = NpcSkinPart.entries.toSet()
+    val early = joinedPlayer()
+    npcs.globalNpc(name = "keeper", location = origin) { hiddenSkinParts = allParts }
+    awaitNpc(early, "every skin layer hidden") { it.hiddenSkinParts == allParts }
+    runTicks(SETTLE_TICKS)
+
+    val late = joinedPlayer(at(x = 3.0))
+
+    awaitNpc(late, "the hidden skin parts") { it.hiddenSkinParts == allParts }
 }
 
 private val equipmentSlots = NpcContractCase(
@@ -204,6 +218,7 @@ internal val settingCases: List<NpcContractCase> = listOf(
         read = SeenNpc::pose,
     ),
     settingCase(setting = "scale", expected = 2.0, write = { scale = 2.0 }, read = SeenNpc::scale),
+    everySkinPartHidden,
     equipmentSlots,
     groupedChanges,
     nameTagAddedAndRemoved,

@@ -11,11 +11,18 @@ dependencies {
     compileOnlyApi(projects.surfApiPaperApi)
 
     compileOnly(shadowed(projects.surfApiRedis.surfApiRedisApi))
+    compileOnly(projects.surfApiNpcImpl)
+    implementation(
+        project(path = ":surf-api-npc-impl", configuration = "testFixturesRuntimeElements"),
+    ) {
+        isTransitive = false
+    }
     paperweight.paperDevBundle(libs.paper.api.get().version)
 }
 
 surfPaperPluginApi {
     authors.addAll("SLNE Development Team")
+    allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")
 }
 
 paper {

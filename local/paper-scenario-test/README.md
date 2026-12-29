@@ -34,9 +34,10 @@ the console output of every run is in `harness-console.log` there.
   kill the process without saving, and start it again on the same world.
 - `Bot`: one player connection. It selects a hotbar slot, right-clicks a block to open a chest or
   crafting table, left-clicks a slot of the open container or its own inventory (which picks an
-  item up onto the cursor), closes the container, waits for its death, respawns and disconnects.
-  It also records what only the client sees: the lore of the items in its inventory menu, and the
-  entities spawned and removed for it.
+  item up onto the cursor), closes the container, attacks or interacts with an entity, uses its
+  held item, waits for its death, respawns and disconnects. It also records what only the client
+  sees: the lore of the items in its inventory menu, the entities spawned and removed for it and
+  the NPCs it would show.
 - `Probe`: sends requests to the probe plugin and waits for its replies and events. `inventory`
   reports the hotbar slot, the cursor, the open view and every slot; `items` reports the dropped
   items around a position. `awaitInventory` polls until a report matches, because bot actions
@@ -46,6 +47,21 @@ the console output of every run is in `harness-console.log` there.
 Assert on what the probe reports, never on what a bot believes. A bot's recordings prove only
 which packets the server sent, which is what packet-level features such as packet lore and the
 visualizer change.
+
+## NPC scenarios
+
+- `NpcContractScenarioTest` runs the NPC contract of `common/npc/impl` inside the server, one
+  dynamic test per case. The case asks the test over a loopback socket (`NpcContractBridge`) to
+  join, move and click with bots and to report what their clients show.
+- `NpcClientScenarioTest` checks the packets a client gets: none for a non-viewer, one rotation
+  update per movement and only for the mover, and one body after a death, a world change and a body
+  that another plugin moved.
+- `NpcRegionScenarioTest` puts NPCs and viewers in two regions. Only SurfCanvas has regions; on
+  Paper it checks the behaviour alone.
+
+A bot's `clientWorld` holds what a vanilla client would show of NPCs, starting every value that a
+spawn leaves out at the default of the client. Bots cannot see how a client draws an NPC: the
+height of a name tag, smooth turning and how far a body follows its head need a vanilla client.
 
 ## Adding a scenario
 

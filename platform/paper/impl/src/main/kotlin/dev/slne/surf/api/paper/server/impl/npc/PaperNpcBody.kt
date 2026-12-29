@@ -265,6 +265,13 @@ private fun profileOf(skin: NpcSkin?): ResolvableProfile {
         .build()
 }
 
+/**
+ * Every skin layer without [hidden].
+ *
+ * A spawn leaves out a value equal to the default of the entity, which is `0` for the skin layers,
+ * and a client then shows all of them. With every layer hidden the value therefore carries a bit
+ * that no layer uses.
+ */
 private fun skinPartsWithout(hidden: Set<NpcSkinPart>): SkinParts {
     val parts = SkinParts.allParts()
     for (part in hidden) {
@@ -278,9 +285,14 @@ private fun skinPartsWithout(hidden: Set<NpcSkinPart>): SkinParts {
             NpcSkinPart.HAT -> parts.setHatsEnabled(false)
         }
     }
+    if (parts.raw != 0) return parts
 
-    return parts
+    return object : SkinParts by parts {
+        override fun getRaw(): Int = UNUSED_SKIN_PART_BIT
+    }
 }
+
+private const val UNUSED_SKIN_PART_BIT = 0x80
 
 private fun NpcPose.toBukkit(): Pose {
     return when (this) {

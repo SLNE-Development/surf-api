@@ -26,6 +26,7 @@ val tourPlugins = configurations.create("tourPlugins") {
 dependencies {
     paperTestImplementation(libs.mcprotocollib)
     paperTestImplementation(libs.adventure.serializer.plain)
+    paperTestImplementation(libs.adventure.serializer.gson)
 
     paperTestCompileOnly(projects.surfApiPaperScenarioProbe)
     paperTestCompileOnly(projects.surfApiPaperScenarioOwner)

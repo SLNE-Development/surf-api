@@ -1,6 +1,7 @@
 package dev.slne.surf.api.paper.scenario.test
 
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.cloudburstmc.math.vector.Vector3d
 import org.cloudburstmc.math.vector.Vector3i
 import org.geysermc.mcprotocollib.network.Session
 import org.geysermc.mcprotocollib.network.event.session.DisconnectedEvent
@@ -38,8 +39,7 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.S
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.ServerboundContainerClosePacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundAcceptTeleportationPacket
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundChunkBatchReceivedPacket
-import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSetCarriedItemPacket
-import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemOnPacket
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.*
 import org.junit.jupiter.api.Assertions
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
@@ -55,7 +55,8 @@ import kotlin.math.floor
  * spawning and respawning) and sends the actions a test asks for. It tracks what it needs to build
  * its packets: the open container and the state id of each container. It also records what the
  * server shows the client and the server cannot report itself: the lore of the items in its own
- * inventory menu, and the entities spawned and removed for it.
+ * inventory menu, the entities spawned and removed for it, and in [clientWorld] the NPCs a client
+ * would show.
  *
  * What the bot believes about the server's state is no evidence: tests read that state through
  * the probe. The recordings are evidence only of the packets the server sent.
@@ -88,6 +89,16 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
      */
     private val recording = PacketRecording()
 
+    /**
+     * Every packet about another entity, unbundled, from the first one on.
+     */
+    private val entityRecording = PacketRecording()
+
+    /**
+     * The entities and chunks a client would hold now.
+     */
+    internal val clientWorld = ClientWorld()
+
     @Volatile
     private var openContainer: OpenContainer? = null
 
@@ -109,6 +120,7 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
     val isConnected: Boolean get() = session.isConnected
 
     init {
+        entityRecording.start()
         session.addListener(PacketHandler())
     }
 
@@ -145,6 +157,53 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
             ),
         )
     }
+
+    /**
+     * Left-clicks the entity with [entityId], as a client does: an attack and a swing.
+     */
+    fun attack(entityId: Int) {
+        session.send(ServerboundAttackPacket(entityId))
+        session.send(ServerboundPunchPacket.INSTANCE)
+    }
+
+    /**
+     * Right-clicks the entity with [entityId] with [hand]. A client that holds an item in that
+     * hand uses it afterwards, which [useItem] does.
+     */
+    fun interact(entityId: Int, hand: Hand) {
+        session.send(ServerboundInteractPacket(entityId, hand, INTERACTION_POINT, false))
+    }
+
+    /**
+     * Right-clicks into the air with [hand], looking where the server last turned the bot.
+     */
+    fun useItem(hand: Hand) {
+        session.send(
+            ServerboundUseItemPacket(
+                hand,
+                sequence.incrementAndGet(),
+                clientWorld.yaw,
+                clientWorld.pitch,
+            ),
+        )
+    }
+
+    /**
+     * Waits until the bot stands at the position with the chunks around it.
+     */
+    fun awaitPosition(x: Double, y: Double, z: Double) {
+        awaitCondition("to stand at $x $y $z with its chunks") { clientWorld.isAt(x, y, z) }
+    }
+
+    /**
+     * The position after the latest packet about an entity, for [entityPackets].
+     */
+    fun entityMark(): Int = entityRecording.mark()
+
+    /**
+     * The packets about other entities that arrived at or after position [from], unbundled.
+     */
+    fun entityPackets(from: Int = 0): List<Packet> = entityRecording.since(from)
 
     /**
      * Waits until the server opened a container for the bot, and returns its type.
@@ -356,6 +415,9 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
     private inner class PacketHandler : SessionAdapter() {
 
         override fun packetReceived(session: Session, packet: Packet) {
+            clientWorld.receive(packet)
+            recordEntityPacket(packet)
+
             when (packet) {
                 is ClientboundLoginPacket, is ClientboundRespawnPacket -> awaitingLoaded = true
                 is ClientboundPlayerPositionPacket -> acceptTeleport(session, packet)
@@ -410,6 +472,16 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
                 is ClientboundShowDialogGamePacket,
                 is ClientboundSystemChatPacket,
                 -> recording.add(packet)
+            }
+        }
+
+        private fun recordEntityPacket(packet: Packet) {
+            if (packet is ClientboundBundlePacket) {
+                for (bundled in packet.packets) {
+                    recordEntityPacket(bundled)
+                }
+            } else if (".clientbound.entity." in packet.javaClass.name) {
+                entityRecording.add(packet)
             }
         }
 
@@ -480,6 +552,11 @@ class Bot private constructor(val name: String, port: Int) : AutoCloseable {
         private const val HALF_BLOCK = 0.5f
 
         private const val FULL_BLOCK = 1.0f
+
+        /**
+         * Where on an entity a right click lands, relative to its feet.
+         */
+        private val INTERACTION_POINT = Vector3d.from(0.0, 1.0, -0.3)
 
         /**
          * What a vanilla client asks for once it has caught up.

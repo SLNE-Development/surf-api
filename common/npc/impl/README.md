@@ -17,6 +17,7 @@ The platform-independent implementation of the NPC API.
 The test fixtures hold `NpcContract`, the behaviour that every platform shows, as named cases
 without a test framework. A platform implements `NpcContractHarness`, runs each case with
 `NpcContract.run` and may skip a case only with a reason, which the result carries.
-`FakePlatformContractTest` runs the cases against a server in memory. The fixtures are not
-published; a platform module depends on them with
+`FakePlatformContractTest` runs the cases against a server in memory, and
+`NpcContractScenarioTest` of `local/paper-scenario-test` runs them on a real Paper or SurfCanvas
+server. The fixtures are not published; a platform module depends on them with
 `testImplementation(testFixtures(projects.surfApiNpcImpl))`.
