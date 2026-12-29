@@ -10725,6 +10725,19 @@ public final class dev/slne/surf/api/core/serializer/spongepowered/math/vector/v
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lorg/spongepowered/math/vector/VectorNl;)V
 }
 
+public final class dev/slne/surf/api/core/service/MojangHosts {
+	public static final field Companion Ldev/slne/surf/api/core/service/MojangHosts$Companion;
+	public static final field DISCOVERY_URL_PROPERTY Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getProfiles ()Ljava/lang/String;
+	public final fun getServices ()Ljava/lang/String;
+	public final fun getSession ()Ljava/lang/String;
+}
+
+public final class dev/slne/surf/api/core/service/MojangHosts$Companion {
+	public final fun getCurrent ()Ldev/slne/surf/api/core/service/MojangHosts;
+}
+
 public final class dev/slne/surf/api/core/service/PlayerLookupService {
 	public static final field INSTANCE Ldev/slne/surf/api/core/service/PlayerLookupService;
 	public final fun getCacheStats ()Ldev/slne/surf/api/core/service/PlayerLookupService$CacheStats;

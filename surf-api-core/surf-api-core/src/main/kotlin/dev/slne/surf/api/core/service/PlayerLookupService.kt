@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import com.github.benmanes.caffeine.cache.Expiry
 import com.sksamuel.aedile.core.asLoadingCache
 import dev.slne.surf.api.core.util.logger
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.okhttp.*
@@ -28,9 +29,10 @@ import kotlin.time.Duration.Companion.minutes
  * This service fetches player data primarily from Mojang's API with fallback support via Minetools.
  * It employs caching to minimize API calls and enhance performance.
  *
- * The system properties `minecraft.api.profiles.host` and `minecraft.api.services.host`, which
- * Minecraft's authlib defines, replace the Mojang hosts. They are read once, on first use.
+ * If the system property `minecraft.api.discovery.host` names an auth server, the service asks that
+ * server instead of Mojang. The property is read once, on first use.
  */
+@OptIn(InternalSurfApi::class)
 object PlayerLookupService {
 
     private val log = logger()
@@ -225,8 +227,7 @@ object PlayerLookupService {
     }
 
     private object MojangApi {
-        private val BASE_URL =
-            System.getProperty("minecraft.api.profiles.host", "https://api.mojang.com")
+        private val BASE_URL = MojangHosts.current.profiles
 
         suspend fun getUsername(uuid: UUID): Pair<HttpStatusCode, String?> {
             val response = client.get("$BASE_URL/user/profile/${UUIDSerializer.fromUUID(uuid)}")
@@ -244,8 +245,7 @@ object PlayerLookupService {
     }
 
     private object MinecraftServicesApi {
-        private val BASE_URL =
-            System.getProperty("minecraft.api.services.host", "https://api.minecraftservices.com")
+        private val BASE_URL = MojangHosts.current.services
 
         suspend fun getUsername(uuid: UUID): Pair<HttpStatusCode, String?> {
             val response =
