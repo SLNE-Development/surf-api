@@ -1,23 +1,28 @@
 package dev.slne.surf.microservice.runtime.spark
 
-import dev.slne.surf.microservice.api.command.MicroserviceCommandOutput
 import me.lucko.spark.common.command.sender.CommandSender
-import me.lucko.spark.lib.adventure.text.Component
 import me.lucko.spark.lib.adventure.text.serializer.ansi.ANSIComponentSerializer
+import net.kyori.adventure.text.Component
 import java.util.*
+import me.lucko.spark.lib.adventure.text.Component as SparkComponent
 
 /**
- * Forwards spark messages, rendered with ANSI colors, to a command output. Holds every permission.
+ * Forwards spark messages to [send]. Holds every permission.
+ *
+ * spark relocates Adventure, so [send] gets a text component that holds the message with ANSI
+ * colors.
  */
 internal class MicroserviceSparkCommandSender(
-    private val output: MicroserviceCommandOutput,
+    private val send: (Component) -> Unit,
 ) : CommandSender {
     override fun getName(): String = "microservice-console"
 
     override fun getUniqueId(): UUID? = null
 
-    override fun sendMessage(message: Component) {
-        output.sendLine(ANSIComponentSerializer.ansi().serialize(message))
+    override fun sendMessage(message: SparkComponent) {
+        val text = ANSIComponentSerializer.ansi().serialize(message)
+
+        send(Component.text(text))
     }
 
     override fun hasPermission(permission: String): Boolean = true

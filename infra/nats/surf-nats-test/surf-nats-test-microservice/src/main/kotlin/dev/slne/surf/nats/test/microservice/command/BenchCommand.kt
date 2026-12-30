@@ -1,7 +1,10 @@
 package dev.slne.surf.nats.test.microservice.command
 
+import dev.slne.surf.api.command.argument.choice
+import dev.slne.surf.api.command.argument.integer
+import dev.slne.surf.api.command.sendReply
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
-import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
+import dev.slne.surf.microservice.api.command.MicroserviceCommandScope
 import dev.slne.surf.nats.NatsClient
 import dev.slne.surf.nats.service
 import dev.slne.surf.nats.test.common.Benchmark
@@ -12,7 +15,7 @@ import dev.slne.surf.nats.test.common.proto.v1.PaperTestService
 import org.springframework.stereotype.Component
 
 /**
- * `bench <find|echo> [iterations] [warmup] [concurrency]`: measures the latency of a service call
+ * `bench [find|echo] [iterations] [warmup] [concurrency]`: measures the latency of a service call
  * over NATS.
  *
  * `echo` calls this microservice's own service through the client, so the call travels over NATS
@@ -23,32 +26,43 @@ class BenchCommand(
     private val client: NatsClient,
     private val paper: PaperTestService,
 ) : MicroserviceCommand("bench") {
-    override val description =
-        "Benchmarks a service call: bench <find|echo> [iterations] [warmup] [concurrency]"
-
     /**
      * Resolved on first use: the client connects only after the context started, and a service call
      * needs the connection.
      */
     private val self by lazy { client.service<MicroserviceTestService>() }
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        val kind = args.getOrNull(0) ?: "find"
-        val iterations = args.getOrNull(1)?.toIntOrNull() ?: DEFAULT_ITERATIONS
-        val warmup = args.getOrNull(2)?.toIntOrNull() ?: DEFAULT_WARMUP
-        val concurrency = args.getOrNull(3)?.toIntOrNull() ?: DEFAULT_CONCURRENCY
+    override fun MicroserviceCommandScope.define() {
+        description("Benchmarks a service call.")
 
-        val call: suspend () -> Unit = when (kind) {
-            "echo" -> EchoRequest("ping").let { request -> { self.echo(request) } }
-            else -> FindPlayerRequest("nobody").let { request -> { paper.findPlayer(request) } }
+        val kind = argument("kind", choice("find", "echo").default("find"))
+        val iterations = argument("iterations", integer(min = 1).default(DEFAULT_ITERATIONS))
+        val warmup = argument("warmup", integer(min = 0).default(DEFAULT_WARMUP))
+        val concurrency = argument("concurrency", integer(min = 1).default(DEFAULT_CONCURRENCY))
+
+        executes {
+            val call: suspend () -> Unit = when (kind()) {
+                "echo" -> EchoRequest("ping").let { request -> { self.echo(request) } }
+                else -> FindPlayerRequest("nobody").let { request -> { paper.findPlayer(request) } }
+            }
+
+            sendReply {
+                info(
+                    "bench ${kind()}: warmup ${warmup()}, iterations ${iterations()}, " +
+                        "concurrency ${concurrency()} ...",
+                )
+            }
+            val report = Benchmark.run(
+                name = "microservice -> ${kind()}",
+                warmup = warmup(),
+                iterations = iterations(),
+                concurrency = concurrency(),
+                call = call,
+            )
+            for (line in report.lines()) {
+                sendReply { info(line) }
+            }
         }
-
-        sendLine(
-            "bench $kind: warmup $warmup, iterations $iterations, concurrency $concurrency ...",
-        )
-        Benchmark.run("microservice -> $kind", warmup, iterations, concurrency, call)
-            .lines()
-            .forEach(::sendLine)
     }
 
     private companion object {

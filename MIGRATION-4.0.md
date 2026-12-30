@@ -1314,10 +1314,10 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
 | `ReliabilityCustomizer` | A `ReliabilityConfig` bean |
 | `MicroserviceIntegration`, `MicroserviceIntegrationContext` and the order constants | Ordinary beans. A resource that must start or stop at a fixed point is a `SmartLifecycle` bean with a phase: below `0` before the surf-api hooks, above `0` after them. |
 | `MicroserviceHealthContributor`, `MicroserviceHealthCheckResult`, `MicroserviceHealthStatus` | A Spring Boot `HealthIndicator` bean. The bean name without the `HealthIndicator` suffix is the component name. |
-| `Microservice.commands`, command registration in `onBootstrap` | `MicroserviceCommand` beans, or `MicroserviceCommands.register` and `microserviceCommand` at any time |
+| `Microservice.commands`, command registration in `onBootstrap` | `MicroserviceCommand` beans of the command DSL, or the `MicroserviceCommandRegistry` until the application is enabled, see "Commands of a microservice use the command DSL" below |
 | `surf-nats-standalone` and `SurfNatsStandalone` in a microservice | The NATS beans of the Spring context. Remove your own start and shutdown calls. |
 | `MigrationSpec.classPackage(...)` | `classes(...)` or `classNames(...)`. A microservice needs neither: it runs every `SurfMigration` below the package of its `@SpringBootApplication` class. |
-| `MicroserviceCommandResult`, with `Success` and `Failure`, of `surf-api-microservice-api` | Nothing. It was the result of the runtime's own command dispatch and is internal to `surf-api-microservice-runtime` now. A command still ends with `fail(message)` or an exception. |
+| `MicroserviceCommandResult`, with `Success` and `Failure`, of `surf-api-microservice-api` | Nothing, the type is removed. A command fails with `fail { error(message) }` or an exception. |
 | The `@Bean` methods `reliabilityConfig`, `reliabilityMigrationSet`, `atomicOperations` and `transactionalEvents` of `MicroserviceReliabilityAutoConfiguration`, and `surfDatabaseConfig` of `SurfDatabaseAutoConfiguration` | Nothing to call. The methods are internal and the auto-configuration classes stay public. The beans keep their names and types: inject them. A bean of your own type replaces `ReliabilityConfig`, `AtomicOperations` and `TransactionalEvents`, which back off; `reliabilityMigrationSet` always applies. |
 
 **Behavior that changed.**
@@ -1361,10 +1361,89 @@ the KSP processor `surf-microservice-processor`, which listed the main class and
   nothing else.
 - The health indicator of `MicroserviceDatabaseAutoConfiguration` is the bean
   `databaseHealthIndicator`, no longer `database`. Its health component is still `database`.
-- A command registered before the runtime registers its built-ins replaces a built-in. A
-  `MicroserviceCommand` bean that reuses the label of a built-in fails the start.
+- A command of the service with a label of a built-in replaces that built-in. Two commands of the
+  service with one label fail the start.
 - A bean that closes the context with `SpringApplication.exit` sets the exit code of the process.
   The `exit` command exits with `0`, a failed start with `1`.
+
+### Commands of a microservice use the command DSL
+
+`MicroserviceCommand` was a class with an `execute` that received a `List<String>`; it is now an
+alias of the command DSL's `SurfCommand`, as `PaperCommand`, `VelocityCommand` and `MinestomCommand`
+are. `MicroserviceCommands` and `microserviceCommand { }` are removed, without a bridge. Argument
+types and commands for any sender run in a microservice unchanged.
+
+```kotlin
+// before
+@Component
+class BansCommand(private val bans: BanRepository) : MicroserviceCommand("bans", "b") {
+    override val description = "Counts the active bans: bans <player uuid>"
+
+    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
+        val player = args.firstOrNull()?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            ?: fail("Usage: bans <player uuid>")
+        sendLine("Active bans of $player: ${bans.count(player)}")
+    }
+}
+
+// after
+@Component
+class BansCommand(private val bans: BanRepository) : MicroserviceCommand("bans", "b") {
+    override fun MicroserviceCommandScope.define() {
+        description("Counts the active bans of a player.")
+
+        val player = argument("player", uuid())
+
+        executes { sendReply { info("Active bans of ${player()}: ${bans.count(player())}") } }
+    }
+}
+```
+
+| Before | After |
+|---|---|
+| `MicroserviceCommands.register(command)` | The injected `MicroserviceCommandRegistry`, until the application is enabled |
+| `microserviceCommand("echo") { args -> … }` | `registry.register(command("echo") { val text = argument("text", greedyString()); executes { … } })` |
+| `MicroserviceCommands.all`, `find` | No replacement; `help` lists the commands |
+| `description` property | `description(…)` in `define` |
+| `name`, `aliases` | `name`, `aliases`; `aliases` is a `List<String>` |
+| `matches(label)` | No replacement |
+| `args` and their checks | Typed arguments, read with `target()` |
+| `sendLine(message)` | `sendReply(component)` or `sendReply { … }` |
+| `sendError(message)` without failing | No replacement; an error line comes from a failed command |
+| `fail(message)`, `MicroserviceCommandException` | `fail { error(message) }`, which throws Brigadier's `CommandSyntaxException` |
+| `source` | `sender.source` |
+| `requestShutdown()` | `sender.requestShutdown()` |
+| The context as a `CoroutineScope` | `coroutineScope { }` inside `executes { }` |
+
+The ABI dump of `surf-api-microservice-api` loses the class `MicroserviceCommand` (its constructor,
+`execute`, `getAliases`, `getDescription`, `getName`, `matches`), the class
+`MicroserviceCommandContext` (`fail`, `getCoroutineContext`, `getSource`, `requestShutdown`,
+`sendError`, `sendLine`), the class `MicroserviceCommandException` (its constructor and
+`getMessage`), `MicroserviceCommandFunctionKt.microserviceCommand` with its `$default`, and the
+object `MicroserviceCommands` (`INSTANCE`, `find`, `getAll`, both `register` with
+`register$default`). It gains `MicroserviceCommandSender` and `MicroserviceCommandKt` with `command`
+and `node`.
+
+What behaves differently:
+
+- Brigadier parses a console line. Only `string()` arguments take quotes, a greedy argument receives
+  quotes and backslashes as typed, and a backslash outside quotes escapes nothing.
+- `microservicectl` still hands over its arguments unchanged, each as one argument of the command. A
+  greedy argument takes all remaining ones, joined by spaces.
+- The console reads a `!` as typed; it no longer expands `!!` or `!word` from the history.
+- `help` also takes a command and shows its usage.
+- A command that throws anything but a command failure answers "An unexpected error occurred while
+  running that command"; the log holds the exception. An `Error` is reported like an exception.
+- A command of the service replaces a built-in with one of its labels, also from a bean. Two
+  commands of the service with one label fail the start.
+- `Tab` on the console completes arguments as well as labels.
+- Failures show colours on a terminal. Without one, the console and `microservicectl` write plain
+  text.
+- The console and `microservicectl` show the built-in failures of the DSL in English. A service adds
+  translations of its own keys to Adventure's `GlobalTranslator`.
+
+A standalone service that does not use the microservice runtime gets no commands: it has no console
+or command socket for them.
 
 **Database defaults and persisted data.** surf-database-r2dbc 4.0 sets four defaults that change
 how a service behaves against an existing database. The README of the library has the SQL and the
@@ -2766,7 +2845,7 @@ The behaviour changes as follows:
 - pearl is published on `https://repo.papermc.io/repository/maven-public/`, not on Maven Central.
   A project that builds a server or a service declares that repository with a content filter for
   `io.papermc.pearl`. The Minestom server downloads pearl from the repositories of the project.
-- The microservice console completes command labels and keeps a history on a terminal.
+- The microservice console completes commands and their arguments and keeps a history on a terminal.
 
 **Relocation helpers of the Gradle plugin.** `CommonSurfPlugin.addRelocationsForDependency` is
 removed without replacement; add relocations on the `shadowJar` task. The plugins' shadow jar tasks

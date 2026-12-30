@@ -1,8 +1,10 @@
 package dev.slne.surf.microservice.runtime.command.console
 
-import dev.slne.surf.microservice.api.command.MicroserviceCommand
+import dev.slne.surf.api.command.argument.greedyString
+import dev.slne.surf.api.command.impl.registration.CommandOwner
 import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
-import dev.slne.surf.microservice.runtime.command.MicroserviceCommandDispatcher
+import dev.slne.surf.microservice.api.command.command
+import dev.slne.surf.microservice.runtime.command.MicroserviceCommandRegistrar
 import kotlinx.coroutines.*
 import org.junit.jupiter.api.AfterEach
 import java.io.PipedInputStream
@@ -37,17 +39,30 @@ class MicroserviceConsoleListenerTest {
     private val stuckStarted = CompletableDeferred<Unit>()
     private val stuckRelease = CompletableDeferred<Unit>()
 
-    private val commands = listOf(
-        command("record") { args ->
-            executed += args.joinToString(" ")
-            recorded.complete(Unit)
-        },
-        command("crash") {
+    private val commands = MicroserviceCommandRegistrar(CommandOwner("test", scope))
+    private val listener = MicroserviceConsoleListener(
+        commands = commands,
+        requestShutdown = { shutdownRequest.complete(Unit) },
+        stopTimeout = STOP_TIMEOUT,
+    )
+
+    init {
+        commands.registry.register(
+            command("record") {
+                val text = argument("text", greedyString())
+
+                executes {
+                    executed += text()
+                    recorded.complete(Unit)
+                }
+            },
+        )
+        register("crash") {
             crashed.complete(Unit)
             throw InternalError("crashed")
-        },
-        command("exit") { requestShutdown() },
-        command("linger") {
+        }
+        register("exit") { sender.requestShutdown() }
+        register("linger") {
             lingerStarted.complete(Unit)
 
             try {
@@ -58,23 +73,13 @@ class MicroserviceConsoleListenerTest {
                     lingerCleanedUp.set(true)
                 }
             }
-        },
-        command("stuck") {
+        }
+        register("stuck") {
             stuckStarted.complete(Unit)
             withContext(NonCancellable) { stuckRelease.await() }
-        },
-    )
-    private val listener = MicroserviceConsoleListener(
-        dispatcher = MicroserviceCommandDispatcher { label ->
-            commands.firstOrNull {
-                it.matches(
-                    label,
-                )
-            }
-        },
-        requestShutdown = { shutdownRequest.complete(Unit) },
-        stopTimeout = STOP_TIMEOUT,
-    )
+        }
+        commands.publish(builtins = emptyList())
+    }
 
     @AfterEach
     fun tearDown() {
@@ -95,11 +100,11 @@ class MicroserviceConsoleListenerTest {
             shutdownRequest.await()
             recorded.await()
         }
-        assertEquals(listOf("a b c"), executed)
+        assertEquals(listOf("\"a b\" c"), executed)
     }
 
     @Test
-    fun `keeps reading after a command throws a virtual machine error`() = runBlocking {
+    fun `keeps reading after a command throws an error`() = runBlocking {
         start(terminal = false)
 
         type("crash\n")
@@ -108,7 +113,7 @@ class MicroserviceConsoleListenerTest {
         type("exit\n")
 
         withTimeout(TIMEOUT) { shutdownRequest.await() }
-        assertEquals(listOf("crashed"), uncaught.map { it.message })
+        assertEquals(emptyList(), uncaught)
     }
 
     @Test
@@ -181,11 +186,8 @@ class MicroserviceConsoleListenerTest {
         console.flush()
     }
 
-    private fun command(
-        name: String,
-        block: suspend MicroserviceCommandContext.(List<String>) -> Unit,
-    ) = object : MicroserviceCommand(name) {
-        override suspend fun MicroserviceCommandContext.execute(args: List<String>) = block(args)
+    private fun register(name: String, block: suspend MicroserviceCommandContext.() -> Unit) {
+        commands.registry.register(command(name) { executes { block() } })
     }
 
     private companion object {

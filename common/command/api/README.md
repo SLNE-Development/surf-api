@@ -10,7 +10,8 @@ The command types that name no CommandAPI type, so every platform sees them.
   `sendReply`, `fail` and `commandFailure` serve its executors, parsers and suggestions. A command
   class extends `SurfCommand` and overrides `CommandScope<S>.define()`, which runs when the command
   is first needed, not in the constructor. A mistake in a definition throws
-  `CommandDefinitionException` then. Paper, Velocity and Minestom register and run such a command.
+  `CommandDefinitionException` then. Paper, Velocity, Minestom and the microservice runtime
+  register and run such a command.
 - `SurfCommandRegistry<S>`, typed by the sender of a platform: a command for another platform's
   sender does not compile against it, a `SurfCommand<Audience>` compiles against every one. Code
   for every platform injects `SurfCommandRegistry<Audience>`. It takes commands until the enable
@@ -63,7 +64,8 @@ a silent source or one that takes no failures gets none. The console gets failur
 plain messages, without the `System chat:` prefix that the server logs before its own.
 
 `surf-api-command-impl` holds the registry of each owner, builds the Brigadier nodes of a command,
-answers their suggestion requests and runs it. The Paper, Velocity and Minestom runtimes bundle it.
+answers their suggestion requests and runs it. The Paper, Velocity and Minestom runtimes bundle it,
+and the microservice runtime depends on it.
 `surf-api-command-api` compiles against Brigadier 1.3.10 and exports it at compile scope; whoever
 runs the code ships Brigadier. The helpers bound to upstream CommandAPI (`SurfCommandUtil` and
 others) live in `surf-api-command-upstream`, which only Paper and Velocity see. See the

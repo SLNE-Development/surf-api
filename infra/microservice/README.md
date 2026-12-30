@@ -1,8 +1,9 @@
 # surf-microservice
 
-surf-microservice runs standalone JVM services that own a database and talk to the rest of the network over NATS.
-A microservice is a Spring Boot application. The runtime hosts it in surf-api's root context, adds console commands
-with a health check, and a Gradle plugin builds a runnable jar and a Dockerfile.
+surf-microservice runs standalone JVM services that own a database and talk to the rest of the
+network over NATS. A microservice is a Spring Boot application. The runtime hosts it in surf-api's
+root context, adds commands of the command DSL on the console with a health check, and a Gradle
+plugin builds a runnable jar and a Dockerfile.
 
 This guide is for developers who write or migrate a surf microservice. It assumes you know surf-api and surf-nats.
 NATS contracts, services and events are documented in surf-nats.
@@ -14,7 +15,7 @@ yourself. It requests them as the newest release of its own major version, for e
 
 | Artifact | Package | Content |
 |---|---|---|
-| `surf-api-microservice-api` | `dev.slne.surf.microservice.api` | `MicroserviceInfo`, `MicroserviceCommand`, `MicroserviceCommands` |
+| `surf-api-microservice-api` | `dev.slne.surf.microservice.api` | `MicroserviceInfo`, `MicroserviceCommand` and the other command types |
 | `surf-api-microservice-runtime` | `dev.slne.surf.microservice.runtime` | `runMicroservice`, lifecycle, command socket, console, spark, health check |
 | `surf-api-microservice-database` | `dev.slne.surf.microservice.database` | Migrations by convention, `database` health indicator, NATS handler limits |
 | `surf-api-microservice-reliability` | `dev.slne.surf.microservice.reliability` | `@NatsTransactional` handlers, `TransactionalEvents`, `ReliabilityConfig` |
@@ -288,9 +289,9 @@ entries in `nats/config.yml`, and the variables `SURF_NATS_MAX_CONCURRENT_HANDLE
 context is surf-api's root context. A start runs in this order:
 
 1. Resolve `MicroserviceInfo` and publish the name and data directory as properties.
-2. Refresh the context. Auto-configurations create their beans: the database opens and migrates, surf-nats declares its
-   client and service proxies. Once all singletons exist, the built-in commands and every `MicroserviceCommand` bean are
-   registered.
+2. Refresh the context. Auto-configurations create their beans: the database opens and migrates,
+   surf-nats declares its client and service proxies. Once all singletons exist, every
+   `MicroserviceCommand` bean is registered.
 3. Start the lifecycle beans in ascending phase:
 
    | Phase | Component |
@@ -351,35 +352,48 @@ After a failed start or the `exit` command, the process ends even if a library l
 
 ## Commands
 
-Every microservice accepts commands on its standard input and on a Unix domain socket that the `microservicectl`
-client in the Docker image uses. The built-in commands are:
+Every microservice accepts commands on its standard input and on a Unix domain socket that the
+`microservicectl` client in the Docker image uses. A command is written with the command DSL of
+surf-api, as on Paper, Velocity and Minestom, so argument types and commands for any sender run
+unchanged. The built-in commands are:
 
 | Command | Effect |
 |---|---|
-| `help` | Lists all commands with their aliases and descriptions. |
+| `help [COMMAND]` | Lists all commands with their aliases and descriptions, or shows the usage of one. |
 | `health` | Runs all health checks. Fails with one line per unhealthy component. |
-| `spark ARGS` | Runs a spark command, such as `spark health` or `spark profiler start`. |
+| `spark [ARGS]` | Runs a spark command, such as `spark health` or `spark profiler start`. |
 | `exit`, `quit` | Shuts the microservice down. |
 
-The console is PaperMC's pearl (`PearlConsole`). On a terminal it completes command labels with
-`Tab`, keeps a history for the arrow keys, and treats `Ctrl+D` on an empty line like `exit`.
-Without a terminal, such as a container without a TTY, or with `-Dterminal.jline=false`, it reads
-plain lines from standard input, and the end of the input leaves the service running. JLine's
-terminal provider needs native access. The Gradle plugin writes
-`Enable-Native-Access: ALL-UNNAMED` into the manifest of `shadowJar`; a service that does not
-start through that jar passes `--enable-native-access=ALL-UNNAMED` to the JVM, or the JVM prints a
+The console is PaperMC's pearl (`PearlConsole`). On a terminal `Tab` completes labels and arguments
+with the suggestions of the command, the arrow keys walk the history, and `Ctrl+D` on an empty line
+acts like `exit`. Without a terminal, such as a container without a TTY, or with
+`-Dterminal.jline=false`, it reads plain lines from standard input, and the end of the input leaves
+the service running. JLine's terminal provider needs native access. The Gradle plugin writes
+`Enable-Native-Access: ALL-UNNAMED` into the manifest of `shadowJar`; a service that does not start
+through that jar passes `--enable-native-access=ALL-UNNAMED` to the JVM, or the JVM prints a
 warning. pearl is not on Maven Central. A service project declares
 `https://repo.papermc.io/repository/maven-public/` as a Maven repository, restricted to the group
 `io.papermc.pearl`.
 
-Labels match case-insensitively. On the console, arguments are split at whitespace. Single quotes keep their content
-literally, double quotes group words, and a backslash outside single quotes takes the next character literally:
+Labels match case-insensitively, and `!` has no special meaning on the console. Brigadier parses a
+console line: spaces separate the arguments, a `string()` argument may be quoted with `"` or `'`,
+and a greedy argument takes the rest of the line as typed:
 
 ```text
-mute "Player Name" 'spam in chat'
+mute "Player Name" spam in chat
 ```
 
-`microservicectl` passes its arguments as given, so the shell does the quoting there:
+`microservicectl` passes each of its arguments as one argument of the command, unchanged, so only
+the shell does the quoting there. A greedy argument, such as `greedyString()`, `list()` or a
+`nativeArgument` declared with `isGreedy`, takes all remaining ones, joined by spaces. An argument
+with a space for a `word()` fails the line instead of being split, and so does a list of arguments
+that no command line can express, such as one that another branch of the command would read
+differently.
+
+Only a string argument is quoted for you. A `nativeArgument` with another Brigadier type gets the
+argument as it is. The line fails if such a type reads a space only in quotes and the argument has
+one, or if the argument is one quoted text, such as `"abc"` with its quotes, which the type could
+remove.
 
 ```shell
 microservicectl mute "Player Name" "spam in chat"
@@ -390,40 +404,66 @@ cannot reach the service.
 
 ### Register a command
 
-Extend `MicroserviceCommand` and declare the class as a bean. The auto-configuration registers every
-`MicroserviceCommand` bean in `@Order` order once all singletons exist:
+Extend `MicroserviceCommand` and declare the class as a bean:
 
 ```kotlin
 @Component
 class BansCommand(private val bans: BanRepository) : MicroserviceCommand("bans", "b") {
-    override val description = "Counts the active bans: bans <player uuid>"
+    override fun MicroserviceCommandScope.define() {
+        description("Counts the active bans of a player.")
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        val player = args.firstOrNull()?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-            ?: fail("Usage: bans <player uuid>")
-        sendLine("Active bans of $player: ${bans.count(player)}")
+        val player = argument("player", uuid())
+
+        executes { sendReply { info("Active bans of ${player()}: ${bans.count(player())}") } }
     }
 }
 ```
 
-To register a command at any other time, call `MicroserviceCommands.register(command)`, or create and register one in
-a single call with `microserviceCommand`. Both use one registry per JVM:
+For commands that are built from data, inject `MicroserviceCommandRegistry` and register them in
+`onEnable`:
 
 ```kotlin
-microserviceCommand("echo", "say", description = "Repeats its arguments.") { args ->
-    if (args.isEmpty()) fail("Usage: echo <text>")
-    sendLine(args.joinToString(" "))
+@Component
+class ReportCommands(
+    private val registry: MicroserviceCommandRegistry,
+    private val reports: ReportRepository,
+) : SurfLifecycle {
+    override suspend fun onEnable() {
+        for (kind in reports.kinds()) {
+            registry.register(command("report-$kind") { executes { reports.create(kind) } })
+        }
+    }
 }
 ```
 
-Registering a name or alias that is already taken throws `IllegalArgumentException`, which fails the start for a bean.
-The runtime registers the built-in commands first. A built-in is skipped with a warning if one of its labels is taken
-already, so a command registered earlier, for example in `main`, replaces it. A replacement of `exit` has to call
-`requestShutdown()` itself. A `MicroserviceCommand` bean that reuses the label of a built-in fails the start.
+Two commands of one label, ignoring case, fail the start with a message that names both. A command
+with a label of a built-in replaces that built-in, which is then not offered under any of its
+labels; a replacement of `exit` calls `sender.requestShutdown()` itself.
 
-Inside a command, `sendLine` and `sendError` write to the caller, `fail(message)` ends the command as failed without
-a stack trace, and `requestShutdown()` shuts the service down after the response. Any other exception is logged
-with its stack trace and reported as a failure.
+Inside a command, `sendReply` answers the line, `fail { error("...") }` ends the command as failed,
+and `sender.requestShutdown()` shuts the service down after the response. The reply reaches the
+`sender`, so the `toSender` text of a shared command never runs. The console logs messages at info
+level and failures at warning level; `microservicectl` writes them to standard output and standard
+error. Colours show on a terminal only. The console and `microservicectl` hold every permission, and
+`sender.source` tells them apart. Any other exception is logged with its stack trace and reaches the
+sender as a failed command.
+
+### Translations
+
+A microservice has no client that translates Minecraft's keys. Before printing a message, the
+runtime renders the keys that the command DSL uses in English and the other keys with Adventure's
+`GlobalTranslator`. Add the translations of your own keys there:
+
+```kotlin
+val translations = TranslationStore.messageFormat(Key.key("punish", "messages"))
+translations.register("punish.banned", Locale.US, MessageFormat("{0} is banned"))
+GlobalTranslator.translator().addSource(translations)
+```
+
+### Other standalone services
+
+A standalone service without this runtime gets no commands. They would need a console or a command
+socket of its own, which only the microservice runtime has.
 
 ### Contribute a health check
 

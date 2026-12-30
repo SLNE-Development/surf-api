@@ -19,11 +19,15 @@ kotlin {
 }
 
 surfStandaloneApi {
-    allowInternalApi("dev.slne.surf.microservice.api.InternalMicroserviceApi")
+    allowInternalApi(
+        "dev.slne.surf.api.shared.api.util.InternalSurfApi",
+        "dev.slne.surf.microservice.api.InternalMicroserviceApi",
+    )
 }
 
 dependencies {
     api(projects.surfApiMicroservice.surfApiMicroserviceApi)
+    implementation(projects.surfApiCommandImpl)
     // JLine comes before spark-standalone-agent, which bundles an older JLine unrelocated
     api(libs.bundles.jline)
     implementation(libs.pearl.console.log4j)
@@ -36,6 +40,9 @@ dependencies {
     api(libs.spring.boot.health)
     implementation(libs.log4j.api)
     runtimeOnly(libs.bundles.log4j)
+
+    testImplementation(testFixtures(projects.surfApiCommandImpl))
+    testImplementation(libs.mockk)
 }
 
 val checkNoRedisIntegration = tasks.register("checkNoRedisIntegration") {

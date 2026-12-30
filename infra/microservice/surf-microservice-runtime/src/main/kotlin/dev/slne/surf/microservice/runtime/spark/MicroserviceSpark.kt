@@ -36,6 +36,7 @@ internal class MicroserviceSpark(private val dataPath: Path) : SparkPlugin, Runt
     override val name = "spark"
 
     private val log = logger()
+    private val output = LoggingCommandOutput()
     private val senders = ConcurrentHashMap.newKeySet<CommandSender>()
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + CoroutineName("spark") +
@@ -76,7 +77,8 @@ internal class MicroserviceSpark(private val dataPath: Path) : SparkPlugin, Runt
 
     private suspend fun startProfiler() {
         try {
-            executeCommand(MicroserviceSparkCommandSender(LoggingCommandOutput), PROFILER_START)
+            val sender = MicroserviceSparkCommandSender(output::sendLine)
+            executeCommand(sender, PROFILER_START)
         } catch (exception: Exception) {
             if (exception is CancellationException) throw exception
 

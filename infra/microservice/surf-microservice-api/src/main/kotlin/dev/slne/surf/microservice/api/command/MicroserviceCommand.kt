@@ -1,70 +1,67 @@
 package dev.slne.surf.microservice.api.command
 
+import com.mojang.brigadier.tree.CommandNode
+import dev.slne.surf.api.command.CommandDefinitionException
+import dev.slne.surf.api.command.CommandScope
+import dev.slne.surf.api.command.SurfCommand
+import dev.slne.surf.api.command.SurfCommandRegistry
+import dev.slne.surf.api.command.command as commonCommand
+
 /**
- * A console command of a microservice.
+ * A command of the command DSL in a microservice.
  *
- * A command runs when the first word of a line on the standard input of the process is one of its
- * labels, or when `microservicectl` names one. Labels match [name] and [aliases]
- * case-insensitively. On the console, the rest of the line becomes the arguments: whitespace
- * separates them, single quotes keep their content literally, double quotes group their content,
- * and a backslash outside single quotes escapes the next character. `microservicectl` passes its
- * own arguments unchanged.
- *
- * Register a command with [MicroserviceCommands.register], or create and register one in a single
- * call with [microserviceCommand].
+ * A bean of this type registers itself before the `onEnable` hooks run. The console and
+ * `microservicectl` offer it once the microservice is enabled, under its name and aliases in any
+ * case. Its labels must differ from those of every other command of the microservice; a built-in
+ * command with one of them is not offered then.
  *
  * ```kotlin
- * class BanCommand : MicroserviceCommand("ban", "b") {
- *     override val description = "Bans a player: ban <player> [reason]"
+ * @Component
+ * class BansCommand(private val bans: BanRepository) : MicroserviceCommand("bans", "b") {
+ *     override fun MicroserviceCommandScope.define() {
+ *         val player = argument("player", uuid())
  *
- *     override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
- *         val player = args.firstOrNull() ?: fail("Usage: ban <player> [reason]")
- *         val reason = args.drop(1).joinToString(" ").ifEmpty { "No reason" }
- *         sendLine("Banned $player: $reason")
+ *         executes { sendReply { info("Active bans: ${bans.count(player())}") } }
  *     }
  * }
- *
- * MicroserviceCommands.register(BanCommand())
  * ```
- *
- * @property name the primary label, listed by the `help` command
- * @property aliases further labels that select this command
- * @throws IllegalArgumentException if [name] or one of [aliases] is blank or contains whitespace
  */
-public abstract class MicroserviceCommand(
-    public val name: String,
-    public vararg val aliases: String,
-) {
-    init {
-        for (label in (listOf(name) + aliases)) {
-            require(label.isNotBlank() && label.none(Char::isWhitespace)) {
-                "Command label '$label' must not be blank or contain whitespace"
-            }
-        }
-    }
+public typealias MicroserviceCommand = SurfCommand<MicroserviceCommandSender>
 
-    /**
-     * Gets the one-line description that the `help` command shows, or `null` for none.
-     */
-    public open val description: String?
-        get() = null
+/**
+ * Declares one node of a [MicroserviceCommand].
+ */
+public typealias MicroserviceCommandScope = CommandScope<MicroserviceCommandSender>
 
-    /**
-     * Runs the command with the arguments that followed the label.
-     *
-     * Throw [MicroserviceCommandException], usually through [MicroserviceCommandContext.fail], to
-     * report a failure without a stack trace. Any other exception is logged with its stack trace
-     * and reported to the caller as `Command '<name>' failed: <message>`. The invocation is
-     * cancelled when the microservice shuts down.
-     */
-    @Throws(MicroserviceCommandException::class)
-    public abstract suspend fun MicroserviceCommandContext.execute(args: List<String>)
+/**
+ * Registers the commands of a microservice.
+ */
+public typealias MicroserviceCommandRegistry = SurfCommandRegistry<MicroserviceCommandSender>
 
-    /**
-     * Returns whether [label] equals [name] or one of [aliases], ignoring case.
-     */
-    public fun matches(label: String): Boolean {
-        return name.equals(label, ignoreCase = true)
-            || aliases.any { alias -> alias.equals(label, ignoreCase = true) }
-    }
+/**
+ * Returns the command [name] of a microservice, which [block] declares.
+ *
+ * It takes no effect until a [MicroserviceCommandRegistry] registers it.
+ */
+public fun command(
+    name: String,
+    vararg aliases: String,
+    block: MicroserviceCommandScope.() -> Unit,
+): MicroserviceCommand {
+    return commonCommand(name, *aliases, block = block)
+}
+
+/**
+ * Declares a plain Brigadier node as an alternative of this block.
+ *
+ * [factory] is called once, when the command is offered. surf-api adds the node as it is: it
+ * neither converts its failures nor guards a requirement of it or of a node below it, which must
+ * not throw.
+ *
+ * @throws CommandDefinitionException after an argument without a block, or after a greedy or an
+ *   optional argument
+ */
+@Throws(CommandDefinitionException::class)
+public fun MicroserviceCommandScope.node(factory: () -> CommandNode<MicroserviceCommandSender>) {
+    rawNode(factory)
 }

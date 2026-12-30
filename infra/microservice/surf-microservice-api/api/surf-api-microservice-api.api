@@ -15,32 +15,15 @@ public final class dev/slne/surf/microservice/api/MicroserviceInfo {
 public final class dev/slne/surf/microservice/api/MicroserviceInfo$Companion {
 }
 
-public abstract class dev/slne/surf/microservice/api/command/MicroserviceCommand {
-	public fun <init> (Ljava/lang/String;[Ljava/lang/String;)V
-	public abstract fun execute (Ldev/slne/surf/microservice/api/command/MicroserviceCommandContext;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getAliases ()[Ljava/lang/String;
-	public fun getDescription ()Ljava/lang/String;
-	public final fun getName ()Ljava/lang/String;
-	public final fun matches (Ljava/lang/String;)Z
+public final class dev/slne/surf/microservice/api/command/MicroserviceCommandKt {
+	public static final fun command (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/slne/surf/api/command/SurfCommand;
+	public static final fun node (Ldev/slne/surf/api/command/CommandScope;Lkotlin/jvm/functions/Function0;)V
 }
 
-public final class dev/slne/surf/microservice/api/command/MicroserviceCommandContext : kotlinx/coroutines/CoroutineScope {
-	public final fun fail (Ljava/lang/String;)Ljava/lang/Void;
-	public fun getCoroutineContext ()Lkotlin/coroutines/CoroutineContext;
-	public final fun getSource ()Ldev/slne/surf/microservice/api/command/MicroserviceCommandSource;
-	public final fun requestShutdown ()V
-	public final fun sendError (Ljava/lang/String;)V
-	public final fun sendLine (Ljava/lang/String;)V
-}
-
-public final class dev/slne/surf/microservice/api/command/MicroserviceCommandException : java/lang/RuntimeException {
-	public fun <init> (Ljava/lang/String;)V
-	public fun getMessage ()Ljava/lang/String;
-}
-
-public final class dev/slne/surf/microservice/api/command/MicroserviceCommandFunctionKt {
-	public static final fun microserviceCommand (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
-	public static synthetic fun microserviceCommand$default (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
+public abstract interface class dev/slne/surf/microservice/api/command/MicroserviceCommandSender : net/kyori/adventure/audience/Audience {
+	public abstract fun getSource ()Ldev/slne/surf/microservice/api/command/MicroserviceCommandSource;
+	public fun hasPermission (Ljava/lang/String;)Z
+	public abstract fun requestShutdown ()V
 }
 
 public final class dev/slne/surf/microservice/api/command/MicroserviceCommandSource : java/lang/Enum {
@@ -49,14 +32,5 @@ public final class dev/slne/surf/microservice/api/command/MicroserviceCommandSou
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/slne/surf/microservice/api/command/MicroserviceCommandSource;
 	public static fun values ()[Ldev/slne/surf/microservice/api/command/MicroserviceCommandSource;
-}
-
-public final class dev/slne/surf/microservice/api/command/MicroserviceCommands {
-	public static final field INSTANCE Ldev/slne/surf/microservice/api/command/MicroserviceCommands;
-	public final fun find (Ljava/lang/String;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
-	public final fun getAll ()Ljava/util/List;
-	public final fun register (Ldev/slne/surf/microservice/api/command/MicroserviceCommand;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
-	public final fun register (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
-	public static synthetic fun register$default (Ldev/slne/surf/microservice/api/command/MicroserviceCommands;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ldev/slne/surf/microservice/api/command/MicroserviceCommand;
 }
 

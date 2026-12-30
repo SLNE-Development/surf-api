@@ -28,21 +28,11 @@ internal object ProbeJvm {
         timeout: Duration = 60.seconds,
     ): Result {
         val directory = Files.createTempDirectory("probe-jvm")
-        val argumentFile = directory.resolve("java.args")
         val outputFile = directory.resolve("out.txt")
         val errorFile = directory.resolve("err.txt")
 
         try {
-            val classPath = System.getProperty("java.class.path").replace("\\", "\\\\")
-            argumentFile.writeText("-cp \"$classPath\"")
-            val process = ProcessBuilder(
-                listOf(
-                    javaExecutable(),
-                    "@$argumentFile",
-                    mainClass.name,
-                ) + args,
-            )
-                .directory(directory.toFile())
+            val process = builder(mainClass, args, directory)
                 .redirectOutput(outputFile.toFile())
                 .redirectError(errorFile.toFile())
                 .start()
@@ -58,6 +48,31 @@ internal object ProbeJvm {
         } finally {
             directory.toFile().deleteRecursively()
         }
+    }
+
+    /**
+     * Starts [mainClass] with [args] in [directory] and returns the running JVM. Its output and its
+     * errors arrive on [Process.getInputStream].
+     */
+    fun start(
+        mainClass: Class<*>,
+        args: List<String>,
+        directory: Path,
+        environment: Map<String, String>,
+    ): Process {
+        val builder = builder(mainClass, args, directory).redirectErrorStream(true)
+        builder.environment().putAll(environment)
+
+        return builder.start()
+    }
+
+    private fun builder(mainClass: Class<*>, args: List<String>, directory: Path): ProcessBuilder {
+        val argumentFile = directory.resolve("java.args")
+        val classPath = System.getProperty("java.class.path").replace("\\", "\\\\")
+        argumentFile.writeText("-cp \"$classPath\"")
+
+        return ProcessBuilder(listOf(javaExecutable(), "@$argumentFile", mainClass.name) + args)
+            .directory(directory.toFile())
     }
 
     private fun javaExecutable() = Path.of(

@@ -163,7 +163,9 @@ directory and passes that `Path` where one is needed, for example as the `dataFo
 - commands: nothing registers a command here, and standalone gets no `commandapi-core`
   (`surf-api-command-upstream` reaches only Paper and Velocity). `CommandRegistrar`,
   `CommandExceptionBuilder` and the types of the Brigadier command DSL still resolve, and the
-  runtime ships Brigadier so that a library class that names them loads
+  runtime ships Brigadier so that a library class that names them loads. A console or a command
+  socket is what the DSL needs on top, which only the microservice runtime has; see
+  **`surf-api-commands`**
 - PacketEvents is only a `NoopPacketEvents` - the surface exists, nothing is sent or received
 - Netty beyond `netty-buffer` and `netty-common`, which ship at runtime for `NoopPacketEvents`
   (versioned by `netty-bom`). Code that needs transport, handler or codec declares them itself.

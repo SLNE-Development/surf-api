@@ -696,9 +696,11 @@ well. Microservices adopt their context through `SurfApiStandaloneBootstrap.adop
 path. `CommandApiCommandBeans` registers the commands on Paper and Velocity, which run CommandAPI;
 Minestom registers its own `CommandAPICommand` and `CommandTree` beans. Command beans of the command
 DSL go to the `SurfCommandRegistry` of their context on every platform, and are offered once the
-enable succeeded; on Minestom, server code that is no bean uses `SurfMinestomServer.commands`. On
-Paper, `PlaceholderExpansionBeans` registers the `@PlaceholderExpansion` beans with the placeholder
-plugins in the same step and unregisters them on disable.
+enable succeeded; on Minestom, server code that is no bean uses `SurfMinestomServer.commands`. A
+microservice registers them in its root context and offers them when the command endpoints start,
+after the surf-api hooks. On Paper, `PlaceholderExpansionBeans` registers the
+`@PlaceholderExpansion` beans with the placeholder plugins in the same step and unregisters them on
+disable.
 
 On every platform, the runtime unregisters a plugin's `@SurfEventHandler` beans before the plugin's
 disable hooks run, so that no event fired from then on reaches a handler while the hooks tear down
@@ -909,7 +911,9 @@ of the integrations.
   endpoint). Boot's own indicators are off by default (`management.health.defaults.enabled`). The
   `health` command and `microservicectl health` read the `HealthContributorRegistry`.
 - The command channel (stdin, the Unix socket and `microservicectl`) starts after the hooks and
-  stops before them. spark starts before them.
+  stops before them. spark starts before them. Its commands are those of the command DSL: one
+  Brigadier dispatcher serves both inputs, and a line completes only once its commands have, so that
+  `microservicectl` receives their output and exit code.
 - The `exit` command closes the context from the main thread and exits with `0`; a failed start
   exits with `1`; a bean that closes the context with `SpringApplication.exit` sets the exit code
   from the `ExitCodeEvent`; a JVM signal closes the context in Spring Boot's shutdown hook. Boot's

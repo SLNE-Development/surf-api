@@ -7,9 +7,12 @@ import (
 	"io"
 	"net"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
+
+var ansiSequence = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
 
 // Keep in sync with MicroserviceCommandProtocol
 const (
@@ -150,7 +153,7 @@ func readResponse(reader *bufio.Reader) (exitCode int, completed bool, err error
 			return 0, false, err
 		}
 
-		fmt.Fprintln(os.Stdout, message)
+		printMessage(os.Stdout, message)
 
 		return 0, false, nil
 
@@ -160,7 +163,7 @@ func readResponse(reader *bufio.Reader) (exitCode int, completed bool, err error
 			return 0, false, err
 		}
 
-		fmt.Fprintln(os.Stderr, message)
+		printMessage(os.Stderr, message)
 
 		return 0, false, nil
 
@@ -186,6 +189,16 @@ func readResponse(reader *bufio.Reader) (exitCode int, completed bool, err error
 			responseType,
 		)
 	}
+}
+
+// printMessage keeps the colours of message only if stream is a terminal.
+func printMessage(stream *os.File, message string) {
+	info, err := stream.Stat()
+	if err != nil || info.Mode()&os.ModeCharDevice == 0 {
+		message = ansiSequence.ReplaceAllString(message, "")
+	}
+
+	fmt.Fprintln(stream, message)
 }
 
 func writeString(writer io.Writer, value string) error {

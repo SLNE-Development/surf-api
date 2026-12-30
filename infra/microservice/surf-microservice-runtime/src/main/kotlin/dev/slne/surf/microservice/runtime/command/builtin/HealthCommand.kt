@@ -1,7 +1,9 @@
 package dev.slne.surf.microservice.runtime.command.builtin
 
+import dev.slne.surf.api.command.fail
+import dev.slne.surf.api.command.sendReply
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
-import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
+import dev.slne.surf.microservice.api.command.MicroserviceCommandScope
 import dev.slne.surf.microservice.runtime.health.HealthCheckResult
 import dev.slne.surf.microservice.runtime.health.MicroserviceHealth
 
@@ -12,17 +14,20 @@ import dev.slne.surf.microservice.runtime.health.MicroserviceHealth
 internal class HealthCommand(
     private val health: MicroserviceHealth,
 ) : MicroserviceCommand("health") {
-    override val description = "Checks the readiness of all components."
+    override fun MicroserviceCommandScope.define() {
+        description("Checks the readiness of all components.")
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        val results = health.checkAll()
-        val failures = results.filterNot { it.isHealthy }
+        executes {
+            val results = health.checkAll()
+            val failures = results.filterNot { it.isHealthy }
 
-        if (failures.isNotEmpty()) {
-            fail(describeFailures(failures))
+            if (failures.isNotEmpty()) {
+                fail { error(describeFailures(failures)) }
+            }
+
+            val summary = if (results.isEmpty()) "healthy" else "healthy (${results.size} checks)"
+            sendReply { success(summary) }
         }
-
-        sendLine(if (results.isEmpty()) "healthy" else "healthy (${results.size} checks)")
     }
 
     private fun describeFailures(failures: List<HealthCheckResult>): String {

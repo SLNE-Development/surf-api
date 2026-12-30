@@ -1,32 +1,30 @@
 package dev.slne.surf.microservice.runtime.command.builtin
 
+import dev.slne.surf.api.command.argument.greedyString
+import dev.slne.surf.api.command.fail
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
-import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
-import dev.slne.surf.microservice.api.command.MicroserviceCommandOutput
+import dev.slne.surf.microservice.api.command.MicroserviceCommandScope
 import dev.slne.surf.microservice.runtime.spark.MicroserviceSpark
 import dev.slne.surf.microservice.runtime.spark.MicroserviceSparkCommandSender
 
 /**
  * Runs a spark command with the given arguments, for example `spark health`, and sends its output
- * to the command output. Fails while spark is not running.
+ * to the sender. Fails while spark is not running.
  */
-internal class SparkCommand(
-    private val spark: MicroserviceSpark,
-) : MicroserviceCommand("spark") {
-    override val description = "Runs a spark profiler command."
+internal class SparkCommand(private val spark: MicroserviceSpark) : MicroserviceCommand("spark") {
+    override fun MicroserviceCommandScope.define() {
+        description("Runs a spark profiler command.")
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        if (!spark.isRunning) {
-            fail("spark is not running.")
+        val arguments = argument("arguments", greedyString().optional())
+
+        executes {
+            if (!spark.isRunning) {
+                fail { error("spark is not running.") }
+            }
+
+            val words = arguments().orEmpty().split(' ').filter(String::isNotEmpty)
+            val receiver = MicroserviceSparkCommandSender { message -> sendReply(message) }
+            spark.executeCommand(receiver, words)
         }
-
-        spark.executeCommand(MicroserviceSparkCommandSender(ContextOutput(this)), args)
-    }
-
-    private class ContextOutput(private val context: MicroserviceCommandContext) :
-        MicroserviceCommandOutput {
-        override fun sendLine(message: String): Unit = context.sendLine(message)
-
-        override fun sendError(message: String): Unit = context.sendError(message)
     }
 }

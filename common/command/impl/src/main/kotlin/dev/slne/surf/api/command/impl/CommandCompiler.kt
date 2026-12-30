@@ -75,6 +75,7 @@ class CommandCompiler<Source, S : Audience>(
         val argumentNode = GuardedArgumentNode(
             name = node.names.single(),
             type = nativeType,
+            isGreedy = syntax.isGreedy,
             command = commandOf(node),
             requirement = requirement,
             suggestions = suggestionsOf(node, argument, nativeType, earlier, requirement, path),

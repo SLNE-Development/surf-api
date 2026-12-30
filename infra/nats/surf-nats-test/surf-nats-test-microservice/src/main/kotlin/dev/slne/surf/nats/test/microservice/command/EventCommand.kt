@@ -1,7 +1,9 @@
 package dev.slne.surf.nats.test.microservice.command
 
+import dev.slne.surf.api.command.argument.greedyString
+import dev.slne.surf.api.command.sendReply
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
-import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
+import dev.slne.surf.microservice.api.command.MicroserviceCommandScope
 import dev.slne.surf.nats.NatsClient
 import dev.slne.surf.nats.test.common.proto.v1.TestChatEvent
 import org.springframework.stereotype.Component
@@ -12,11 +14,15 @@ import org.springframework.stereotype.Component
  */
 @Component
 class EventCommand(private val client: NatsClient) : MicroserviceCommand("event") {
-    override val description = "Publishes a test chat event: event <message>"
+    override fun MicroserviceCommandScope.define() {
+        description("Publishes a test chat event.")
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        client.publish(TestChatEvent(origin = ORIGIN, message = args.joinToString(" ")))
-        sendLine("event published")
+        val message = argument("message", greedyString())
+
+        executes {
+            client.publish(TestChatEvent(origin = ORIGIN, message = message()))
+            sendReply { success("event published") }
+        }
     }
 
     private companion object {

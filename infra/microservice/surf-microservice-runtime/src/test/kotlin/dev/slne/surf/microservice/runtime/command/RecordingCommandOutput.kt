@@ -1,17 +1,20 @@
 package dev.slne.surf.microservice.runtime.command
 
-import dev.slne.surf.microservice.api.command.MicroserviceCommandOutput
+import net.kyori.adventure.text.Component
 import java.util.concurrent.CopyOnWriteArrayList
 
-class RecordingCommandOutput : MicroserviceCommandOutput {
+/**
+ * Records the output of command lines as plain text, as a reader without a terminal sees it.
+ */
+internal class RecordingCommandOutput : CommandOutput {
     val lines = CopyOnWriteArrayList<String>()
     val errors = CopyOnWriteArrayList<String>()
 
-    override fun sendLine(message: String) {
-        lines += message
+    override fun sendLine(message: Component) {
+        lines += CommandText.render(message, colors = null)
     }
 
-    override fun sendError(message: String) {
-        errors += message
+    override fun sendError(message: Component) {
+        errors += CommandText.render(message, colors = null)
     }
 }

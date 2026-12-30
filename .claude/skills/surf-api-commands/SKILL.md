@@ -1,6 +1,6 @@
 ---
 name: surf-api-commands
-description: Use when working on surf-api commands - choosing between `CommandAPICommand` and `CommandTree`, adding or changing an argument under `command/argument/` or a `*Argument` DSL function, writing a parser or a suggestion provider (`ArgumentSuggestions`, `SafeSuggestions`, `SuggestionsBranch`), reading values out of `CommandArguments` in an executor, picking an executor or a suspending executor, declaring permissions or requirements, registering a command as a bean or through a CommandRegistrar, unregistering a command on Minestom, Paper or Velocity, or tracking down a `CommandValidationException`, a "no executable paths" or "conflicting arguments" failure or a command that does not appear for a player.
+description: Use when working on surf-api commands - choosing between `CommandAPICommand` and `CommandTree`, adding or changing an argument under `command/argument/` or a `*Argument` DSL function, writing a parser or a suggestion provider (`ArgumentSuggestions`, `SafeSuggestions`, `SuggestionsBranch`), reading values out of `CommandArguments` in an executor, picking an executor or a suspending executor, declaring permissions or requirements, registering a command as a bean or through a CommandRegistrar, unregistering a command on Minestom, Paper or Velocity, writing a command of a microservice or its console, or tracking down a `CommandValidationException`, a "no executable paths" or "conflicting arguments" failure or a command that does not appear for a player.
 ---
 
 # surf-api commands
@@ -30,7 +30,7 @@ holds the Brigadier command DSL that replaces CommandAPI: `command(name) { }` re
 a command class extends `SurfCommand` and overrides `CommandScope<S>.define()`. The command is
 defined when it is first needed, at the latest at registration, so `define` can read the properties
 of its class; a mistake throws `CommandDefinitionException` with the wrong path then. Paper,
-Velocity and Minestom register and run such commands (below). Commands register
+Velocity, Minestom and microservices register and run such commands (below). Commands register
 through `SurfCommandRegistry<S>`, a bean of each plugin context: surf-api registers the
 `SurfCommand` beans of the plugin itself, and a hook injects the registry for commands that it
 builds from data. A bean declares its sender type, in its class or as the return type of its
@@ -63,8 +63,9 @@ A command of the DSL answers with `sendReply(component)` or `sendReply { success
 player; that block runs only then. `CommandPlatform.reply` implements it: Paper sends to the
 executor if it is a player, else to the source, and nothing for a silent source, through
 `CommandSourceMessenger` (`paper/nms/api`, implemented in `paper/nms/shared-26`); Minestom sends to
-the executor if it is a player, else to the sender; Velocity keeps the default, the sender. No
-platform uses `sendSuccess`, which a gamerule hides and which informs the other operators.
+the executor if it is a player, else to the sender; Velocity and microservices keep the default,
+the sender. No platform uses `sendSuccess`, which a gamerule hides and which informs the other
+operators.
 A suggestion provider of the DSL runs in the scope of the command's owner and reads an earlier
 argument with `target()`, unless that argument needs the executor. The read also resolves the
 arguments before it. A sender has one pending request: a node of the DSL that is asked for
@@ -190,6 +191,42 @@ What differs from Paper:
   `Player.refreshCommands()` sends on the player's next tick, once for calls that arrive together.
 - The client is declared Brigadier's own argument types with their vanilla parsers; another type is
   declared as a greedy string. Redirects of a `node { }` are not declared.
+
+**The DSL in a microservice** (`dev.slne.surf.microservice.api.command`): `MicroserviceCommand`,
+`MicroserviceCommandScope`, `MicroserviceCommandContext` and `MicroserviceCommandRegistry` are
+aliases for `MicroserviceCommandSender`; `command(name) { }` and `node { }` work as on Paper, and
+`node` adds a node of `MicroserviceCommandSender`. The adapter is in
+`infra/microservice/surf-microservice-runtime/.../runtime/command/`.
+
+```kotlin
+@Component
+class BansCommand(private val bans: BanRepository) : MicroserviceCommand("bans", "b") {
+    override fun MicroserviceCommandScope.define() {
+        val player = argument("player", uuid())
+
+        executes { sendReply { info("Active bans: ${bans.count(player())}") } }
+    }
+}
+```
+
+What differs from Paper:
+
+- The sender is the console or `microservicectl`, told apart by `sender.source`. It has every
+  permission. `sender.requestShutdown()` stops the service once the line has completed. There are no
+  players, no `executor`, no `location` and no `/execute`, and no client tree to refresh.
+- A failure makes `microservicectl` exit with `1`. The number of `executesResult` reaches nobody.
+- A line completes once every command it started has completed; cancelling it cancels them.
+- `microservicectl` hands over its arguments unchanged, each as one argument; a greedy argument
+  takes the rest, joined by spaces. `commandLineOf` quotes what Brigadier would split for a
+  `StringArgumentType` only. Another type gets the argument as it is, and the line fails where the
+  type would not read it unchanged.
+- Brigadier parses a console line, so only `string()` arguments take quotes.
+- The console completes labels and arguments with `Tab`; there is no other client of suggestions.
+- `CommandText` renders each message with `CommandTranslations` and then with Adventure's
+  `GlobalTranslator`, to which a service adds its own translations.
+- Labels ignore case. A command of the service replaces a built-in with one of its labels; two
+  commands of the service with one label fail the start.
+- Other standalone services get no commands: they have neither a console nor a socket for them.
 
 Everything below is Minestom's CommandAPI port unless it says otherwise;
 `references/paper-and-velocity.md` covers Paper and Velocity.

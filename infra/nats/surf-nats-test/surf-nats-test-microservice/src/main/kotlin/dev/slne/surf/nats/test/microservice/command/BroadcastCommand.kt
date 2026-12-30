@@ -1,7 +1,9 @@
 package dev.slne.surf.nats.test.microservice.command
 
+import dev.slne.surf.api.command.argument.greedyString
+import dev.slne.surf.api.command.sendReply
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
-import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
+import dev.slne.surf.microservice.api.command.MicroserviceCommandScope
 import dev.slne.surf.nats.test.common.proto.v1.BroadcastRequest
 import dev.slne.surf.nats.test.common.proto.v1.PaperTestService
 import org.springframework.stereotype.Component
@@ -11,10 +13,14 @@ import org.springframework.stereotype.Component
  */
 @Component
 class BroadcastCommand(private val paper: PaperTestService) : MicroserviceCommand("broadcast") {
-    override val description = "Broadcasts a message on the test Paper servers: broadcast <message>"
+    override fun MicroserviceCommandScope.define() {
+        description("Broadcasts a message on the test Paper servers.")
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        paper.broadcast(BroadcastRequest(args.joinToString(" ")))
-        sendLine("broadcast sent")
+        val message = argument("message", greedyString())
+
+        executes {
+            paper.broadcast(BroadcastRequest(message()))
+            sendReply { success("broadcast sent") }
+        }
     }
 }

@@ -7,6 +7,10 @@ plugins {
     `api-validation`
 }
 
+surfCoreApi {
+    allowInternalApi("dev.slne.surf.api.shared.api.util.InternalSurfApi")
+}
+
 kotlin {
     explicitApi()
 

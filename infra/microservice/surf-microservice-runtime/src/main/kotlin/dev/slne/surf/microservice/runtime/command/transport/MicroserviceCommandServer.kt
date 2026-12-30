@@ -1,11 +1,14 @@
 package dev.slne.surf.microservice.runtime.command.transport
 
 import dev.slne.surf.api.common.util.logger
-import dev.slne.surf.microservice.api.command.MicroserviceCommandOutput
 import dev.slne.surf.microservice.api.command.MicroserviceCommandSource
-import dev.slne.surf.microservice.runtime.command.MicroserviceCommandDispatcher
-import dev.slne.surf.microservice.runtime.command.MicroserviceCommandResult
+import dev.slne.surf.microservice.runtime.command.CommandOutput
+import dev.slne.surf.microservice.runtime.command.CommandText
+import dev.slne.surf.microservice.runtime.command.MicroserviceCommandRegistrar
 import kotlinx.coroutines.*
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer
+import net.kyori.ansi.ColorLevel
 import org.jetbrains.annotations.Blocking
 import java.io.*
 import java.net.StandardProtocolFamily
@@ -26,7 +29,8 @@ import kotlin.time.Duration
  *
  * Each connection carries one request and receives the command output followed by an exit code: `0`
  * on success, `1` on a failed command and `2` on a malformed request. A shutdown requested by a
- * command is passed to [requestShutdown] only after the exit code was written.
+ * command is passed to [requestShutdown] only after the exit code was written. The output holds
+ * ANSI colours, which `microservicectl` removes where it does not write to a terminal.
  *
  * [start] and [stop] must not run concurrently. [stop] closes the socket, cancels running
  * invocations and closes every open connection, so a response write blocked by a client that stops
@@ -34,7 +38,7 @@ import kotlin.time.Duration
  * invocations to finish and deletes the socket file.
  */
 internal class MicroserviceCommandServer(
-    private val dispatcher: MicroserviceCommandDispatcher,
+    private val commands: MicroserviceCommandRegistrar,
     private val requestShutdown: () -> Unit,
     private val socketPath: Path,
     private val stopTimeout: Duration,
@@ -151,30 +155,24 @@ internal class MicroserviceCommandServer(
                 MicroserviceCommandProtocol.readRequest(input)
             }
         } catch (exception: IOException) {
-            output.sendError(exception.message ?: "Invalid command request.")
+            output.sendError(Component.text(exception.message ?: "Invalid command request."))
             output.complete(EXIT_INVALID_REQUEST)
 
             return
         }
 
-        val dispatch = dispatcher.dispatch(
-            request.label,
-            request.args,
-            MicroserviceCommandSource.LOCAL_SOCKET,
-            output,
+        val line = commands.run(
+            source = MicroserviceCommandSource.LOCAL_SOCKET,
+            output = output,
+            label = request.label,
+            arguments = request.args,
         )
 
         withContext(Dispatchers.IO) {
-            when (val result = dispatch.result) {
-                MicroserviceCommandResult.Success -> output.complete(EXIT_SUCCESS)
-                is MicroserviceCommandResult.Failure -> {
-                    output.sendError(result.message)
-                    output.complete(EXIT_FAILURE)
-                }
-            }
+            output.complete(if (line.isFailed) EXIT_FAILURE else EXIT_SUCCESS)
         }
 
-        if (dispatch.shutdownRequested) {
+        if (line.isShutdownRequested) {
             requestShutdown()
         }
     }
@@ -208,22 +206,25 @@ internal class MicroserviceCommandServer(
      * Writes response frames. After the first I/O error, for example a disconnected client, it
      * drops all output.
      */
-    private class SocketCommandOutput(private val output: DataOutputStream) :
-        MicroserviceCommandOutput {
+    private class SocketCommandOutput(private val output: DataOutputStream) : CommandOutput {
         private val writeLock = Any()
 
         @Volatile
         private var failed = false
 
-        override fun sendLine(message: String) {
+        override fun sendLine(message: Component) {
+            val text = CommandText.render(message, SOCKET_COLORS)
+
             write {
-                MicroserviceCommandProtocol.writeStandardOutput(output, message)
+                MicroserviceCommandProtocol.writeStandardOutput(output, text)
             }
         }
 
-        override fun sendError(message: String) {
+        override fun sendError(message: Component) {
+            val text = CommandText.render(message, SOCKET_COLORS)
+
             write {
-                MicroserviceCommandProtocol.writeStandardError(output, message)
+                MicroserviceCommandProtocol.writeStandardError(output, text)
             }
         }
 
@@ -250,6 +251,13 @@ internal class MicroserviceCommandServer(
     }
 
     private companion object {
+        /**
+         * The colours of the output, which the service cannot read from the client's terminal.
+         */
+        val SOCKET_COLORS: ANSIComponentSerializer = ANSIComponentSerializer.builder()
+            .colorLevel(ColorLevel.INDEXED_256)
+            .build()
+
         const val EXIT_SUCCESS = 0
         const val EXIT_FAILURE = 1
         const val EXIT_INVALID_REQUEST = 2

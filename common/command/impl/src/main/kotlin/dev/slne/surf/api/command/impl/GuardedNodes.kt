@@ -13,11 +13,20 @@ import com.mojang.brigadier.tree.ArgumentCommandNode
 import com.mojang.brigadier.tree.CommandNode
 import com.mojang.brigadier.tree.LiteralCommandNode
 import dev.slne.surf.api.common.util.logger
+import dev.slne.surf.api.shared.api.util.InternalSurfApi
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.function.Predicate
 
 private val log = logger()
+
+/**
+ * Whether this node was compiled from an argument type that is declared to read the rest of the
+ * line. A node that was not compiled from a command definition declares nothing.
+ */
+@InternalSurfApi
+val CommandNode<*>.isDeclaredGreedy: Boolean
+    get() = this is GuardedArgumentNode<*, *> && isGreedy
 
 /**
  * The requirement of one compiled node. A [check] that throws refuses the sender. Such failures are
@@ -111,6 +120,7 @@ private class GuardedLiteralBuilder<Source>(
  * requirement and [suggestions] and loses this guard and [supersede]. [suggestions] of a node with
  * a requirement therefore have to check it themselves.
  *
+ * @param isGreedy whether the argument type is declared to read the rest of the line
  * @param suggestions answers the suggestion requests in place of [type], or `null` if [type]
  *   answers them itself
  * @param supersede receives the source and the input of every suggestion request, of a refused
@@ -119,6 +129,7 @@ private class GuardedLiteralBuilder<Source>(
 internal class GuardedArgumentNode<Source, T>(
     name: String,
     type: ArgumentType<T>,
+    val isGreedy: Boolean,
     command: Command<Source>?,
     requirement: Predicate<Source>,
     suggestions: SuggestionProvider<Source>?,

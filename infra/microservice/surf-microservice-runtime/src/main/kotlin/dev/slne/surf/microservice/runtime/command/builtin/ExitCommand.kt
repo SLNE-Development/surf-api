@@ -1,13 +1,16 @@
 package dev.slne.surf.microservice.runtime.command.builtin
 
+import dev.slne.surf.api.command.sendReply
 import dev.slne.surf.microservice.api.command.MicroserviceCommand
-import dev.slne.surf.microservice.api.command.MicroserviceCommandContext
+import dev.slne.surf.microservice.api.command.MicroserviceCommandScope
 
 internal class ExitCommand : MicroserviceCommand("exit", "quit") {
-    override val description = "Shuts down the microservice."
+    override fun MicroserviceCommandScope.define() {
+        description("Shuts down the microservice.")
 
-    override suspend fun MicroserviceCommandContext.execute(args: List<String>) {
-        sendLine("Shutting down the microservice...")
-        requestShutdown()
+        executes {
+            sendReply { info("Shutting down the microservice...") }
+            sender.requestShutdown()
+        }
     }
 }
