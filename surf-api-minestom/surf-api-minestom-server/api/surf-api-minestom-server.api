@@ -148,6 +148,11 @@ public final class dev/slne/surf/api/minestom/server/configuration/Configuration
 	public fun run (Ldev/slne/surf/api/minestom/server/configuration/ConfigurationContext;)V
 }
 
+public final class dev/slne/surf/api/minestom/server/impl/MojangRequests {
+	public static final field INSTANCE Ldev/slne/surf/api/minestom/server/impl/MojangRequests;
+	public static final fun redirect (Ljava/lang/String;)Ljava/lang/String;
+}
+
 public final class dev/slne/surf/api/minestom/server/impl/command/CommandAPIHook {
 	public static final field INSTANCE Ldev/slne/surf/api/minestom/server/impl/command/CommandAPIHook;
 	public static final fun declare (Lnet/minestom/server/network/packet/server/play/DeclareCommandsPacket;Lnet/minestom/server/entity/Player;)Lnet/minestom/server/network/packet/server/play/DeclareCommandsPacket;

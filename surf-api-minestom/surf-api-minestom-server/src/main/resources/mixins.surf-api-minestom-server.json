@@ -10,6 +10,7 @@
     "EntityTrackerEntryMixin",
     "EntityTrackerMixin",
     "LightingChunkSkylightMixin",
+    "MojangUtilsMixin",
     "ServerMixin"
   ],
   "injectors": {
