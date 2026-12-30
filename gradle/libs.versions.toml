@@ -89,7 +89,7 @@ junit-platform-launcher = "6.1.3"
 mockk = "1.14.13"
 lincheck = "4.0"
 mockbukkit = "4.134.1"
-minestom-testing = "26_3-SNAPSHOT"
+minestom-testing = "26_4-SNAPSHOT"
 
 # Plugin versions
 maven-repo-auth = "3.0.4"
