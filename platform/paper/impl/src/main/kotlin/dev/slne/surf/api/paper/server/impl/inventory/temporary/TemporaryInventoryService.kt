@@ -8,6 +8,8 @@ import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryBeginResult
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryEndCause
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryEndEvent
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventorySessions
+import dev.slne.surf.api.paper.nms.NmsUseWithCaution
+import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsItemBridge
 import dev.slne.surf.api.paper.region.TickThreadGuard
 import kotlinx.coroutines.*
 import net.kyori.adventure.key.Key
@@ -19,6 +21,7 @@ import org.bukkit.inventory.PlayerInventory
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.plugin.Plugin
 import org.springframework.stereotype.Service
+import java.io.IOException
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
@@ -40,11 +43,13 @@ import kotlin.coroutines.resumeWithException
  * Automatic ends call [end] with their cause on the player's thread, look sessions up with
  * [activeSession], and discard loose temporary items with [discardLooseItems].
  */
+@OptIn(NmsUseWithCaution::class)
 @Service
 class TemporaryInventoryService(
     private val server: Server,
     private val dispatchers: PaperDispatchers,
     private val tickThreadGuard: TickThreadGuard,
+    private val itemBridge: SurfPaperNmsItemBridge,
 ) : TemporaryInventorySessions {
 
     private val log = logger()
@@ -96,8 +101,8 @@ class TemporaryInventoryService(
      *
      * @param discarded temporary items already taken from the player for this session, reported
      * with the event in addition to those the end takes
-     * @return `false` if the player's data holds no session or an entry this server cannot read,
-     * or if the player's session is already ending
+     * @return `false` if the player's data holds no session, an entry this server cannot read or a
+     * session whose slots are damaged, or if the player's session is already ending
      * @throws IllegalStateException off the thread that owns the player
      */
     fun end(
@@ -206,7 +211,8 @@ class TemporaryInventoryService(
 
         val inventory = player.inventory
         val original = OriginalInventory.capture(inventory)
-        val slots = when (val serialized = original.serialize()) {
+        val serialized = original.serialize(itemBridge::serializeAsUncompressedNbt)
+        val slots = when (serialized) {
             is SerializedSlots.Stored -> serialized.slots
             is SerializedSlots.Failed -> {
                 return TemporaryInventoryBeginResult.Unstorable(serialized.slot, serialized.cause)
@@ -217,7 +223,7 @@ class TemporaryInventoryService(
             owner = plugin.name,
             key = key.asString(),
             selectedSlot = original.selectedSlot,
-            slots = slots,
+            slots = SlotBlock.pack(slots),
             state = ByteArray(0),
         )
 
@@ -299,7 +305,8 @@ class TemporaryInventoryService(
      * Ends the session that [select] picks from the player's stored entry, unless the player's
      * session is already ending.
      *
-     * Drops the player's index entry when the stored entry is unreadable or holds no such session.
+     * Drops the player's index entry when the stored entry is unreadable or holds no such session,
+     * or when the slots of the session are damaged.
      */
     private inline fun endStored(
         player: Player,
@@ -312,14 +319,15 @@ class TemporaryInventoryService(
         try {
             val entry = TemporaryInventoryStorage.read(player)
             val session = entry?.let(select)
+            val restore = session?.let { planRestore(player, it) }
 
-            if (entry == null || session == null) {
+            if (entry == null || session == null || restore == null) {
                 activeSessions.remove(player.uniqueId)
 
                 return false
             }
 
-            endNow(player, entry, session, cause, discarded)
+            endNow(player, entry, session, restore, cause, discarded)
 
             return true
         } finally {
@@ -327,10 +335,48 @@ class TemporaryInventoryService(
         }
     }
 
+    /**
+     * @return `null` if the slots of [session] are damaged, which is logged
+     */
+    private fun planRestore(player: Player, session: StoredSession): RestorePlan<ItemStack>? {
+        return try {
+            session.planRestore(player.inventory.size, ::readItem)
+        } catch (failure: IOException) {
+            log.atSevere()
+                .withCause(failure)
+                .log(
+                    "The original inventory of %s (session %s of %s) is damaged; " +
+                        "it stays untouched in the player's data.",
+                    player.name,
+                    session.id,
+                    session.owner,
+                )
+
+            null
+        }
+    }
+
+    /**
+     * Reads a stored slot: a gzip stream in the form of [ItemStack.serializeAsBytes], as format
+     * version 1 wrote it, or uncompressed NBT.
+     */
+    private fun readItem(bytes: ByteArray): ItemStack {
+        val isGzip = bytes.size > 1 && bytes[0] == GZIP_MAGIC_0 && bytes[1] == GZIP_MAGIC_1
+        val item = if (isGzip) {
+            ItemStack.deserializeBytes(bytes)
+        } else {
+            itemBridge.deserializeUncompressedNbt(bytes)
+        }
+        check(!item.isEmpty) { "The stored item reads as empty." }
+
+        return item
+    }
+
     private fun endNow(
         player: Player,
         entry: StoredEntry,
         session: StoredSession,
+        restore: RestorePlan<ItemStack>,
         cause: TemporaryInventoryEndCause,
         discarded: List<ItemStack>,
     ) {
@@ -340,7 +386,6 @@ class TemporaryInventoryService(
             addAll(player.takeLooseItemsWithOwnGrid())
             addAll(inventory.takeItems())
         }
-        val restore = session.planRestore(inventory.size, ItemStack::deserializeBytes)
 
         for ((slot, item) in restore.items.withIndex()) {
             inventory.setItem(slot, item)
@@ -406,6 +451,8 @@ class TemporaryInventoryService(
 
     private companion object {
         const val OFF_THREAD_END = "Ending a temporary inventory session off the player's thread"
+        const val GZIP_MAGIC_0 = 0x1f.toByte()
+        const val GZIP_MAGIC_1 = 0x8b.toByte()
         val HOTBAR_SLOTS = 0..8
     }
 }

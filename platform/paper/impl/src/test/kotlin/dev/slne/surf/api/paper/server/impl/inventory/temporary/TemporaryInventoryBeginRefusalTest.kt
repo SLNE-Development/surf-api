@@ -5,10 +5,13 @@ import dev.slne.surf.api.paper.inventory.insertion.ItemInsertionResult
 import dev.slne.surf.api.paper.inventory.insertion.planInsertion
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryBeginResult
 import dev.slne.surf.api.paper.inventory.temporary.TemporaryInventoryBeginResult.Unavailable.Reason
+import dev.slne.surf.api.paper.nms.NmsUseWithCaution
+import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsItemBridge
 import io.mockk.*
 import net.kyori.adventure.key.Key
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.PlayerInventory
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
@@ -25,9 +28,16 @@ import kotlin.test.assertSame
  * Checks that every refusal of a begin reports its own result or reason, with stand-ins for the
  * player, the plugin and the loose item helpers and without a server.
  */
+@OptIn(NmsUseWithCaution::class)
 class TemporaryInventoryBeginRefusalTest {
 
-    private val service = TemporaryInventoryService(mockk(), mockk(), mockk())
+    private val itemBridge = mockk<SurfPaperNmsItemBridge>()
+    private val service = TemporaryInventoryService(
+        server = mockk(),
+        dispatchers = mockk(),
+        tickThreadGuard = mockk(),
+        itemBridge = itemBridge,
+    )
     private val key = Key.key("test", "session")
     private val playerUuid = UUID.randomUUID()
 
@@ -126,6 +136,28 @@ class TemporaryInventoryBeginRefusalTest {
 
         assertEquals(TemporaryInventoryBeginResult.LooseItemsDoNotFit, result)
         verify(exactly = 1) { player.closeInventory(any()) }
+    }
+
+    @Test
+    fun `an item that cannot be serialized is refused before the inventory changes`() {
+        val player = player()
+        val container = player.persistentDataContainer
+        val inventory = mockk<PlayerInventory>(relaxed = true)
+        val item = mockk<ItemStack>()
+
+        every { player.inventory } returns inventory
+        every { inventory.size } returns 3
+        every { inventory.getItem(any<Int>()) } returns null
+        every { inventory.getItem(1) } returns item
+        every { item.isEmpty } returns false
+        every { item.clone() } returns item
+        every { itemBridge.serializeAsUncompressedNbt(item) } throws IllegalStateException("broken")
+
+        val result = begin(player, plugin())
+
+        assertEquals(1, assertIs<TemporaryInventoryBeginResult.Unstorable>(result).slot)
+        verify(exactly = 0) { inventory.clear() }
+        verify(exactly = 0) { container.set(any(), PersistentDataType.BYTE_ARRAY, any()) }
     }
 
     @Test

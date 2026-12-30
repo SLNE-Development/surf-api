@@ -7,13 +7,17 @@ import java.util.*
  * The byte form of a player's [StoredEntry], kept as one byte array in the player's persistent
  * data container.
  *
- * Every entry starts with its format version. [decode] reads only [VERSION] and reports any other
- * version as [DecodedEntry.UnknownVersion], so an entry written by a later surf-api is never
- * rewritten by this one. Item slots are opaque byte arrays; an empty array is an empty slot.
+ * Every entry starts with its format version. [encode] writes [VERSION], which keeps the slots of a
+ * session in one [SlotBlock]. [decode] also reads version 1, which keeps every slot on its own,
+ * and reports any other version as [DecodedEntry.UnknownVersion], so an entry written by a later
+ * surf-api is never rewritten by this one. Item slots are opaque byte arrays; an empty array is an
+ * empty slot.
  */
 internal object TemporaryInventoryFormat {
 
-    const val VERSION = 1
+    const val VERSION = 2
+
+    private const val SEPARATE_SLOTS_VERSION = 1
 
     /**
      * @throws IOException if [entry] cannot be written
@@ -34,7 +38,7 @@ internal object TemporaryInventoryFormat {
             for (retained in entry.retainedSlots) {
                 output.writeUuid(retained.sessionId)
                 output.writeInt(retained.slot)
-                output.writeBytes(retained.bytes)
+                output.writeBlob(retained.bytes)
             }
         }
 
@@ -47,14 +51,16 @@ internal object TemporaryInventoryFormat {
     fun decode(bytes: ByteArray): DecodedEntry {
         DataInputStream(ByteArrayInputStream(bytes)).use { input ->
             val version = input.readInt()
-            if (version != VERSION) return DecodedEntry.UnknownVersion(version)
+            if (version != VERSION && version != SEPARATE_SLOTS_VERSION) {
+                return DecodedEntry.UnknownVersion(version)
+            }
 
-            val sessions = List(input.readCount()) { input.readSession() }
-            val retainedSlots = List(input.readCount()) {
+            val sessions = input.readList { input.readSession(version) }
+            val retainedSlots = input.readList {
                 RetainedSlot(
                     sessionId = input.readUuid(),
                     slot = input.readInt(),
-                    bytes = input.readBytes(),
+                    bytes = input.readBlob(),
                 )
             }
 
@@ -68,20 +74,20 @@ internal object TemporaryInventoryFormat {
         writeUTF(session.key)
         writeInt(session.selectedSlot)
         writeInt(session.slots.size)
-
-        for (slot in session.slots) {
-            writeBytes(slot)
-        }
-
-        writeBytes(session.state)
+        writeBlob(session.slots.compressed)
+        writeBlob(session.state)
     }
 
-    private fun DataInputStream.readSession(): StoredSession {
+    private fun DataInputStream.readSession(version: Int): StoredSession {
         val id = readUuid()
         val owner = readUTF()
         val key = readUTF()
         val selectedSlot = readInt()
-        val slots = List(readCount()) { readBytes() }
+        val slots = if (version == SEPARATE_SLOTS_VERSION) {
+            SlotBlock.pack(readList { readBlob() })
+        } else {
+            SlotBlock(size = readInt(), compressed = readBlob())
+        }
 
         return StoredSession(
             id = id,
@@ -89,7 +95,7 @@ internal object TemporaryInventoryFormat {
             key = key,
             selectedSlot = selectedSlot,
             slots = slots,
-            state = readBytes(),
+            state = readBlob(),
         )
     }
 
@@ -100,24 +106,52 @@ internal object TemporaryInventoryFormat {
 
     private fun DataInputStream.readUuid(): UUID = UUID(readLong(), readLong())
 
-    private fun DataOutputStream.writeBytes(bytes: ByteArray) {
+    private fun DataOutputStream.writeBlob(bytes: ByteArray) {
         writeInt(bytes.size)
         write(bytes)
     }
+}
 
-    private fun DataInputStream.readBytes(): ByteArray {
-        val bytes = ByteArray(readCount())
-        readFully(bytes)
+/**
+ * Reads a count and that many elements with [read], without reserving room for the count.
+ *
+ * @throws IOException if the count is negative or the input ends early
+ */
+internal fun <T> DataInputStream.readList(read: () -> T): List<T> {
+    val count = readLength()
+    val elements = ArrayList<T>()
 
-        return bytes
+    repeat(count) {
+        elements.add(read())
     }
 
-    private fun DataInputStream.readCount(): Int {
-        val count = readInt()
-        if (count < 0) throw IOException("Negative length $count in a temporary inventory entry")
+    return elements
+}
 
-        return count
-    }
+/**
+ * Reads a length and that many bytes.
+ *
+ * @throws IOException if the length is negative or the input ends early
+ */
+internal fun DataInputStream.readBlob(): ByteArray = readExactly(readLength())
+
+/**
+ * Reads [length] bytes, reserving memory only for the bytes the input holds.
+ *
+ * @throws EOFException if the input ends early
+ */
+internal fun InputStream.readExactly(length: Int): ByteArray {
+    val bytes = readNBytes(length)
+    if (bytes.size != length) throw EOFException("Expected $length bytes, got ${bytes.size}")
+
+    return bytes
+}
+
+private fun DataInputStream.readLength(): Int {
+    val length = readInt()
+    if (length < 0) throw IOException("Negative length $length in a temporary inventory entry")
+
+    return length
 }
 
 /**
@@ -136,7 +170,7 @@ internal sealed interface DecodedEntry {
 /**
  * Everything surf-api keeps about temporary inventory sessions in one player's data.
  *
- * Format version 1 allows at most one session; the list leaves room for stacked sessions.
+ * A player has at most one session; the list leaves room for stacked sessions.
  *
  * @property retainedSlots items of ended sessions that could not be put back, kept so that they are
  * never deleted
@@ -171,8 +205,8 @@ internal class StoredEntry(
  * @property owner the name of the plugin that began the session
  * @property key the session's kind, as a namespaced key string
  * @property selectedSlot the selected hotbar slot, 0 to 8
- * @property slots the serialized item of every player inventory slot, in Bukkit's slot order; empty
- * for an empty slot
+ * @property slots the packed items of every player inventory slot, in Bukkit's slot order; an empty
+ * slot is an empty array
  * @property state the owning plugin's persistent data container, serialized
  */
 internal class StoredSession(
@@ -180,7 +214,7 @@ internal class StoredSession(
     val owner: String,
     val key: String,
     val selectedSlot: Int,
-    val slots: List<ByteArray>,
+    val slots: SlotBlock,
     val state: ByteArray,
 ) {
 
@@ -201,11 +235,14 @@ internal class StoredSession(
      * A slot that [read] rejects, and a non-empty slot beyond [slotCount], ends up in
      * [RestorePlan.unreadable] and stays empty in [RestorePlan.items]. Slots beyond the stored ones
      * stay empty.
+     *
+     * @throws IOException if [slots] is damaged
      */
     fun <T : Any> planRestore(slotCount: Int, read: (ByteArray) -> T): RestorePlan<T> {
+        val stored = slots.unpack()
         val unreadable = mutableListOf<UnreadableSlot>()
         val items = List(slotCount) { slot ->
-            val bytes = slots.getOrNull(slot)
+            val bytes = stored.getOrNull(slot)
             if (bytes == null || bytes.isEmpty()) return@List null
 
             try {
@@ -216,8 +253,8 @@ internal class StoredSession(
             }
         }
 
-        for (slot in slotCount until slots.size) {
-            val bytes = slots[slot]
+        for (slot in slotCount until stored.size) {
+            val bytes = stored[slot]
             if (bytes.isEmpty()) continue
 
             unreadable += UnreadableSlot(

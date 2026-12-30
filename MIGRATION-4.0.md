@@ -3082,6 +3082,17 @@ earlier 4.0 build wrote an address as a list. Three things still need attention:
 - **Other readers of the JSON,** such as a script or a service that does not use surf-api, have to
   decode Base64.
 
+### Temporary inventories are stored in format version 2
+
+Temporary inventories are new in 4.0, so 3.x stored none. surf-api now compresses the items of a
+session together and writes format version 2 into the player's persistent data. It still reads
+version 1, which earlier 4.0 builds wrote, so an update needs nothing from you.
+
+An earlier 4.0 build reports version 2 as unknown and leaves it untouched. Before you downgrade to
+such a build, let every session end, also one that a crash left in the data of an offline player. A
+player whose data still holds an item that surf-api could not restore keeps the entry, and the
+earlier build refuses new sessions for that player.
+
 ### The `Serializable…` type aliases were removed
 
 `surf-api-serialization-api` and `surf-api-paper-api` declare no `Serializable…` type alias any

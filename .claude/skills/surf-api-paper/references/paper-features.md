@@ -418,6 +418,10 @@ sessions.remove(player.uniqueId)?.end()
   stays in the player's data and is logged. Items from older Minecraft versions are upgraded. An
   end that a listener starts while the same end runs, for example from `PrepareItemCraftEvent`,
   returns `false`.
+- The entry in the player's data carries a format version. The slots of a session are uncompressed
+  item NBT in one zlib block, which only an end unpacks, so writing the state compresses nothing.
+  Version 1, with one gzip stream per slot, is still read. A damaged block or entry, or one of an
+  unknown version, stays untouched and is logged; `end()` then returns `false`.
 - `Player.temporaryInventorySession` returns the active session or `null` from any thread.
 - A session that a crash left in the player's data ends when the player next joins, before other
   join listeners run: the original inventory saved with it comes back and the event fires with

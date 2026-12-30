@@ -1,14 +1,11 @@
 package dev.slne.surf.api.paper.server.nms.v26_3.bridges
 
+import ca.spottedleaf.moonrise.common.PlatformHooks
 import dev.slne.surf.api.paper.nms.NmsUseWithCaution
 import dev.slne.surf.api.paper.nms.bridges.SurfPaperNmsItemBridge
 import dev.slne.surf.api.paper.nms.common.NmsComponent
-import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsItemBridgeImpl.CreativeOrderComparator.exactIndex
-import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsItemBridgeImpl.CreativeOrderComparator.indexOf
-import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsItemBridgeImpl.CreativeOrderComparator.itemTypeIndex
-import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsItemBridgeImpl.CreativeOrderComparator.materialIndex
-import dev.slne.surf.api.paper.server.nms.v26_3.bridges.V26_3SurfPaperNmsItemBridgeImpl.CreativeOrderComparator.mayHaveComponentVariant
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.nms
+import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toBukkit
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.toIdentifier
 import dev.slne.surf.api.paper.server.nms.v26_3.extensions.unwrap
 import dev.slne.surf.api.spring.SurfLifecycle
@@ -17,7 +14,11 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
 import net.minecraft.core.component.DataComponentMap
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.nbt.*
+import net.minecraft.resources.RegistryOps
 import net.minecraft.server.MinecraftServer
+import net.minecraft.util.datafix.DataFixers
+import net.minecraft.util.datafix.fixes.References
 import net.minecraft.world.flag.FeatureFlags
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.CreativeModeTabs
@@ -25,8 +26,14 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStackLinkedSet
 import org.bukkit.Material
 import org.bukkit.Registry
+import org.bukkit.craftbukkit.CraftRegistry
+import org.bukkit.craftbukkit.util.CraftMagicNumbers
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.ItemType
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import net.minecraft.world.item.ItemStack as NmsItemStack
 
 @NmsUseWithCaution
@@ -52,6 +59,42 @@ class V26_3SurfPaperNmsItemBridgeImpl : SurfPaperNmsItemBridge, SurfLifecycle {
 
     override fun getCreativeSearchItemOrderComparator(): Comparator<ItemStack?> {
         return CreativeOrderComparator
+    }
+
+    override fun serializeAsUncompressedNbt(item: ItemStack): ByteArray {
+        val tag = NmsItemStack.CODEC.encodeStart(itemContext(), item.unwrap())
+            .getOrThrow() as CompoundTag
+        NbtUtils.addCurrentDataVersion(tag)
+
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { NbtIo.write(tag, it) }
+
+        return bytes.toByteArray()
+    }
+
+    override fun deserializeUncompressedNbt(bytes: ByteArray): ItemStack {
+        val tag = DataInputStream(ByteArrayInputStream(bytes)).use { input ->
+            NbtIo.read(input, NbtAccounter.unlimitedHeap())
+        }
+        val storedVersion = NbtUtils.getDataVersion(tag, 0)
+        val serverVersion = CraftMagicNumbers.INSTANCE.dataVersion
+        require(storedVersion <= serverVersion) { "The item was stored by a newer data version." }
+
+        // 26.1 has no MCUtil.deserializeItem, which upgrades and parses in one call.
+        val upgraded = PlatformHooks.get().convertNBT(
+            References.ITEM_STACK,
+            DataFixers.getDataFixer(),
+            tag,
+            storedVersion,
+            serverVersion,
+        )
+        val item = NmsItemStack.CODEC.parse(itemContext(), upgraded).getOrThrow()
+
+        return item.toBukkit()
+    }
+
+    private fun itemContext(): RegistryOps<Tag> {
+        return CraftRegistry.getMinecraftRegistry().createSerializationContext(NbtOps.INSTANCE)
     }
 
     /**

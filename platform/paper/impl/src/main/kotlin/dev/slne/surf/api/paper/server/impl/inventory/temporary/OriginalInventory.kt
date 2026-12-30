@@ -13,9 +13,9 @@ internal class OriginalInventory private constructor(
 ) {
 
     /**
-     * Serializes every slot with Paper's item serialization; an empty slot becomes an empty array.
+     * Serializes every slot with [write]; an empty slot becomes an empty array.
      */
-    fun serialize(): SerializedSlots {
+    fun serialize(write: (ItemStack) -> ByteArray): SerializedSlots {
         val slots = ArrayList<ByteArray>(items.size)
 
         for ((slot, item) in items.withIndex()) {
@@ -25,7 +25,7 @@ internal class OriginalInventory private constructor(
             }
 
             try {
-                slots += item.serializeAsBytes()
+                slots += write(item)
             } catch (failure: Exception) {
                 return SerializedSlots.Failed(slot, failure)
             }

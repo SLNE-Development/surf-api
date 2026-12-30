@@ -45,7 +45,11 @@ interface TemporaryInventorySession {
      * An end in an `InventoryCloseEvent` handler of such a view closes the view again, and Paper
      * fires a second close event for it with the reason `PLUGIN`.
      *
-     * @return `false` if the session had already ended, on any thread
+     * If the stored original inventory is damaged as a whole, nothing is restored or discarded: it
+     * stays untouched in the player's data and is logged.
+     *
+     * @return `false` if the session had already ended, on any thread, or if the stored original
+     * inventory is damaged
      * @throws IllegalStateException off the thread that owns the player, if the session is active
      */
     fun end(): Boolean
@@ -56,7 +60,8 @@ interface TemporaryInventorySession {
      * A session that already ended returns `false` at once, without switching threads, so a
      * plugin's disable phase may call it for sessions that ended at shutdown.
      *
-     * @return `false` if the session had already ended, or the player left before the end ran
+     * @return `false` if the session had already ended, the player left before the end ran, or the
+     * stored original inventory is damaged
      */
     suspend fun endAsync(): Boolean
 }
