@@ -108,8 +108,8 @@ class CompositeArgumentIntegrationTest {
 
         listOf(greedy, modes).forEach { definition ->
             val declaration = declarations.of(definition)
-            assertEquals(ArgumentParserType.STRING, declaration.parser)
-            assertArrayEquals(byteArrayOf(2), declaration.properties)
+            assertEquals(ArgumentParserType.GREEDY_STRING, declaration.parser)
+            assertNull(declaration.properties)
         }
     }
 

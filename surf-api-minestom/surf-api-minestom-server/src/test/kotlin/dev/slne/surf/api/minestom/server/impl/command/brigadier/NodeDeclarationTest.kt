@@ -59,7 +59,7 @@ class NodeDeclarationTest {
     fun `a command argument is declared with a parser`(env: Env) {
         val declaration = declarations.of(CommandArgument("value").toDefinition())
 
-        assertEquals(ArgumentParserType.STRING, declaration.parser)
+        assertEquals(ArgumentParserType.GREEDY_STRING, declaration.parser)
         assertNull(declaration.suggestionsType)
     }
 
