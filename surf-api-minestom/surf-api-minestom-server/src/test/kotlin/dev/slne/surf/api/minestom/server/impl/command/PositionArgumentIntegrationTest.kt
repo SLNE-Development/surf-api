@@ -10,7 +10,6 @@ import dev.slne.surf.api.minestom.command.dsl.*
 import dev.slne.surf.api.minestom.command.exception.CommandValidationException
 import dev.slne.surf.api.minestom.command.suggestion.ArgumentSuggestions
 import net.minestom.server.command.ArgumentParserType
-import net.minestom.server.command.builder.arguments.ArgumentType
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.Player
@@ -164,11 +163,8 @@ class PositionArgumentIntegrationTest {
                 .includeSuggestions(ArgumentSuggestions.strings("one-extra"))
                 .toDefinition()
 
-            assertEquals(ArgumentParserType.STRING, compiled.declaration().parser)
-            assertEquals(
-                ArgumentType.Word("expected").nodeProperties()!!.toList(),
-                compiled.declaration().properties!!.toList(),
-            )
+            assertEquals(ArgumentParserType.WORD, compiled.declaration().parser)
+            assertNull(compiled.declaration().properties)
         }
     }
 

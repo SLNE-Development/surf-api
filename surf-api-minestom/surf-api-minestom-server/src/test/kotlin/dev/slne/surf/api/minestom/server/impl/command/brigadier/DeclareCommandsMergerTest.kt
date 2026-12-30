@@ -75,7 +75,7 @@ class DeclareCommandsMergerTest {
 
             val inner = merge(manager.consoleSender).nodes.single { node -> node.name == "inner" }
 
-            assertEquals(ArgumentParserType.STRING, inner.parser)
+            assertEquals(ArgumentParserType.GREEDY_STRING, inner.parser)
         }
     }
 

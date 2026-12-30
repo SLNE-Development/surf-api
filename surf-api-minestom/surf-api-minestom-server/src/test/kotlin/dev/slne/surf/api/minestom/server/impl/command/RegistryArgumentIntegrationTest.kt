@@ -189,11 +189,8 @@ class RegistryArgumentIntegrationTest {
             env.destroyInstance(overworld)
         }
 
-        assertEquals(ArgumentParserType.STRING, compiled.declaration().parser)
-        assertEquals(
-            ArgumentType.Word("expected").nodeProperties()!!.toList(),
-            compiled.declaration().properties!!.toList(),
-        )
+        assertEquals(ArgumentParserType.WORD, compiled.declaration().parser)
+        assertNull(compiled.declaration().properties)
     }
 
     @Test
