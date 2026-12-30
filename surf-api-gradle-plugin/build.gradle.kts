@@ -45,7 +45,7 @@ dependencies {
     compileOnly(gradleApi())
     pluginDependencies.forEach { dep -> api(dep) }
 
-    implementation("com.palantir.javapoet:javapoet:0.23.0")
+    implementation("com.palantir.javapoet:javapoet:0.24.0")
     implementation(libs.bundles.kotlin.serialization)
 
     testImplementation(kotlin("test"))
